@@ -1,0 +1,104 @@
+import { ArrowLeft, X } from "lucide-react";
+import type { ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/button";
+import { cn } from "@/lib/util/cn";
+
+interface PageLink {
+	href: string;
+	label: string;
+}
+
+interface PageProps {
+	title: ReactNode;
+	children: ReactNode;
+	actions?: ReactNode;
+	back?: PageLink;
+	task?: boolean;
+	width?: number;
+	className?: string;
+}
+
+// Put Page directly inside main or HouseholdMain, which owns the page landmark.
+export function Page({
+	title,
+	children,
+	actions,
+	back,
+	task = false,
+	width = 1184,
+	className,
+}: PageProps) {
+	return (
+		<div data-task={task || undefined}>
+			{back && (
+				<div
+					data-page-back=""
+					className="bg-blush flex min-h-[62px] items-center justify-between gap-3 pr-3 pl-3.5 md:mx-auto md:w-[calc(100%-64px)] md:max-w-[1184px] md:bg-transparent md:px-0 md:pt-[18px]"
+				>
+					<ButtonLink
+						variant="text"
+						className="px-2 text-base md:px-0 md:text-[.9375rem]"
+						href={back.href}
+					>
+						<ArrowLeft aria-hidden size={18} />
+						{back.label}
+					</ButtonLink>
+					<ButtonLink
+						aria-label="Cerrar y volver al resumen"
+						href="/"
+						variant="ghost"
+						size="sm"
+						className="size-11 shrink-0 p-0 md:hidden"
+					>
+						<X aria-hidden size={20} />
+					</ButtonLink>
+				</div>
+			)}
+			<div
+				className={cn(
+					"mx-auto w-[calc(100%-40px)] max-w-[1184px] md:w-[calc(100%-64px)] md:pb-16",
+					task ? "pt-[18px]" : "pt-[22px] pb-8",
+					back ? "md:pt-[18px]" : "md:pt-10",
+				)}
+			>
+				<div className={cn("min-w-0", className)} style={{ maxWidth: width }}>
+					<div
+						className={cn(
+							"mb-[18px] flex flex-wrap items-center justify-between gap-3",
+							task ? "md:mb-7" : "md:mb-8",
+						)}
+					>
+						<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+							{title}
+						</h1>
+						{actions}
+					</div>
+					{children}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+export function SectionHeading({
+	children,
+	action,
+	id,
+}: {
+	children: ReactNode;
+	action?: PageLink;
+	id?: string;
+}) {
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-x-3">
+			<h2 className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]" id={id}>
+				{children}
+			</h2>
+			{action && (
+				<ButtonLink variant="text" arrow href={action.href}>
+					{action.label}
+				</ButtonLink>
+			)}
+		</div>
+	);
+}

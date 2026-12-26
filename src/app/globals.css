@@ -87,15 +87,28 @@
 	}
 
 	@media (width < 64rem) {
-		html:has([data-mobile-navigation]) {
+		html:has([data-mobile-navigation]):not(:has([data-task])) {
 			--mobile-navigation-offset: calc(6rem + env(safe-area-inset-bottom));
 			scroll-padding-bottom: var(--mobile-navigation-offset);
+		}
+
+		html:has([data-page-back]) [data-app-header],
+		html:has([data-task]) [data-mobile-navigation] {
+			display: none;
 		}
 	}
 
 	@media (width < 300px) {
-		html:has([data-mobile-navigation]) {
+		html:has([data-mobile-navigation]):not(:has([data-task])) {
 			--mobile-navigation-offset: calc(10rem + env(safe-area-inset-bottom));
+		}
+	}
+
+	@media (width < 48rem) {
+		html:has([data-sticky-actions]) {
+			scroll-padding-bottom: calc(
+				var(--actions-height, 0px) + var(--mobile-navigation-offset, 0px) + 12px
+			);
 		}
 	}
 

@@ -26,7 +26,7 @@ export function HouseholdMain({
 	className,
 }: Identity & {
 	children: ReactNode;
-	className: string;
+	className?: string;
 }) {
 	const mounted = useContext(MountedHousehold);
 	const changed = mounted?.accountId !== accountId || mounted.householdId !== householdId;

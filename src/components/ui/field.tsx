@@ -35,11 +35,9 @@ export function FieldShell({
 					<label htmlFor={id} className="after:absolute after:inset-0">
 						<span className={error ? "sr-only" : undefined}>{label}</span>
 					</label>
-					{error && (
-						<span className="text-danger-strong" id={`${id}-message`} role="alert">
-							{error}
-						</span>
-					)}
+					<span className="text-danger-strong" id={`${id}-message`} aria-live="polite">
+						{error}
+					</span>
 				</div>
 				{children}
 			</div>
