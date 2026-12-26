@@ -9,10 +9,10 @@ export function DepartureLoading() {
 		>
 			<Skeleton className="h-5 w-24" />
 			<Skeleton className="mt-6 h-12 w-4/5" />
-			<Skeleton className="mt-8 h-24 rounded-2xl" />
+			<Skeleton className="mt-8 h-24 rounded-[20px]" />
 			<div className="mt-10 grid gap-4 md:grid-cols-2">
-				<Skeleton className="h-44 rounded-2xl" />
-				<Skeleton className="h-44 rounded-2xl" />
+				<Skeleton className="h-44 rounded-[20px]" />
+				<Skeleton className="h-44 rounded-[20px]" />
 			</div>
 		</main>
 	);

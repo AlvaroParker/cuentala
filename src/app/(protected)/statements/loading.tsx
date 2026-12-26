@@ -14,7 +14,7 @@ export default function StatementLoading() {
 				<Skeleton className="h-12 w-full max-w-xs rounded-full" />
 			</div>
 			<Skeleton className="mt-4 h-6 w-full max-w-lg" />
-			<Skeleton className="mt-5 h-72 rounded-2xl" />
+			<Skeleton className="mt-5 h-72 rounded-[20px]" />
 			<div className="mt-8 grid gap-7 md:grid-cols-2 md:gap-10">
 				<Skeleton className="h-44" />
 				<Skeleton className="h-44" />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { LoaderCircle } from "lucide-react";
 import {
 	createContext,
 	type ReactNode,
@@ -67,11 +68,13 @@ function SessionCheck() {
 	return (
 		<dialog
 			aria-label="Comprobando la sesión"
-			className="bg-paper text-ink backdrop:bg-paper fixed inset-0 m-auto p-6"
+			className="bg-surface text-ink backdrop:bg-paper shadow-dialog fixed inset-0 m-auto max-w-[calc(100%-32px)] rounded-[22px] p-6 font-semibold"
 			onCancel={(event) => event.preventDefault()}
 			ref={ref}
 		>
-			Comprobando la sesión…
+			<p role="status" className="flex items-center gap-3 [overflow-wrap:anywhere]">
+				<LoaderCircle aria-hidden className="animate-spin" size={19} /> Comprobando la sesión…
+			</p>
 		</dialog>
 	);
 }

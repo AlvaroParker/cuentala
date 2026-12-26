@@ -11,7 +11,7 @@ export default function SettlementsLoading() {
 			<Skeleton className="h-11 w-28" />
 			<Skeleton className="mt-2 h-10 w-80 max-w-full sm:h-12" />
 			<Skeleton className="mt-4 h-12 w-full max-w-lg" />
-			<Skeleton className="mt-5 h-36 rounded-2xl" />
+			<Skeleton className="mt-5 h-36 rounded-[20px]" />
 			<Skeleton className="mt-8 h-64" />
 		</main>
 	);
