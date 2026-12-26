@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { auth } from "@/auth";
-import { SessionUnavailable } from "@/components/auth/auth-card";
+import { AuthCard, AuthText, SessionUnavailable } from "@/components/auth/auth-card";
 import { InvitationResponse } from "@/components/households/invitation-response";
 import { HOUSEHOLD_ROLE_LABELS } from "@/lib/const/roles";
 import { findActiveMembership, previewInvitation } from "@/lib/db/households";
@@ -27,59 +27,37 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
 			: null;
 	if (existing?.err) return <SessionUnavailable />;
 	const alreadyMember = Boolean(existing?.val);
+	if (invitation?.status !== "pending")
+		return (
+			<AuthCard title="Esta invitación ya no es válida." artwork="mudanza">
+				<AuthText>
+					Puede haber vencido o ya se usó. Pide un nuevo enlace a quien administra la casa.
+				</AuthText>
+				<ButtonLink className="w-full" href="/" arrow>
+					Ir al inicio
+				</ButtonLink>
+			</AuthCard>
+		);
+	if (alreadyMember)
+		return (
+			<AuthCard title={`Ya participas en ${invitation.householdName}.`} artwork="mudanza">
+				<AuthText>Tu rol no cambia y el enlace queda disponible para la persona invitada.</AuthText>
+				<ButtonLink className="w-full" href="/households" arrow>
+					Ir a tus casas
+				</ButtonLink>
+			</AuthCard>
+		);
 	return (
-		<div className="flex min-h-screen items-center justify-center px-4 py-5 sm:py-12">
-			<section className="animate-rise border-line bg-paper/90 shadow-card w-full max-w-xl rounded-[2rem] border p-5 sm:p-10">
-				<p className="text-accent-strong text-xs font-bold tracking-[0.2em]">INVITACIÓN</p>
-				{invitation?.status === "pending" && alreadyMember ? (
-					<>
-						<h1 className="font-display mt-3 text-4xl font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]">
-							Ya participas en {invitation.householdName}.
-						</h1>
-						<p className="text-ink-muted mt-3 text-sm leading-6">
-							Tu rol no cambia y el enlace queda disponible para la persona invitada.
-						</p>
-						<Link
-							className="text-accent-strong mt-6 inline-flex min-h-11 items-center text-sm font-semibold"
-							href="/households"
-						>
-							Ir a tus casas
-						</Link>
-					</>
-				) : invitation?.status === "pending" ? (
-					<>
-						<h1 className="font-display mt-3 text-4xl font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]">
-							Únete a {invitation.householdName}
-						</h1>
-						<p className="text-ink-muted mt-3 mb-4 text-sm leading-6 text-pretty sm:mb-6">
-							Participarás como {HOUSEHOLD_ROLE_LABELS[invitation.role].toLowerCase()}. Tus otras
-							casas no cambian.
-						</p>
-						<InvitationResponse
-							loginHref={`/login?callbackUrl=${encodeURIComponent(`/invitations/${token}`)}`}
-							signedInAs={
-								session?.user ? { id: session.user.id, username: session.user.username } : null
-							}
-							token={token}
-						/>
-					</>
-				) : (
-					<>
-						<h1 className="font-display mt-3 text-4xl font-semibold tracking-[-0.03em]">
-							Esta invitación ya no es válida.
-						</h1>
-						<p className="text-ink-muted mt-3 text-sm leading-6">
-							Puede haber vencido o ya se usó. Pide un nuevo enlace a quien administra la casa.
-						</p>
-						<Link
-							className="text-accent-strong mt-6 inline-flex min-h-11 items-center text-sm font-semibold"
-							href="/"
-						>
-							Ir al inicio
-						</Link>
-					</>
-				)}
-			</section>
-		</div>
+		<AuthCard title={`Únete a ${invitation.householdName}`} artwork="mudanza">
+			<AuthText>
+				Participarás como {HOUSEHOLD_ROLE_LABELS[invitation.role].toLowerCase()}. Tus otras casas no
+				cambian.
+			</AuthText>
+			<InvitationResponse
+				loginHref={`/login?callbackUrl=${encodeURIComponent(`/invitations/${token}`)}`}
+				signedInAs={session?.user ? { id: session.user.id, username: session.user.username } : null}
+				token={token}
+			/>
+		</AuthCard>
 	);
 }

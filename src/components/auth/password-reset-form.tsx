@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState, useTransition } from "react";
 import {
@@ -139,7 +139,7 @@ function ResetWithToken({ token }: { token: string }) {
 				cerrarán tus sesiones, se desconectarán tus aplicaciones y se anularán las invitaciones que
 				enviaste y nadie ha usado.
 			</AuthText>
-			<form className="mt-7 grid gap-5" method="post" noValidate onSubmit={submit} ref={formRef}>
+			<form className="grid gap-3" method="post" noValidate onSubmit={submit} ref={formRef}>
 				{/* Lets password managers update the right entry. */}
 				<input
 					autoComplete="username"
@@ -172,9 +172,9 @@ function ResetWithToken({ token }: { token: string }) {
 					type="password"
 				/>
 				{errors.form ? <FormAlert>{errors.form[0]}</FormAlert> : null}
-				<Button className="w-full" disabled={pending} type="submit">
-					<KeyRound aria-hidden size={18} />
-					{pending ? "Guardando…" : "Guardar contraseña"}
+				<Button className="w-full" loading={pending} loadingLabel="Guardando…" type="submit">
+					<Check aria-hidden size={19} />
+					Guardar contraseña
 				</Button>
 			</form>
 		</AuthCard>

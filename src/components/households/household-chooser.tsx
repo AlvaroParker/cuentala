@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { createHousehold, leaveHousehold, selectHousehold } from "@/lib/api/households";
 import { HOUSEHOLD_ROLE_LABELS } from "@/lib/const/roles";
 import type { HouseholdMembership } from "@/lib/types/household";
@@ -26,6 +27,8 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 	const [leaving, setLeaving] = useState<HouseholdMembership | null>(null);
 	const [leaveError, setLeaveError] = useState("");
 	const [pending, startTransition] = useTransition();
+	const createForm = useInvalidFieldFocus(pending, nameError);
+	const first = !memberships.length;
 
 	function open(householdId: string) {
 		setError("");
@@ -131,16 +134,28 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 
 			<section
 				aria-labelledby="create-household-title"
-				className="border-line bg-paper/85 shadow-card mt-8 rounded-3xl border p-4 sm:p-7"
+				className={
+					first
+						? "mx-auto mt-[26px] max-w-[420px]"
+						: "border-line bg-paper/85 shadow-card mt-8 rounded-3xl border p-4 sm:p-7"
+				}
 			>
-				<h2 className="font-display text-2xl font-semibold" id="create-household-title">
+				<h2
+					className={first ? "sr-only" : "font-display text-2xl font-semibold"}
+					id="create-household-title"
+				>
 					Crear una casa
 				</h2>
-				<p className="text-ink-muted mt-1 text-sm leading-6">
+				<p className={first ? "sr-only" : "text-ink-muted mt-1 text-sm leading-6"}>
 					Serás su primera persona administradora y participarás en sus gastos como cualquier otra.
 				</p>
 				<form
-					className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
+					className={
+						first
+							? "grid gap-3"
+							: "mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
+					}
+					ref={createForm}
 					noValidate
 					onSubmit={create}
 				>
@@ -149,6 +164,7 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 						error={nameError || undefined}
 						id="household-name"
 						label="Nombre de la casa"
+						placeholder={first ? "Ej. Casa Ñuñoa" : undefined}
 						maxLength={80}
 						onChange={(event) => {
 							setName(event.target.value);
@@ -157,8 +173,8 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 						required
 						value={name}
 					/>
-					<Button className="sm:mt-7" disabled={pending} type="submit">
-						{pending ? (
+					<Button disabled={pending} type="submit">
+						{first ? null : pending ? (
 							<LoaderCircle aria-hidden className="animate-spin" size={16} />
 						) : (
 							<Plus aria-hidden size={16} />

@@ -1,6 +1,5 @@
 "use client";
 
-import { House, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
@@ -104,7 +103,7 @@ export function AccountCreationForm(target: AccountCreationProps) {
 	}
 
 	return (
-		<form className="grid gap-5" method="post" onSubmit={submit} ref={formRef}>
+		<form className="grid gap-3" method="post" onSubmit={submit} ref={formRef}>
 			{!joining ? (
 				<Field
 					autoComplete="off"
@@ -127,68 +126,64 @@ export function AccountCreationForm(target: AccountCreationProps) {
 				name="displayName"
 				required
 			/>
-			<div className="grid gap-5 sm:grid-cols-2 sm:items-start">
-				<Field
-					autoCapitalize="none"
-					autoComplete="username"
-					error={fieldErrors.username?.[0]}
-					hint="De 3 a 32 caracteres. Usa letras sin tildes ni ñ, números, puntos, guiones o guiones bajos."
-					id="username"
-					label="Usuario"
-					name="username"
-					pattern={String.raw`[a-zA-Z0-9._\-]{3,32}`}
-					title="Usa de 3 a 32 letras sin tildes ni ñ, números, puntos, guiones o guiones bajos."
-					required
-				/>
-				<Field
-					autoCapitalize="none"
-					autoComplete="email"
-					error={fieldErrors.email?.[0]}
-					hint="Si la recuperación por correo está disponible, verifica tu dirección en Ajustes."
-					id="email"
-					label="Correo"
-					name="email"
-					required
-					type="email"
-				/>
-			</div>
-			<div className="grid gap-5 sm:grid-cols-2 sm:items-start">
-				<Field
-					autoComplete="new-password"
-					error={fieldErrors.password?.[0]}
-					hint="Mínimo 12 caracteres."
-					id="password"
-					label="Contraseña"
-					minLength={12}
-					name="password"
-					required
-					type="password"
-				/>
-				<Field
-					autoComplete="new-password"
-					error={fieldErrors.passwordConfirmation?.[0]}
-					id="passwordConfirmation"
-					label="Repetir contraseña"
-					minLength={12}
-					name="passwordConfirmation"
-					required
-					type="password"
-				/>
-			</div>
-			<Button className="mt-1 w-full" disabled={pending || closed} type="submit">
-				{joining ? <UserPlus aria-hidden size={18} /> : <House aria-hidden size={18} />}
-				{joining
-					? pending
-						? "Creando cuenta…"
-						: "Crear cuenta y unirme"
-					: pending
-						? "Creando la casa…"
-						: "Crear la casa"}
+			<Field
+				autoCapitalize="none"
+				autoComplete="username"
+				error={fieldErrors.username?.[0]}
+				hint="De 3 a 32 caracteres. Usa letras sin tildes ni ñ, números, puntos, guiones o guiones bajos."
+				id="username"
+				label="Usuario"
+				name="username"
+				pattern={String.raw`[a-zA-Z0-9._\-]{3,32}`}
+				title="Usa de 3 a 32 letras sin tildes ni ñ, números, puntos, guiones o guiones bajos."
+				required
+			/>
+			<Field
+				autoCapitalize="none"
+				autoComplete="email"
+				error={fieldErrors.email?.[0]}
+				hint="Si la recuperación por correo está disponible, verifica tu dirección en Ajustes."
+				id="email"
+				label="Correo"
+				name="email"
+				required
+				type="email"
+			/>
+			<Field
+				autoComplete="new-password"
+				error={fieldErrors.password?.[0]}
+				hint="Mínimo 12 caracteres."
+				id="password"
+				label="Contraseña"
+				minLength={12}
+				name="password"
+				required
+				type="password"
+			/>
+			<Field
+				autoComplete="new-password"
+				error={fieldErrors.passwordConfirmation?.[0]}
+				id="passwordConfirmation"
+				label="Repetir contraseña"
+				minLength={12}
+				name="passwordConfirmation"
+				required
+				type="password"
+			/>
+			<Button
+				arrow
+				className="w-full"
+				disabled={closed}
+				loading={pending}
+				loadingLabel={joining ? "Creando cuenta…" : "Creando la casa…"}
+				type="submit"
+			>
+				{joining ? "Crear cuenta y unirme" : "Crear la casa"}
 			</Button>
 			{/* Below the button, so it never moves the button away from the pointer. */}
 			{formError ? (
 				<div
-					className="border-danger/20 bg-danger/8 text-danger rounded-xl border px-4 py-3 text-sm"
+					className="bg-blush text-danger-strong rounded-2xl px-4 py-3 text-[.9375rem]"
 					ref={messageRef}
 					role="alert"
 					tabIndex={-1}

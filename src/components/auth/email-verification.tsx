@@ -34,7 +34,7 @@ function VerifyWithToken({ token }: { token: string | null }) {
 
 	if (outcome?.kind === "verified") {
 		return (
-			<AuthCard focusTitle key="verified" title="Tu correo está verificado">
+			<AuthCard artwork="boleta" focusTitle key="verified" title="Tu correo está verificado">
 				<AuthText>
 					Usaremos <strong className="text-ink">{outcome.email}</strong> para recuperar la cuenta{" "}
 					<strong>{outcome.username}</strong> si olvidas la contraseña.
@@ -47,7 +47,7 @@ function VerifyWithToken({ token }: { token: string | null }) {
 	}
 	if (outcome?.kind === "invalid") {
 		return (
-			<AuthCard focusTitle key="invalid" title="Este enlace ya no sirve">
+			<AuthCard artwork="boleta" focusTitle key="invalid" title="Este enlace ya no sirve">
 				<AuthText>
 					Puede haber vencido. También deja de servir si cambias tu correo o tu contraseña. Pide
 					otro en Ajustes, en la sección Correo.
@@ -59,15 +59,21 @@ function VerifyWithToken({ token }: { token: string | null }) {
 		);
 	}
 	return (
-		<AuthCard key="confirm" title="Verifica tu correo">
+		<AuthCard artwork="boleta" key="confirm" title="Verifica tu correo">
 			<AuthText>
 				Confirma que recibiste este enlace. Así podrás recuperar tu cuenta si olvidas la contraseña.
 			</AuthText>
 			<div className="mt-7 grid gap-4">
 				{error ? <FormAlert>{error}</FormAlert> : null}
-				<Button className="w-full" disabled={pending || token === null} onClick={verify}>
+				<Button
+					className="w-full"
+					loading={pending}
+					loadingLabel="Verificando…"
+					disabled={token === null}
+					onClick={verify}
+				>
 					<MailCheck aria-hidden size={18} />
-					{pending ? "Verificando…" : "Verificar correo"}
+					Verificar correo
 				</Button>
 			</div>
 		</AuthCard>

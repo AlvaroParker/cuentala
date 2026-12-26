@@ -160,9 +160,7 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await page.getByLabel("Contraseña").fill(password());
 	await page.getByRole("button", { name: "Ingresar" }).click();
 	await page.waitForURL(/\/households$/);
-	await expect(
-		page.getByRole("heading", { name: "Todavía no participas en ninguna casa." }),
-	).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Todavía no tienes una casa." })).toBeVisible();
 
 	await page.context().clearCookies();
 	await signIn(page, memberUsername);
