@@ -14,11 +14,22 @@ interface NoticeProps {
 	title?: ReactNode;
 	children: ReactNode;
 	action?: ReactNode;
+	icon?: ReactNode;
+	trailing?: ReactNode;
 	role?: "alert" | "status" | "note";
 	className?: string;
 }
 
-export function Notice({ tone = "info", title, children, action, role, className }: NoticeProps) {
+export function Notice({
+	tone = "info",
+	title,
+	children,
+	action,
+	icon,
+	trailing,
+	role,
+	className,
+}: NoticeProps) {
 	const { icon: Icon, color } = tones[tone];
 	return (
 		<div
@@ -29,12 +40,13 @@ export function Notice({ tone = "info", title, children, action, role, className
 			)}
 			role={role}
 		>
-			<Icon aria-hidden size={20} />
+			{icon ?? <Icon aria-hidden size={20} />}
 			<div className="min-w-0 flex-1">
 				{title && <strong className="block">{title}</strong>}
 				{children}
 				{action && <div className="-mb-2.5">{action}</div>}
 			</div>
+			{trailing}
 		</div>
 	);
 }

@@ -11,6 +11,7 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/util/cn";
 
 const focusableSelector = [
 	"a[href]",
@@ -42,6 +43,9 @@ function focusFallback(preferred?: RefObject<HTMLElement | null>): void {
 }
 
 interface DialogProps {
+	/** Put the primary action first. On desktop it appears at the right. */
+	actions?: ReactNode;
+	size?: "default" | "lg" | "wide";
 	children: ReactNode;
 	description?: string;
 	onClose: () => void;
@@ -54,6 +58,8 @@ interface DialogProps {
 }
 
 export function Dialog({
+	actions,
+	size = "default",
 	children,
 	description,
 	fallbackFocus,
@@ -64,10 +70,11 @@ export function Dialog({
 }: DialogProps) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const headingRef = useRef<HTMLDivElement>(null);
+	const footerRef = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
 	// A review can receive End on its close button as soon as showModal focuses it.
 	// Keep the scrolling region in place before the first ResizeObserver delivery.
-	const [pinHeading, setPinHeading] = useState(scrollableReview);
+	const [pinHeading, setPinHeading] = useState(scrollableReview || Boolean(actions));
 	const returnFocusRef = useRef<HTMLElement | null>(null);
 	const titleId = useId();
 	const descriptionId = useId();
@@ -143,11 +150,17 @@ export function Dialog({
 		// With large text or a long recipient, let the heading scroll away instead of
 		// shrinking the form to a sliver. Recheck when the content or viewport changes.
 		const heading = headingRef.current;
+		const footer = footerRef.current;
 		const observer =
 			heading && typeof ResizeObserver !== "undefined"
-				? new ResizeObserver(() => setPinHeading(heading.offsetHeight < dialog.clientHeight / 2))
+				? new ResizeObserver(() =>
+						setPinHeading(
+							heading.offsetHeight + (footer?.offsetHeight ?? 0) < dialog.clientHeight / 2,
+						),
+					)
 				: null;
 		if (heading) observer?.observe(heading);
+		if (footer) observer?.observe(footer);
 		observer?.observe(dialog);
 
 		return () => {
@@ -181,7 +194,13 @@ export function Dialog({
 					onMouseDown={(event) => event.currentTarget === event.target && onClose()}
 				>
 					<div
-						className={`animate-rise bg-paper shadow-dialog flex max-h-[90%] w-full min-w-0 flex-col overscroll-contain rounded-t-[22px] md:max-w-[460px] md:rounded-[22px] ${pinHeading ? "overflow-clip" : "overflow-y-auto"}`}
+						className={cn(
+							"animate-rise shadow-dialog flex max-h-[90%] w-full min-w-0 flex-col overscroll-contain rounded-t-[22px] md:rounded-[22px]",
+							size === "default" ? "bg-paper md:max-w-[460px]" : "bg-surface",
+							size === "lg" && "md:max-w-[520px]",
+							size === "wide" && "md:max-w-[720px]",
+							pinHeading ? "overflow-clip" : "overflow-y-auto",
+						)}
 					>
 						<div
 							ref={headingRef}
@@ -214,13 +233,25 @@ export function Dialog({
 						</div>
 						<div
 							aria-labelledby={scrollableReview ? titleId : undefined}
-							className={`px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-[26px] md:pb-[26px] ${pinHeading ? "min-h-0 overflow-y-auto overscroll-contain" : "shrink-0"}`}
+							className={cn(
+								"px-5 md:px-[26px]",
+								!actions && "pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-[26px]",
+								pinHeading ? "min-h-0 overflow-y-auto overscroll-contain" : "shrink-0",
+							)}
 							ref={contentRef}
 							role={scrollableReview ? "region" : undefined}
 							tabIndex={scrollableReview ? 0 : undefined}
 						>
 							{children}
 						</div>
+						{actions && (
+							<div
+								ref={footerRef}
+								className="flex shrink-0 flex-col gap-2.5 px-5 pt-[22px] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:flex-row-reverse md:flex-wrap md:px-[26px] md:pb-[26px]"
+							>
+								{actions}
+							</div>
+						)}
 					</div>
 				</div>
 			) : null}

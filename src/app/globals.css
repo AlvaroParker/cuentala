@@ -189,7 +189,8 @@
 	font-variant-numeric: lining-nums;
 }
 
-:focus-visible:not([tabindex="-1"]) {
+:focus-visible:not([tabindex="-1"]),
+[role^="menuitem"]:focus-visible {
 	outline: 3px solid var(--danger);
 	outline-offset: 3px;
 }

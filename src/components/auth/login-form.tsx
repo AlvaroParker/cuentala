@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Field } from "@/components/ui/field";
 import { signInWithCredentials } from "@/lib/api/credential-sign-in";
@@ -60,27 +61,20 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 				required
 				type="password"
 			/>
-			<label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
-				<input
-					aria-describedby="remember-hint"
-					aria-labelledby="remember-label"
-					className="accent-accent mt-0.5 size-5 shrink-0"
-					defaultChecked={remember}
-					name="remember"
-					type="checkbox"
-				/>
-				<span>
-					<span className="font-semibold" id="remember-label">
-						Recordar este dispositivo
-					</span>
-					<span className="text-ink-muted mt-1 block text-sm leading-5" id="remember-hint">
+			<ChoiceField
+				id="remember"
+				name="remember"
+				label="Recordar este dispositivo"
+				defaultChecked={remember}
+				className="py-0"
+				hint={
+					<>
 						Mantén la sesión por {formatCount(sessionPolicy.rememberedDays, "día", "días")} solo en
 						tu equipo. Sin marcar, se cierra tras{" "}
 						{formatCount(sessionPolicy.idleHours, "hora", "horas")} sin uso o al cumplir 24 horas.
-					</span>
-				</span>
-			</label>
-			{error && <FormAlert>{error}</FormAlert>}
+					</>
+				}
+			/>
 			<Button
 				arrow
 				className="mt-1 w-full"
@@ -90,6 +84,7 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 			>
 				Ingresar
 			</Button>
+			{error && <FormAlert>{error}</FormAlert>}
 			<ButtonLink variant="text" href="/recover">
 				¿Olvidaste tu contraseña?
 			</ButtonLink>

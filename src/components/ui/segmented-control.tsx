@@ -16,19 +16,25 @@ export function SegmentedControl<T extends string>({
 	options,
 	value,
 	onChange,
+	columns,
 	className,
-}: ChoiceProps<T>) {
+}: ChoiceProps<T> & { columns?: 2 | 3 | 4 }) {
 	return (
 		<div
 			role="group"
 			aria-label={label}
-			className={cn("bg-paper-strong flex min-w-0 flex-wrap gap-1 rounded-[26px] p-1", className)}
+			className={cn(
+				"bg-paper-strong grid min-w-0 gap-1 rounded-[26px] p-1",
+				!columns && "auto-cols-fr grid-flow-col",
+				className,
+			)}
+			style={columns ? { gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` } : undefined}
 		>
 			{options.map((option) => (
 				<button
 					type="button"
 					aria-pressed={value === option.value}
-					className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:text-ink-muted min-h-11 min-w-11 flex-1 rounded-full px-5 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98]"
+					className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:bg-paper-strong disabled:text-ink-muted min-h-11 min-w-0 rounded-full px-2 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] md:px-5"
 					key={option.value}
 					disabled={option.disabled}
 					onClick={() => onChange(option.value)}

@@ -35,7 +35,7 @@ export function IconDisc({ icon: Icon, size = 44, tone = "paper", className }: D
 
 export function RowList({ className, ...props }: ComponentProps<"ul">) {
 	return (
-		<ul className={cn("border-line divide-line min-w-0 divide-y border-t", className)} {...props} />
+		<ul className={cn("border-line divide-line min-w-0 divide-y border-y", className)} {...props} />
 	);
 }
 
@@ -45,6 +45,7 @@ type RowProps = {
 	leading?: ReactNode;
 	amount?: ReactNode;
 	status?: ReactNode;
+	actions?: ReactNode;
 	chevron?: boolean;
 	selected?: boolean;
 	className?: string;
@@ -56,6 +57,7 @@ export function ListRow({
 	leading,
 	amount,
 	status,
+	actions,
 	chevron = false,
 	selected,
 	href,
@@ -99,6 +101,7 @@ export function ListRow({
 			) : (
 				<div className={classes}>{content}</div>
 			)}
+			{actions && <div className="flex flex-wrap gap-x-4 pb-2">{actions}</div>}
 		</li>
 	);
 }
