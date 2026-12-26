@@ -4,10 +4,10 @@ import { signIn } from "./helpers";
 test("redirects unauthenticated household pages to sign in", async ({ page }) => {
 	await page.goto("/expenses");
 	await expect(page).toHaveURL(/\/login/);
-	await expect(page.getByRole("heading", { level: 1, name: "Bienvenidos a casa" })).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: "Qué bueno verte." })).toBeVisible();
 	await expect(page.locator("h1")).toHaveCount(1);
 	await expect(
-		page.locator("p").filter({ hasText: /^Lo compartido, claro para todos\.$/ }),
+		page.locator("p").filter({ hasText: /^Cuentas claras mantienen la amistad\.$/ }),
 	).toHaveCount(1);
 });
 

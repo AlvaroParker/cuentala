@@ -1,11 +1,10 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Field } from "@/components/ui/field";
 import { signInWithCredentials } from "@/lib/api/credential-sign-in";
 import type { SessionPolicy } from "@/lib/auth/session-policy";
@@ -50,7 +49,7 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 	}
 
 	return (
-		<form action={submit} className="grid gap-5">
+		<form action={submit} className="grid min-w-0 gap-3.5">
 			<Field autoComplete="username" id="username" label="Usuario" name="username" required />
 			<Field
 				autoComplete="current-password"
@@ -61,7 +60,7 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 				required
 				type="password"
 			/>
-			<label className="flex min-h-11 items-start gap-3 text-sm">
+			<label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
 				<input
 					aria-describedby="remember-hint"
 					aria-labelledby="remember-label"
@@ -71,34 +70,23 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 					type="checkbox"
 				/>
 				<span>
-					<span className="font-medium" id="remember-label">
+					<span className="font-semibold" id="remember-label">
 						Recordar este dispositivo
 					</span>
-					<span className="text-ink-muted mt-1 block text-xs leading-5" id="remember-hint">
+					<span className="text-ink-muted mt-1 block text-sm leading-5" id="remember-hint">
 						Mantén la sesión por {formatCount(sessionPolicy.rememberedDays, "día", "días")} solo en
 						tu equipo. Sin marcar, se cierra tras{" "}
 						{formatCount(sessionPolicy.idleHours, "hora", "horas")} sin uso o al cumplir 24 horas.
 					</span>
 				</span>
 			</label>
-			{error ? (
-				<p
-					className="border-danger/20 bg-danger/8 text-danger rounded-xl border px-4 py-3 text-sm"
-					role="alert"
-				>
-					{error}
-				</p>
-			) : null}
-			<Button className="w-full" disabled={pending} type="submit">
-				<KeyRound aria-hidden size={18} />
+			{error && <FormAlert>{error}</FormAlert>}
+			<Button arrow className="mt-1 w-full" disabled={pending} type="submit">
 				{pending ? "Ingresando…" : "Ingresar"}
 			</Button>
-			<Link
-				className="text-accent-strong focus-visible:outline-accent inline-flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-				href="/recover"
-			>
+			<ButtonLink variant="text" href="/recover">
 				¿Olvidaste tu contraseña?
-			</Link>
+			</ButtonLink>
 		</form>
 	);
 }
