@@ -81,8 +81,14 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 				</span>
 			</label>
 			{error && <FormAlert>{error}</FormAlert>}
-			<Button arrow className="mt-1 w-full" disabled={pending} type="submit">
-				{pending ? "Ingresando…" : "Ingresar"}
+			<Button
+				arrow
+				className="mt-1 w-full"
+				loading={pending}
+				loadingLabel="Ingresando…"
+				type="submit"
+			>
+				Ingresar
 			</Button>
 			<ButtonLink variant="text" href="/recover">
 				¿Olvidaste tu contraseña?

@@ -5,7 +5,7 @@ import { cn } from "@/lib/util/cn";
 
 export interface ChoiceProps<T extends string> {
 	label: string;
-	options: readonly { value: T; label: ReactNode; disabled?: boolean }[];
+	options: readonly { value: T; label: ReactNode; count?: number; disabled?: boolean }[];
 	value: T;
 	onChange: (value: T) => void;
 	className?: string;
@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string>({
 				<button
 					type="button"
 					aria-pressed={value === option.value}
-					className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface min-h-11 min-w-11 flex-1 rounded-full px-2 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] disabled:opacity-55"
+					className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:text-ink-muted min-h-11 min-w-11 flex-1 rounded-full px-5 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98]"
 					key={option.value}
 					disabled={option.disabled}
 					onClick={() => onChange(option.value)}

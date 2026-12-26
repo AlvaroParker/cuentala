@@ -34,6 +34,7 @@ function Header({ account = false, children }: { account?: boolean; children: Re
 					height={104}
 					width={557}
 					src="/cuentala.svg"
+					loading="eager"
 					unoptimized
 				/>
 				<Image

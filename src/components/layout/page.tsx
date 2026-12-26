@@ -33,7 +33,7 @@ export function Page({
 			{back && (
 				<div
 					data-page-back=""
-					className="bg-blush flex min-h-[62px] items-center justify-between gap-3 pr-3 pl-3.5 md:mx-auto md:w-[calc(100%-64px)] md:max-w-[1184px] md:bg-transparent md:px-0 md:pt-[18px]"
+					className="bg-blush flex min-h-[62px] items-center justify-between gap-3 pr-3 pl-3.5 md:mx-auto md:w-[calc(100%-48px)] md:max-w-[1184px] md:bg-transparent md:px-0 md:pt-[18px] lg:w-[calc(100%-64px)]"
 				>
 					<ButtonLink
 						variant="text"
@@ -56,7 +56,7 @@ export function Page({
 			)}
 			<div
 				className={cn(
-					"mx-auto w-[calc(100%-40px)] max-w-[1184px] md:w-[calc(100%-64px)] md:pb-16",
+					"mx-auto w-[calc(100%-40px)] max-w-[1184px] max-[340px]:w-[calc(100%-28px)] md:w-[calc(100%-48px)] md:pb-16 lg:w-[calc(100%-64px)]",
 					task ? "pt-[18px]" : "pt-[22px] pb-8",
 					back ? "md:pt-[18px]" : "md:pt-10",
 				)}

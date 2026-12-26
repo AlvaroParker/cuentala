@@ -42,7 +42,7 @@ export function FieldShell({
 				{children}
 			</div>
 			{hint && (
-				<span className="text-ink-muted" id={`${id}-hint`}>
+				<span className="text-ink-muted pr-0.5 pl-[15px] leading-[1.4]" id={`${id}-hint`}>
 					{hint}
 				</span>
 			)}

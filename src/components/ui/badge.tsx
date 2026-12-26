@@ -11,7 +11,7 @@ export function Badge({ children, className, tone = "neutral" }: BadgeProps) {
 	return (
 		<span
 			className={cn(
-				"inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-sm font-semibold [overflow-wrap:anywhere]",
+				"inline-flex max-w-full items-center rounded-full px-2.5 py-[3px] text-sm leading-[1.4] font-semibold [overflow-wrap:anywhere]",
 				tone === "neutral" && "bg-paper-strong text-ink-muted",
 				tone === "pending" && "bg-peach text-pending-strong",
 				tone === "paid" && "bg-mint text-positive-strong",

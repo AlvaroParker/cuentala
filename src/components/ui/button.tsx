@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/util/cn";
@@ -23,7 +23,7 @@ export function buttonClassName({
 	className,
 }: ActionProps & { className?: string } = {}) {
 	return cn(
-		"group/action inline-flex min-w-0 max-w-full items-center justify-center gap-[9px] rounded-full text-center font-bold [overflow-wrap:anywhere] active:enabled:scale-[.98] disabled:pointer-events-none disabled:opacity-55",
+		"group/action inline-flex min-w-0 max-w-full items-center justify-center gap-[9px] rounded-full text-center font-bold [overflow-wrap:anywhere] active:scale-[.98] disabled:active:scale-100 disabled:not-aria-busy:bg-paper-strong disabled:not-aria-busy:text-ink-muted",
 		variant === "text"
 			? "min-h-11 gap-[7px] text-[.9375rem]"
 			: size === "sm"
@@ -49,15 +49,56 @@ export function Button({
 	arrow,
 	children,
 	className,
+	loading,
+	loadingLabel,
+	disabled,
 	size,
 	type = "button",
 	variant,
 	...props
-}: ComponentProps<"button"> & ActionProps) {
-	return (
-		<button className={buttonClassName({ size, variant, className })} type={type} {...props}>
+}: ComponentProps<"button"> & ActionProps & { loading?: boolean; loadingLabel?: string }) {
+	const content = (
+		<>
 			{children}
 			{arrow && <Arrow />}
+		</>
+	);
+	return (
+		<button
+			className={buttonClassName({ size, variant, className })}
+			type={type}
+			disabled={disabled || loading}
+			aria-busy={loading}
+			{...props}
+		>
+			{loadingLabel ? (
+				<span className="grid min-w-0">
+					<span
+						aria-hidden={loading}
+						className={cn(
+							"col-start-1 row-start-1 inline-flex items-center justify-center gap-[9px]",
+							loading && "invisible",
+						)}
+					>
+						{content}
+					</span>
+					<span
+						aria-hidden={!loading}
+						className={cn(
+							"col-start-1 row-start-1 inline-flex items-center justify-center gap-[9px]",
+							!loading && "invisible",
+						)}
+					>
+						<LoaderCircle aria-hidden size={18} className={loading ? "animate-spin" : undefined} />
+						{loadingLabel}
+					</span>
+				</span>
+			) : (
+				<>
+					{loading && <LoaderCircle aria-hidden size={18} className="animate-spin" />}
+					{content}
+				</>
+			)}
 		</button>
 	);
 }
