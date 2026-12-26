@@ -1,7 +1,7 @@
 # Cuentas del mes
 
 En **Casa → Cuentas del mes** cada integrante puede registrar una boleta, corregir el vencimiento,
-adjuntar su archivo y marcar el día en que pagó al proveedor fuera de Depto. El pago al proveedor
+adjuntar su archivo y marcar el día en que pagó al proveedor fuera de Cuentala. El pago al proveedor
 y los reembolsos entre integrantes son independientes.
 
 Quien administra la casa puede crear o editar reglas y pausarlas. La libreta de **Casa** mantiene
@@ -27,7 +27,7 @@ iguales entre las personas de la regla. Antes de que llegue la boleta, los monto
 se muestran como tal.
 
 La primera acción sobre la cuenta guarda una copia de la división. Cambiarla, borrarla o editar la
-regla después no modifica ese mes. Depto no propone montos, y pide dividir a mano, cuando:
+regla después no modifica ese mes. Cuentala no propone montos, y pide dividir a mano, cuando:
 
 - Alguien de la división salió antes de que terminara el mes.
 - Alguien de la división ya no tiene acceso a la casa.

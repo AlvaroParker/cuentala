@@ -580,7 +580,7 @@ export function ReimbursementList({
 						<p className="text-ink-muted text-sm leading-6">
 							{paymentShare.paymentEffect?.kind === "reuse"
 								? `Volveremos a aplicar ${formatMoney(paymentShare.paymentEffect.amountMinor, currency)} del dinero que ya registraste. No se sumará otra transferencia.`
-								: `Registraremos una nueva transferencia por ${formatMoney(remainingMinor(paymentShare), currency)}. Depto no mueve dinero.`}
+								: `Registraremos una nueva transferencia por ${formatMoney(remainingMinor(paymentShare), currency)}. Cuentala no mueve dinero.`}
 						</p>
 					) : null}
 					{unapplied &&

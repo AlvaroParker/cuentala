@@ -27,7 +27,7 @@ Estas formas de entrar no dependen del modo:
   cuenta.
 
 La persona que crea una casa la administra, participa en sus gastos y recibe las categorías
-iniciales. Quien opera el sitio no necesita una cuenta en Depto y no obtiene acceso a esas casas.
+iniciales. Quien opera el sitio no necesita una cuenta en Cuentala y no obtiene acceso a esas casas.
 
 ## Activar el registro en una instalación propia
 

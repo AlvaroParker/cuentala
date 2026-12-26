@@ -2117,7 +2117,7 @@ describe("Authenticated MCP SDK workflows", () => {
 			});
 			expect(forbidden.structuredContent, name).toMatchObject({
 				code: "FORBIDDEN",
-				message: expect.stringContaining("inicia sesión en Depto como administrador"),
+				message: expect.stringContaining("inicia sesión en Cuentala como administrador"),
 			});
 		}
 		const locked = await client.callTool({

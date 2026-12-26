@@ -104,10 +104,10 @@ export function BulkPaymentDialog({
 	const unusedBefore = rejected?.previous.unapplied?.amountMinor ?? 0;
 	const unusedNow = unapplied?.amountMinor ?? 0;
 	const summary = preview
-		? `${expenseCountLabel(preview.expenseCount)} por un total de ${total}. Confirma solo si ya pagaste. Depto no transfiere dinero.`
+		? `${expenseCountLabel(preview.expenseCount)} por un total de ${total}. Confirma solo si ya pagaste. Cuentala no transfiere dinero.`
 		: loadError
 			? "Falta verificar el monto y los gastos incluidos. No se ha registrado ningún pago."
-			: "Estamos verificando los gastos y el monto pendiente. Depto no transfiere dinero.";
+			: "Estamos verificando los gastos y el monto pendiente. Cuentala no transfiere dinero.";
 	const nothingPendingMessage = rejected
 		? undefined // The notice already says so.
 		: `Ya no tienes gastos pendientes con ${recipientName}.`;

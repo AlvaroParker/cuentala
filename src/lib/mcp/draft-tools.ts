@@ -368,7 +368,7 @@ function possibleDuplicates(
 	if (denied)
 		return {
 			...mcpBusinessError(
-				`${message} Autoriza expenses:read para revisarlos, o revísalos en Depto con reviewUrl.`,
+				`${message} Autoriza expenses:read para revisarlos, o revísalos en Cuentala con reviewUrl.`,
 				"POSSIBLE_DUPLICATE",
 				{ reviewUrl },
 			),

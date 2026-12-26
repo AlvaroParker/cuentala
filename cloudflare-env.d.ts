@@ -10,7 +10,7 @@ interface __BaseEnv_CloudflareEnv {
 	REGISTRATION_MODE: "private";
 	SESSION_IDLE_HOURS: "8";
 	SESSION_REMEMBERED_DAYS: "30";
-	RESEND_FROM_EMAIL: "La cuenta <info@depto.parker.ci>";
+	RESEND_FROM_EMAIL: "Cuentala <info@depto.parker.ci>";
 	AUTH_SECRET: string;
 	RESEND_API_KEY: string;
 	WORKER_SELF_REFERENCE: Service<typeof import("./custom-worker").default>;

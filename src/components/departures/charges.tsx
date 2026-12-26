@@ -302,7 +302,7 @@ function Charge({
 				<p className="text-ink-muted mt-2 max-w-prose">
 					{missing
 						? `Además de la tuya, ${missing === 1 ? "falta otra respuesta" : `faltan otras ${missing} respuestas`}. Hasta entonces nadie debe nada.`
-						: "Solo falta tu respuesta. Si aceptas, se vuelve deuda de inmediato. Depto no mueve dinero."}
+						: "Solo falta tu respuesta. Si aceptas, se vuelve deuda de inmediato. Cuentala no mueve dinero."}
 				</p>
 			) : null}
 			{state === "applied" && charge.expenseId && scope.kind === "member" ? (

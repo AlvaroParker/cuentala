@@ -179,7 +179,7 @@ function unableToAgree(correcting: DepartureCharge | undefined, able: Set<string
 	return missing.length ? (
 		<p className={note}>
 			{joinNames(missing.map((id) => nameOf(names, id)))} ya no{" "}
-			{missing.length === 1 ? "puede" : "pueden"} responder en Depto y no{" "}
+			{missing.length === 1 ? "puede" : "pueden"} responder en Cuentala y no{" "}
 			{missing.length === 1 ? "está" : "están"} en esta propuesta. Revisa los montos.
 		</p>
 	) : null;
@@ -188,8 +188,8 @@ function unableToAgree(correcting: DepartureCharge | undefined, able: Set<string
 function SubjectUnable({ names }: { names: Names }) {
 	return (
 		<p className="text-pending-strong font-semibold">
-			{nameOf(names, names.subjectId)} no puede responder en Depto, así que no se puede acordar nada
-			en su nombre.
+			{nameOf(names, names.subjectId)} no puede responder en Cuentala, así que no se puede acordar
+			nada en su nombre.
 		</p>
 	);
 }
@@ -512,7 +512,7 @@ export function BillForm({
 								<p className="text-pending-strong [overflow-wrap:anywhere]">
 									{joinNames(left.map(({ name }) => name))} también{" "}
 									{left.length === 1 ? "comparte" : "comparten"} esta cuenta, pero no{" "}
-									{left.length === 1 ? "puede" : "pueden"} aceptar en Depto. El reparto no{" "}
+									{left.length === 1 ? "puede" : "pueden"} aceptar en Cuentala. El reparto no{" "}
 									{left.length === 1 ? "le" : "les"} cobra.
 								</p>
 							) : null}

@@ -357,7 +357,7 @@ function Plan({ context }: { context: Context }) {
 					<p className="mt-1">
 						Revisa cada pago por separado, aunque vaya a la misma persona. Si cambia el
 						destinatario, abre el detalle y espera a que todos acepten. Si dos pagos comparten un
-						gasto, elige cuál proponer primero. Depto no mueve dinero.
+						gasto, elige cuál proponer primero. Cuentala no mueve dinero.
 					</p>
 				</div>
 			)}

@@ -467,7 +467,7 @@ export function BillDetail({
 						</summary>
 						<form className="grid min-w-0 gap-4 pb-4" onSubmit={payment}>
 							<p className="text-ink-muted">
-								Registra un pago que ya hiciste fuera de Depto. Esto no mueve dinero ni salda
+								Registra un pago que ya hiciste fuera de Cuentala. Esto no mueve dinero ni salda
 								reembolsos.
 							</p>
 							<Field

@@ -255,7 +255,7 @@ export async function getSettlementPlanTool(actor: OAuthActor): Promise<CallTool
 			(problems.includes("membership")
 				? "Hay deudas con personas que ya no participan. Como en la web, no se proponen acuerdos hasta resolverlas."
 				: plan.suggestions.length
-					? "Las sugerencias no cambian las deudas. Todos deben aceptar en Depto. Cada pago a otra persona necesita además una transferencia real confirmada por quien la envía."
+					? "Las sugerencias no cambian las deudas. Todos deben aceptar en Cuentala. Cada pago a otra persona necesita además una transferencia real confirmada por quien la envía."
 					: "Hoy no hay nada que simplificar."),
 		{
 			household: connectedHousehold(actor),

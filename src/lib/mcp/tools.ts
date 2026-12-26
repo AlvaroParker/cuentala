@@ -131,7 +131,7 @@ const membershipEnded = () => mcpBusinessError("Ya no tienes acceso a esta casa.
 function writeError(
 	cause: unknown,
 	action: string,
-	advice = "Revisa el estado actual del gasto en Depto antes de volver a intentarlo.",
+	advice = "Revisa el estado actual del gasto en Cuentala antes de volver a intentarlo.",
 ) {
 	if (isExpenseActorForbidden(cause)) return membershipEnded();
 	if (isSettlementLinked(cause)) return reimbursementError("settlement_linked");
@@ -484,7 +484,7 @@ export async function createExpenseTool(input: Record<string, unknown>, actor: O
 				const outcome = await attachMcpReceipt(actor, created.expense.id, file, true);
 				if (outcome === "unconfirmed") {
 					warning =
-						"El gasto se creó, pero no pudimos confirmar el recibo. Revisa el archivo en Depto antes de volver a adjuntarlo. Si repites la creación, usa la misma clave.";
+						"El gasto se creó, pero no pudimos confirmar el recibo. Revisa el archivo en Cuentala antes de volver a adjuntarlo. Si repites la creación, usa la misma clave.";
 				} else if (outcome === "failed") {
 					warning = "El gasto se creó, pero no pudimos adjuntar el recibo.";
 				} else {
@@ -555,7 +555,7 @@ export async function markMyPaymentPaidWithProofTool(
 			return mcpBusinessError(PAYMENT_CHANGED.message, PAYMENT_CHANGED.code);
 		if (attached.kind === "unconfirmed")
 			return mcpBusinessError(
-				"No pudimos confirmar si se guardaron el pago y su comprobante. Revisa el gasto y el archivo en Depto antes de volver a intentarlo.",
+				"No pudimos confirmar si se guardaron el pago y su comprobante. Revisa el gasto y el archivo en Cuentala antes de volver a intentarlo.",
 				"TEMPORARILY_UNAVAILABLE",
 			);
 		if (attached.kind === "unsupported_currency" || attached.kind === "redirect_review_required")
@@ -649,7 +649,7 @@ export async function updateExpenseTool(
 			issues: [{ path: "kindId", message: "Consulta las categorías disponibles." }],
 		});
 	const openSplitRestriction =
-		"Para recalcular una cuenta abierta, inicia sesión en Depto como administrador de la casa. Si tienes permiso para registrar reembolsos, puedes ajustar tu parte pendiente con update_my_open_share_amount.";
+		"Para recalcular una cuenta abierta, inicia sesión en Cuentala como administrador de la casa. Si tienes permiso para registrar reembolsos, puedes ajustar tu parte pendiente con update_my_open_share_amount.";
 	if (preview) {
 		const result = await previewExpenseUpdate(actor.householdId, existing.val, parsed.data, actor);
 		if (result.err) return mcpBusinessError("No pudimos calcular el cambio.");
@@ -777,7 +777,7 @@ export async function attachReceiptTool(expenseId: string, input: unknown, actor
 		);
 		if (outcome === "unconfirmed")
 			return mcpBusinessError(
-				"No pudimos confirmar si se guardó el recibo. Revisa el archivo del gasto en Depto antes de reemplazarlo.",
+				"No pudimos confirmar si se guardó el recibo. Revisa el archivo del gasto en Cuentala antes de reemplazarlo.",
 				"TEMPORARILY_UNAVAILABLE",
 			);
 		if (outcome === "failed") return mcpBusinessError("No pudimos guardar el recibo.");
@@ -935,8 +935,8 @@ export async function recordReimbursementTool(input: unknown, proof: unknown, ac
 		const recorded = await findTransferByKey(actor, data.idempotencyKey);
 		const reason =
 			recorded.ok && recorded.val
-				? `Esta clave ya registró la transferencia ${recorded.val} con otros datos. Revisa el pago y su fecha en Depto.`
-				: "La clave ya se usó con otros datos. Revisa el pago original en Depto.";
+				? `Esta clave ya registró la transferencia ${recorded.val} con otros datos. Revisa el pago y su fecha en Cuentala.`
+				: "La clave ya se usó con otros datos. Revisa el pago original en Cuentala.";
 		return mcpBusinessError(`${reason} No cambies de clave para reintentarlo.`, "CONFLICT");
 	};
 	if (existing)
@@ -984,7 +984,7 @@ export async function recordReimbursementTool(input: unknown, proof: unknown, ac
 	if (result?.kind === "forbidden") return membershipEnded();
 	if (!result)
 		return mcpBusinessError(
-			"No pudimos confirmar si se registró el reembolso. Revisa el pago en Depto. Si vuelves a intentarlo, usa la misma clave y los mismos datos.",
+			"No pudimos confirmar si se registró el reembolso. Revisa el pago en Cuentala. Si vuelves a intentarlo, usa la misma clave y los mismos datos.",
 			"TEMPORARILY_UNAVAILABLE",
 		);
 	// Only clean up after an answered refusal or a replay, checking for the winning payment first.
@@ -1068,7 +1068,7 @@ export async function payAllMyDebtTool(
 		return result.val.kind === "invalid_proof"
 			? mcpBusinessError("No pudimos leer el comprobante de pago.", "INVALID_FILE")
 			: mcpBusinessError(
-					"No pudimos confirmar si se marcaron los pagos. Revisa el pago en Depto. Si reintentas, usa el mismo confirmationToken para no duplicarlo.",
+					"No pudimos confirmar si se marcaron los pagos. Revisa el pago en Cuentala. Si reintentas, usa el mismo confirmationToken para no duplicarlo.",
 					"TEMPORARILY_UNAVAILABLE",
 				);
 	if (result.val.kind === "confirmation_required")

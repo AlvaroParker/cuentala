@@ -163,7 +163,7 @@ export function TransferReviewPanel({
 					</label>
 				) : null}
 				<p className="text-ink-muted text-sm leading-5">
-					Depto no mueve dinero. Regístrala solo si ya la hiciste en tu banco.
+					Cuentala no mueve dinero. Regístrala solo si ya la hiciste en tu banco.
 				</p>
 				{progress !== null ? (
 					<p className="text-ink-muted text-sm tabular-nums" role="status">

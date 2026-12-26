@@ -75,7 +75,7 @@ del acuerdo, tanto en el mes en que se aplicó como en el que se deshizo. Si amb
 ocurrieron el mismo mes, el acuerdo aparece una sola vez.
 
 Los pagos sin fecha aparecen aparte, en el mes en que se registraron según la hora de Santiago.
-Los totales suman los montos documentados. Si un pago se liberó antes de que Depto guardara el
+Los totales suman los montos documentados. Si un pago se liberó antes de que Cuentala guardara el
 motivo, alguien pudo volver a anotarlo. Los dos registros podrían representar una sola transferencia.
 Revisa los comprobantes antes de volver a usar ese dinero.
 

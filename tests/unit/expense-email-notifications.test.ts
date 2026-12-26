@@ -40,7 +40,7 @@ describe("expense-created email delivery", () => {
 			{
 				apiKey: "re_test",
 				appBaseUrl: "https://depto.parker.ci/",
-				from: "La cuenta <info@depto.parker.ci>",
+				from: "Cuentala <info@depto.parker.ci>",
 			},
 			fetcher as unknown as typeof fetch,
 		);
@@ -60,7 +60,7 @@ describe("expense-created email delivery", () => {
 			to: string[];
 		}>;
 		expect(messages.map(({ to }) => to)).toEqual([["alvaro@example.com"], ["camila@example.com"]]);
-		expect(messages[0].from).toBe("La cuenta <info@depto.parker.ci>");
+		expect(messages[0].from).toBe("Cuentala <info@depto.parker.ci>");
 		expect(messages[0].text).toContain("Tu parte: $15.000");
 		expect(messages[0].text).toContain(
 			"https://depto.parker.ci/households/open?household=household-1&next=%2Fexpenses%2Fexpense-1",

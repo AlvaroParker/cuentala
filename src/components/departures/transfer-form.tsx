@@ -106,7 +106,7 @@ export function TransferForm(props: TransferFormProps) {
 				{submission.unanswered ? "Retomar registro sin confirmar" : "Registrar una transferencia"}
 			</Button>
 			<Dialog
-				description="Haz primero la transferencia en tu banco. Depto solo la registra: no mueve dinero."
+				description="Haz primero la transferencia en tu banco. Cuentala solo la registra: no mueve dinero."
 				onClose={guard.dismiss}
 				open={open}
 				title={`Transferencia a ${props.recipient.name}`}

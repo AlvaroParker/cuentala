@@ -79,7 +79,7 @@ export function RedirectPayment({
 				</p>
 			) : (
 				<p>
-					Si todavía vas a pagar, hazlo en tu banco y vuelve aquí. Depto solo registra lo que ya
+					Si todavía vas a pagar, hazlo en tu banco y vuelve aquí. Cuentala solo registra lo que ya
 					hiciste.
 				</p>
 			)}

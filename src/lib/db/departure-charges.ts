@@ -182,7 +182,9 @@ export function proposeCharge(
 		if (!allowed) return { kind: "not_found" };
 		const able = new Set(allowed.filter(({ canAgree }) => canAgree).map(({ id }) => id));
 		if ([...involved].some((id) => !able.has(id)))
-			return invalid("Alguna de esas personas no puede confirmar en Depto. Revisa la selección.");
+			return invalid(
+				"Alguna de esas personas no puede confirmar en Cuentala. Revisa la selección.",
+			);
 
 		const id = createId();
 		const at = now.toISOString();

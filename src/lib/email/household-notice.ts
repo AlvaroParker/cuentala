@@ -1,4 +1,5 @@
 import type { NotificationKind } from "@/lib/const/notifications";
+import { emailLayout } from "@/lib/email/template";
 import { normalizeApplicationOrigin } from "@/lib/oauth/validation";
 
 const RESEND_URL = "https://api.resend.com/emails";
@@ -106,8 +107,7 @@ export function buildHouseholdNotice(notice: HouseholdNotice, config: NoticeMail
 		reason,
 		`Cambiar o desactivar avisos: ${settings}`,
 	].join("\n");
-	const html = `
-		<div style="font-family:ui-sans-serif,system-ui,sans-serif;color:#292923;line-height:1.6;max-width:560px">
+	const html = emailLayout(`
 			<p>Hola ${escapeHtml(name)}:</p>
 			${notice.sections
 				.map(
@@ -116,11 +116,11 @@ export function buildHouseholdNotice(notice: HouseholdNotice, config: NoticeMail
 			<ul style="margin:0 0 8px;padding-left:20px">${section.lines
 				.map((line) => `<li style="margin:4px 0">${escapeHtml(line)}</li>`)
 				.join("")}</ul>
-			<p style="margin:0"><a href="${escapeHtml(link(section.path))}" style="color:#9f3f2e;font-weight:600">${escapeHtml(section.action)}</a></p>`,
+			<p style="margin:0"><a href="${escapeHtml(link(section.path))}" style="color:#752447;font-weight:700">${escapeHtml(section.action)}</a></p>`,
 				)
 				.join("")}
-			<p style="border-top:1px solid #ddd3c4;color:#5f5d54;font-size:13px;margin:28px 0 0;padding-top:16px">Datos al ${escapeHtml(asOf)}. ${escapeHtml(reason)} <a href="${escapeHtml(settings)}" style="color:#9f3f2e">Cambiar o desactivar avisos</a></p>
-		</div>`;
+			<p style="border-top:1px solid #ead6dc;color:#725761;font-size:14px;margin:28px 0 0;padding-top:16px">Datos al ${escapeHtml(asOf)}. ${escapeHtml(reason)} <a href="${escapeHtml(settings)}" style="color:#752447">Cambiar o desactivar avisos</a></p>
+		`);
 	return JSON.stringify({ from: config.from, html, subject, text, to: [notice.email] });
 }
 

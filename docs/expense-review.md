@@ -1,6 +1,6 @@
 # Expense reviews
 
-Depto shows what a write would do before it happens in three cases: a purchase that looks already
+Cuentala shows what a write would do before it happens in three cases: a purchase that looks already
 recorded, a correction that moves money, and a deletion. A review never writes. The write that
 follows names what was reviewed, and D1 refuses it when that is no longer true.
 

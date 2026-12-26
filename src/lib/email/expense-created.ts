@@ -1,4 +1,5 @@
 import type { ExpenseNotificationRecipient } from "@/lib/db/participants";
+import { emailAction, emailLayout } from "@/lib/email/template";
 import type { ExpenseDetail } from "@/lib/types/expense";
 import { escapeHtml } from "@/lib/util/escape-html";
 import { formatExpenseDate, formatMoney } from "@/lib/util/format";
@@ -57,11 +58,10 @@ function buildMessage(
 		"",
 		`Revisa el detalle: ${expenseUrl}`,
 	].join("\n");
-	const html = `
-		<div style="font-family:ui-sans-serif,system-ui,sans-serif;color:#292923;line-height:1.6;max-width:560px">
+	const html = emailLayout(`
 			<p>Hola ${escapeHtml(recipient.name)},</p>
 			<p><strong>${escapeHtml(creatorName)}</strong> registró un nuevo gasto compartido contigo.</p>
-			<div style="background:#f7f1e7;border:1px solid #e6d9c8;border-radius:16px;padding:20px;margin:20px 0">
+			<div style="background:#fff;border:1px solid #ead6dc;border-radius:20px;padding:20px;margin:20px 0">
 				<h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(expense.name)}</h1>
 				<p style="margin:4px 0">Total: <strong>${escapeHtml(total)}</strong></p>
 				<p style="margin:4px 0">${escapeHtml(shareLabel)}: <strong>${escapeHtml(share)}</strong></p>
@@ -73,8 +73,8 @@ function buildMessage(
 					? "<p>Puedes ajustar tu monto pendiente desde el detalle de la cuenta.</p>"
 					: ""
 			}
-			<p><a href="${escapeHtml(expenseUrl)}" style="background:#a94f35;color:#fff;text-decoration:none;border-radius:10px;padding:11px 16px;display:inline-block">Ver gasto</a></p>
-		</div>`;
+			${emailAction(expenseUrl, "Ver gasto")}
+		`);
 
 	return { from: config.from, html, subject, text, to: [recipient.email] };
 }

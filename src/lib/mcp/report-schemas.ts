@@ -53,7 +53,7 @@ export const ReimbursementPreviewSchema = z.object({
 	remainingDebtMinor: money.describe("Todo lo que seguiría debiendo a esa persona."),
 	amountDueToMeMinor: money.describe("Lo que esa persona le debe al usuario. No se descuenta."),
 	unappliedMinor: money.describe(
-		"Dinero que el usuario ya transfirió a esa persona y que no cubre ningún gasto. No se descuenta. Conviene aplicarlo en Depto antes de registrar otro pago.",
+		"Dinero que el usuario ya transfirió a esa persona y que no cubre ningún gasto. No se descuenta. Conviene aplicarlo en Cuentala antes de registrar otro pago.",
 	),
 	similarTransfers: z
 		.array(z.object({ id: z.string(), paidOn: day.nullable(), recordedAt: z.string() }))
@@ -80,7 +80,7 @@ const SettlementRouteSchema = z.object({
 		.describe("Las deudas originales de la ruta, dichas al usuario conectado."),
 	requiresAgreementFrom: z
 		.array(z.string())
-		.describe("Todas estas personas tienen que aceptar en Depto. Sin eso nada cambia."),
+		.describe("Todas estas personas tienen que aceptar en Cuentala. Sin eso nada cambia."),
 	agreementStatus: z
 		.enum(["awaiting_agreement", "awaiting_payment"])
 		.nullable()
@@ -293,7 +293,7 @@ const TransferSchema = z.strictObject({
 			"Solo en pagos antiguos que pudieron cubrir más: lo confirmado, o null si no se sabe en pesos.",
 		),
 	paidOn: day.nullable().describe("Fecha de pago informada. null si nadie la indicó."),
-	recordedAt: z.string().describe("Cuándo se registró en Depto. No es la fecha de pago."),
+	recordedAt: z.string().describe("Cuándo se registró en Cuentala. No es la fecha de pago."),
 	source: ReimbursementSourceSchema,
 	evidence: ReimbursementEvidenceSchema.describe(
 		"recorded se registró al pagar; reconstructed se reconstruyó de datos antiguos; reconstructed_unverified pudo ser por un monto mayor.",

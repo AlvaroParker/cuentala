@@ -249,7 +249,7 @@ export function DeleteExpenseButton({
 						{final
 							? null
 							: payments > 0
-								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y los comprobantes. Depto no devuelve dinero."
+								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y los comprobantes. Cuentala no devuelve dinero."
 								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su comprobante y su historial."}
 					</ReviewActions>
 				</div>

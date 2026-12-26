@@ -1,8 +1,8 @@
-# La cuenta de la casa
+# Cuentala
 
 [![CI](https://github.com/AlvaroParker/depto/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AlvaroParker/depto/actions/workflows/ci.yml?query=branch%3Amain)
 
-Depto es una aplicación privada para llevar los gastos compartidos de un hogar en pesos chilenos
+Cuentala es una aplicación privada para llevar los gastos compartidos de un hogar en pesos chilenos
 (CLP).
 
 - **En la web**, registra gastos, elige quién participa, divide el monto y adjunta comprobantes.
@@ -50,6 +50,14 @@ Edita [`wrangler.jsonc`](wrangler.jsonc) para tu cuenta.
   recuperar una contraseña olvidada.
 - Para cambiar **cuánto duran las sesiones**, ajusta `SESSION_IDLE_HOURS` o `SESSION_REMEMBERED_DAYS`
   en `vars`. Consulta [Acceso a la cuenta](docs/account-access.md).
+
+#### Si cambia el dominio
+
+Actualiza la ruta de Cloudflare en `routes` y el origen HTTPS en `vars.APP_BASE_URL`. Verifica el
+nuevo dominio de envío en Resend, actualiza `vars.RESEND_FROM_EMAIL` y vuelve a publicar. Redirige
+las visitas web del dominio anterior al nuevo conservando la ruta y la consulta. Cada persona
+deberá iniciar sesión otra vez. Vuelve a conectar los asistentes de IA con la nueva URL de
+`/mcp` porque tanto el recurso como los tokens de OAuth están vinculados al origen anterior.
 
 ### 3. Aplica las migraciones y publica
 
@@ -104,7 +112,7 @@ asistente con `tools/list`. Para recuperar un pago, conserva la misma clave y lo
 Espera a que se publique de nuevo la versión actual para consultar fechas, anulaciones y
 comprobantes anteriores. Consulta la [guía de recuperación](docs/transfer-ledger.md#migrar-y-publicar).
 
-Desde `0030`, Depto conserva los comprobantes de pago reemplazados.
+Desde `0030`, Cuentala conserva los comprobantes de pago reemplazados.
 Consulta [cómo actualizar y comprobar el registro de
 transferencias](docs/transfer-ledger.md#actualizar-una-instalación).
 
@@ -137,20 +145,20 @@ montos que guardaste aunque después cambie la división.
 
 Cualquier integrante puede corregir un gasto dividido en partes iguales o con montos específicos.
 Solo un administrador puede recalcular una cuenta abierta desde la aplicación. Antes de guardar una
-corrección que mueve dinero, o de eliminar un gasto, Depto muestra las partes y los saldos de las
+corrección que mueve dinero, o de eliminar un gasto, Cuentala muestra las partes y los saldos de las
 personas afectadas, antes y después. Si la corrección toca partes con pagos registrados, también
 indica qué montos dejan de cubrirlas. Las transferencias y sus comprobantes se conservan en el
-[historial de pagos](docs/transfer-ledger.md). Depto no mueve dinero. Si alguien cambia el gasto
+[historial de pagos](docs/transfer-ledger.md). Cuentala no mueve dinero. Si alguien cambia el gasto
 mientras lo revisas, no se guarda nada y la revisión se actualiza.
 
-Al agregar un gasto o publicar un borrador, Depto avisa si se parece a uno ya registrado y explica
+Al agregar un gasto o publicar un borrador, Cuentala avisa si se parece a uno ya registrado y explica
 por qué. Puedes registrarlo igual si la compra se repitió a propósito.
 [Detalles técnicos](docs/expense-review.md)
 
 Cada gasto tiene un **Historial** con quién lo cambió, cuándo y los valores anteriores y nuevos. En
 **Gastos eliminados**, cualquier integrante puede revisar qué deudas y pagos volverían a contar al
 restaurar un gasto en pesos. Si alguien que figura en el gasto sale de la casa o vuelve a entrar
-antes de confirmar, Depto pide otra revisión.
+antes de confirmar, Cuentala pide otra revisión.
 
 Al eliminar un gasto con pagos, elige si quieres guardar lo pagado como **saldo a favor** o
 anular ese monto. El saldo aparece en el resumen y se descuenta automáticamente de próximas
@@ -158,7 +166,7 @@ deudas con quien recibió el pago. Si restauras el gasto, solo vuelve a contar l
 de ese saldo. Un monto anulado vuelve a estar pendiente. Los demás gastos no cambian.
 
 Si transferiste un monto que no cubre toda la deuda, usa **Registrar otro monto** en el resumen.
-Indica cuánto y qué día transferiste, y Depto te muestra qué gastos paga antes de guardar. En
+Indica cuánto y qué día transferiste, y Cuentala te muestra qué gastos paga antes de guardar. En
 **Pagos** ves **Todos**, **Enviados** y **Recibidos**. Anula un pago completo solo si nunca se hizo.
 
 En **Resumen → Simplificar deudas** puedes simular cómo saldar las cuentas de la casa. Por ejemplo,
@@ -232,7 +240,7 @@ con Streamable HTTP y OAuth. Inicia sesión, elige la casa a la que tendrá acce
 permisos solicitados. La conexión queda ligada a esa casa aunque después cambies de casa en el
 navegador. Puedes revocarla en **Ajustes → Aplicaciones conectadas**.
 
-El asistente también puede preparar borradores para que los revises en Depto antes de publicarlos.
+El asistente también puede preparar borradores para que los revises en Cuentala antes de publicarlos.
 Como incluye tus borradores privados, requiere un permiso aparte. Si ya tenías una conexión, vuelve a
 conectar la aplicación y acéptalo.
 
@@ -241,7 +249,7 @@ conectar la aplicación y acéptalo.
 Para un asistente que solo maneje boletas, registra y autoriza la aplicación con `bills:read`, para
 que vea qué cuentas faltan, y `bills:observe`, para que envíe avisos. Cada permiso se aprueba por
 separado. Ninguno permite ver o cambiar gastos, pagos o reembolsos. En **Casa → Cuentas del mes** puedes revisar cada aviso, elegir la cuenta y el
-mes o descartarlo. Depto funciona sin conectar un asistente.
+mes o descartarlo. Cuentala funciona sin conectar un asistente.
 [Avisos y revisión de cuentas](docs/household-bills.md)
 
 Otros tres permisos opcionales solo permiten consultar. También se aprueban por separado, y las
@@ -249,7 +257,7 @@ conexiones que ya tenías no los reciben:
 
 - `reimbursements:preview` calcula qué gastos cubriría un pago tuyo y cuánto quedarías debiendo.
 - `settlements:read` explica las deudas de la casa y cómo podrían simplificarlas. Los acuerdos se
-  proponen y aceptan solo en Depto.
+  proponen y aceptan solo en Cuentala.
 - `statements:read` muestra tu estado de cuenta de un mes, nunca el de otra persona.
 
 [Detalle de las herramientas](specs/002-mcp-expense-integration/contracts/mcp-tools.md#upgrade-to-250)
@@ -257,4 +265,4 @@ conexiones que ya tenías no los reciben:
 ## Contribuciones y licencia
 
 Consulta la [guía de contribución](CONTRIBUTING.md) para ejecutar y probar el proyecto en local.
-Depto se distribuye bajo la [licencia MIT](LICENSE).
+Cuentala se distribuye bajo la [licencia MIT](LICENSE).

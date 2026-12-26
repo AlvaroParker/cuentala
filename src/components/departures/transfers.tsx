@@ -59,10 +59,10 @@ function unusedAdvice(names: Names, { creditorId, debtorId }: AccountTransfer): 
 	const payer = nameOf(names, debtorId);
 	const recipient = nameOf(names, creditorId);
 	if (debtorId === names.viewerId)
-		return `Antes de transferir otra vez, úsalos en lo que le debas a ${recipient}. Si no le debes nada, pídele que te los devuelva fuera de Depto.`;
+		return `Antes de transferir otra vez, úsalos en lo que le debas a ${recipient}. Si no le debes nada, pídele que te los devuelva fuera de Cuentala.`;
 	if (creditorId === names.viewerId)
-		return `${payer} puede usarlos en lo que te deba. Si no te debe nada, devuélveselos fuera de Depto.`;
-	return `${payer} puede usarlos en lo que le deba a ${recipient}. Si no le debe nada, ${recipient} puede devolverlos fuera de Depto.`;
+		return `${payer} puede usarlos en lo que te deba. Si no te debe nada, devuélveselos fuera de Cuentala.`;
+	return `${payer} puede usarlos en lo que le deba a ${recipient}. Si no le debe nada, ${recipient} puede devolverlos fuera de Cuentala.`;
 }
 
 /** A credit is part of the unused amount. A refund outside Depto would leave it available. */

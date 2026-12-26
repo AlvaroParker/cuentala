@@ -122,7 +122,7 @@ export default async function NewTransferPage({
 				<h1 className="font-display text-4xl font-semibold tracking-[-0.03em]">Registrar pago</h1>
 				<p className="text-ink-muted mt-3 max-w-xl text-sm leading-6">
 					Anota dinero que ya transferiste. Puede ser cualquier monto, aunque no cubra toda la
-					deuda. Depto no mueve dinero.
+					deuda. Cuentala no mueve dinero.
 				</p>
 			</header>
 			{recipientId ? (

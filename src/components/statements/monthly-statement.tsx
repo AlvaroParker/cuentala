@@ -919,7 +919,7 @@ export function StatementMovements({ statement: s }: Props) {
 							Pagos sin fecha registrados este mes ({s.undated.length})
 						</summary>
 						<p className={hint}>
-							Estos montos corresponden a lo anotado en Depto. Como no conocemos la fecha de las
+							Estos montos corresponden a lo anotado en Cuentala. Como no conocemos la fecha de las
 							transferencias, quedan fuera del dinero enviado y recibido del mes.
 						</p>
 						<dl className="mt-3">

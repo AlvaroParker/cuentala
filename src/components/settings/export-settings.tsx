@@ -92,7 +92,7 @@ export function ExportSettings({ canManage, householdName }: ExportSettingsProps
 			if (controller.signal.aborted) return;
 			const link = document.createElement("a");
 			link.href = URL.createObjectURL(file);
-			link.download = scope === "household" ? "depto-casa.zip" : "depto-personal.zip";
+			link.download = scope === "household" ? "cuentala-casa.zip" : "cuentala-personal.zip";
 			link.click();
 			setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 			setNotice("Archivo listo. Revisa las descargas de tu navegador.");

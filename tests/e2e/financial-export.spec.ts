@@ -39,7 +39,7 @@ test("keeps export controls above navigation and starts a fresh visit with perso
 	const ready = page.waitForEvent("download");
 	await personal.click();
 	const file = await ready;
-	expect(file.suggestedFilename()).toBe("depto-personal.zip");
+	expect(file.suggestedFilename()).toBe("cuentala-personal.zip");
 	expect(await file.failure()).toBeNull();
 });
 

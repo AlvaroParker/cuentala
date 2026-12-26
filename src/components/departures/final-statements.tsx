@@ -60,7 +60,7 @@ export function FinalStatements({
 			{review?.kind === "unsupported_currency" ? (
 				<p className={`${panel} mt-4 max-w-prose py-4`}>
 					No se puede guardar un estado final nuevo, porque hay gastos o transferencias en otra
-					moneda y Depto solo suma pesos chilenos.
+					moneda y Cuentala solo suma pesos chilenos.
 				</p>
 			) : null}
 			{current ? (

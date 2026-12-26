@@ -8,8 +8,8 @@ interface Mail {
 	to: string[];
 }
 
-const VERIFY_SUBJECT = "Verifica tu correo en La cuenta";
-const RESET_SUBJECT = "Cambia tu contraseña de La cuenta";
+const VERIFY_SUBJECT = "Verifica tu correo en Cuentala";
+const RESET_SUBJECT = "Cambia tu contraseña de Cuentala";
 
 /** Mail the local server handed to the fake Resend fixture. Nothing leaves this machine. */
 function mailTo(address: string, subject: string): Mail[] {
