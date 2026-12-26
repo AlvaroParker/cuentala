@@ -11,11 +11,11 @@ export function Badge({ children, className, tone = "neutral" }: BadgeProps) {
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold",
-				tone === "neutral" && "border-line bg-paper-strong text-ink-muted",
-				tone === "pending" && "border-pending/20 bg-pending/10 text-pending-strong",
-				tone === "paid" && "border-positive/20 bg-positive/10 text-positive-strong",
-				tone === "settled" && "border-ink/10 bg-ink/7 text-ink",
+				"inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-sm font-semibold [overflow-wrap:anywhere]",
+				tone === "neutral" && "bg-paper-strong text-ink-muted",
+				tone === "pending" && "bg-peach text-pending-strong",
+				tone === "paid" && "bg-mint text-positive-strong",
+				tone === "settled" && "bg-blush text-ink",
 				className,
 			)}
 		>

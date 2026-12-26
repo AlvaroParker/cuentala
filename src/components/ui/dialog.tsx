@@ -167,7 +167,7 @@ export function Dialog({
 			aria-describedby={description ? descriptionId : undefined}
 			aria-labelledby={titleId}
 			aria-modal="true"
-			className="backdrop:bg-ink/45 fixed inset-0 z-50 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit backdrop:backdrop-blur-[2px]"
+			className="backdrop:bg-ink/50 fixed inset-0 z-50 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit"
 			onCancel={(event) => {
 				event.preventDefault();
 				onClose();
@@ -177,26 +177,26 @@ export function Dialog({
 		>
 			{open ? (
 				<div
-					className="flex h-full min-h-0 items-end justify-center pt-[env(safe-area-inset-top)] sm:items-center sm:p-6"
+					className="flex h-full min-h-0 items-end justify-center pt-[env(safe-area-inset-top)] md:items-center md:p-6"
 					onMouseDown={(event) => event.currentTarget === event.target && onClose()}
 				>
 					<div
-						className={`animate-rise border-line bg-paper flex max-h-full w-full min-w-0 flex-col overscroll-contain rounded-t-3xl border shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg sm:rounded-3xl ${pinHeading ? "overflow-clip" : "overflow-y-auto"}`}
+						className={`animate-rise bg-paper shadow-dialog flex max-h-[90%] w-full min-w-0 flex-col overscroll-contain rounded-t-[22px] md:max-w-[460px] md:rounded-[22px] ${pinHeading ? "overflow-clip" : "overflow-y-auto"}`}
 					>
 						<div
 							ref={headingRef}
-							className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6"
+							className="flex shrink-0 items-start justify-between gap-3 px-5 pt-[22px] pb-4 md:px-[26px] md:pt-[26px]"
 						>
 							<div className="min-w-0">
 								<h2
-									className="font-display text-ink text-2xl font-semibold [overflow-wrap:anywhere]"
+									className="font-display text-ink pt-1.5 text-[1.75rem] leading-[1.08]"
 									id={titleId}
 								>
 									{title}
 								</h2>
 								{description ? (
 									<p
-										className="text-ink-muted mt-1 text-sm [overflow-wrap:anywhere]"
+										className="text-ink-muted mt-4 text-[.9375rem] [overflow-wrap:anywhere]"
 										id={descriptionId}
 									>
 										{description}
@@ -205,7 +205,8 @@ export function Dialog({
 							</div>
 							<Button
 								aria-label="Cerrar"
-								className="-mt-2 -mr-2 size-11 shrink-0 p-0"
+								className="bg-paper-strong hover:bg-blush size-11 shrink-0 p-0"
+								size="sm"
 								data-dialog-close
 								onClick={onClose}
 								variant="ghost"
@@ -215,7 +216,7 @@ export function Dialog({
 						</div>
 						<div
 							aria-labelledby={scrollableReview ? titleId : undefined}
-							className={`focus-visible:outline-accent px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-6 sm:pb-6 ${pinHeading ? "min-h-0 overflow-y-auto overscroll-contain" : "shrink-0"}`}
+							className={`px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-[26px] md:pb-[26px] ${pinHeading ? "min-h-0 overflow-y-auto overscroll-contain" : "shrink-0"}`}
 							ref={contentRef}
 							role={scrollableReview ? "region" : undefined}
 							tabIndex={scrollableReview ? 0 : undefined}

@@ -1,6 +1,7 @@
 "use client";
 
-import { type InputHTMLAttributes, useLayoutEffect, useRef, useState } from "react";
+import { type InputHTMLAttributes, useId, useLayoutEffect, useRef, useState } from "react";
+import { fieldDescription, FieldShell } from "@/components/ui/field";
 import { cn } from "@/lib/util/cn";
 import { parseClpAmount } from "@/lib/util/clp-input";
 
@@ -10,6 +11,10 @@ interface MoneyInputProps extends Omit<
 > {
 	/** Subtracts: a minus written before the amount only repeats what the field already says. */
 	discount?: boolean;
+	label?: string;
+	error?: string;
+	hint?: string;
+	variant?: "default" | "large";
 	/** `unreadable` is what was written when it is not a whole amount in pesos. */
 	onValueChange: (value: number | null, unreadable?: string) => void;
 	/** Text kept from before that is not an amount. It is shown exactly as it was written. */
@@ -26,6 +31,12 @@ const thousands = new Intl.NumberFormat("es-CL");
 export function MoneyInput({
 	className,
 	discount = false,
+	label,
+	error,
+	hint,
+	variant = "default",
+	id,
+	"aria-describedby": describedBy,
 	onBlur,
 	onFocus,
 	onValueChange,
@@ -34,6 +45,9 @@ export function MoneyInput({
 	...props
 }: MoneyInputProps) {
 	const input = useRef<HTMLInputElement>(null);
+	const generatedId = useId();
+	const inputId = id ?? generatedId;
+	const large = variant === "large";
 	/** What is being typed. It stays verbatim until the person leaves the field. */
 	const [typed, setTyped] = useState<string | null>(null);
 	const editing = typed !== null;
@@ -44,19 +58,41 @@ export function MoneyInput({
 		if (editing) input.current?.select();
 	}, [editing]);
 
-	return (
-		<span className="relative block min-w-0">
+	const control = (
+		<span
+			className={cn(
+				"relative block min-w-0",
+				large &&
+					"font-display flex items-baseline text-[2.625rem] leading-[1.15] md:text-[3.125rem]",
+			)}
+		>
 			{prefix ? (
 				<span
 					aria-hidden
-					className="text-ink-faint pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm"
+					className={cn(
+						"pointer-events-none",
+						large
+							? value === null && "text-ink-muted"
+							: "text-ink-faint absolute inset-y-0 left-2.5 flex items-center text-sm",
+					)}
 				>
 					{prefix}
 				</span>
 			) : null}
 			<input
 				autoComplete="off"
-				className={cn("pl-6 text-right tabular-nums", className)}
+				aria-describedby={
+					label ? fieldDescription({ id: inputId, label, error, hint }, describedBy) : describedBy
+				}
+				aria-invalid={Boolean(error)}
+				id={inputId}
+				placeholder={large ? "0" : undefined}
+				className={cn(
+					"w-full min-w-0",
+					!label && "border-control bg-surface min-h-11 rounded-xl border px-3",
+					large ? "font-display py-0.5 text-left" : "pl-6 text-right tabular-nums",
+					className,
+				)}
 				inputMode="numeric"
 				onBlur={(event) => {
 					// Switching tabs blurs the window while this input stays active.
@@ -84,5 +120,12 @@ export function MoneyInput({
 				{...props}
 			/>
 		</span>
+	);
+	return label ? (
+		<FieldShell id={inputId} label={label} error={error} hint={hint} large={large}>
+			{control}
+		</FieldShell>
+	) : (
+		control
 	);
 }

@@ -33,6 +33,7 @@
 }
 
 @theme inline {
+	--color-artwork: #fdf8f1;
 	--color-paper: var(--paper);
 	--color-paper-strong: var(--paper-strong);
 	--color-surface: var(--surface);
@@ -166,6 +167,26 @@
 
 :is(.bg-ink, .bg-accent) :focus-visible {
 	outline-color: var(--blush);
+}
+
+.field:focus-within {
+	border-color: var(--ink);
+	outline: 1px solid var(--ink);
+}
+
+.field :is(input, textarea, select):focus {
+	outline: none;
+}
+
+.field:has([aria-invalid="true"]) {
+	border-color: var(--danger);
+	outline: 1px solid var(--danger);
+}
+
+.field :is([type="date"], [type="month"]) {
+	font-size: 1rem;
+	min-inline-size: 0;
+	text-align: left;
 }
 
 @keyframes rise {

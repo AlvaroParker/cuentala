@@ -1,108 +1,121 @@
-import type {
-	InputHTMLAttributes,
-	ReactNode,
-	SelectHTMLAttributes,
-	TextareaHTMLAttributes,
-} from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/util/cn";
 
-interface FieldShellProps {
-	children: ReactNode;
-	error?: string;
-	hint?: string;
+interface FieldProps {
 	id: string;
 	label: string;
+	error?: string;
+	hint?: string;
 }
 
-function FieldShell({ children, error, hint, id, label }: FieldShellProps) {
-	const message = error ?? hint;
+export function fieldDescription({ id, error, hint }: FieldProps, describedBy?: string) {
 	return (
-		<div className="text-ink grid max-w-full min-w-0 gap-2 text-sm font-medium">
-			<label htmlFor={id}>{label}</label>
-			{children}
-			{message ? (
-				<span
-					className={cn("text-xs font-normal", error ? "text-danger" : "text-ink-muted")}
-					id={`${id}-message`}
-				>
-					{message}
+		[error && `${id}-message`, hint && `${id}-hint`, describedBy].filter(Boolean).join(" ") ||
+		undefined
+	);
+}
+
+export function FieldShell({
+	children,
+	error,
+	hint,
+	id,
+	label,
+	large,
+}: FieldProps & { children: ReactNode; large?: boolean }) {
+	return (
+		<div className="grid max-w-full min-w-0 content-start gap-1.5 text-sm [overflow-wrap:anywhere]">
+			<div
+				className={cn(
+					"field border-control bg-surface hover:border-ink has-disabled:bg-paper-strong relative grid min-w-0 gap-0.5 border transition-colors",
+					large ? "rounded-2xl px-[18px] pt-3.5 pb-3" : "rounded-xl px-3.5 py-[9px]",
+				)}
+			>
+				<div className="text-ink-muted leading-[1.3] font-semibold">
+					<label htmlFor={id} className="after:absolute after:inset-0">
+						<span className={error ? "sr-only" : undefined}>{label}</span>
+					</label>
+					{error && (
+						<span className="text-danger-strong" id={`${id}-message`} role="alert">
+							{error}
+						</span>
+					)}
+				</div>
+				{children}
+			</div>
+			{hint && (
+				<span className="text-ink-muted" id={`${id}-hint`}>
+					{hint}
 				</span>
-			) : null}
+			)}
 		</div>
 	);
 }
 
-interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
-	error?: string;
-	hint?: string;
-	label: string;
-}
+const control =
+	"relative min-h-[26px] w-full min-w-0 max-w-full bg-transparent py-0.5 text-[1.0625rem] leading-[1.3] font-[650] text-ink";
 
-export function Field({ className, error, hint, id, label, ...props }: FieldProps) {
-	if (!id) throw new Error("Field requires an id.");
+export function Field({
+	id,
+	label,
+	hint,
+	error,
+	className,
+	"aria-describedby": describedBy,
+	...props
+}: FieldProps & ComponentProps<"input">) {
 	return (
-		<FieldShell error={error} hint={hint} id={id} label={label}>
+		<FieldShell id={id} label={label} hint={hint} error={error}>
 			<input
-				aria-describedby={error || hint ? `${id}-message` : undefined}
-				aria-invalid={Boolean(error)}
-				className={cn(
-					"border-control bg-paper text-ink placeholder:text-ink-faint focus:border-accent focus:ring-accent/15 min-h-12 w-full max-w-full min-w-0 rounded-xl border px-4 text-base transition outline-none focus:ring-3",
-					error && "border-danger focus:border-danger focus:ring-danger/15",
-					className,
-				)}
-				id={id}
 				{...props}
+				id={id}
+				aria-invalid={Boolean(error) || props["aria-invalid"] || false}
+				aria-describedby={fieldDescription({ id, label, hint, error }, describedBy)}
+				className={cn(control, className)}
 			/>
 		</FieldShell>
 	);
 }
 
-interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
-	error?: string;
-	hint?: string;
-	label: string;
-}
-
-export function SelectField({ className, error, hint, id, label, ...props }: SelectFieldProps) {
-	if (!id) throw new Error("SelectField requires an id.");
+export function SelectField({
+	id,
+	label,
+	hint,
+	error,
+	className,
+	"aria-describedby": describedBy,
+	...props
+}: FieldProps & ComponentProps<"select">) {
 	return (
-		<FieldShell error={error} hint={hint} id={id} label={label}>
+		<FieldShell id={id} label={label} hint={hint} error={error}>
 			<select
-				aria-describedby={error || hint ? `${id}-message` : undefined}
-				aria-invalid={Boolean(error)}
-				aria-label={label}
-				className={cn(
-					"border-control bg-paper text-ink focus:border-accent focus:ring-accent/15 min-h-12 w-full max-w-full min-w-0 rounded-xl border px-4 text-base transition outline-none focus:ring-3",
-					error && "border-danger focus:border-danger focus:ring-danger/15",
-					className,
-				)}
-				id={id}
 				{...props}
+				id={id}
+				aria-invalid={Boolean(error) || props["aria-invalid"] || false}
+				aria-describedby={fieldDescription({ id, label, hint, error }, describedBy)}
+				className={cn(control, "cursor-pointer text-base", className)}
 			/>
 		</FieldShell>
 	);
 }
 
-interface TextareaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-	error?: string;
-	hint?: string;
-	label: string;
-}
-
-export function TextareaField({ className, error, hint, id, label, ...props }: TextareaFieldProps) {
-	if (!id) throw new Error("TextareaField requires an id.");
+export function TextareaField({
+	id,
+	label,
+	hint,
+	error,
+	className,
+	"aria-describedby": describedBy,
+	...props
+}: FieldProps & ComponentProps<"textarea">) {
 	return (
-		<FieldShell error={error} hint={hint} id={id} label={label}>
+		<FieldShell id={id} label={label} hint={hint} error={error}>
 			<textarea
-				aria-describedby={error || hint ? `${id}-message` : undefined}
-				aria-invalid={Boolean(error)}
-				className={cn(
-					"border-control bg-paper text-ink placeholder:text-ink-faint focus:border-accent focus:ring-accent/15 min-h-28 w-full max-w-full min-w-0 resize-y rounded-xl border px-4 py-3 text-base transition outline-none focus:ring-3",
-					error && "border-danger focus:border-danger focus:ring-danger/15",
-					className,
-				)}
-				id={id}
 				{...props}
+				id={id}
+				aria-invalid={Boolean(error) || props["aria-invalid"] || false}
+				aria-describedby={fieldDescription({ id, label, hint, error }, describedBy)}
+				className={cn(control, "min-h-24 resize-y", className)}
 			/>
 		</FieldShell>
 	);
