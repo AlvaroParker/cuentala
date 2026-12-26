@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as app from "@/lib/db/bindings";
 import { issueEmailVerificationLink, verifyEmailWithLink } from "@/lib/db/account-links";
 import { createExpense } from "@/lib/db/expenses";
 import { findExpenseNotificationRecipients } from "@/lib/db/participants";
@@ -34,6 +35,48 @@ describe("expense email recipients", () => {
 	});
 
 	afterEach(async () => bindings.dispose());
+
+	it.each([
+		["", "avisos@example.test"],
+		["https://expenses.example/other", "avisos@example.test"],
+		["https://expenses.example", ""],
+	])(
+		"never sends expense links with missing or invalid configuration (%s, %s)",
+		async (origin, from) => {
+			const { database } = bindings;
+			await database
+				.prepare("UPDATE app_users SET verified_email=email WHERE email IS NOT NULL")
+				.run();
+			const provider = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response());
+			const config = vi.spyOn(app, "getBindings").mockReturnValue({
+				APP_BASE_URL: origin,
+				RESEND_API_KEY: "fixture",
+				RESEND_FROM_EMAIL: from,
+				DB: database,
+				RECEIPTS: bindings.receipts,
+			});
+			try {
+				const result = await createExpenseForActor(
+					{
+						name: "Compra",
+						amountMinor: 500,
+						currency: "CLP",
+						expenseDate: "2026-07-11",
+						kindId: "kind-other",
+						paidByParticipantId: "participant_alvaro",
+						participantIds: ["participant_camila"],
+					},
+					{ householdId: TEST_HOUSEHOLD_ID, displayName: "Creator", userId: "user-creator" },
+					{ database },
+				);
+				expect(result).toMatchObject({ kind: "created", notification: "skipped" });
+				expect(provider).not.toHaveBeenCalled();
+			} finally {
+				config.mockRestore();
+				provider.mockRestore();
+			}
+		},
+	);
 
 	it("only mails the current verified address, including after a change", async () => {
 		const { database } = bindings;
