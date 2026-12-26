@@ -10,7 +10,7 @@ interface FieldProps {
 
 export function fieldDescription({ id, error, hint }: FieldProps, describedBy?: string) {
 	return (
-		[error && `${id}-message`, hint && `${id}-hint`, describedBy].filter(Boolean).join(" ") ||
+		[error ? `${id}-message` : hint && `${id}-hint`, describedBy].filter(Boolean).join(" ") ||
 		undefined
 	);
 }

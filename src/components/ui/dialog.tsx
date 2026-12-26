@@ -185,24 +185,14 @@ export function Dialog({
 					>
 						<div
 							ref={headingRef}
-							className="flex shrink-0 items-start justify-between gap-3 px-5 pt-[22px] pb-4 md:px-[26px] md:pt-[26px]"
+							className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-4 px-5 pt-[22px] pb-4 md:px-[26px] md:pt-[26px]"
 						>
-							<div className="min-w-0">
-								<h2
-									className="font-display text-ink pt-1.5 text-[1.75rem] leading-[1.08]"
-									id={titleId}
-								>
-									{title}
-								</h2>
-								{description ? (
-									<p
-										className="text-ink-muted mt-4 text-[.9375rem] [overflow-wrap:anywhere]"
-										id={descriptionId}
-									>
-										{description}
-									</p>
-								) : null}
-							</div>
+							<h2
+								className="font-display text-ink pt-1.5 text-[1.75rem] leading-[1.08]"
+								id={titleId}
+							>
+								{title}
+							</h2>
 							<Button
 								aria-label="Cerrar"
 								className="bg-paper-strong hover:bg-blush size-11 shrink-0 p-0"
@@ -213,6 +203,14 @@ export function Dialog({
 							>
 								<X aria-hidden size={20} />
 							</Button>
+							{description && (
+								<p
+									className="text-ink-muted col-span-full text-[.9375rem] [overflow-wrap:anywhere]"
+									id={descriptionId}
+								>
+									{description}
+								</p>
+							)}
 						</div>
 						<div
 							aria-labelledby={scrollableReview ? titleId : undefined}

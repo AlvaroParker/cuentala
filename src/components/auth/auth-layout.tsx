@@ -9,9 +9,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 				<Image
 					alt={BRAND.name}
 					className="order-1 my-[22px] mb-7 h-auto w-[150px] md:order-none md:my-0 md:w-[174px]"
-					height={33}
+					height={104}
 					src="/cuentala.svg"
-					width={174}
+					width={557}
 					unoptimized
 				/>
 				<Image

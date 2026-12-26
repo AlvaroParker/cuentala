@@ -16,7 +16,8 @@ it("keeps the input's name, focus and hint when the error replaces its visible l
 	rerender(field("Escribe un nombre."));
 	expect(input).toHaveFocus();
 	expect(input).toHaveAccessibleName("Cuenta");
-	expect(input).toHaveAccessibleDescription("Escribe un nombre. Nombre corto.");
+	expect(input).toHaveAccessibleDescription("Escribe un nombre.");
+	expect(screen.getByText("Nombre corto.")).toBeVisible();
 	expect(input).toBeInvalid();
 	rerender(field());
 	expect(input).toHaveAccessibleDescription("Nombre corto.");
