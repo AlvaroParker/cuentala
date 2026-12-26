@@ -107,16 +107,19 @@ export const saveNewExpense = (page: Page) =>
 export const publishCurrentDraft = (page: Page) =>
 	recordPurchase(page, "Publicar gasto", "Es otra compra, publicar");
 
-/** Admin tools live in the sidebar on desktop, so check the Settings card that every viewport has. */
+/** Household administration is reached through Settings on every viewport. */
 export async function expectHouseholdAdmin(page: Page, admin: boolean): Promise<void> {
 	await page.goto("/settings");
 	await expect(page.getByRole("link", { name: /Administrar usuarios/ })).toHaveCount(admin ? 1 : 0);
+	await expect(page.getByRole("link", { name: /Administrar categorías/ })).toHaveCount(
+		admin ? 1 : 0,
+	);
 }
 
-/** The current-household link is in the sidebar on desktop and in a top bar on small screens. */
+/** The current household is the button that opens the switcher. */
 export function currentHouseholdLink(page: Page, householdName: string) {
 	return page
-		.getByRole("link", { name: new RegExp(`Casa actual: ${householdName}`) })
+		.getByRole("button", { name: new RegExp(`Casa actual: ${householdName}`) })
 		.filter({ visible: true });
 }
 

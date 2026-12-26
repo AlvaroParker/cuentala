@@ -36,14 +36,14 @@ async function createHousehold(page: Page, request: APIRequestContext, browser: 
 	});
 	expect(select.ok()).toBe(true);
 	await page.goto("/");
-	await expect(page.getByRole("link", { name: /Casa actual: Casa E2E/ })).toBeVisible();
+	await expect(page.getByRole("button", { name: /Casa actual: Casa E2E/ })).toBeVisible();
 	const { users } = await (await admin.request.get("/api/admin/users")).json();
 	const member = users.find((u: { username: string }) => u.username === owner.username);
 	expect((await admin.request.delete("/api/admin/users/" + member.id)).status()).toBe(204);
 	await admin.close();
 	await page.getByRole("link", { name: "Simplificar deudas" }).click();
 	await expect(page.getByText(/No hay deudas pendientes en la casa/)).toBeVisible();
-	await expect(page.getByRole("link", { name: /Casa actual: Casa del sur/ })).toBeVisible();
+	await expect(page.getByRole("button", { name: /Casa actual: Casa del sur/ })).toBeVisible();
 	const beto = await invite("Beto");
 	const caro = await invite("Carolina");
 	const { kinds } = await (await page.request.get("/api/admin/expense-kinds")).json();

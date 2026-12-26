@@ -40,7 +40,7 @@ test("reserves only the space occupied by mobile navigation", async ({ page }) =
 		{ height: 700, width: 300 },
 		{ height: 700, width: 320 },
 		{ height: 800, width: 360 },
-		{ height: 1024, width: 768 },
+		{ height: 1024, width: 767 },
 	]) {
 		await page.setViewportSize(viewport);
 		const navigation = page.getByRole("navigation", { name: "Principal" });
@@ -56,6 +56,19 @@ test("reserves only the space occupied by mobile navigation", async ({ page }) =
 
 		expect(spacing.paddingBottom).toBeGreaterThanOrEqual(spacing.occupiedHeight - 1);
 		expect(spacing.paddingBottom).toBeLessThanOrEqual(spacing.occupiedHeight + 32);
+	}
+	for (const width of [768, 800, 1023, 1280]) {
+		await page.setViewportSize({ height: 900, width });
+		await expect(page.locator("[data-mobile-navigation]")).toBeHidden();
+		await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link")).toHaveCount(
+			4,
+		);
+		expect(
+			await page
+				.locator("html")
+				.evaluate((el) => getComputedStyle(el).getPropertyValue("--mobile-navigation-offset")),
+		).toBe("");
+		await expectNoHorizontalOverflow(page, `Top navigation at ${width}`);
 	}
 });
 

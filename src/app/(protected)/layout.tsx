@@ -28,7 +28,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 				<AppShell
 					key={context.account.id}
 					membership={membership}
-					membershipCount={context.kind === "no_household" ? 0 : context.memberships.length}
+					memberships={context.kind === "no_household" ? [] : context.memberships}
 					user={context.account}
 				>
 					<meta content={context.account.id} name={ACCOUNT_META_NAME} />

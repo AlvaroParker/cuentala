@@ -10,15 +10,19 @@ import { cn } from "@/lib/util/cn";
 interface SignOutButtonProps {
 	className?: string;
 	showLabel?: boolean;
+	menuItem?: boolean;
 }
 
-export function SignOutButton({ className, showLabel = false }: SignOutButtonProps) {
+export function SignOutButton({ className, showLabel = false, menuItem }: SignOutButtonProps) {
 	const hydrated = useHydrated();
 	return (
 		<Button
 			aria-label={showLabel ? undefined : "Cerrar sesión"}
 			className={cn(showLabel ? "w-full" : "size-11 p-0", className)}
 			disabled={!hydrated}
+			role={menuItem ? "menuitem" : undefined}
+			tabIndex={menuItem ? -1 : undefined}
+			size="sm"
 			onClick={async () => {
 				await signOut({ redirectTo: "/login" });
 				announceSessionChange("signed-out");

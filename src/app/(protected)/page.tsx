@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { CalendarDays, DoorOpen } from "lucide-react";
+import { CalendarDays, DoorOpen, Plus } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
 import { cookies } from "next/headers";
 import { EmailReminder } from "@/components/dashboard/email-reminder";
 import { isAccountMailAvailable } from "@/lib/services/account-email";
@@ -96,9 +97,15 @@ export default async function DashboardPage() {
 				<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
 					Tu resumen
 				</p>
-				<h1 className="font-display mt-2 max-w-full text-4xl font-semibold tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-5xl">
-					Hola, {account.displayName}.
-				</h1>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h1 className="font-display mt-2 max-w-full text-4xl font-semibold tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-5xl">
+						Hola, {account.displayName}.
+					</h1>
+					<ButtonLink href="/expenses/new" className="hidden md:inline-flex">
+						<Plus aria-hidden size={19} />
+						Agregar gasto
+					</ButtonLink>
+				</div>
 				<div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 					<p className="text-ink-muted max-w-xl text-sm leading-6">
 						Lo que debes, lo que te deben y cuánto has gastado hasta ahora.

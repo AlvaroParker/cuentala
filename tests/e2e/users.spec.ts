@@ -269,4 +269,45 @@ test("lets one account work in two households with different roles", async ({ br
 	await page.waitForURL("/");
 	await expect(currentHouseholdLink(page, "Casa E2E")).toBeVisible();
 	await expectHouseholdAdmin(page, false);
+
+	const otherTab = await page.context().newPage();
+	await otherTab.goto("/");
+	await expect(currentHouseholdLink(otherTab, "Casa E2E")).toBeVisible();
+	const trigger = currentHouseholdLink(page, "Casa E2E");
+	const before = await trigger.boundingBox();
+	await trigger.press("ArrowDown");
+	const menu = page.getByRole("menu", { name: "Tus casas y tu cuenta" });
+	await expect(menu.getByRole("menuitemradio").first()).toBeFocused();
+	await expect(menu.getByRole("menuitemradio", { name: /Casa E2E Participas/ })).toHaveAttribute(
+		"aria-checked",
+		"true",
+	);
+	await expect(menu.getByRole("menuitem", { name: "Administrar tus casas" })).toHaveAttribute(
+		"href",
+		"/households",
+	);
+	await expect(menu.getByRole("menuitem", { name: new RegExp(ownerUsername) })).toHaveAttribute(
+		"href",
+		"/settings",
+	);
+	await page.keyboard.press("End");
+	await expect(menu.getByRole("menuitem", { name: "Cerrar sesión" })).toBeFocused();
+	await page.keyboard.press("ArrowDown");
+	await expect(menu.getByRole("menuitemradio").first()).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(menu).toBeHidden();
+	await expect(trigger).toBeFocused();
+	await trigger.click();
+	await expect(menu).toBeVisible();
+	expect(await trigger.boundingBox()).toEqual(before);
+	await page.mouse.click(3, 3);
+	await expect(menu).toBeHidden();
+	await trigger.click();
+	await menu
+		.getByRole("menuitemradio", { name: new RegExp(`Cabaña ${id} Administras esta casa`) })
+		.click();
+	await page.waitForURL("/");
+	await expect(currentHouseholdLink(page, "Cabaña")).toBeVisible();
+	await expect(currentHouseholdLink(otherTab, "Cabaña")).toBeVisible();
+	await otherTab.close();
 });

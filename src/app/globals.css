@@ -69,7 +69,7 @@
 	--font-display: var(--font-fraunces), Georgia, serif;
 	--text-xs: 0.875rem;
 	--shadow-card: none;
-	--shadow-menu: 0 14px 40px rgb(81 20 49 / 20%);
+	--shadow-menu: 0 22px 55px -18px rgb(81 20 49 / 42%);
 	--shadow-dialog: 0 20px 60px rgb(81 20 49 / 28%);
 	--default-transition-timing-function: var(--ease-ui);
 }
@@ -84,32 +84,6 @@
 	/* Keep focus and the export shortcut clear of the fixed navigation. */
 	html:has(:focus-visible, a[href="#exportar"]:focus, #exportar:focus) {
 		scroll-behavior: auto;
-	}
-
-	@media (width < 64rem) {
-		html:has([data-mobile-navigation]):not(:has([data-task])) {
-			--mobile-navigation-offset: calc(6rem + env(safe-area-inset-bottom));
-			scroll-padding-bottom: var(--mobile-navigation-offset);
-		}
-
-		html:has([data-page-back]) [data-app-header],
-		html:has([data-task]) [data-mobile-navigation] {
-			display: none;
-		}
-	}
-
-	@media (width < 300px) {
-		html:has([data-mobile-navigation]):not(:has([data-task])) {
-			--mobile-navigation-offset: calc(10rem + env(safe-area-inset-bottom));
-		}
-	}
-
-	@media (width < 48rem) {
-		html:has([data-sticky-actions]) {
-			scroll-padding-bottom: calc(
-				var(--actions-height, 0px) + var(--mobile-navigation-offset, 0px) + 12px
-			);
-		}
 	}
 
 	body {
@@ -164,6 +138,47 @@
 	::selection {
 		background: var(--ink);
 		color: var(--paper);
+	}
+}
+
+@media (width < 48rem) {
+	html:has([data-mobile-navigation]):not(:has([data-task])) {
+		--mobile-navigation-offset: calc(3.5rem + 21px + env(safe-area-inset-bottom));
+		scroll-padding-bottom: var(--mobile-navigation-offset);
+	}
+	html:has([data-page-back]) [data-app-header],
+	html:has([data-task]) [data-mobile-navigation] {
+		display: none;
+	}
+	html:has([data-sticky-actions]) {
+		scroll-padding-bottom: calc(
+			var(--actions-height, 0px) + var(--mobile-navigation-offset, 0px) + 12px
+		);
+	}
+}
+@media (width < 20rem) {
+	[data-mobile-navigation] {
+		grid-template-columns: 1.12fr 1fr 1fr 0.85fr 1fr;
+		gap: 2px;
+	}
+}
+@media (width < 17rem) {
+	[data-mobile-navigation] {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	html:has([data-mobile-navigation]):not(:has([data-task])) {
+		--mobile-navigation-offset: calc(7rem + 23px + env(safe-area-inset-bottom));
+	}
+}
+
+.house-menu {
+	transform-origin: top right;
+	animation: open-menu 160ms var(--ease-ui);
+}
+@keyframes open-menu {
+	from {
+		opacity: 0;
+		transform: scale(0.96) translateY(-6px);
 	}
 }
 

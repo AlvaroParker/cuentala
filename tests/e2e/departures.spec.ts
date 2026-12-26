@@ -17,7 +17,7 @@ test("after removal, the departure list and the household header change together
 	});
 	expect(selected.ok()).toBe(true);
 	await guest.page.goto("/settings");
-	await expect(guest.page.getByRole("link", { name: /Casa actual: Casa E2E/ })).toBeVisible();
+	await expect(guest.page.getByRole("button", { name: /Casa actual: Casa E2E/ })).toBeVisible();
 
 	// This navigation retains the current layout while the server selects the remaining home.
 	const { users } = await (await page.request.get("/api/admin/users")).json();
@@ -27,7 +27,7 @@ test("after removal, the departure list and the household header change together
 	expect((await page.request.delete("/api/admin/users/" + member.id)).status()).toBe(204);
 	await guest.page.getByRole("link", { name: /Salidas de la casa/ }).click();
 	await expect(guest.page.getByRole("heading", { name: "Salidas de la casa" })).toBeVisible();
-	await expect(guest.page.getByRole("link", { name: /Casa actual: Casa del sur/ })).toBeVisible();
+	await expect(guest.page.getByRole("button", { name: /Casa actual: Casa del sur/ })).toBeVisible();
 	await guest.context.close();
 });
 
