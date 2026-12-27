@@ -230,6 +230,9 @@ export function ExpensePeople({
 							: people.length === 2 || people.length === 4 || longest > 12
 								? "grid-cols-2"
 								: "grid-cols-3",
+						// Three columns only while the longest name fits whole beside its icon.
+						longest > 4 && longest <= 18 && "@max-[19rem]/people:grid-cols-2",
+						longest > 8 && longest <= 18 && "@max-[26rem]/people:grid-cols-2",
 						longest > 18 && "@max-[26rem]/people:grid-cols-1",
 						"@max-[14rem]/people:grid-cols-1",
 					)}
