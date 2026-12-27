@@ -48,7 +48,22 @@ export function ExpenseBrowser({
 	const selected = expenses.find((expense) => expense.id === id) ?? expenses[0];
 	const preview = useRef<HTMLElement>(null);
 	useLayoutEffect(() => {
-		if (preview.current) preview.current.scrollTop = 0;
+		const panel = preview.current;
+		if (!panel?.scrollTop) return;
+		// Setting scrollTop does not stop a keyboard scroll that is still running, so the panel
+		// would drift away from the top. The browser drops that scroll once it has drawn the panel
+		// as not scrollable, which takes one full frame: hence two callbacks.
+		panel.style.overflowY = "clip";
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => {
+				panel.style.overflowY = "";
+				panel.scrollTop = 0;
+			});
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+			panel.style.overflowY = "";
+		};
 	}, [selected?.id]);
 
 	// All the preview data is on this page. Native history preserves the search field,

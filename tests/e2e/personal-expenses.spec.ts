@@ -125,7 +125,15 @@ test("desktop selection keeps the list, filters and history while narrow rows op
 	await expect(filters).toHaveAttribute("aria-expanded", "false");
 	await second.focus();
 	await second.scrollIntoViewIfNeeded();
-	const scroll = await page.evaluate(() => scrollY);
+	// The page scrolls smoothly to the focused row, so wait until it stops.
+	let scroll = -1;
+	await expect
+		.poll(async () => {
+			const previous = scroll;
+			scroll = await page.evaluate(() => scrollY);
+			return scroll === previous;
+		})
+		.toBe(true);
 	await second.press("Enter");
 	await expect(second).toHaveAttribute("aria-current", "true");
 	await expect(second).toBeFocused();
