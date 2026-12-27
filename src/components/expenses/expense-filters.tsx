@@ -181,7 +181,7 @@ export function ExpenseFilters({
 	}
 
 	const owed = viewer && values.pending === "true" && values.payer === viewer;
-	const chip = owed ? "owed" : values.pending === "mine" ? "mine" : "all";
+	const chip = owed ? "owed" : values.pending || "all";
 	function chooseChip(value: string) {
 		navigate({
 			...values,

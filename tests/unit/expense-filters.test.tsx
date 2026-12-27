@@ -138,6 +138,15 @@ describe("expense filters", () => {
 		);
 	});
 
+	it.each(["true", "false"])("leaves the chips neutral for household status %s", (pending) => {
+		renderFilters({ q: "agua", pending });
+		const chips = within(screen.getByRole("group", { name: "Filtrar gastos" }));
+		expect(chips.getAllByRole("button", { pressed: false })).toHaveLength(3);
+		fireEvent.click(chips.getByRole("button", { name: "Todos" }));
+		expect(chips.getByRole("button", { name: "Todos", pressed: true })).toBeVisible();
+		expect(replace).toHaveBeenCalledWith("/expenses?q=agua&pending=all", { scroll: false });
+	});
+
 	it("clears every filter at once", () => {
 		renderFilters({ kind: "kind-water", q: "cuenta" });
 
