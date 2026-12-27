@@ -1,10 +1,10 @@
-import { ArrowDownLeft, ArrowUpRight, Paperclip } from "lucide-react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
+import { ListRow, RowList } from "@/components/ui/list-row";
+import { shortDate } from "@/components/payments/short-date";
 import type { TransferSummary } from "@/lib/types/transfer";
 import { santiagoDate } from "@/lib/util/calendar";
 import { cn } from "@/lib/util/cn";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";
 
 function expensesLabel({ expenseCount, expenseNames, redirectedMinor }: TransferSummary): string {
@@ -14,7 +14,7 @@ function expensesLabel({ expenseCount, expenseNames, redirectedMinor }: Transfer
 	return `${expenseNames.join(", ")}${others ? ` y ${others} más` : ""}`;
 }
 
-/** What is missing from an older payment, when Depto does not know all of it. */
+/** What is missing from an older payment, when the app does not know all of it. */
 function missingRecord(transfer: TransferSummary): string {
 	const { amountMinor, originalAmountMinor, unsupportedCurrency } = transfer;
 	if (unsupportedCurrency || originalAmountMinor === undefined) return "";
@@ -26,103 +26,77 @@ function missingRecord(transfer: TransferSummary): string {
 
 export function TransferList({ transfers }: { transfers: TransferSummary[] }) {
 	return (
-		<ul className="border-line divide-line bg-paper divide-y overflow-hidden rounded-3xl border">
-			{transfers.map((transfer) => {
+		<RowList>
+			{transfers.map((t) => {
 				const {
-					amountMinor,
 					counterparty,
 					direction,
 					creditMinor,
 					retiredMinor,
-					id,
-					paidOn,
-					recordedAt,
-				} = transfer;
+					amountMinor,
+					originalAmountMinor,
+					unsupportedCurrency,
+				} = t;
+				const name = counterparty.member
+					? counterparty.name
+					: withoutDepartureNote(counterparty.name);
 				const sent = direction === "sent";
-				const voided = transfer.voidedAt !== null;
-				const Icon = sent ? ArrowUpRight : ArrowDownLeft;
+				const voided = !!t.voidedAt;
+				const unused = t.unappliedMinor - (creditMinor ?? 0);
+				const states = [
+					voided && "Anulado",
+					t.hasProof && "Con comprobante",
+					!counterparty.member && "Ya no está en el hogar",
+					!voided &&
+						!unsupportedCurrency &&
+						!!creditMinor &&
+						`${formatMoney(creditMinor)} ${sent ? "a tu favor" : "a favor de " + name}`,
+					!voided &&
+						!unsupportedCurrency &&
+						!!retiredMinor &&
+						(retiredMinor === amountMinor ? "Archivado" : `${formatMoney(retiredMinor)} anulados`),
+					!voided && !unsupportedCurrency && unused > 0 && `${formatMoney(unused)} sin aplicar`,
+				].filter(Boolean);
 				return (
-					<li key={id}>
-						<Link
-							className="hover:bg-paper-strong/70 focus-visible:outline-ink grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-4 py-4 transition focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-6"
-							href={`/transfers/${encodeURIComponent(id)}`}
-						>
-							<span className="flex min-w-0 items-start gap-2 font-semibold">
-								<Icon
-									aria-hidden
-									className={cn(
-										"mt-1 shrink-0",
-										voided
-											? "text-ink-faint"
-											: sent
-												? "text-pending-strong"
-												: "text-positive-strong",
-									)}
-									size={16}
-								/>
-								<span className="min-w-0 [overflow-wrap:anywhere]">
-									{sent ? "A" : "De"}{" "}
-									{counterparty.member
-										? counterparty.name
-										: withoutDepartureNote(counterparty.name)}
-								</span>
-							</span>
+					<ListRow
+						key={t.id}
+						href={`/transfers/${encodeURIComponent(t.id)}`}
+						leading={<Avatar participantId={counterparty.id} name={name} />}
+						title={sent ? `Le pagaste a ${name}` : `${name} te pagó`}
+						description={
+							<>
+								{t.paidOn
+									? shortDate(t.paidOn)
+									: `Sin fecha de pago, anotado el ${shortDate(santiagoDate(t.recordedAt))}`}
+								{!voided && ` · ${expensesLabel(t)}`}
+								{missingRecord(t)}
+							</>
+						}
+						amount={
 							<span
-								className={cn(
-									"text-right font-semibold tabular-nums",
-									voided && "text-ink-faint line-through",
-								)}
+								className={cn(voided ? "text-ink-muted line-through" : !sent && "text-positive")}
 							>
-								{transfer.unsupportedCurrency ? (
+								{unsupportedCurrency ? (
 									"Otra moneda"
 								) : (
 									<>
-										{transfer.originalAmountMinor === null ? (
-											<span className="text-xs font-normal">Al menos </span>
-										) : null}
-										{formatMoney(transfer.originalAmountMinor ?? amountMinor)}
+										{originalAmountMinor === null && "Al menos "}
+										{!sent && !voided && "+"}
+										{formatMoney(originalAmountMinor ?? amountMinor)}
 									</>
 								)}
 							</span>
-							<span className="text-ink-muted col-span-2 min-w-0 pl-6 text-xs leading-5 [overflow-wrap:anywhere]">
-								{paidOn
-									? formatExpenseDate(paidOn)
-									: `Sin fecha de pago · registrada el ${formatExpenseDate(santiagoDate(recordedAt))}`}
-								{voided ? null : ` · ${expensesLabel(transfer)}`}
-								{missingRecord(transfer)}
-								{transfer.hasProof ? (
-									<>
-										{" · "}
-										<span className="whitespace-nowrap">
-											<Paperclip aria-hidden className="inline align-[-1px]" size={12} /> Con
-											comprobante
-										</span>
-									</>
-								) : null}
-							</span>
-							{voided || creditMinor || retiredMinor || !counterparty.member ? (
-								<span className="col-span-2 mt-1 flex flex-wrap gap-1.5 pl-6">
-									{voided ? <Badge>Anulada</Badge> : null}
-									{!voided && creditMinor ? (
-										<Badge>
-											{formatMoney(creditMinor)}{" "}
-											{sent ? "a tu favor" : `a favor de ${counterparty.name}`}
-										</Badge>
-									) : null}
-									{!voided && retiredMinor ? (
-										<Badge>
-											{retiredMinor === amountMinor
-												? "Archivado"
-												: `${formatMoney(retiredMinor)} anulados`}
-										</Badge>
-									) : null}
-									{counterparty.member ? null : <Badge>Ya no está en el hogar</Badge>}
+						}
+						status={
+							states.length ? (
+								<span className={!voided && unused > 0 ? "text-pending" : "text-ink-muted"}>
+									{states.join(" · ")}
 								</span>
-							) : null}
-						</Link>
-					</li>
+							) : undefined
+						}
+					/>
 				);
 			})}
-		</ul>
+		</RowList>
 	);
 }

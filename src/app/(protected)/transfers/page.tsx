@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import { ArrowLeft, ArrowLeftRight, Plus } from "lucide-react";
+import { Page } from "@/components/layout/page";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { TransferList } from "@/components/transfers/transfer-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,9 +38,6 @@ function listHref(filter: TransferListQuery["filter"], page = 1): string {
 	return params.size ? `/transfers?${params}` : "/transfers";
 }
 
-const PAGE_LINK =
-	"border-line-strong bg-paper inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold";
-
 export default async function TransfersPage({
 	searchParams,
 }: {
@@ -50,87 +50,86 @@ export default async function TransfersPage({
 	const { page, pageSize, total, transfers } = result.val;
 	const totalPages = Math.max(1, Math.ceil(total / pageSize));
 	return (
-		<main className="mx-auto max-w-4xl min-w-0 px-4 pt-3 pb-7 sm:px-7 sm:pt-6 sm:pb-10">
-			<Link
-				className="text-ink-muted hover:text-ink mb-2 inline-flex min-h-11 items-center gap-2 text-sm"
-				href="/"
+		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+			<Page
+				title="Pagos"
+				back={{ href: "/", label: "Volver" }}
+				actions={
+					<ButtonLink className="max-md:w-full" href="/transfers/new">
+						<Plus aria-hidden size={18} />
+						Registrar pago
+					</ButtonLink>
+				}
 			>
-				<ArrowLeft aria-hidden size={16} /> Resumen
-			</Link>
-			<header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-				<div className="min-w-0">
-					<h1 className="font-display text-4xl font-semibold tracking-[-0.03em]">Pagos</h1>
-					<p className="text-ink-muted mt-2 max-w-lg text-sm leading-6">
-						El dinero que se movió entre tú y los demás por gastos de la casa.
-					</p>
-				</div>
-				<Link
-					className="bg-accent text-accent-foreground hover:bg-accent-strong inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition"
-					href="/transfers/new"
-				>
-					<Plus aria-hidden size={18} /> Registrar pago
-				</Link>
-			</header>
-			<nav aria-label="Filtrar pagos" className="mb-5">
-				<ul className="flex flex-wrap gap-2">
-					{FILTERS.map(({ label, value }) => (
-						<li key={value}>
-							<Link
-								aria-current={query.filter === value ? "page" : undefined}
-								className={cn(
-									"border-line-strong text-ink-muted hover:text-ink focus-visible:outline-ink inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4",
-									query.filter === value && "border-ink bg-ink text-paper hover:text-paper",
-								)}
-								href={listHref(value)}
-							>
-								{label}
-							</Link>
-						</li>
-					))}
-				</ul>
-			</nav>
-			{transfers.length ? (
-				<TransferList transfers={transfers} />
-			) : total ? (
-				<EmptyState
-					action={
-						<Link className={PAGE_LINK} href={listHref(query.filter)}>
-							Ir a la primera página
-						</Link>
-					}
-					description="Esta página ya no tiene pagos."
-					icon={ArrowLeftRight}
-					title="No hay más pagos"
-				/>
-			) : (
-				<EmptyState
-					description={FILTERS.find(({ value }) => value === query.filter)!.empty}
-					icon={ArrowLeftRight}
-					title="Sin pagos"
-				/>
-			)}
-			{transfers.length && totalPages > 1 ? (
-				<nav
-					aria-label="Paginación de pagos"
-					className="mt-6 flex flex-wrap items-center justify-between gap-3"
-				>
-					<span className="text-ink-muted text-sm">
-						Página {page} de {totalPages}
-					</span>
-					<div className="flex gap-2">
-						{page > 1 ? (
-							<Link className={PAGE_LINK} href={listHref(query.filter, page - 1)}>
-								Anterior
-							</Link>
-						) : null}
-						{page < totalPages ? (
-							<Link className={PAGE_LINK} href={listHref(query.filter, page + 1)}>
-								Siguiente
-							</Link>
-						) : null}
-					</div>
+				<nav aria-label="Filtrar pagos" className="mb-5">
+					<ul className="flex flex-wrap gap-1.5">
+						{FILTERS.map(({ label, value }) => (
+							<li key={value}>
+								<Link
+									aria-current={query.filter === value ? "page" : undefined}
+									className={cn(
+										"inline-flex min-h-11 items-center rounded-full px-[15px] py-2 text-[.9375rem] font-bold active:scale-[.98] md:px-[18px]",
+										query.filter === value
+											? "bg-ink text-surface hover:bg-accent-strong"
+											: "bg-paper-strong hover:bg-blush",
+									)}
+									href={listHref(value)}
+								>
+									{label}
+								</Link>
+							</li>
+						))}
+					</ul>
 				</nav>
-			) : null}
-		</main>
+				{transfers.length ? (
+					<TransferList transfers={transfers} />
+				) : total ? (
+					<EmptyState
+						action={
+							<ButtonLink variant="secondary" href={listHref(query.filter)}>
+								Ir a la primera página
+							</ButtonLink>
+						}
+						description="Esta página ya no tiene pagos."
+						illustration="boleta"
+						title="No hay más pagos"
+					/>
+				) : (
+					<EmptyState
+						description={FILTERS.find(({ value }) => value === query.filter)!.empty}
+						illustration="boleta"
+						title="Nada por aquí todavía"
+					/>
+				)}
+				{transfers.length && totalPages > 1 ? (
+					<nav
+						aria-label="Paginación de pagos"
+						className="mt-[22px] flex flex-wrap items-center justify-center gap-4"
+					>
+						{page > 1 ? (
+							<ButtonLink variant="secondary" size="sm" href={listHref(query.filter, page - 1)}>
+								Anterior
+							</ButtonLink>
+						) : (
+							<Button disabled size="sm">
+								Anterior
+							</Button>
+						)}
+						<span className="text-ink-muted text-[.9375rem]">
+							Página {page} de {totalPages}
+						</span>
+						{page < totalPages ? (
+							<ButtonLink variant="secondary" size="sm" href={listHref(query.filter, page + 1)}>
+								Siguiente
+							</ButtonLink>
+						) : (
+							<Button disabled size="sm">
+								Siguiente
+							</Button>
+						)}
+					</nav>
+				) : null}
+			</Page>
+		</HouseholdMain>
 	);
 }

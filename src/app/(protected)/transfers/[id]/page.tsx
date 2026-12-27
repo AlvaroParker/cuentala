@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Page } from "@/components/layout/page";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { notFound } from "next/navigation";
 import { TransferDetailView } from "@/components/transfers/transfer-detail";
 import { requireHouseholdPage } from "@/lib/auth/page";
@@ -27,22 +28,18 @@ export default async function TransferPage({
 	if (result.err) throw new Error("Could not load transfer.");
 	if (!result.val) notFound();
 	return (
-		<main className="mx-auto max-w-3xl min-w-0 px-4 py-7 sm:px-7 sm:py-10">
-			<Link
-				className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center text-sm"
-				href="/transfers"
-			>
-				← Pagos
-			</Link>
-			<TransferDetailView
-				initialStatus={
-					typeof aviso === "string" && Object.hasOwn(NOTICES, aviso)
-						? { message: NOTICES[aviso], informational: aviso.startsWith("ya-") }
-						: null
-				}
-				sent={result.val.debtorId === actor.participantId}
-				transfer={result.val}
-			/>
-		</main>
+		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+			<Page title={null} back={{ href: "/transfers", label: "Volver" }}>
+				<TransferDetailView
+					initialStatus={
+						typeof aviso === "string" && Object.hasOwn(NOTICES, aviso)
+							? { message: NOTICES[aviso], informational: aviso.startsWith("ya-") }
+							: null
+					}
+					sent={result.val.debtorId === actor.participantId}
+					transfer={result.val}
+				/>
+			</Page>
+		</HouseholdMain>
 	);
 }

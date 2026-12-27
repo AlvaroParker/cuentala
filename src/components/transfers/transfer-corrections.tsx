@@ -1,6 +1,7 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { ReceiptText } from "lucide-react";
+import { IconDisc } from "@/components/ui/list-row";
 import { useRef, useState, useTransition } from "react";
 import type { Result } from "ts-results";
 import { Button } from "@/components/ui/button";
@@ -62,13 +63,11 @@ function useCorrection({ onChanged, onClose, onDone }: Omit<CorrectionProps, "tr
 
 function DialogActions({
 	confirmLabel,
-	error,
 	onCancel,
 	onConfirm,
 	pending,
 }: {
 	confirmLabel: string;
-	error: string;
 	onCancel: () => void;
 	onConfirm: () => void;
 	pending: boolean;
@@ -76,29 +75,20 @@ function DialogActions({
 	const gesture = useConfirmationGesture();
 	return (
 		<>
-			{error ? (
-				<p className="text-danger text-sm leading-5" role="alert">
-					{error}
-				</p>
-			) : null}
-			<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-				<Button disabled={pending} onClick={onCancel} variant="ghost">
-					Cancelar
-				</Button>
-				<Button
-					disabled={pending}
-					onPointerDown={gesture.onPointerDown}
-					onClick={(event) => {
-						if (gesture.accept(event)) onConfirm();
-					}}
-					variant="danger"
-				>
-					{pending ? (
-						<LoaderCircle aria-hidden className="motion-safe:animate-spin" size={16} />
-					) : null}
-					{confirmLabel}
-				</Button>
-			</div>
+			<Button
+				loading={pending}
+				disabled={pending}
+				onPointerDown={gesture.onPointerDown}
+				onClick={(event) => {
+					if (gesture.accept(event)) onConfirm();
+				}}
+				variant="danger"
+			>
+				{confirmLabel}
+			</Button>
+			<Button disabled={pending} onClick={onCancel} variant="secondary">
+				Cancelar
+			</Button>
 		</>
 	);
 }
@@ -122,67 +112,13 @@ export function VoidDialog({ open, transfer, ...callbacks }: CorrectionProps & {
 			}
 			onClose={close}
 			open={open}
-			title="Anular transferencia"
-		>
-			<div className="grid gap-5">
-				{byShare.size ? (
-					<div>
-						<h3 className="mb-2 text-sm font-medium" id="void-consequences">
-							Volverás a deber
-						</h3>
-						<ul
-							aria-labelledby="void-consequences"
-							className="border-line divide-line focus-visible:outline-ink max-h-[clamp(8rem,30dvh,16rem)] divide-y overflow-y-auto overscroll-contain rounded-2xl border focus-visible:outline-2 focus-visible:-outline-offset-2"
-							tabIndex={0}
-						>
-							{[...byShare].map(([shareId, { expenseName, paidMinor }]) => {
-								const share = transfer.shares[shareId];
-								const settled = share?.settledMinor ?? 0;
-								const kept = (share?.reimbursedMinor ?? paidMinor) - paidMinor - settled;
-								return (
-									<li
-										className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-4 py-2.5"
-										key={shareId}
-									>
-										<div className="min-w-0">
-											<p className="text-sm leading-5 font-medium [overflow-wrap:anywhere]">
-												{expenseName}
-											</p>
-											{kept > 0 ? (
-												<p className="text-ink-muted text-xs leading-5 tabular-nums">
-													Se mantienen {formatMoney(kept)} de otros pagos
-												</p>
-											) : null}
-											{settled > 0 ? (
-												<p className="text-ink-muted text-xs leading-5 tabular-nums">
-													Se mantienen {formatMoney(settled)} por acuerdo
-												</p>
-											) : null}
-										</div>
-										<p className="text-sm leading-5 font-semibold tabular-nums">
-											{formatMoney((share?.remainingMinor ?? 0) + paidMinor)}
-										</p>
-									</li>
-								);
-							})}
-						</ul>
-					</div>
-				) : null}
-				<p className="text-ink-muted text-sm leading-6">
-					{transfer.creditMinor
-						? `También perderás ${formatMoney(transfer.creditMinor)} de saldo a favor. `
-						: ""}
-					Hazlo solo si el dinero nunca se movió.
-					{transfer.proofs.some((proof) => !proof.expenseId)
-						? " Se conservan los comprobantes de la transferencia."
-						: ""}
-					{byShare.size
-						? " Los comprobantes de las partes quedan en el historial de cada gasto."
-						: ""}
-				</p>
+			title="Anular pago"
+			size="lg"
+			scrollableReview
+			actions={
 				<DialogActions
-					confirmLabel="Anular transferencia"
-					error={error}
+					confirmLabel="Anular pago"
+
 					onCancel={close}
 					onConfirm={() =>
 						send(
@@ -204,6 +140,68 @@ export function VoidDialog({ open, transfer, ...callbacks }: CorrectionProps & {
 					}
 					pending={pending}
 				/>
+			}
+		>
+			<div className="grid gap-5">
+				{byShare.size ? (
+					<div>
+						<h3 className="mb-1 font-bold" id="void-consequences">
+							Volverás a deber
+						</h3>
+						<ul
+							aria-labelledby="void-consequences"
+							className="border-line divide-line focus-visible:outline-ink divide-y border-y focus-visible:outline-2 focus-visible:-outline-offset-2"
+							tabIndex={0}
+						>
+							{[...byShare].map(([shareId, { expenseName, paidMinor }]) => {
+								const share = transfer.shares[shareId];
+								const settled = share?.settledMinor ?? 0;
+								const kept = (share?.reimbursedMinor ?? paidMinor) - paidMinor - settled;
+								return (
+									<li
+										className="flex items-center gap-3 px-1 py-3 [overflow-wrap:anywhere]"
+										key={shareId}
+									>
+										<IconDisc icon={ReceiptText} className="max-[340px]:hidden" />
+										<div className="min-w-0 flex-1">
+											<p className="font-bold [overflow-wrap:anywhere]">{expenseName}</p>
+											{kept > 0 ? (
+												<p className="text-ink-muted text-sm leading-5 tabular-nums">
+													Se mantienen {formatMoney(kept)} de otros pagos
+												</p>
+											) : null}
+											{settled > 0 ? (
+												<p className="text-ink-muted text-sm leading-5 tabular-nums">
+													Se mantienen {formatMoney(settled)} por acuerdo
+												</p>
+											) : null}
+										</div>
+										<p className="max-w-[45%] font-bold tabular-nums">
+											{formatMoney((share?.remainingMinor ?? 0) + paidMinor)}
+										</p>
+									</li>
+								);
+							})}
+						</ul>
+					</div>
+				) : null}
+				<p className="text-ink-muted text-sm leading-6">
+					{transfer.creditMinor
+						? `También perderás ${formatMoney(transfer.creditMinor)} de saldo a favor. `
+						: ""}
+					Hazlo solo si el dinero nunca se movió.
+					{transfer.proofs.some((proof) => !proof.expenseId)
+						? " Se conservan los comprobantes de la transferencia."
+						: ""}
+					{byShare.size
+						? " Los comprobantes de las partes quedan en el historial de cada gasto."
+						: ""}
+				</p>
+				{error && (
+					<p className="text-danger" role="alert">
+						{error}
+					</p>
+				)}
 			</div>
 		</Dialog>
 	);
