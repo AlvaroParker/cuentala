@@ -56,9 +56,7 @@ export async function leaveHousehold(page: Page) {
 		.getByRole("button", { name: "Salir de la casa" })
 		.click();
 	await page.getByRole("link", { name: /Sin acceso desde el/ }).click();
-	await expect(
-		page.getByRole("heading", { level: 1, name: /Tu cuenta en/ }),
-	).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: /Tu cuenta en/ })).toBeVisible();
 }
 
 /** The browser's own buttons. `page.goBack()` would wait forever for a navigation that is refused. */

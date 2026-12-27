@@ -64,7 +64,7 @@ test("a departure bill stays in place, survives accidents, and is sent once", as
 	await pending.click();
 	await expect(form.getByRole("button", { name: "Anotar cuenta" })).toBeVisible();
 	expect(await pending.boundingBox()).toEqual(before);
-	await form.getByRole("radio", { name: "Ya llegó, tengo el total" }).click();
+	await form.getByRole("radio", { name: "Sí, tengo el total" }).click();
 	expect(await pending.boundingBox()).toEqual(before);
 
 	// The browser closes a dialog by itself when Escape repeats without any other action.

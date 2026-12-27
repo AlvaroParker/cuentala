@@ -394,7 +394,7 @@ export function BillForm({
 				{arrived ? unableToAgree(correcting, able, names) : null}
 				{!bill ? (
 					<fieldset>
-						<legend className="sr-only">¿Ya llegó la cuenta?</legend>
+						<legend className="min-h-6 font-bold">¿Ya llegó la cuenta?</legend>
 						<div className="grid grid-cols-2 gap-2">
 							<label className={choice}>
 								<input
@@ -404,7 +404,7 @@ export function BillForm({
 									onChange={answer(true)}
 									type="radio"
 								/>
-								Ya llegó, tengo el total
+								Sí, tengo el total
 							</label>
 							<label className={choice}>
 								<input
