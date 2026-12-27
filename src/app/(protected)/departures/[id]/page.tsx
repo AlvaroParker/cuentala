@@ -89,7 +89,7 @@ export default async function DeparturePage({ params, searchParams }: DepartureP
 			<Page
 				title={own ? "Tu salida de la casa" : `Salida de ${subject}`}
 				leading={<Avatar size={64} participantId={participantId} name={subject} />}
-				lead={departureSummary(departure, departure.accessEndedAt)}
+				description={departureSummary(departure, departure.accessEndedAt)}
 				back={{
 					href: billMonth ? `/household/bills?month=${billMonth}` : "/departures",
 					label: billMonth ? "Cuentas del mes" : "Volver",

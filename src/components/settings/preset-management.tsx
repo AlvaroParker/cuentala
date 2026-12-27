@@ -185,7 +185,7 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 			<div hidden={open && !editor?.deleting}>
 				<Page
 					title="Divisiones guardadas"
-					lead="Para no repartir a mano cada vez. Toda la casa puede usarlas. Cambiarlas no modifica gastos anteriores."
+					description="Para no repartir a mano cada vez. Toda la casa puede usarlas. Cambiarlas no modifica gastos anteriores."
 					back={{ href: "/settings", label: "Volver" }}
 					actions={
 						<Button className="max-md:w-full" onClick={() => show({})} disabled={pending}>

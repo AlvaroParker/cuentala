@@ -120,7 +120,7 @@ export function StatementDocument({
 			title={`Estado final n.º ${number}`}
 			back={{ href: back, label: "Volver" }}
 			actions={<PrintStatement />}
-			lead={`${subject}, con salida el ${date(snapshot.departureOn)}. Lo guardó ${issuedByName} el ${formatDateTime(issuedAt).replace(/\.$/, "")}. Es una copia, no cambia si después corrigen algo.`}
+			description={`${subject}, con salida el ${date(snapshot.departureOn)}. Lo guardó ${issuedByName} el ${formatDateTime(issuedAt).replace(/\.$/, "")}. Es una copia, no cambia si después corrigen algo.`}
 		>
 			<article data-statement="" className="min-w-0 [overflow-wrap:anywhere]">
 				<SectionHeading>Deudas ese día</SectionHeading>

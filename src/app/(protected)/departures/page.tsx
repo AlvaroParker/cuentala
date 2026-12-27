@@ -34,7 +34,7 @@ export default async function DeparturesPage() {
 			<Page
 				title="Salidas de la casa"
 				back={{ href: "/settings", label: "Volver" }}
-				lead="El último día de alguien sirve para repartir las cuentas que faltan y dejar escrito lo pendiente. No le quita el acceso ni cambia lo que ya está registrado."
+				description="El último día de alguien sirve para repartir las cuentas que faltan y dejar escrito lo pendiente. No le quita el acceso ni cambia lo que ya está registrado."
 			>
 				<div className="grid items-start gap-8 md:grid-cols-2 md:gap-9 lg:gap-14">
 					{departures.val.length ? (

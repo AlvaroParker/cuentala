@@ -20,7 +20,7 @@ export default async function NotificationsPage() {
 			<Page
 				title="Avisos por correo"
 				back={{ href: "/settings", label: "Volver" }}
-				lead={`Como máximo un correo al día, y ninguno si no hay novedades. Valen solo para ${membership.householdName}.`}
+				description={`Como máximo un correo al día, y ninguno si no hay novedades. Valen solo para ${membership.householdName}.`}
 			>
 				<NotificationSettings
 					canManage={canManageHousehold(actor.householdRole)}

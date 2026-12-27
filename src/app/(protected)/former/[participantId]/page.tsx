@@ -104,7 +104,7 @@ export default async function FormerPage({ params, searchParams }: FormerPagePro
 				<Page
 					back={{ href: "/households", label: "Volver" }}
 					title={`Tu cuenta en ${householdName}`}
-					lead="Ya no tienes acceso a la casa. Aquí solo ves lo que hay entre tú y cada persona."
+					description="Ya no tienes acceso a la casa. Aquí solo ves lo que hay entre tú y cada persona."
 				>
 					{pending}
 					<div className="grid items-start gap-8 [overflow-wrap:anywhere] md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">

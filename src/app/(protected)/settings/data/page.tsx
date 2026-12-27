@@ -26,7 +26,7 @@ export default async function DataPage() {
 						Asistentes de IA
 					</span>
 				}
-				lead="Estas aplicaciones pueden ver o anotar cosas por ti, según lo que aprobaste."
+				description="Estas aplicaciones pueden ver o anotar cosas por ti, según lo que aprobaste."
 				back={{ href: "/settings", label: "Volver" }}
 				width={680}
 			>

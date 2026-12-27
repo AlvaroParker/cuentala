@@ -86,7 +86,7 @@ export function HouseholdInvitations({
 		<Page
 			title="Personas y accesos"
 			back={{ href: "/settings", label: "Volver" }}
-			lead={`Quién participa en ${householdName}.`}
+			description={`Quién participa en ${householdName}.`}
 			actions={
 				<Button
 					className="max-md:w-full"

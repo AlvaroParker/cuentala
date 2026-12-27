@@ -53,7 +53,7 @@ export default async function HouseholdsPage({ searchParams }: HouseholdsPagePro
 				title={
 					context.kind === "household_required" ? "¿En qué casa quieres trabajar?" : "Tus casas"
 				}
-				lead="Cada casa tiene sus propios gastos, saldos y permisos. Las aplicaciones siguen ligadas a la casa que elegiste al conectarlas."
+				description="Cada casa tiene sus propios gastos, saldos y permisos. Las aplicaciones siguen ligadas a la casa que elegiste al conectarlas."
 			>
 				<HouseholdChooser
 					currentHouseholdId={currentHouseholdId}
