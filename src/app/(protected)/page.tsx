@@ -44,6 +44,7 @@ function FirstVisit({ canInvite }: { canInvite: boolean }) {
 				src="/mudanza.webp"
 				width={1024}
 				height={710}
+				loading="eager"
 				unoptimized
 				alt="Una llave, una boleta y una ampolleta llevan un sofá a la casa nueva."
 				className="h-auto w-[560px] max-w-full mix-blend-multiply"

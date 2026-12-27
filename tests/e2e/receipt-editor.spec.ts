@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+	joinHousehold,
 	pressHistoryButton,
 	publishCurrentDraft,
 	saveNewExpense,
@@ -190,4 +191,30 @@ test("edits a recorded receipt without overwriting a newer version", async ({ pa
 	await page.waitForURL(expenseUrl);
 	await expect(page.getByText("Solo Camila")).toBeVisible();
 	await expect(page.getByText("Puesto 12")).toBeVisible();
+});
+
+test("asks before another house replaces unsaved products", async ({ browser, isMobile, page }) => {
+	test.skip(isMobile, "The mobile form replaces the house menu with Volver.");
+	await signIn(page);
+	const guest = await joinHousehold(browser, page, "Con dos casas");
+	const home = await guest.page.request.post("/api/households", { data: { name: "Casa del sur" } });
+	expect(home.status()).toBe(201);
+	await guest.page.goto("/expenses/new");
+	await guest.page.getByRole("radio", { name: /Por productos/ }).check();
+	const product = guest.page.getByLabel(/^Nombre del producto/).first();
+	await product.fill("Palta");
+
+	const menu = guest.page.getByRole("button", { name: /^Casa actual: Casa del sur/ });
+	const other = guest.page.getByRole("menuitemradio", { name: /Casa E2E/ });
+	guest.page.once("dialog", (dialog) => dialog.dismiss());
+	await menu.click();
+	await other.click();
+	await expect(product).toHaveValue("Palta");
+	await expect(menu).toBeVisible();
+
+	guest.page.once("dialog", (dialog) => dialog.accept());
+	await other.click();
+	await expect(guest.page).toHaveURL("/");
+	await expect(guest.page.getByRole("button", { name: /^Casa actual: Casa E2E/ })).toBeVisible();
+	await guest.context.close();
 });
