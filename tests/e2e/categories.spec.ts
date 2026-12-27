@@ -32,18 +32,20 @@ test("lets an admin create and edit an icon category, then use and filter it", a
 	await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
 
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(expenseName);
+	await page.getByLabel("¿Qué pagaron?").fill(expenseName);
 	await page.getByLabel("Categoría").selectOption({ label: editedName });
-	await page.getByLabel("Monto (CLP)").fill("12000");
+	await page.getByLabel("Monto en pesos").fill("12000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await saveNewExpense(page);
 	await expect(page).toHaveURL(/\/expenses\/[0-9a-f-]+$/);
 	await expect(page.getByText(editedName, { exact: false })).toBeVisible();
 
 	// The household admin is also a participant, so the list starts on their personal pending view.
 	await page.goto("/expenses?pending=all");
+	const filters = page.getByRole("button", { name: "Filtros", exact: true });
+	if ((await filters.getAttribute("aria-expanded")) === "false") await filters.click();
 	await page.getByLabel("Filtrar por categoría").selectOption({ label: editedName });
 	await expect(page.getByText(`Categoría: ${editedName}`, { exact: true })).toBeVisible();
-	await expect(page.getByText(expenseName, { exact: true })).toBeVisible();
+	await expect(page.getByRole("link").getByText(expenseName, { exact: true })).toBeVisible();
 });

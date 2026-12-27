@@ -88,8 +88,9 @@ test("verifies an email and recovers the account with it", async ({ browser, pag
 	const visitor = await visitorContext.newPage();
 
 	await signIn(page, username);
-	const reminder = page.getByRole("link", { name: "Verifica tu correo" });
-	await reminder.click();
+	const reminder = page.getByText("Verifica tu correo", { exact: true });
+	await expect(reminder).toBeVisible();
+	await page.getByRole("link", { name: "Ir a Ajustes", exact: true }).click();
 	const emailSection = page.getByRole("region", { name: "Correo" });
 	await expect(emailSection).toBeFocused();
 	await expect(emailSection).toBeInViewport();
