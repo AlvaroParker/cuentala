@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { FileX2, Pencil } from "lucide-react";
-import Link from "next/link";
+import { Page } from "@/components/layout/page";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { ButtonLink } from "@/components/ui/button";
+import { HeroAmount } from "@/components/ui/panel";
 import { notFound, redirect } from "next/navigation";
 import { DraftActions } from "@/components/expenses/draft-actions";
 import { DraftBillNote } from "@/components/expenses/draft-bill-note";
-import { draftEditedLabel, UNNAMED_DRAFT } from "@/components/expenses/draft-labels";
-import { DraftVisibilityBadge } from "@/components/expenses/draft-list";
+import { draftEditedLabel } from "@/components/expenses/draft-labels";
 import { DraftSummary } from "@/components/expenses/draft-summary";
-import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { findDraftBill } from "@/lib/db/bill-links";
@@ -16,7 +16,7 @@ import { listExpenseKinds } from "@/lib/db/expense-kinds";
 import { findExpenseById } from "@/lib/db/expenses";
 import { findActiveParticipants } from "@/lib/db/participants";
 import { reviewExpenseDraft } from "@/lib/services/expense-drafts";
-import { expenseDraftPath } from "@/lib/types/expense-draft";
+
 import { formatExpenseDate, formatMoney } from "@/lib/util/format";
 import { participantNames } from "@/lib/util/participant-names";
 
@@ -39,38 +39,36 @@ export default async function ExpenseDraftPage({ params }: { params: Promise<{ i
 		if (published.val) redirect(`/expenses/${published.val.id}`);
 	}
 
-	const backLink = (
-		<Link
-			className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center text-sm"
-			href="/expenses/drafts"
-		>
-			← Todos los borradores
-		</Link>
-	);
+	const back = { href: "/expenses/drafts", label: "Volver" };
 	if (draft.status === "discarded" || draft.publishedExpenseId)
 		return (
-			<main className="mx-auto max-w-3xl px-4 py-7 sm:px-7 sm:py-10">
-				{draft.publishedExpenseId ? null : backLink}
-				<h1 className="sr-only">
-					{draft.publishedExpenseId ? "Borrador publicado" : "Borrador descartado"}
-				</h1>
-				<div className="mt-6" role={draft.publishedExpenseId ? "alert" : undefined}>
-					<EmptyState
-						description={
-							draft.publishedExpenseId
-								? "Este borrador se publicó y después se eliminó el gasto. No se volvió a crear. Consulta con tu casa antes de registrarlo otra vez."
-								: `${draft.updatedByName} lo descartó. Sus datos y su comprobante se borraron.`
-						}
-						icon={FileX2}
-						title={
-							draft.publishedExpenseId
-								? "El gasto publicado se eliminó"
-								: "Este borrador ya no existe"
-						}
-					/>
-				</div>
-				{draft.publishedExpenseId ? backLink : null}
-			</main>
+			<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+				<Page title={null} back={back}>
+					<h1 className="sr-only">
+						{draft.publishedExpenseId ? "Borrador publicado" : "Borrador descartado"}
+					</h1>
+					<div className="mt-6" role={draft.publishedExpenseId ? "alert" : undefined}>
+						<EmptyState
+							description={
+								draft.publishedExpenseId
+									? "Este borrador se publicó y después se eliminó el gasto. No se volvió a crear. Consulta con tu casa antes de registrarlo otra vez."
+									: `${draft.updatedByName} lo descartó. Sus datos y su comprobante se borraron.`
+							}
+							illustration="boleta"
+							title={
+								draft.publishedExpenseId
+									? "El gasto publicado se eliminó"
+									: "Este borrador ya no existe"
+							}
+						/>
+					</div>
+					{draft.publishedExpenseId && (
+						<ButtonLink variant="text" href="/expenses/drafts">
+							Todos los borradores
+						</ButtonLink>
+					)}
+				</Page>
+			</HouseholdMain>
 		);
 
 	const [review, bill] = await Promise.all([
@@ -83,73 +81,60 @@ export default async function ExpenseDraftPage({ params }: { params: Promise<{ i
 	const names = participantNames([...draft.participants, ...members.val]);
 	const payer = names.get(content.paidByParticipantId ?? "");
 	const facts = [
-		"Borrador",
 		...(kind ? [kind.name] : []),
 		...(content.expenseDate ? [formatExpenseDate(content.expenseDate)] : []),
 	];
 	return (
-		<main className="mx-auto max-w-5xl min-w-0 px-4 py-7 sm:px-7 sm:py-10">
-			<div className="flex items-center justify-between gap-4">
-				{backLink}
-				<Link
-					className="border-line-strong bg-paper inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold"
-					href={`${expenseDraftPath(draft.id)}/edit`}
-				>
-					<Pencil aria-hidden size={16} /> Editar
-				</Link>
-			</div>
-			<header className="mt-8 grid min-w-0 gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-				<div className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-4">
-					<span className="bg-accent/10 text-accent-strong mt-1 grid size-12 place-items-center rounded-2xl">
-						<ExpenseKindIcon aria-hidden iconKey={kind?.iconKey ?? "other"} size={22} />
-					</span>
+		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+			<Page title={null} back={back} className="md:-mt-2.5">
+				<div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
 					<div className="min-w-0">
-						<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
-							{facts.join(" · ")}
-						</p>
-						<h1 className="font-display mt-2 text-3xl font-semibold tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-5xl">
-							{draft.name ?? UNNAMED_DRAFT}
+						<h1 className="font-display text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+							{draft.name ?? "Sin nombre"}
 						</h1>
-						<p className="text-ink-muted mt-3 [overflow-wrap:anywhere]">
-							{payer ? (
-								<>
-									Pagó <strong className="text-ink">{payer}</strong>
-								</>
-							) : (
-								"Falta indicar quién pagó"
-							)}
-							{content.description ? ` · ${content.description}` : ""}
+						<p className="text-ink-muted mt-2 text-[.9375rem] md:text-base">
+							Borrador
+							{draft.visibility === "household"
+								? draft.isCreator
+									? " compartido con la casa"
+									: ` compartido por ${draft.creatorName}`
+								: ""}
+							. Todavía no cuenta en los saldos.
 						</p>
+						{content.amountMinor ? (
+							<HeroAmount className="my-[18px] text-[2.875rem] leading-none md:text-[2.875rem]">
+								{formatMoney(content.amountMinor, content.currency)}
+							</HeroAmount>
+						) : null}
+						{bill.val && <DraftBillNote amountMinor={content.amountMinor} bill={bill.val} />}
+						<DraftSummary
+							draft={draft}
+							names={names}
+							viewer={actor.participantId}
+							review={review}
+						/>
+						<p className="text-ink-muted mt-5 text-sm">
+							{[...facts, payer ? `Pagó ${payer}` : "Falta indicar quién pagó", content.description]
+								.filter(Boolean)
+								.join(" · ")}
+						</p>
+						<p className="text-ink-muted mt-1 text-sm">{draftEditedLabel(draft)}</p>
 					</div>
+					<DraftActions
+						draft={{
+							canDiscard: draft.canDiscard,
+							creatorName: draft.creatorName,
+							id: draft.id,
+							isCreator: draft.isCreator,
+							version: draft.version,
+							visibility: draft.visibility,
+						}}
+						householdName={membership.householdName}
+						ready={review.ready}
+						sendEmail={content.sendEmailNotifications}
+					/>
 				</div>
-				<strong className="font-display max-w-full text-[clamp(1.75rem,8vw,2.25rem)] leading-none [overflow-wrap:anywhere]">
-					{content.amountMinor ? formatMoney(content.amountMinor, content.currency) : "Sin monto"}
-				</strong>
-			</header>
-			<div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-				<DraftVisibilityBadge {...draft} />
-				<p className="text-ink-muted text-sm">
-					{draftEditedLabel(draft)}. Aún no afecta saldos ni pagos.
-				</p>
-			</div>
-			{bill.val ? <DraftBillNote amountMinor={content.amountMinor} bill={bill.val} /> : null}
-
-			<div className="mt-9 grid min-w-0 items-start gap-9 lg:grid-cols-[minmax(0,1fr)_20rem]">
-				<DraftSummary draft={draft} names={names} review={review} />
-				<DraftActions
-					draft={{
-						canDiscard: draft.canDiscard,
-						creatorName: draft.creatorName,
-						id: draft.id,
-						isCreator: draft.isCreator,
-						version: draft.version,
-						visibility: draft.visibility,
-					}}
-					householdName={membership.householdName}
-					ready={review.ready}
-					sendEmail={content.sendEmailNotifications}
-				/>
-			</div>
-		</main>
+			</Page>
+		</HouseholdMain>
 	);
 }

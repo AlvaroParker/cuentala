@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
 import type { DraftBill } from "@/lib/db/bill-links";
 import { formatMoney, formatMonth } from "@/lib/util/format";
@@ -13,7 +14,7 @@ export function DraftBillNote({
 }) {
 	const different = bill.amountMinor !== null && bill.amountMinor !== amountMinor;
 	return (
-		<div className="border-line bg-paper-strong/55 mt-5 rounded-xl border px-4 py-3 text-sm leading-6 [overflow-wrap:anywhere]">
+		<Notice tone={different ? "pending" : "info"} className="my-5">
 			<p>
 				Este borrador es para{" "}
 				<Link
@@ -31,6 +32,6 @@ export function DraftBillNote({
 					correcto antes de publicar.
 				</p>
 			) : null}
-		</div>
+		</Notice>
 	);
 }

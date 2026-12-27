@@ -1,4 +1,7 @@
-import { ArrowRight, CircleAlert, ExternalLink, FileCheck2 } from "lucide-react";
+import { ArrowRight, ExternalLink, FileCheck2 } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { Notice } from "@/components/ui/notice";
+import { SplitBar } from "@/components/ui/split-bar";
 import Link from "next/link";
 import { draftReceiptUrl } from "@/lib/api/expense-drafts";
 import {
@@ -45,11 +48,14 @@ function MissingData({ draftId, errors }: { draftId: string; errors: DraftErrors
 			{problems.map(({ field, message }) => (
 				<li key={`${field}-${message}`}>
 					<Link
-						className="group hover:text-accent-strong flex min-h-12 items-center gap-3 py-3 text-sm transition"
+						className="group hover:bg-blush flex min-h-[68px] flex-wrap items-center gap-3 rounded-[14px] px-1 py-3 font-bold md:min-h-[70px] md:px-2.5"
+						aria-label={message}
 						href={`${expenseDraftPath(draftId)}/edit${editorAnchors[field] ? `#${editorAnchors[field]}` : ""}`}
 					>
-						<CircleAlert aria-hidden className="text-pending-strong shrink-0" size={18} />
 						<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>
+						<span aria-hidden className="text-[.9375rem]">
+							Completar
+						</span>
 						<ArrowRight
 							aria-hidden
 							className="text-ink-faint group-hover:text-accent-strong shrink-0 transition"
@@ -63,42 +69,60 @@ function MissingData({ draftId, errors }: { draftId: string; errors: DraftErrors
 }
 
 function SplitPreview({
+	viewer,
 	draft,
 	names,
 	review,
 }: {
 	draft: ExpenseDraft;
 	names: ReadonlyMap<string, string>;
+	viewer?: string;
 	review: Extract<ExpenseDraftReview, { ready: true }>;
 }) {
 	const payerId = draft.content.paidByParticipantId;
+	const parts = review.shares.map(({ participant, shareAmountMinor }) => ({
+		participantId: participant.id,
+		amountMinor: shareAmountMinor,
+		name: names.get(participant.id) ?? participant.name,
+	}));
 	return (
-		<ul className="divide-line divide-y">
-			{review.shares.map((share) => (
-				<li
-					className="flex min-h-14 items-center justify-between gap-4 py-3"
-					key={share.participant.id}
-				>
-					<span className="min-w-0">
-						<strong className="block text-sm [overflow-wrap:anywhere]">
-							{names.get(share.participant.id) ?? share.participant.name}
-						</strong>
-						<span className="text-ink-muted text-xs">
-							{share.participant.id === payerId
-								? "Pagó el gasto"
-								: share.shareAmountMinor === 0
-									? "Sin monto asignado"
-									: share.status === "paid"
-										? "Ya pagó su parte"
-										: "Quedará pendiente"}
-						</span>
-					</span>
-					<strong className="font-display shrink-0 text-lg">
-						{formatMoney(share.shareAmountMinor)}
-					</strong>
-				</li>
-			))}
-		</ul>
+		<>
+			<SplitBar parts={parts} currency={draft.content.currency} />
+			<ul className="border-line divide-line mt-2 divide-y border-b">
+				{review.shares.map((share, i) => {
+					const { participantId, name, amountMinor } = parts[i];
+					const paid = participantId === payerId;
+					return (
+						<li
+							key={participantId}
+							className="flex min-h-[66px] items-center gap-3 py-3 [overflow-wrap:anywhere]"
+						>
+							<Avatar participantId={participantId} name={name} size={40} />
+							<div className="min-w-0 flex-1">
+								<strong>
+									{name}
+									{participantId === viewer ? " (tú)" : ""}
+								</strong>
+								<p
+									className={`text-sm leading-[1.35] font-semibold ${paid || !amountMinor ? "text-ink-muted" : share.status === "paid" ? "text-positive" : "text-pending"}`}
+								>
+									{paid
+										? "Pagó la cuenta"
+										: !amountMinor
+											? "Sin monto asignado"
+											: share.status === "paid"
+												? "Ya pagó su parte"
+												: "Quedará pendiente"}
+								</p>
+							</div>
+							<strong className="max-w-[45%] text-right text-[1.0625rem]">
+								{formatMoney(amountMinor)}
+							</strong>
+						</li>
+					);
+				})}
+			</ul>
+		</>
 	);
 }
 
@@ -113,7 +137,10 @@ function ReceiptLines({
 	if (!itemization || itemization.items.length === 0) return null;
 	return (
 		<section aria-labelledby="lines-title">
-			<h2 className="font-display text-2xl font-semibold" id="lines-title">
+			<h2
+				className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]"
+				id="lines-title"
+			>
 				Líneas de la boleta
 			</h2>
 			{draft.content.merchantName ? (
@@ -131,14 +158,14 @@ function ReceiptLines({
 							<span className="block font-medium [overflow-wrap:anywhere]">
 								{item.label || "Línea sin nombre"}
 							</span>
-							<span className="text-ink-muted block text-xs leading-5 [overflow-wrap:anywhere]">
+							<span className="text-ink-muted block text-sm leading-5 [overflow-wrap:anywhere]">
 								{isCharge(item) ? "Cargo · " : null}
 								{(item.participantIds ?? draft.content.participantIds)
 									.map((id) => names.get(id) ?? "Persona no disponible")
 									.join(", ") || "Nadie asignado"}
 							</span>
 							{item.originalAmountMinor !== undefined || item.lineDiscountMinor != null ? (
-								<span className="text-ink-muted block text-xs leading-5">
+								<span className="text-ink-muted block text-sm leading-5">
 									Precio{" "}
 									{item.originalAmountMinor == null
 										? "sin indicar"
@@ -150,12 +177,12 @@ function ReceiptLines({
 								</span>
 							) : null}
 							{!isCharge(item) && summarizeProduct(item.product) ? (
-								<span className="text-ink-muted block text-xs leading-5 [overflow-wrap:anywhere]">
+								<span className="text-ink-muted block text-sm leading-5 [overflow-wrap:anywhere]">
 									{summarizeProduct(item.product)}
 								</span>
 							) : null}
 						</span>
-						<span className="shrink-0 tabular-nums">
+						<span className="max-w-[45%] font-bold [overflow-wrap:anywhere] tabular-nums">
 							{item.netAmountMinor === null ? "Sin monto" : formatMoney(item.netAmountMinor)}
 						</span>
 					</li>
@@ -172,20 +199,33 @@ function ReceiptLines({
 }
 
 export function DraftSummary({
+	viewer,
 	draft,
 	names,
 	review,
 }: {
 	draft: ExpenseDraft;
 	names: ReadonlyMap<string, string>;
+	viewer?: string;
 	review: ExpenseDraftReview;
 }) {
 	return (
 		<div className="grid min-w-0 gap-9">
 			<section aria-labelledby="review-title">
-				<h2 className="font-display text-2xl font-semibold" id="review-title">
-					{review.ready ? "Así quedará dividido" : "Lo que falta"}
-				</h2>
+				{review.ready ? (
+					<SplitPreview draft={draft} names={names} viewer={viewer} review={review} />
+				) : (
+					<>
+						<Notice className="mt-[22px]" tone="pending">
+							<h2 id="review-title" className="font-bold">
+								Falta completar
+							</h2>
+						</Notice>
+						<div className="border-line border-y">
+							<MissingData draftId={draft.id} errors={review.errors} />
+						</div>
+					</>
+				)}
 				{draft.content.merchantName ? (
 					<p className="mt-1 text-sm [overflow-wrap:anywhere]">
 						Comercio: {draft.content.merchantName}
@@ -209,19 +249,18 @@ export function DraftSummary({
 					</dl>
 				) : null}
 				{review.ready ? (
-					<p className="text-ink-muted mt-1 text-sm">
-						{draft.content.itemization
-							? "Según las líneas de la boleta"
-							: splitLabels[draft.content.splitMode]}
-					</p>
+					<div className="mt-3 flex flex-wrap items-baseline gap-x-2">
+						<h2 id="review-title" className="font-bold">
+							Así quedará dividido
+						</h2>
+						<p className="text-ink-muted text-sm">
+							{draft.content.itemization
+								? "Según las líneas de la boleta"
+								: splitLabels[draft.content.splitMode]}
+						</p>
+					</div>
 				) : null}
-				<div className="border-line mt-3 border-y">
-					{review.ready ? (
-						<SplitPreview draft={draft} names={names} review={review} />
-					) : (
-						<MissingData draftId={draft.id} errors={review.errors} />
-					)}
-				</div>
+
 				{review.ready && draft.content.initialPaidParticipantIds.length > 0 ? (
 					<p className="text-ink-muted mt-3 text-sm leading-6">
 						Al publicar, cada parte marcada como pagada registrará una transferencia nueva. Si ya
@@ -238,7 +277,10 @@ export function DraftSummary({
 			</section>
 			<ReceiptLines draft={draft} names={names} />
 			<section aria-labelledby="receipt-title">
-				<h2 className="font-display text-2xl font-semibold" id="receipt-title">
+				<h2
+					className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]"
+					id="receipt-title"
+				>
 					Comprobante
 				</h2>
 				{draft.receipt ? (
