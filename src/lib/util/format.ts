@@ -48,10 +48,20 @@ export function formatMonth(month: string): string {
 	}).format(new Date(`${month}-01T00:00:00Z`));
 }
 
+/** A day and hour, such as "14 dic 2026, 18:20". */
+export const dateTimeFormat: Intl.DateTimeFormatOptions = {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+};
+
 export function formatDateTime(value: string, timeStyle: "short" | "medium" = "short"): string {
 	return new Intl.DateTimeFormat("es-CL", {
-		dateStyle: "medium",
-		timeStyle,
+		...dateTimeFormat,
+		second: timeStyle === "medium" ? "2-digit" : undefined,
 		// Workers run in UTC, so without a zone every hour shown to the household would be wrong.
 		timeZone: "America/Santiago",
 	}).format(new Date(value));

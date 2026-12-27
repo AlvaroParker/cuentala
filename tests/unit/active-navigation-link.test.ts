@@ -4,8 +4,10 @@ import { getActiveNavigationHref } from "@/components/layout/active-navigation-l
 const navigationHrefs = ["/", "/expenses", "/household", "/settings", "/settings/users"];
 
 describe("getActiveNavigationHref", () => {
-	it("highlights Resumen only on the home page", () => {
+	it("highlights Resumen on the home page and on payments", () => {
 		expect(getActiveNavigationHref("/", navigationHrefs)).toBe("/");
+		expect(getActiveNavigationHref("/transfers/new", navigationHrefs)).toBe("/");
+		expect(getActiveNavigationHref("/statements", navigationHrefs)).toBe("/");
 		expect(getActiveNavigationHref("/expenses", navigationHrefs)).not.toBe("/");
 	});
 
