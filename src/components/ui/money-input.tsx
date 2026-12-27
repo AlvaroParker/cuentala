@@ -27,7 +27,7 @@ interface MoneyInputProps extends Omit<
 const thousands = new Intl.NumberFormat("es-CL");
 
 /**
- * Whole pesos. Reads `$1.290` or `1290`, and groups the digits once the person leaves the field.
+ * Whole pesos. Reads `$1.290` or `1290`, and by default groups digits when leaving the field.
  * Anything else stays as written, because dropping its punctuation would make up another amount.
  */
 export function MoneyInput({
@@ -86,7 +86,9 @@ export function MoneyInput({
 						"pointer-events-none",
 						large
 							? value === null && "text-ink-muted"
-							: "text-ink-faint absolute inset-y-0 left-2.5 flex items-center text-sm",
+							: label
+								? "absolute inset-y-0 left-0 flex items-center text-base font-[650]"
+								: "text-ink-faint absolute inset-y-0 left-2.5 flex items-center text-sm",
 					)}
 				>
 					{prefix}
@@ -121,19 +123,24 @@ export function MoneyInput({
 					// decimal or a partially typed thousands group into another amount.
 					if (
 						grouped &&
-						(inputType?.startsWith("delete") ||
-							(inputType === "insertText" && /^\d$/.test(data ?? "")))
+						(inputType?.startsWith("delete") || (inputType === "insertText" && data))
 					) {
 						const end = event.target.selectionStart ?? text.length;
-						const before = text.slice(0, end).replaceAll(".", "").length;
-						text = text.replaceAll(".", "");
+						const inserted = data ?? "";
+						const prefix = text.slice(0, end - inserted.length).replaceAll(".", "");
+						text = prefix + inserted + text.slice(end).replaceAll(".", "");
+						const before = prefix.length + inserted.length;
 						const parsed = parseClpAmount(text);
-						const next = parsed && !text.startsWith("0") ? thousands.format(parsed) : text;
-						let position = 0;
-						for (let digits = 0; digits < before && position < next.length; position++) {
-							if (next[position] !== ".") digits++;
+						if (parsed && /^[1-9]\d*$/.test(text)) {
+							const next = thousands.format(parsed);
+							let position = 0;
+							for (let digits = 0; digits < before && position < next.length; position++) {
+								if (next[position] !== ".") digits++;
+							}
+							caret.current = position;
+						} else {
+							caret.current = before;
 						}
-						caret.current = position;
 					}
 					setTyped(text);
 					if (!text.trim()) return onValueChange(null);
