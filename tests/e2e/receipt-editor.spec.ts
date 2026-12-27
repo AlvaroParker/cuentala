@@ -4,6 +4,7 @@ import {
 	pressHistoryButton,
 	publishCurrentDraft,
 	saveNewExpense,
+	selectExpenseParticipants,
 	signIn,
 	uniqueName,
 } from "./helpers";
@@ -68,6 +69,7 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.getByLabel("¿Qué pagaron?").fill(name);
 	await page.locator("#receipt").setInputFiles(originalImage);
 	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 
 	// One line cannot be read. The rest goes in and that one stays to be corrected.

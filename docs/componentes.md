@@ -77,6 +77,7 @@ type SplitPart = {
 type SplitBarProps = {
 	parts: readonly SplitPart[];
 	variant?: "large" | "thin";
+	scroll?: boolean;
 	currency?: string;
 	label?: string;
 	className?: string;
@@ -101,7 +102,9 @@ const palette = usePersonColors();
 
 El avatar es decorativo y mide 44 px por defecto. Acompáñalo con el nombre. Ambas barras
 exponen nombres y montos a lectores de pantalla. Los montos se entregan en unidades menores.
-La barra grande reserva espacio para leer cada monto. La delgada mide 14 px. `valueLabel` muestra un
+Si una parte es menor al 20 %, la barra grande muestra las proporciones en una franja de 14 px
+y los nombres y montos debajo. Con `scroll`, las etiquetas se desplazan en una sola fila.
+La barra delgada mide 14 px. `valueLabel` muestra un
 porcentaje o peso en vez del monto. `previousAmountMinor` añade el valor anterior al corregir.
 
 ## Listas y paneles

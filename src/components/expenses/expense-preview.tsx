@@ -176,7 +176,8 @@ export function ExpensePreview({
 					<SplitBar
 						parts={parts}
 						label={problem ? "Reparto incompleto" : "Reparto"}
-						className="[scrollbar-width:thin] flex-nowrap overflow-x-auto overscroll-x-contain [&>li]:min-w-min [&>li>span>span]:w-0 [&>li>span>span]:min-w-full [&>li>span>span]:truncate [&>li>span>strong]:whitespace-nowrap max-md:[@media(height<500px)]:hidden"
+						scroll
+						className="max-md:[@media(height<500px)]:hidden"
 					/>
 				)}
 				{problem ? (

@@ -62,6 +62,17 @@ test("keeps the split in place and explains the outstanding balance on a phone",
 	await expect(preview.getByText("Faltan $7.000 por repartir")).toBeVisible();
 	await expect(bar).toBeVisible();
 	expect(await top()).toBe(initial);
+	const strip = preview.locator('div[aria-hidden="true"] > span');
+	const widths = () =>
+		strip.evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().width));
+	const [small, large] = await widths();
+	expect(small / large).toBeCloseTo(5 / 12, 2);
+	await page.getByLabel("Monto de Alvaro").fill("1");
+	expect((await widths())[0]).toBe(3);
+	await page.getByLabel("Monto de Alvaro").fill("0");
+	await expect(strip).toHaveCount(2);
+	await expect(bar.getByRole("listitem")).toHaveCount(3);
+	await expect(bar.getByText("$0", { exact: true })).toBeVisible();
 	await page.getByLabel("Monto de Alvaro").fill("12000");
 	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 	await expect(
