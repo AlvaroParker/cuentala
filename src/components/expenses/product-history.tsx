@@ -1,5 +1,5 @@
 import { Disclosure } from "@/components/ui/disclosure";
-import { shortExpenseDate } from "./expense-summary";
+import { shortDate } from "@/components/payments/short-date";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type {
@@ -85,7 +85,7 @@ function MerchantPrices({
 									<strong>{latest.merchantName ?? latest.merchantRut}</strong>
 									<p className="text-ink-muted text-sm">
 										{[
-											shortExpenseDate(latest.expenseDate),
+											shortDate(latest.expenseDate),
 											match === "suggested_name"
 												? "Sugerencia por nombre"
 												: latest.merchantName && latest.merchantRut,
@@ -159,7 +159,7 @@ function LineHistory({ lines }: { lines: ProductHistory["lines"] }) {
 					return (
 						<li className="py-4" key={JSON.stringify([line.expenseId, line.id])}>
 							<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-								<strong>{shortExpenseDate(line.expenseDate)}</strong>
+								<strong>{shortDate(line.expenseDate)}</strong>
 								<strong>{priceText(line.price)}</strong>
 							</div>
 							<p className="mt-1">{line.merchantName ?? line.merchantRut ?? "Sin comercio"}</p>
@@ -220,8 +220,8 @@ export function ProductDetail({
 	const { latest, previousDayPurchase: previous, change } = item;
 	const filters = [
 		query.q && `«${query.q}»`,
-		query.dateFrom && `desde el ${shortExpenseDate(query.dateFrom)}`,
-		query.dateTo && `hasta el ${shortExpenseDate(query.dateTo)}`,
+		query.dateFrom && `desde el ${shortDate(query.dateFrom)}`,
+		query.dateTo && `hasta el ${shortDate(query.dateTo)}`,
 	]
 		.filter(Boolean)
 		.join(" ");
@@ -252,7 +252,7 @@ export function ProductDetail({
 										: "text-ink"
 							}
 						>
-							{priceChange(change)} desde el {shortExpenseDate(previous.expenseDate)}
+							{priceChange(change)} desde el {shortDate(previous.expenseDate)}
 						</strong>
 					) : (
 						<p className="text-ink-muted text-sm">
@@ -281,10 +281,10 @@ export function ProductDetail({
 					<p className="text-ink-muted text-sm">
 						{formatCount(item.purchaseCount, "compra", "compras")} en{" "}
 						{formatCount(item.purchaseDays, "día", "días")}
-						{item.purchaseDays > 1 && ` desde el ${shortExpenseDate(item.firstDate)}`}
+						{item.purchaseDays > 1 && ` desde el ${shortDate(item.firstDate)}`}
 					</p>
 					<p className="text-ink-muted text-sm">
-						Última compra · {shortExpenseDate(latest.expenseDate)} ·{" "}
+						Última compra · {shortDate(latest.expenseDate)} ·{" "}
 						{latest.merchantName ?? latest.merchantRut ?? "Sin comercio"}
 					</p>
 					{previous && change && (

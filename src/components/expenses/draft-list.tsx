@@ -6,7 +6,7 @@ import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
 import { type ExpenseDraftSummary, expenseDraftPath } from "@/lib/types/expense-draft";
 import { santiagoDate, addDays } from "@/lib/util/calendar";
 import { formatMoney } from "@/lib/util/format";
-import { shortExpenseDate } from "./expense-summary";
+import { shortDate } from "@/components/payments/short-date";
 
 export function DraftList({ drafts }: { drafts: ExpenseDraftSummary[] }) {
 	if (!drafts.length)
@@ -24,11 +24,7 @@ export function DraftList({ drafts }: { drafts: ExpenseDraftSummary[] }) {
 			{drafts.map((draft) => {
 				const date = santiagoDate(draft.updatedAt);
 				const when =
-					date === today
-						? "hoy"
-						: date === addDays(today, -1)
-							? "ayer"
-							: `el ${shortExpenseDate(date)}`;
+					date === today ? "hoy" : date === addDays(today, -1) ? "ayer" : `el ${shortDate(date)}`;
 				const visibility =
 					draft.visibility === "private"
 						? "Solo tú lo ves"

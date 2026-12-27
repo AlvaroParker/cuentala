@@ -1,9 +1,10 @@
 import { Avatar } from "@/components/ui/avatar";
+import { shortDate } from "@/components/payments/short-date";
 import { IconDisc } from "@/components/ui/list-row";
 import { HeroAmount } from "@/components/ui/panel";
 import type { ExpenseShare, ExpenseSummary } from "@/lib/types/expense";
 import { santiagoDate } from "@/lib/util/calendar";
-import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { formatDateTime, formatMoney } from "@/lib/util/format";
 import { expenseKindIcon } from "./expense-kind-icon";
 
 type Person = Pick<ExpenseSummary["payer"], "id" | "name">;
@@ -63,13 +64,6 @@ export function expensePreview(
 	};
 }
 
-export function shortExpenseDate(date: string) {
-	const formatted = formatExpenseDate(date);
-	return date.slice(0, 4) === santiagoDate().slice(0, 4)
-		? formatted.replace(/\s+\d{4}$/, "")
-		: formatted;
-}
-
 export function remainingMinor(share: Share) {
 	return share.status === "pending" ? (share.remainingMinor ?? share.shareAmountMinor) : 0;
 }
@@ -103,7 +97,7 @@ export function expenseBalance(expense: ExpensePreview, viewer?: string | null) 
 }
 
 export function expenseMeta(expense: ExpensePreview, viewer?: string | null) {
-	return `${shortExpenseDate(expense.expenseDate)} · ${expense.payer.id === viewer ? "Pagaste tú" : "Pagó " + expense.payer.name}`;
+	return `${shortDate(expense.expenseDate)} · ${expense.payer.id === viewer ? "Pagaste tú" : "Pagó " + expense.payer.name}`;
 }
 
 export function splitLabel(mode: ExpenseSummary["splitMode"], itemized = false) {
@@ -201,7 +195,7 @@ export function PersonShare({
 			<>
 				<span>Reembolsado</span> el{" "}
 				<time dateTime={paidAt} title={formatDateTime(paidAt)}>
-					{shortExpenseDate(santiagoDate(paidAt))}
+					{shortDate(santiagoDate(paidAt))}
 				</time>
 			</>
 		) : (

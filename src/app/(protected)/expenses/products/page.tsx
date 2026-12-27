@@ -12,7 +12,7 @@ import { ChoiceField } from "@/components/ui/choice-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
-import { shortExpenseDate } from "@/components/expenses/expense-summary";
+import { shortDate } from "@/components/payments/short-date";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
@@ -151,7 +151,7 @@ function Results({ query, report }: { query: ProductHistoryQuery; report: Produc
 									<div className="text-ink-muted text-sm max-sm:col-start-1 max-sm:row-start-3">
 										<p>{item.latest.merchantName ?? item.latest.merchantRut ?? "Sin comercio"}</p>
 										<p>
-											{shortExpenseDate(item.latest.expenseDate)} ·{" "}
+											{shortDate(item.latest.expenseDate)} ·{" "}
 											{formatCount(item.purchaseCount, "compra", "compras")}
 										</p>
 									</div>
@@ -223,7 +223,7 @@ export default async function ProductsPage({
 						: "/expenses",
 					label: query.source ? "Volver a los resultados" : "Volver",
 				}}
-				className="[overflow-wrap:anywhere] md:-mt-2.5 [&_:is(a,summary,input,button)]:scroll-mb-28 lg:[&_:is(a,summary,input,button)]:scroll-mb-4"
+				className="[overflow-wrap:anywhere] [&_:is(a,summary,input,button)]:scroll-mb-28 lg:[&_:is(a,summary,input,button)]:scroll-mb-4"
 			>
 				<p className="text-ink-muted -mt-2.5 mb-[18px] text-[.9375rem] md:-mt-6 md:mb-[26px] md:text-base">
 					Busca cuánto pagaron antes por lo mismo.

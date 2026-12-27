@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { HeroAmount } from "@/components/ui/panel";
 import { SplitBar } from "@/components/ui/split-bar";
 import { expenseKindIcon } from "@/components/expenses/expense-kind-icon";
-import { shortExpenseDate } from "@/components/expenses/expense-summary";
+import { shortDate } from "@/components/payments/short-date";
 import { readRestorationParticipants } from "@/lib/db/restore-expense";
 import { readParticipantNames } from "@/lib/db/participants";
 import { getDatabase } from "@/lib/db/bindings";
@@ -39,14 +39,13 @@ export default async function ExpenseHistoryPage({
 	const { deletedBy, entries, expense, nextBeforeEventId, restoration } = result.val;
 	const deleted = expense.deletedAt !== null;
 	const parts = deleted ? await deletedParts(actor.householdId, id) : [];
-	const meta = `${shortExpenseDate(expense.expenseDate)} · ${actor.participantId === expense.payerId ? "Pagaste tú" : `Pagó ${expense.payerName}`} · ${expense.kindName}`;
+	const meta = `${shortDate(expense.expenseDate)} · ${actor.participantId === expense.payerId ? "Pagaste tú" : `Pagó ${expense.payerName}`} · ${expense.kindName}`;
 	const title = before ? "Historial anterior" : "Historial";
 	return (
 		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
 			<Page
 				title={null}
 				back={{ href: deleted ? "/expenses/deleted" : `/expenses/${expense.id}`, label: "Volver" }}
-				className="md:-mt-2.5"
 			>
 				<RestoreExpense
 					currency={expense.currency}

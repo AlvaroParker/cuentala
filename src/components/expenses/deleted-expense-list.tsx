@@ -1,6 +1,7 @@
 import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
 import { expenseKindIcon } from "./expense-kind-icon";
-import { expenseMeta, shortExpenseDate } from "./expense-summary";
+import { expenseMeta } from "./expense-summary";
+import { shortDate } from "@/components/payments/short-date";
 import type { ExpenseSummary } from "@/lib/types/expense";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 import { santiagoDate } from "@/lib/util/calendar";
@@ -32,7 +33,7 @@ export function DeletedExpenseList({
 										{" "}
 										· {actor ? `${actor} lo eliminó` : "Se eliminó"} el{" "}
 										<time dateTime={expense.deletedAt} title={formatDateTime(expense.deletedAt)}>
-											{shortExpenseDate(santiagoDate(expense.deletedAt))}
+											{shortDate(santiagoDate(expense.deletedAt))}
 										</time>
 									</>
 								)}

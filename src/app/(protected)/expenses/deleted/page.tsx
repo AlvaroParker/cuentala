@@ -25,11 +25,7 @@ export default async function DeletedExpensesPage({ searchParams }: DeletedExpen
 	if (page > totalPages) redirect(`/expenses/deleted?page=${totalPages}`);
 	return (
 		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
-			<Page
-				back={{ href: "/expenses", label: "Volver" }}
-				title="Gastos eliminados"
-				className="md:-mt-2.5"
-			>
+			<Page back={{ href: "/expenses", label: "Volver" }} title="Gastos eliminados">
 				{expenses.length > 0 && (
 					<p className="text-ink-muted -mt-2.5 mb-[18px] text-[.9375rem] md:-mt-6 md:mb-[26px] md:text-base">
 						No cuentan en los saldos. Puedes restaurarlos.

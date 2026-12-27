@@ -13,7 +13,7 @@ import type {
 	PossibleDuplicateApiError,
 } from "@/lib/types/expense-review";
 import { explainDuplicate } from "@/lib/util/expense-review";
-import { shortExpenseDate } from "@/components/expenses/expense-summary";
+import { shortDate } from "@/components/payments/short-date";
 import { formatMoney } from "@/lib/util/format";
 import { createId } from "@/lib/util/ids";
 
@@ -111,7 +111,7 @@ function DuplicateItem({ duplicate, single }: { duplicate: PossibleDuplicate; si
 			</div>
 			<p className="text-ink-muted text-sm leading-6 [overflow-wrap:anywhere]">
 				{[
-					shortExpenseDate(duplicate.expenseDate),
+					shortDate(duplicate.expenseDate),
 					merchantName && merchantName !== name ? merchantName : null,
 					`Pagó ${payerName}`,
 					registeredByName ? `Lo registró ${registeredByName}` : null,
