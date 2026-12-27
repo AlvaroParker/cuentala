@@ -13,7 +13,13 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	const month = testInfo.project.name === "chromium" ? "2035-12" : "2036-12";
 	await signIn(page);
 	await page.goto("/household");
-	await page.getByRole("link", { name: "Presupuesto" }).click();
+	await page.getByRole("link", { name: /^Presupuesto/ }).click();
+	await expect(page.getByRole("button", { name: "Toda la casa" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.getByRole("button", { name: "Mi parte" }).click();
+	await expect(page).toHaveURL(/scope=personal/);
 	await page.getByRole("button", { name: /Cambiar mes/ }).click();
 	await page.getByLabel("Mes del presupuesto").fill(month);
 	await page.getByRole("button", { name: "Ver presupuesto" }).click();

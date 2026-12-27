@@ -251,7 +251,7 @@ export function MonthlyBudgets({
 						disabled={pending}
 					/>
 					<SegmentedControl
-						className="w-[259px] max-w-full"
+						className="w-full max-w-full md:w-[259px]"
 						label="Vista del presupuesto"
 						options={[
 							{ label: "Toda la casa", value: "household", disabled: pending },
@@ -292,19 +292,17 @@ export function MonthlyBudgets({
 							</p>
 						)}
 
-						<Disclosure open summary="Cómo se calcula" className="border-line-strong">
+						<Disclosure summary="Cómo se calcula" className="border-line-strong">
 							<p className="text-sm">
 								{historical
-									? "En meses pasados solo contamos los gastos registrados por fecha del gasto."
-									: "Sumamos al consumo las cuentas sin gasto vinculado, incluso si ya se pagaron al proveedor. Usamos la boleta o, si falta, el monto previsto. Las cuentas sin categoría solo se suman al total."}{" "}
-								El monto previsto originalmente viene de las reglas del mes y no se suma aparte.{" "}
-								{personal && "Estimamos tu parte con la división de cada cuenta. "}Los gastos
-								vinculados cuentan una sola vez, según la fecha y división del gasto. Los reembolsos
-								no cambian el consumo. El cierre no indica cuánto debes.
+									? "En meses pasados solo contamos los gastos registrados por fecha del gasto. Los reembolsos no cambian el consumo."
+									: "Sumamos las cuentas sin gasto vinculado, aunque ya se hayan pagado. Usamos la boleta o, si falta, el monto previsto. Los reembolsos no cambian el consumo."}
 							</p>
-							<p className="mt-2 text-sm">
-								Previsto originalmente en cuentas: {money(totals.expectedMinor)}
-							</p>
+							{totals.expectedMinor !== totals.additionalMinor && (
+								<p className="mt-2 text-sm">
+									Previsto originalmente en cuentas: {money(totals.expectedMinor)}
+								</p>
+							)}
 						</Disclosure>
 					</Panel>
 				</section>
