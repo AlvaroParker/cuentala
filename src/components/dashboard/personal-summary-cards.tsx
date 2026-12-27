@@ -7,7 +7,7 @@ import { Notice } from "@/components/ui/notice";
 import type { ExpenseSummary } from "@/lib/types/expense";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { MonthlyBill } from "@/lib/types/household-bills";
-import type { MonthlyStatement } from "@/lib/util/monthly-statement";
+import type { MySpending } from "@/lib/types/spending-insights";
 import { formatMoney } from "@/lib/util/format";
 
 function Category({ iconKey, bill = false }: { iconKey: string; bill?: boolean }) {
@@ -151,24 +151,36 @@ export function UpcomingBills({
 }
 
 export function PersonalSummaryCards({
-	statement,
+	spending,
 }: {
-	statement: Pick<MonthlyStatement, "paidUpfrontMinor" | "consumptionMinor"> | null;
+	spending: Pick<
+		MySpending,
+		| "paidUpfrontAmountMinor"
+		| "allocatedAmountMinor"
+		| "reimbursedAmountMinor"
+		| "receivedReimbursementsAmountMinor"
+	> | null;
 }) {
 	return (
 		<section>
 			<SectionHeading action={{ href: "/statements", label: "Estado de cuenta" }}>
 				Tu mes
 			</SectionHeading>
-			{statement ? (
+			{spending ? (
 				<dl className="divide-line divide-y">
 					<div className="flex flex-wrap justify-between gap-x-3 py-3">
 						<dt>Tu parte de los gastos</dt>
-						<dd className="font-bold">{formatMoney(statement.consumptionMinor)}</dd>
+						<dd className="font-bold">{formatMoney(spending.allocatedAmountMinor)}</dd>
 					</div>
 					<div className="flex flex-wrap justify-between gap-x-3 py-3">
-						<dt>Pagaste en compras</dt>
-						<dd className="font-bold">{formatMoney(statement.paidUpfrontMinor)}</dd>
+						<dt>Has puesto de tu bolsillo</dt>
+						<dd className="font-bold">
+							{formatMoney(
+								BigInt(spending.paidUpfrontAmountMinor) +
+									BigInt(spending.reimbursedAmountMinor) -
+									BigInt(spending.receivedReimbursementsAmountMinor),
+							)}
+						</dd>
 					</div>
 				</dl>
 			) : (

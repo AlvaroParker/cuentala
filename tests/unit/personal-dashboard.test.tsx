@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { PersonalDebtOverview } from "@/components/dashboard/personal-debt-overview";
 import { PersonalObligations } from "@/components/dashboard/personal-obligations";
 import { PersonalSummaryCards } from "@/components/dashboard/personal-summary-cards";
+import { debtLabels, simplification } from "@/components/dashboard/debt-labels";
+import { calculateSettlementPlan } from "@/lib/settlement-plan";
+import type { SettlementSimulation, SimulationDebt } from "@/lib/db/settlement-simulation";
 import type { PersonalDashboardSummary } from "@/lib/types/dashboard";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -49,11 +52,18 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("/expenses?payer=participant_alvaro&amp;pending=true");
 	});
 
-	it("uses monthly purchases and consumption for Tu mes", () => {
+	it("uses this month’s purchases and actual reimbursements for Tu mes", () => {
 		const markup = renderToStaticMarkup(
-			<PersonalSummaryCards statement={{ paidUpfrontMinor: 8100, consumptionMinor: 4500 }} />,
+			<PersonalSummaryCards
+				spending={{
+					paidUpfrontAmountMinor: 8100,
+					allocatedAmountMinor: 4500,
+					reimbursedAmountMinor: 1200,
+					receivedReimbursementsAmountMinor: 2000,
+				}}
+			/>,
 		);
-		expect(markup).toContain("$8.100");
+		expect(markup).toContain("$7.300");
 		expect(markup).toContain("$4.500");
 		expect(markup).toContain("/statements");
 	});
@@ -136,5 +146,70 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("Te deben");
 		expect(markup).toContain("No tienes reembolsos por cobrar");
 		expect(markup).toContain("$0");
+	});
+});
+
+describe("dashboard settlement hint", () => {
+	const [trinidad, camila] = summary.debtsByParticipant;
+	const viewer = summary.participantId;
+	const debt = (
+		debtorId: string,
+		creditorId: string,
+		remainingMinor: number,
+		name: string,
+	): SimulationDebt => ({
+		householdId: "house",
+		expenseDate: "2026-12-12",
+		expenseVersion: 1,
+		currency: "CLP",
+		shareId: name,
+		expenseId: name,
+		expenseName: name,
+		debtorId,
+		creditorId,
+		remainingMinor,
+	});
+	const debts = [
+		debt(trinidad.participant.id, viewer, 800, "Agua"),
+		debt(viewer, camila.participant.id, 2000, "Luz"),
+	];
+	const simulation: SettlementSimulation = {
+		names: new Map([[trinidad.participant.id, "Trinidad"]]),
+		debts,
+		agreements: [],
+		credits: [],
+		memberSince: new Map(),
+		problems: [],
+		plan: calculateSettlementPlan(debts),
+	};
+	it("only suggests the reduction routed through the viewer by the current simulation", () => {
+		expect(simplification(simulation, viewer, camila)).toEqual({
+			from: "Trinidad",
+			remainingMinor: 1200,
+		});
+		expect(simplification({ ...simulation, plan: null }, viewer, camila)).toBeUndefined();
+		expect(
+			simplification(simulation, viewer, { ...camila, unsupportedCurrency: true }),
+		).toBeUndefined();
+		expect(
+			simplification(simulation, viewer, { ...camila, amountOwedMinor: 9000 }),
+		).toBeUndefined();
+		const direct = debts.slice(1);
+		expect(
+			simplification(
+				{ ...simulation, debts: direct, plan: calculateSettlementPlan(direct) },
+				viewer,
+				camila,
+			),
+		).toBeUndefined();
+	});
+	it("keeps incoming and outgoing labels separate and falls back to a count on stale data", () => {
+		const labels = debtLabels(simulation, viewer, [
+			{ ...trinidad, amountDueToMeMinor: 800 },
+			camila,
+		]);
+		expect(labels[trinidad.participant.id].due).toBe("Agua");
+		expect(labels[trinidad.participant.id].owed).toBeUndefined();
+		expect(labels[camila.participant.id].owed).toBeUndefined();
 	});
 });

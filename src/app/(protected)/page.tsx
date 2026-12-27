@@ -25,7 +25,8 @@ import { requireHouseholdPage } from "@/lib/auth/page";
 import { getDashboardSummary } from "@/lib/db/dashboard";
 import { pendingRedirect } from "@/lib/db/settlements";
 import { getSettlementSimulation } from "@/lib/db/settlement-simulation";
-import { getMonthlyStatement } from "@/lib/db/monthly-statement";
+import { getMySpendingReport } from "@/lib/db/spending-insights";
+import { calendarMonthBounds, calendarMonthIndex } from "@/lib/util/spending-insights";
 import { canManageHousehold } from "@/lib/const/roles";
 import { listWaitingDepartures } from "@/lib/db/departures";
 import { listHouseholdBills } from "@/lib/db/household-bills";
@@ -82,10 +83,10 @@ export default async function DashboardPage() {
 		unapplied,
 		bills,
 		kinds,
-		statement,
+		spending,
 		preferences,
 		bank,
-		house,
+		emptyHouse,
 	] = await Promise.all([
 		summary,
 		listWaitingDepartures(participantId),
@@ -94,7 +95,7 @@ export default async function DashboardPage() {
 		findUnappliedMoney(actor),
 		listHouseholdBills(householdId, month),
 		listExpenseKinds(householdId),
-		getMonthlyStatement(actor, month),
+		getMySpendingReport(householdId, calendarMonthBounds(calendarMonthIndex(today)), participantId),
 		cookies(),
 		summary.then((s) =>
 			s.ok
@@ -107,9 +108,14 @@ export default async function DashboardPage() {
 				: null,
 		),
 		// A new member may have no personal purchases in a house with active expenses.
-		summary.then((s) =>
-			s.ok && !s.val.recentExpenses.length ? listExpenses({ pageSize: 1 }, { householdId }) : null,
-		),
+		summary.then(async (s) => {
+			if (!s.ok || s.val.recentExpenses.length) return false;
+			const history = await Promise.all([
+				listExpenses({ pageSize: 1 }, { householdId }),
+				listExpenses({ pageSize: 1, state: "deleted" }, { householdId }),
+			]);
+			return history.every((page) => page.ok && !page.val.expenses.length);
+		}),
 	]);
 	if (waiting.err || result.err || unapplied.err || !bank?.ok)
 		throw new Error("Could not load dashboard.");
@@ -170,19 +176,14 @@ export default async function DashboardPage() {
 		</div>
 	);
 	const first =
-		house?.ok &&
-		!house.val.expenses.length &&
+		emptyHouse &&
 		!debts.length &&
 		!credits.length &&
 		!Object.keys(unapplied.val).length &&
 		bills.ok &&
 		!bills.val.bills.length &&
 		!review &&
-		!waiting.val.length &&
-		statement.ok &&
-		!statement.val?.changes.length &&
-		!statement.val?.cash.length &&
-		!statement.val?.undated.length;
+		!waiting.val.length;
 	return (
 		<HouseholdMain accountId={actor.userId} householdId={householdId}>
 			{first ? (
@@ -238,7 +239,7 @@ export default async function DashboardPage() {
 						</div>
 						<div className="grid min-w-0 content-start gap-9 md:row-span-2">
 							<RecentExpenses expenses={dashboard.recentExpenses} viewerId={participantId} />
-							<PersonalSummaryCards statement={statement.ok ? statement.val : null} />
+							<PersonalSummaryCards spending={spending.ok ? spending.val : null} />
 							{bills.ok ? (
 								<UpcomingBills
 									bills={bills.val.bills}
