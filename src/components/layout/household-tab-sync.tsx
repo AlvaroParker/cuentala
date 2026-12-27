@@ -18,6 +18,10 @@ const CHANNEL_NAME = "depto-household";
 type Identity = { accountId: string; householdId: string | null };
 const MountedHousehold = createContext<Identity | null>(null);
 
+export function useHasHousehold() {
+	return Boolean(useContext(MountedHousehold)?.householdId);
+}
+
 /** Client navigation retains the shell and unanswered payments. If a membership ended
  * in another session, the server may select a different house for the next page. */
 export function HouseholdMain({
