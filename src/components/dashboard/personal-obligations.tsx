@@ -50,7 +50,7 @@ export function PersonalObligations({ summary }: { summary: PersonalDashboardSum
 								</Link>
 							) : (
 								<>
-									{label}
+									<strong>{label}</strong>
 									<p className="text-ink-muted text-sm">{detail}</p>
 								</>
 							)}

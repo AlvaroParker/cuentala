@@ -35,7 +35,7 @@ export function debtLabels(
 	);
 }
 
-/** Only describe a direct, two-hop path that actually reduces this creditor's balance. */
+/** An agreement already in progress takes precedence over a hypothetical payment. */
 export function simplification(
 	simulation: SettlementSimulation,
 	viewerId: string,
@@ -48,6 +48,10 @@ export function simplification(
 	);
 	if (direct.reduce((sum, d) => sum + d.remainingMinor, 0) !== debt.amountOwedMinor) return;
 	const shares = new Set(direct.map((d) => d.shareId));
+	const offers = [...simulation.plan.offsets, ...simulation.plan.transfers.flatMap((t) => t.paths)];
+	const open = offers.find((p) => p.agreementId && p.shareIds.some((id) => shares.has(id)));
+	if (open?.agreementId) return { agreementId: open.agreementId };
+	// A single transfer through the viewer can only be described this way for a two-hop path.
 	for (const transfer of simulation.plan.transfers) {
 		if (transfer.creditorId !== creditorId || transfer.debtorId === viewerId) continue;
 		const from = simulation.names.get(transfer.debtorId);

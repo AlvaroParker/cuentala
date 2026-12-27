@@ -25,10 +25,12 @@ interface DebtLabels {
 	due?: string;
 }
 
-export interface Simplification {
-	from: string;
-	remainingMinor: number;
-}
+export type Simplification =
+	| { agreementId: string }
+	| {
+			from: string;
+			remainingMinor: number;
+	  };
 
 interface PersonalDebtOverviewProps {
 	debts: PersonalDebtByParticipant[];
@@ -107,21 +109,32 @@ function Creditor({
 			)}
 			{hint && !unsupportedCurrency && (
 				<Link
-					href="/settlements"
+					href={
+						"agreementId" in hint
+							? `/settlements/${encodeURIComponent(hint.agreementId)}`
+							: "/settlements"
+					}
 					className="border-blush/25 mt-5 flex min-h-11 items-center justify-between gap-3 border-t pt-4 text-[.9375rem] leading-[1.4] hover:underline"
 				>
-					<span>
-						{hint.remainingMinor ? (
-							<>
-								Podrías pagar{" "}
-								<strong className="text-surface">{formatMoney(hint.remainingMinor)}</strong> en vez
-								de {amount}
-							</>
-						) : (
-							<strong className="text-surface">No tendrías que pagar nada</strong>
-						)}{" "}
-						si {hint.from} le transfiere directo a {participant.name}.
-					</span>
+					{"agreementId" in hint ? (
+						<span>
+							<strong className="text-surface">Hay un acuerdo en curso.</strong> Espera a que
+							termine antes de pagar.
+						</span>
+					) : (
+						<span>
+							{hint.remainingMinor ? (
+								<>
+									Podrías pagar{" "}
+									<strong className="text-surface">{formatMoney(hint.remainingMinor)}</strong> en
+									vez de {amount}
+								</>
+							) : (
+								<strong className="text-surface">No tendrías que pagar nada</strong>
+							)}{" "}
+							si {hint.from} le transfiere directo a {participant.name}.
+						</span>
+					)}
 					<ArrowRight aria-hidden size={18} />
 				</Link>
 			)}

@@ -42,10 +42,11 @@ function FirstVisit({ canInvite }: { canInvite: boolean }) {
 		<div className="flex flex-wrap items-center justify-center gap-6 md:gap-14">
 			<Image
 				src="/mudanza.webp"
-				width={560}
-				height={388}
+				width={1024}
+				height={710}
+				unoptimized
 				alt="Una llave, una boleta y una ampolleta llevan un sofá a la casa nueva."
-				className="h-auto max-w-full mix-blend-multiply"
+				className="h-auto w-[560px] max-w-full mix-blend-multiply"
 			/>
 			<div className="grid w-full max-w-[430px] min-w-0 gap-4 md:justify-items-start">
 				<h1 className="font-display text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">

@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { PersonalDebtOverview } from "@/components/dashboard/personal-debt-overview";
+import {
+	PersonalDebtOverview,
+	UndatedPayments,
+} from "@/components/dashboard/personal-debt-overview";
 import { PersonalObligations } from "@/components/dashboard/personal-obligations";
 import { PersonalSummaryCards } from "@/components/dashboard/personal-summary-cards";
 import { debtLabels, simplification } from "@/components/dashboard/debt-labels";
@@ -116,7 +119,9 @@ describe("personal dashboard", () => {
 		);
 		expect(markup).toContain("/transfers/new?to=participant_trinidad");
 		expect(markup).not.toContain("/transfers/new?to=participant_camila");
-		expect(markup).not.toContain("Registrar pago total a Camila");
+		const undated = renderToStaticMarkup(<UndatedPayments debts={debts} />);
+		expect(undated).not.toContain("Registrar pago total a Camila");
+		expect(undated).toContain("Registrar pago total a Trinidad");
 		expect(markup).toContain("$2.000");
 		expect(markup).toContain("Hay deudas en otra moneda");
 	});
@@ -211,5 +216,13 @@ describe("dashboard settlement hint", () => {
 		expect(labels[trinidad.participant.id].due).toBe("Agua");
 		expect(labels[trinidad.participant.id].owed).toBeUndefined();
 		expect(labels[camila.participant.id].owed).toBeUndefined();
+	});
+	it("links the agreement already covering the share instead of suggesting another payment", () => {
+		const plan = structuredClone(simulation.plan!);
+		const path = plan.transfers.flatMap((t) => t.paths).find((p) => p.shareIds.length === 2)!;
+		path.agreementId = "in-progress";
+		expect(simplification({ ...simulation, plan }, viewer, camila)).toEqual({
+			agreementId: "in-progress",
+		});
 	});
 });

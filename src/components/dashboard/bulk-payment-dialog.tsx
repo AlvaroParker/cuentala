@@ -91,7 +91,7 @@ export function BulkPaymentDialog({
 	const unusedBefore = rejected?.previous.unapplied?.amountMinor ?? 0;
 	const unusedNow = unapplied?.amountMinor ?? 0;
 	const summary = preview
-		? `${expenseCountLabel(preview.expenseCount)} por un total de ${total}. Confirma solo si ya pagaste. ${BRAND.name} no transfiere dinero.`
+		? `${expenseCountLabel(preview.expenseCount)} por un total de ${total}. El pago quedará sin fecha de transferencia. Confirma solo si ya pagaste. ${BRAND.name} no transfiere dinero.`
 		: loadError
 			? "Falta verificar el monto y los gastos incluidos. No se ha registrado ningún pago."
 			: `Estamos verificando los gastos y el monto pendiente. ${BRAND.name} no transfiere dinero.`;
@@ -170,6 +170,7 @@ export function BulkPaymentDialog({
 					{nothingPending ? null : (
 						<Button
 							loading={pending}
+							loadingLabel="Registrando…"
 							className="min-w-0 py-1 max-sm:px-3"
 							disabled={
 								pending ||

@@ -104,9 +104,10 @@ export function UpcomingBills({
 	today: string;
 }) {
 	const due = bills
-		.filter((b) => !b.paidOn && b.dueDate)
-		.sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
-		.slice(0, 2);
+		.filter(
+			(bill): bill is MonthlyBill & { dueDate: string } => !bill.paidOn && bill.dueDate !== null,
+		)
+		.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 	if (!due.length) return null;
 	return (
 		<section>
@@ -116,7 +117,7 @@ export function UpcomingBills({
 			<RowList className="mt-1">
 				{due.map((b) => {
 					const amount = b.actualAmountMinor ?? b.expectedAmountMinor;
-					const overdue = b.dueDate! < today;
+					const overdue = b.dueDate < today;
 					return (
 						<ListRow
 							key={b.ruleId}
@@ -129,7 +130,7 @@ export function UpcomingBills({
 							}
 							description={
 								<span className={overdue ? "text-danger" : undefined}>
-									{overdue ? "Venció" : "Vence"} el {shortDate(b.dueDate!, today)}
+									{overdue ? "Venció" : "Vence"} el {shortDate(b.dueDate, today)}
 								</span>
 							}
 							amount={amount === null ? "Sin monto" : formatMoney(amount)}
