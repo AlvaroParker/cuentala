@@ -25,6 +25,7 @@ function renderFilters(rawQuery: Record<string, string> = {}) {
 	return render(
 		<ExpenseFilters
 			canFilterMyPending
+			viewer="participant-camila"
 			expenseKinds={expenseKinds}
 			participants={participants}
 			query={ExpenseQuerySchema.parse(rawQuery)}
@@ -57,7 +58,7 @@ describe("expense filters", () => {
 		const remove = form.getByRole("button", { name: "Quitar Estado: Mis pagos pendientes" });
 		const controls = [
 			remove,
-			form.getByRole("button", { name: "Limpiar todos" }),
+			form.getByRole("button", { name: "Limpiar todo" }),
 			form.getByRole("textbox"),
 			...form.getAllByRole("combobox"),
 		];
@@ -123,10 +124,24 @@ describe("expense filters", () => {
 		);
 	});
 
+	it("combines the personal chips with search, dates and pagination size", () => {
+		renderFilters({ q: "agua", dateFrom: "2026-01-01", page: "2", pageSize: "10" });
+		fireEvent.click(screen.getByRole("button", { name: "Te deben" }));
+		expect(replace).toHaveBeenLastCalledWith(
+			"/expenses?q=agua&payer=participant-camila&pending=true&dateFrom=2026-01-01&pageSize=10",
+			{ scroll: false },
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Debes" }));
+		expect(replace).toHaveBeenLastCalledWith(
+			"/expenses?q=agua&pending=mine&dateFrom=2026-01-01&pageSize=10",
+			{ scroll: false },
+		);
+	});
+
 	it("clears every filter at once", () => {
 		renderFilters({ kind: "kind-water", q: "cuenta" });
 
-		fireEvent.click(screen.getByRole("button", { name: "Limpiar todos" }));
+		fireEvent.click(screen.getByRole("button", { name: "Limpiar todo" }));
 
 		expect(replace).toHaveBeenLastCalledWith("/expenses?pending=all", { scroll: false });
 		expect(screen.queryByText("Filtros activos")).not.toBeInTheDocument();

@@ -84,7 +84,11 @@ const iconComponents: Record<ExpenseKindIconKey, LucideIcon> = {
 	water: Droplets,
 };
 
+export function expenseKindIcon(iconKey: string) {
+	return iconComponents[iconKey as ExpenseKindIconKey] ?? Shapes;
+}
+
 export function ExpenseKindIcon({ iconKey, ...props }: LucideProps & { iconKey: string }) {
-	const Icon = iconComponents[iconKey as ExpenseKindIconKey] ?? Shapes;
+	const Icon = expenseKindIcon(iconKey);
 	return <Icon {...props} />;
 }

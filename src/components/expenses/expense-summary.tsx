@@ -1,0 +1,171 @@
+import { Avatar } from "@/components/ui/avatar";
+import { IconDisc } from "@/components/ui/list-row";
+import { HeroAmount } from "@/components/ui/panel";
+import type { ExpenseShare, ExpenseSummary } from "@/lib/types/expense";
+import { santiagoDate } from "@/lib/util/calendar";
+import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { expenseKindIcon } from "./expense-kind-icon";
+
+export function shortExpenseDate(date: string) {
+	const formatted = formatExpenseDate(date);
+	return date.slice(0, 4) === santiagoDate().slice(0, 4)
+		? formatted.replace(/\s+\d{4}$/, "")
+		: formatted;
+}
+
+export function remainingMinor(share: ExpenseShare) {
+	return share.status === "pending" ? (share.remainingMinor ?? share.shareAmountMinor) : 0;
+}
+
+export function expenseBalance(expense: ExpenseSummary, viewer?: string | null) {
+	const mine = expense.shares.find((s) => s.participant.id === viewer);
+	const amount = mine && remainingMinor(mine);
+	if (amount)
+		return {
+			label: `Debes ${formatMoney(amount, expense.currency)}`,
+			color: "text-danger-strong",
+			owes: true,
+		};
+	const pending = expense.shares.filter((s) => remainingMinor(s) > 0);
+	if (viewer === expense.payer.id && pending.length) {
+		const due = pending.reduce((sum, s) => sum + remainingMinor(s), 0);
+		return { label: `Te deben ${formatMoney(due, expense.currency)}`, color: "text-positive" };
+	}
+	if (expense.splitMode === "open" && !mine?.shareAmountMinor)
+		return { label: "Cuenta abierta", color: "text-pending" };
+	if (mine && !mine.shareAmountMinor)
+		return { label: "Sin monto asignado", color: "text-ink-muted" };
+	if (!mine && viewer !== expense.payer.id && pending.length)
+		return {
+			label: `${pending.length} pendiente${pending.length === 1 ? "" : "s"}`,
+			color: "text-pending",
+		};
+	return { label: mine?.settledMinor ? "Tu parte saldada" : "Al día", color: "text-ink-muted" };
+}
+
+export function expenseMeta(expense: ExpenseSummary, viewer?: string | null) {
+	return `${shortExpenseDate(expense.expenseDate)} · ${expense.payer.id === viewer ? "Pagaste tú" : "Pagó " + expense.payer.name}`;
+}
+
+export function splitLabel(mode: ExpenseSummary["splitMode"]) {
+	return mode === "open"
+		? "Cuenta abierta"
+		: mode === "custom"
+			? "Montos distintos"
+			: "Partes iguales";
+}
+
+export function splitParts(shares: ExpenseShare[]) {
+	return shares.map(({ participant, shareAmountMinor }) => ({
+		participantId: participant.id,
+		name: participant.name,
+		amountMinor: shareAmountMinor,
+	}));
+}
+
+export function ExpenseHeading({
+	expense,
+	viewer,
+	compact = false,
+}: {
+	expense: ExpenseSummary;
+	viewer: string;
+	compact?: boolean;
+}) {
+	const status = expenseBalance(expense, viewer);
+	const Title = compact ? "h2" : "h1";
+	return (
+		<>
+			<div className="flex items-start gap-3.5">
+				<IconDisc icon={expenseKindIcon(expense.kind.iconKey)} size={48} tone="blush" />
+				<div className="min-w-0">
+					<Title
+						className={
+							compact
+								? "font-display text-[1.875rem] leading-[1.08]"
+								: "font-display text-[2.125rem] leading-[1.08]"
+						}
+					>
+						{expense.name}
+					</Title>
+					<p className={`text-ink-muted text-[.9375rem] leading-[1.35] ${compact ? "mt-1" : ""}`}>
+						{expenseMeta(expense, viewer)}
+						{!compact && ` · ${expense.kind.name}`}
+					</p>
+				</div>
+			</div>
+			<div className="my-[18px] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+				<HeroAmount className="text-[2.875rem] leading-none md:text-[2.875rem]">
+					{formatMoney(expense.amountMinor, expense.currency)}
+				</HeroAmount>
+				{!expense.deletedAt && <strong className={status.color}>{status.label}</strong>}
+			</div>
+		</>
+	);
+}
+
+export function PersonShare({
+	share,
+	viewer,
+	currency,
+	compact = false,
+	deleted = false,
+	children,
+}: {
+	share: ExpenseShare;
+	viewer: string;
+	currency: string;
+	compact?: boolean;
+	deleted?: boolean;
+	children?: React.ReactNode;
+}) {
+	const { participant, status, paidAt, settledMinor, shareAmountMinor } = share;
+	const state =
+		status === "settled" ? (
+			"Pagó la cuenta"
+		) : deleted ? (
+			"No cuenta"
+		) : !shareAmountMinor ? (
+			"Sin monto asignado"
+		) : status === "pending" ? (
+			"Pendiente"
+		) : settledMinor ? (
+			"Saldado"
+		) : compact ? (
+			"Al día"
+		) : paidAt ? (
+			<>
+				<span>Reembolsado</span> el{" "}
+				<time dateTime={paidAt} title={formatDateTime(paidAt)}>
+					{shortExpenseDate(santiagoDate(paidAt))}
+				</time>
+			</>
+		) : (
+			"Reembolsado"
+		);
+	return (
+		<div className="flex items-center gap-3 py-3 [overflow-wrap:anywhere]">
+			<Avatar participantId={participant.id} name={participant.name} size={compact ? 38 : 40} />
+			<div className="min-w-0 flex-1">
+				<strong className="block leading-[1.35]">
+					{participant.name}
+					{viewer === participant.id ? " (tú)" : ""}
+				</strong>
+				<p
+					className={`text-sm leading-[1.45] font-semibold ${compact ? "mt-0.5" : ""} ${deleted || (compact && status === "paid") || !shareAmountMinor || status === "settled" ? "text-ink-muted" : status === "pending" ? "text-pending" : "text-positive"}`}
+				>
+					{state}
+				</p>
+				{children}
+			</div>
+			<strong className="max-w-[45%] text-right text-[1.0625rem] tabular-nums">
+				{formatMoney(shareAmountMinor, currency)}
+				{!deleted && status === "pending" && !!share.reimbursedMinor && (
+					<span className="text-pending block text-sm">
+						Pendiente {formatMoney(remainingMinor(share), currency)}
+					</span>
+				)}
+			</strong>
+		</div>
+	);
+}

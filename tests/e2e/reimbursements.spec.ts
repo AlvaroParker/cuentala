@@ -24,7 +24,7 @@ test("marks a reimbursement paid and updates the dashboard", async ({ page }) =>
 	await page.goto("/");
 	await expect(page.getByRole("heading", { name: /deudas por persona/i })).toBeVisible();
 	const recentExpenseCard = page.getByRole("link", { name: new RegExp(expenseName) });
-	await expect(recentExpenseCard.getByText("Tu parte pagada", { exact: true })).toBeVisible();
+	await expect(recentExpenseCard.getByText("Al día", { exact: true })).toBeVisible();
 });
 
 test("pays every pending expense owed to one person from the dashboard", async ({

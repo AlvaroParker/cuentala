@@ -74,11 +74,11 @@ describe("personal expense filter", () => {
 
 		expect(markup).toContain("Debes");
 		expect(markup).toContain("$6.000");
-		expect(markup).toContain("Total $12.000");
+		expect(markup).toContain("$12.000");
 		expect(markup).not.toContain("1 pendiente");
 	});
 
-	it("shows a checked personal state when the user paid or reimbursed the expense", () => {
+	it("shows the personal state when the user paid or reimbursed the expense", () => {
 		const reimbursedExpense: ExpenseSummary = {
 			...expense,
 			shares: expense.shares.map((share) =>
@@ -105,7 +105,7 @@ describe("personal expense filter", () => {
 			<ExpenseList expenses={[paidByUserExpense]} personalParticipantId="participant_alvaro" />,
 		);
 
-		expect(reimbursedMarkup).toContain("Tu parte pagada");
+		expect(reimbursedMarkup).toContain("Al día");
 		expect(reimbursedMarkup).not.toContain("1 pendiente");
 		expect(payerMarkup).toContain("Pagaste tú");
 		expect(payerMarkup).toContain("$12.000");
@@ -131,6 +131,7 @@ describe("personal expense filter", () => {
 		);
 
 		expect(markup).toContain("Pagaste tú");
+		expect(markup).toContain("Te deben $6.000");
 		expect(markup).not.toContain("pendiente");
 	});
 
