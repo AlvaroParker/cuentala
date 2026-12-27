@@ -1,4 +1,5 @@
-import { ChevronDown } from "lucide-react";
+import { IconDisc } from "@/components/ui/list-row";
+import { ChevronDown, ReceiptText } from "lucide-react";
 import { joinLabels, type LabelPurchase } from "@/components/transfers/purchase-labels";
 import type { TransferLine } from "@/lib/types/transfer";
 import { formatMoney } from "@/lib/util/format";
@@ -27,22 +28,23 @@ function Line({
 	line: TransferLine;
 }) {
 	return (
-		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 py-3">
-			<div className="min-w-0">
-				<p className="text-sm leading-5 font-medium [overflow-wrap:anywhere]">{line.name}</p>
-				<p className="text-ink-muted text-xs leading-5 tabular-nums">
+		<li className="flex items-center gap-3 px-1 py-3 md:px-2.5">
+			<IconDisc icon={ReceiptText} className="max-[340px]:hidden" />
+			<div className="min-w-0 flex-1">
+				<p className="leading-5 font-bold [overflow-wrap:anywhere]">{line.name}</p>
+				<p className="text-ink-muted text-sm leading-5 tabular-nums">
 					{detail} · debes {formatMoney(line.owedMinor)}
 				</p>
-				{later ? <p className="text-pending-strong text-xs leading-5">Compra posterior</p> : null}
-				{change ? <p className="text-warning-strong text-xs font-semibold">{change}</p> : null}
+				{later ? <p className="text-pending-strong text-sm leading-5">Compra posterior</p> : null}
+				{change ? <p className="text-warning-strong text-sm font-semibold">{change}</p> : null}
 			</div>
-			<div className="text-right tabular-nums">
-				<p className="text-sm leading-5 font-semibold">{formatMoney(line.amountMinor)}</p>
+			<div className="max-w-[45%] text-right tabular-nums">
+				<p className="leading-5 font-bold">{formatMoney(line.amountMinor)}</p>
 				<p
 					className={
 						line.remainingMinor
-							? "text-pending-strong text-xs leading-5"
-							: "text-positive-strong text-xs leading-5"
+							? "text-pending-strong text-sm leading-5"
+							: "text-positive-strong text-sm leading-5"
 					}
 				>
 					{line.remainingMinor ? `quedan ${formatMoney(line.remainingMinor)}` : "queda al día"}

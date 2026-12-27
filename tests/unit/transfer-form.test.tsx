@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Fragment, type ReactNode } from "react";
 import { Err, Ok } from "ts-results";
@@ -110,8 +110,8 @@ function renderPage(page: ReactNode) {
 	};
 }
 
-const amountField = () => screen.getByLabelText("Monto transferido");
-const submit = () => screen.getByRole("button", { name: "Revisar transferencia" });
+const amountField = () => screen.getByLabelText("¿Cuánto transferiste?");
+const submit = () => screen.getByRole("button", { name: /^Revisar pago/ });
 
 async function fill(user: ReturnType<typeof userEvent.setup>, amount: string) {
 	await user.clear(amountField());
@@ -122,7 +122,10 @@ async function confirmWithKeyboard(
 	user: ReturnType<typeof userEvent.setup>,
 	name = "Registrar $15.000",
 ) {
-	(await screen.findByRole("button", { name })).focus();
+	const confirm = await screen.findByRole("button", { name });
+	await waitFor(() => expect(confirm).toBeEnabled());
+	confirm.focus();
+	expect(confirm).toHaveFocus();
 	await user.keyboard("{Enter}");
 }
 
@@ -141,12 +144,23 @@ describe("transfer form", () => {
 	});
 	afterEach(cleanup);
 
+	it("prefills the debt and rounds half to whole pesos without submitting", async () => {
+		const user = userEvent.setup();
+		renderPage(form);
+		expect(amountField()).toHaveValue("33.903");
+		await user.click(screen.getByRole("button", { name: "La mitad" }));
+		expect(amountField()).toHaveValue("16.952");
+		await user.click(screen.getByRole("button", { name: "Todo" }));
+		expect(amountField()).toHaveValue("33.903");
+		expect(mocks.previewTransfer).not.toHaveBeenCalled();
+	});
+
 	it("keeps the message about the chosen expenses in step with the amount and the selection", async () => {
 		const user = userEvent.setup();
 		renderPage(form);
 		await fill(user, "15000");
 		await user.click(screen.getByRole("button", { name: "Hoy" }));
-		await user.click(screen.getByRole("radio", { name: /Elegir los gastos/ }));
+		await user.click(screen.getByRole("button", { name: /Elegir gastos/ }));
 		const list = screen.getByRole("list", { name: "Gastos pendientes" });
 		await user.click(within(list).getByRole("checkbox", { name: /Gas/ }));
 		await user.click(submit());
@@ -154,7 +168,7 @@ describe("transfer form", () => {
 
 		await fill(user, "14000");
 		expect(screen.getByRole("alert")).toHaveTextContent("faltan $1.299 por asignar");
-		await user.click(screen.getByRole("button", { name: "Usar $12.701" }));
+		await user.click(screen.getByRole("button", { name: "Todo" }));
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 		expect(mocks.previewTransfer).not.toHaveBeenCalled();
 	});
@@ -168,7 +182,7 @@ describe("transfer form", () => {
 		renderPage(transferForm(repeated));
 		await fill(user, "7000");
 		await user.click(screen.getByRole("button", { name: "Hoy" }));
-		await user.click(screen.getByRole("radio", { name: /Elegir los gastos/ }));
+		await user.click(screen.getByRole("button", { name: /Elegir gastos/ }));
 		await user.click(screen.getByRole("checkbox", { name: /compra 1/ }));
 		await user.click(screen.getByRole("checkbox", { name: /compra 2/ }));
 		await user.click(screen.getByRole("checkbox", { name: /5 jul/ }));
@@ -219,7 +233,7 @@ describe("transfer form", () => {
 		expect(paid.getByText(`Ya no paga: ${repeatedLabel(1)}.`)).toBeVisible();
 
 		await user.click(screen.getByRole("button", { name: "Volver a editar" }));
-		await user.click(screen.getByRole("radio", { name: /Elegir los gastos/ }));
+		await user.click(screen.getByRole("button", { name: /Elegir gastos/ }));
 		expect(screen.getByRole("checkbox", { name: /compra 2/ })).toBeVisible();
 		expect(screen.queryByRole("checkbox", { name: /compra 1/ })).not.toBeInTheDocument();
 	});
@@ -229,7 +243,7 @@ describe("transfer form", () => {
 		renderPage(form);
 		await fill(user, "34000");
 		await user.click(screen.getByRole("button", { name: "Hoy" }));
-		await user.click(screen.getByRole("radio", { name: /Elegir los gastos/ }));
+		await user.click(screen.getByRole("button", { name: /Elegir gastos/ }));
 		const list = screen.getByRole("list", { name: "Gastos pendientes" });
 		await user.click(within(list).getByRole("checkbox", { name: /Gas/ }));
 		await user.click(submit());
@@ -237,7 +251,7 @@ describe("transfer form", () => {
 		expect(amountField()).toHaveFocus();
 		expect(amountField()).toHaveAccessibleDescription(/\$33\.903.*\$97.*Revisa en tu banco/);
 		expect(screen.queryByText(/Elige otro gasto/)).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /^Usar/ })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Todo" })).toBeDisabled();
 	});
 
 	it("retries with the same key after leaving without an answer, and forgets it once recorded", async () => {
@@ -253,7 +267,7 @@ describe("transfer form", () => {
 		await confirmWithKeyboard(user);
 		expect(await screen.findByText("Se cortó la conexión.")).toBeVisible();
 		page.navigate(form);
-		expect(amountField()).toHaveValue("15000");
+		expect(amountField()).toHaveValue("15.000");
 		expect(screen.getByText(/No supimos si tu último intento quedó registrado/)).toBeVisible();
 		// The review is not restored: the debt may be different now.
 		expect(screen.queryByRole("button", { name: /^Registrar \$/ })).not.toBeInTheDocument();
@@ -269,7 +283,7 @@ describe("transfer form", () => {
 		expect(secondKey).toBe(firstKey);
 		expect(mocks.router.replace).toHaveBeenCalledWith("/transfers/transfer-1?aviso=ya-registrada");
 		page.navigate(form);
-		expect(amountField()).toHaveValue("");
+		expect(amountField()).toHaveValue("33.903");
 	});
 
 	it.each([false, true])(
@@ -296,9 +310,9 @@ describe("transfer form", () => {
 			);
 			await confirmWithKeyboard(user);
 			expect(await screen.findByRole("alert")).toHaveTextContent(message);
-			expect(amountField()).toHaveValue("15000");
+			expect(amountField()).toHaveValue("15.000");
 			view.navigate(form);
-			expect(amountField()).toHaveValue("15000");
+			expect(amountField()).toHaveValue("15.000");
 			expect(screen.queryByText("pago.png")).not.toBeInTheDocument();
 			if (earlier) {
 				expect(screen.getByText(/No supimos si tu último intento/)).toHaveTextContent("$10.000");
@@ -319,8 +333,8 @@ describe("transfer form", () => {
 			const water = expense("Agua", remaining + 2_000, "2026-07-05");
 			const page = renderPage(transferForm([water, gas]));
 			await fill(user, "7.000");
-			await user.type(screen.getByLabelText("Fecha de la transferencia"), "2026-07-10");
-			await user.click(screen.getByRole("radio", { name: /Elegir los gastos/ }));
+			await user.type(screen.getByLabelText("¿Qué día?"), "2026-07-10");
+			await user.click(screen.getByRole("button", { name: /Elegir gastos/ }));
 			for (const name of [/Gas/, /Agua/]) await user.click(screen.getByRole("checkbox", { name }));
 			await user.upload(screen.getByLabelText("Comprobante (opcional)"), proof);
 			await user.click(submit());
@@ -374,9 +388,7 @@ describe("transfer form", () => {
 			expect(screen.getByRole("status")).toHaveTextContent("Transferiste $15.000 a Camila");
 			// Nothing here can change the request or start another one.
 			expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-			expect(
-				screen.queryByRole("button", { name: "Revisar transferencia" }),
-			).not.toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: /^Revisar pago/ })).not.toBeInTheDocument();
 
 			const retry = screen.getByRole("button", { name: "Reintentar registro" });
 			mocks.recordTransfer.mockResolvedValueOnce(Err({ message: "Sigue sin respuesta." }));
@@ -400,7 +412,7 @@ describe("transfer form", () => {
 			expect(retry).not.toBeInTheDocument();
 			// Once the other currency is gone, what the person wrote is there to review again.
 			page.navigate(form);
-			expect(amountField()).toHaveValue("15000");
+			expect(amountField()).toHaveValue("15.000");
 			expect(screen.getByText(/Todavía no está registrado/)).toBeVisible();
 		},
 	);
@@ -469,7 +481,7 @@ describe("transfer form", () => {
 				),
 			);
 			page.navigate(form);
-			expect(amountField()).toHaveValue("9000");
+			expect(amountField()).toHaveValue("9.000");
 			expect(mocks.router.replace).not.toHaveBeenCalled();
 		},
 	);
@@ -487,7 +499,7 @@ describe("transfer form", () => {
 		expect(submit()).toBeDisabled();
 		await act(async () => image.resolve(new Blob(["image"], { type: "image/png" })));
 		await user.click(submit());
-		expect(await screen.findByText(/\.png/)).toBeVisible();
+		expect(within(await screen.findByRole("dialog")).getByText(/\.png/)).toBeVisible();
 	});
 
 	it("replaces a pending attempt with a link when registration finishes on the recipient picker", async () => {
@@ -546,7 +558,7 @@ describe("transfer form", () => {
 			expect(screen.getByRole("link", link)).toHaveAttribute("href", "/transfers/original");
 			expect(screen.queryByRole("button", { name: "Reintentar registro" })).not.toBeInTheDocument();
 			await user.click(screen.getByRole("button", { name: "Registrar otra distinta" }));
-			expect(amountField()).toHaveValue("");
+			expect(amountField()).toHaveValue("33.903");
 			expect(mocks.recordTransfer).toHaveBeenCalledTimes(2);
 			expect(mocks.recordTransfer.mock.calls[1][0].idempotencyKey).toBe(
 				mocks.recordTransfer.mock.calls[0][0].idempotencyKey,
@@ -574,10 +586,10 @@ describe("transfer form", () => {
 		);
 		expect(screen.queryByRole("link", { name: /Camila/ })).not.toBeInTheDocument();
 		page.rerender(signedInPage(form, account, household));
-		expect(amountField()).toHaveValue("");
-		expect(screen.getByLabelText("Fecha de la transferencia")).toHaveValue("");
+		expect(amountField()).toHaveValue("33.903");
+		expect(screen.getByLabelText("¿Qué día?")).toHaveValue("");
 		expect(screen.queryByText(/privado.png/)).not.toBeInTheDocument();
 		page.rerender(signedInPage(form));
-		expect(amountField()).toHaveValue("");
+		expect(amountField()).toHaveValue("33.903");
 	});
 });
