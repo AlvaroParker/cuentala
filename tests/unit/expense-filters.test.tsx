@@ -158,12 +158,12 @@ describe("expense filters", () => {
 				counts={{ all: 12, mine: 2, owed: 0 }}
 			/>,
 		);
-		expect(screen.getByRole("button", { name: "Todos 12" })).toHaveAttribute(
+		expect(screen.getByRole("button", { name: /^Todos\s*12$/ })).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
-		expect(screen.getByRole("button", { name: "Te deben 0" })).toBeDisabled();
-		fireEvent.click(screen.getByRole("button", { name: "Debes 2" }));
+		expect(screen.getByRole("button", { name: /^Te deben\s*0$/ })).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: /^Debes\s*2$/ }));
 		expect(replace).toHaveBeenCalledWith("/expenses?payer=participant-camila&pending=mine", {
 			scroll: false,
 		});
