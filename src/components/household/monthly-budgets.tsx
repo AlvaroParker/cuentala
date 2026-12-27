@@ -60,7 +60,7 @@ function BudgetBar({ category: c }: { category: BudgetCategory }) {
 	return (
 		<div
 			aria-hidden
-			className="bg-paper-strong mt-[17px] flex h-[9px] overflow-hidden rounded-full"
+			className="bg-paper-strong group-hover/bar:outline-control mt-[9px] flex h-[9px] overflow-hidden rounded-full group-hover/bar:outline-1 group-hover/bar:outline-offset-2"
 		>
 			<span
 				className={over ? "bg-danger" : "bg-ink"}
@@ -263,7 +263,7 @@ export function MonthlyBudgets({
 				</div>
 			}
 		>
-			<div className="grid items-start gap-8 [overflow-wrap:anywhere] md:gap-9 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-14">
+			<div className="grid items-start gap-8 [overflow-wrap:anywhere] md:grid-cols-[minmax(0,305px)_minmax(0,1fr)] md:gap-9 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-14">
 				<section aria-label="Resumen del mes">
 					<Panel tone="blush" className="grid gap-2 text-[.9375rem]">
 						<strong>
@@ -358,7 +358,7 @@ export function MonthlyBudgets({
 												)}
 											</div>
 											<details>
-												<summary className="-mt-2 min-h-11 cursor-pointer list-none pt-px hover:opacity-80 [&::-webkit-details-marker]:hidden">
+												<summary className="group/bar min-h-11 cursor-pointer list-none pt-px [&::-webkit-details-marker]:hidden">
 													<span className="sr-only">Cálculo de {c.name}</span>
 													<BudgetBar category={c} />
 													{c.limitMinor !== null && c.additionalMinor > 0 && (
