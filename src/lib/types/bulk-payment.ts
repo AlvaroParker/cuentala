@@ -5,6 +5,8 @@ import type { UnappliedMoney } from "@/lib/types/transfer";
 
 /** One pending share the payer reviews, at the expense version they reviewed it. */
 export interface BulkPaymentObligation {
+	/** Presentation only, available in the web review. */
+	iconKey?: string | null;
 	expenseDate: string;
 	expenseId: string;
 	expenseVersion: number;

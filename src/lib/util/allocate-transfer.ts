@@ -3,7 +3,7 @@ import type { TransferLine } from "@/lib/types/transfer";
 /** What one person still owes another for one expense, at the version it was read. */
 export type PayableExpense = Pick<
 	TransferLine,
-	"expenseDate" | "expenseId" | "expenseVersion" | "name" | "shareId"
+	"expenseDate" | "expenseId" | "expenseVersion" | "iconKey" | "name" | "shareId"
 > & { remainingMinor: number };
 
 /** Spreads an amount over the expenses in order. Returns null if they cannot take all of it. */
@@ -22,6 +22,7 @@ export function allocateTransfer(
 			expenseDate: expense.expenseDate,
 			expenseId: expense.expenseId,
 			expenseVersion: expense.expenseVersion,
+			...(expense.iconKey && { iconKey: expense.iconKey }),
 			name: expense.name,
 			owedMinor: expense.remainingMinor,
 			remainingMinor: expense.remainingMinor - applied,

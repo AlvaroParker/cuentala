@@ -248,7 +248,7 @@ describe("transfers on the web", () => {
 		await owe("Agua", 5_000, "2026-07-01");
 		const { confirmationToken, lines, remainingDebtMinor } = await review({ amountMinor: 4_000 });
 		expect(lines).toMatchObject([
-			{ amountMinor: 3_000, expenseId: older, remainingMinor: 0 },
+			{ amountMinor: 3_000, expenseId: older, remainingMinor: 0, iconKey: "other" },
 			{ amountMinor: 1_000, name: "Agua", remainingMinor: 4_000 },
 		]);
 		expect(remainingDebtMinor).toBe(4_000);
@@ -257,6 +257,7 @@ describe("transfers on the web", () => {
 		const attempts = await Promise.all([send(transfer, png()), send(transfer, png())]);
 		expect(attempts.map(({ status }) => status).sort()).toEqual([200, 201]);
 		const id = (attempts[0].body.payment as { id: string }).id;
+		expect((await detail(id)).shares[lines[0].shareId].iconKey).toBe("other");
 		expect(await storedFiles()).toBe(1);
 
 		// Another file, no file, or another amount is not the same transfer, so it is not reported as one.

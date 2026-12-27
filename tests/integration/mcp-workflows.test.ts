@@ -158,6 +158,8 @@ describe("Authenticated MCP SDK workflows", () => {
 		const reviewed = await call(client, "preview_pay_all_my_debt", {
 			paidToParticipantId: "participant_camila",
 		});
+		// Check the raw response before parsing strips any unrecognized properties.
+		expect(reviewed.structuredContent).not.toHaveProperty("preview.obligations.0.iconKey");
 		expect(reviewed.structuredContent).toMatchObject({
 			household: { id: TEST_HOUSEHOLD_ID, name: "Casa de prueba" },
 		});
