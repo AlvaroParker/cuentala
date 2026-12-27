@@ -6,6 +6,61 @@ import { santiagoDate } from "@/lib/util/calendar";
 import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
 import { expenseKindIcon } from "./expense-kind-icon";
 
+type Person = Pick<ExpenseSummary["payer"], "id" | "name">;
+type Share = Pick<
+	ExpenseShare,
+	| "id"
+	| "status"
+	| "shareAmountMinor"
+	| "remainingMinor"
+	| "reimbursedMinor"
+	| "settledMinor"
+	| "paidAt"
+	| "paidToParticipantId"
+> & { participant: Person };
+export type ExpensePreview = Pick<
+	ExpenseSummary,
+	| "id"
+	| "name"
+	| "kind"
+	| "hasReceipt"
+	| "amountMinor"
+	| "currency"
+	| "expenseDate"
+	| "splitMode"
+	| "deletedAt"
+> & { shares: Share[]; payer: Person };
+
+/** Keep proof identifiers, payment reviews and private audit fields off the list client. */
+export function expensePreview(
+	expense: ExpenseSummary,
+	names: ReadonlyMap<string, string>,
+): ExpensePreview {
+	const person = ({ id, name }: Person) => ({ id, name: names.get(id) ?? name });
+	return {
+		id: expense.id,
+		name: expense.name,
+		kind: expense.kind,
+		payer: person(expense.payer),
+		amountMinor: expense.amountMinor,
+		currency: expense.currency,
+		expenseDate: expense.expenseDate,
+		hasReceipt: expense.hasReceipt,
+		splitMode: expense.splitMode,
+		shares: expense.shares.map((share) => ({
+			id: share.id,
+			participant: person(share.participant),
+			shareAmountMinor: share.shareAmountMinor,
+			status: share.status,
+			paidToParticipantId: share.paidToParticipantId,
+			remainingMinor: share.remainingMinor,
+			reimbursedMinor: share.reimbursedMinor,
+			settledMinor: share.settledMinor,
+			paidAt: share.paidAt,
+		})),
+	};
+}
+
 export function shortExpenseDate(date: string) {
 	const formatted = formatExpenseDate(date);
 	return date.slice(0, 4) === santiagoDate().slice(0, 4)
@@ -13,11 +68,11 @@ export function shortExpenseDate(date: string) {
 		: formatted;
 }
 
-export function remainingMinor(share: ExpenseShare) {
+export function remainingMinor(share: Share) {
 	return share.status === "pending" ? (share.remainingMinor ?? share.shareAmountMinor) : 0;
 }
 
-export function expenseBalance(expense: ExpenseSummary, viewer?: string | null) {
+export function expenseBalance(expense: ExpensePreview, viewer?: string | null) {
 	const mine = expense.shares.find((s) => s.participant.id === viewer);
 	const amount = mine && remainingMinor(mine);
 	if (amount)
@@ -26,12 +81,14 @@ export function expenseBalance(expense: ExpenseSummary, viewer?: string | null) 
 			color: "text-danger-strong",
 			owes: true,
 		};
-	const pending = expense.shares.filter((s) => remainingMinor(s) > 0);
+	const pending = expense.shares.filter(
+		(s) => s.paidToParticipantId === expense.payer.id && remainingMinor(s) > 0,
+	);
 	if (viewer === expense.payer.id && pending.length) {
 		const due = pending.reduce((sum, s) => sum + remainingMinor(s), 0);
 		return { label: `Te deben ${formatMoney(due, expense.currency)}`, color: "text-positive" };
 	}
-	if (expense.splitMode === "open" && !mine?.shareAmountMinor)
+	if (expense.splitMode === "open" && !mine)
 		return { label: "Cuenta abierta", color: "text-pending" };
 	if (mine && !mine.shareAmountMinor)
 		return { label: "Sin monto asignado", color: "text-ink-muted" };
@@ -43,7 +100,7 @@ export function expenseBalance(expense: ExpenseSummary, viewer?: string | null) 
 	return { label: mine?.settledMinor ? "Tu parte saldada" : "Al día", color: "text-ink-muted" };
 }
 
-export function expenseMeta(expense: ExpenseSummary, viewer?: string | null) {
+export function expenseMeta(expense: ExpensePreview, viewer?: string | null) {
 	return `${shortExpenseDate(expense.expenseDate)} · ${expense.payer.id === viewer ? "Pagaste tú" : "Pagó " + expense.payer.name}`;
 }
 
@@ -55,7 +112,7 @@ export function splitLabel(mode: ExpenseSummary["splitMode"]) {
 			: "Partes iguales";
 }
 
-export function splitParts(shares: ExpenseShare[]) {
+export function splitParts(shares: Share[]) {
 	return shares.map(({ participant, shareAmountMinor }) => ({
 		participantId: participant.id,
 		name: participant.name,
@@ -68,7 +125,7 @@ export function ExpenseHeading({
 	viewer,
 	compact = false,
 }: {
-	expense: ExpenseSummary;
+	expense: ExpensePreview;
 	viewer: string;
 	compact?: boolean;
 }) {
@@ -111,17 +168,21 @@ export function PersonShare({
 	viewer,
 	currency,
 	compact = false,
-
 	children,
 }: {
-	share: ExpenseShare;
+	share: Share;
 	viewer: string;
 	currency: string;
 	compact?: boolean;
-
 	children?: React.ReactNode;
 }) {
 	const { participant, status, paidAt, settledMinor, shareAmountMinor } = share;
+	const statusColor =
+		(compact && status === "paid") || !shareAmountMinor || status === "settled"
+			? "text-ink-muted"
+			: status === "pending"
+				? "text-pending"
+				: "text-positive";
 	const state =
 		status === "settled" ? (
 			"Pagó la cuenta"
@@ -152,7 +213,7 @@ export function PersonShare({
 					{viewer === participant.id ? " (tú)" : ""}
 				</strong>
 				<p
-					className={`text-sm leading-[1.45] font-semibold ${compact ? "mt-0.5" : ""} ${(compact && status === "paid") || !shareAmountMinor || status === "settled" ? "text-ink-muted" : status === "pending" ? "text-pending" : "text-positive"}`}
+					className={`text-sm leading-[1.45] font-semibold ${compact ? "mt-0.5" : ""} ${statusColor}`}
 				>
 					{state}
 				</p>

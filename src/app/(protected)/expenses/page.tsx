@@ -4,12 +4,14 @@ import { Page } from "@/components/layout/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { requireHouseholdPage } from "@/lib/auth/page";
+import { expensePreview } from "@/components/expenses/expense-summary";
 import { ExpenseFilters } from "@/components/expenses/expense-filters";
 import { ExpenseBrowser } from "@/components/expenses/expense-browser";
 import { countExpenseDrafts } from "@/lib/db/expense-drafts";
 import { listExpenseKinds } from "@/lib/db/expense-kinds";
 import { listExpenses } from "@/lib/db/expenses";
-import { findActiveParticipants } from "@/lib/db/participants";
+import { getDatabase } from "@/lib/db/bindings";
+import { readParticipantNames } from "@/lib/db/participants";
 import { type ExpenseQuery, ExpenseQuerySchema } from "@/lib/types/expense";
 
 import "./read-only.css";
@@ -38,20 +40,25 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 	);
 	const parsed = ExpenseQuerySchema.safeParse(flat);
 	const query = parsed.success ? parsed.data : ExpenseQuerySchema.parse({});
-	const [result, participants, expenseKinds, draftCount] = await Promise.all([
+	const [result, roster, expenseKinds, draftCount] = await Promise.all([
 		listExpenses(query, {
 			currentParticipantId: actor.participantId,
 			householdId: actor.householdId,
 		}),
-		findActiveParticipants(actor.householdId),
+		readParticipantNames(getDatabase(), actor.householdId),
 		listExpenseKinds(actor.householdId),
 		countExpenseDrafts(actor),
 	]);
-	if (result.err || participants.err || expenseKinds.err || draftCount.err)
-		throw new Error("Could not load expenses.");
+	if (result.err || expenseKinds.err || draftCount.err) throw new Error("Could not load expenses.");
 	const totalPages = Math.max(1, Math.ceil(result.val.total / result.val.pageSize));
 
-	const { page, total, expenses } = result.val;
+	const { page, total } = result.val;
+	const participants = Array.from(roster.participants, ([id, name]) => ({ id, name })).filter(
+		({ id }) => !roster.inactiveIds.has(id) || id === query.payer,
+	);
+	const expenses = result.val.expenses.map((expense) =>
+		expensePreview(expense, roster.participants),
+	);
 	const filtered = Boolean(query.q || query.payer || query.kind || query.dateFrom || query.dateTo);
 	return (
 		<HouseholdMain
@@ -72,7 +79,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 					canFilterMyPending
 					viewer={actor.participantId}
 					expenseKinds={expenseKinds.val}
-					participants={participants.val}
+					participants={participants}
 					query={query}
 				/>
 				<ExpenseBrowser

@@ -49,7 +49,7 @@ export function ExpenseFilters({
 	canFilterMyPending: boolean;
 	viewer?: string;
 	expenseKinds: ExpenseKind[];
-	participants: Participant[];
+	participants: Pick<Participant, "id" | "name">[];
 	query: ExpenseQuery;
 }) {
 	const router = useRouter();

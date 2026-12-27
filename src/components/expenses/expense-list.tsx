@@ -2,24 +2,23 @@ import { Paperclip } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
-import type { ExpenseSummary } from "@/lib/types/expense";
 import { formatMoney } from "@/lib/util/format";
 import { expenseKindIcon } from "./expense-kind-icon";
-import { expenseBalance, expenseMeta } from "./expense-summary";
+import { type ExpensePreview, expenseBalance, expenseMeta } from "./expense-summary";
 
 interface RowProps {
-	expense: ExpenseSummary;
-	personalParticipantId?: string | null;
+	expense: ExpensePreview;
+	viewerId?: string | null;
 	selected?: boolean;
 	onSelect?: (id: string) => void;
 }
 
-export function ExpenseRow({ expense, personalParticipantId, selected, onSelect }: RowProps) {
-	const status = expenseBalance(expense, personalParticipantId);
+export function ExpenseRow({ expense, viewerId, selected, onSelect }: RowProps) {
+	const status = expenseBalance(expense, viewerId);
 	return (
 		<ListRow
 			className="max-md:py-3"
-			href={`/expenses/${expense.id}`}
+			href={`/expenses/${encodeURIComponent(expense.id)}`}
 			prefetch={onSelect ? false : undefined}
 			onNavigate={
 				onSelect
@@ -47,10 +46,12 @@ export function ExpenseRow({ expense, personalParticipantId, selected, onSelect 
 			}
 			description={
 				<>
-					{expenseMeta(expense, personalParticipantId)}
+					{expenseMeta(expense, viewerId)}
 					{expense.splitMode === "open" && status.label !== "Cuenta abierta"
 						? " · Cuenta abierta"
-						: ""}
+						: expense.splitMode === "custom"
+							? " · División específica"
+							: ""}
 				</>
 			}
 			amount={formatMoney(expense.amountMinor, expense.currency)}
@@ -67,7 +68,7 @@ export function ExpenseList({
 	selectedId,
 	onSelect,
 }: {
-	expenses: ExpenseSummary[];
+	expenses: ExpensePreview[];
 	personalParticipantId?: string | null;
 	showPersonalEmptyState?: boolean;
 	filtered?: boolean;
@@ -111,7 +112,7 @@ export function ExpenseList({
 				<ExpenseRow
 					key={expense.id}
 					expense={expense}
-					personalParticipantId={personalParticipantId}
+					viewerId={personalParticipantId}
 					selected={selectedId ? selectedId === expense.id : undefined}
 					onSelect={onSelect}
 				/>

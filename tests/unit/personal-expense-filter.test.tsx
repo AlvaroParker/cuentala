@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ExpenseFilters } from "@/components/expenses/expense-filters";
-import { ExpenseList } from "@/components/expenses/expense-list";
+import { ExpenseList, ExpenseRow } from "@/components/expenses/expense-list";
 import { ExpenseQuerySchema, type ExpenseSummary } from "@/lib/types/expense";
 
 vi.mock("next/navigation", () => ({
@@ -135,6 +135,20 @@ describe("personal expense filter", () => {
 		expect(markup).not.toContain("pendiente");
 	});
 
+	it("uses the same unpaid remainder for both sides of a partial reimbursement", () => {
+		const partial = {
+			...expense,
+			shares: expense.shares.map((share) =>
+				share.status === "pending"
+					? { ...share, remainingMinor: 1200, reimbursedMinor: 4800 }
+					: share,
+			),
+		};
+		const row = (viewerId: string) =>
+			renderToStaticMarkup(<ExpenseRow expense={partial} viewerId={viewerId} />);
+		expect(row("participant_alvaro")).toContain("Debes $1.200");
+		expect(row("participant_camila")).toContain("Te deben $1.200");
+	});
 	it("renders an all-clear state when no personal payments remain", () => {
 		const markup = renderToStaticMarkup(
 			<ExpenseList expenses={[]} personalParticipantId="participant_alvaro" />,

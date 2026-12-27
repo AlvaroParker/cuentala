@@ -6,10 +6,10 @@ import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { SplitBar } from "@/components/ui/split-bar";
 import { DEFAULT_CURRENCY } from "@/lib/const/currencies";
-import type { ExpenseSummary } from "@/lib/types/expense";
 import { expenseCountLabel } from "@/lib/util/format";
 import { ExpenseList } from "./expense-list";
 import {
+	type ExpensePreview,
 	ExpenseHeading,
 	PersonShare,
 	expenseBalance,
@@ -32,7 +32,7 @@ export function ExpenseBrowser({
 	personal,
 	children,
 }: {
-	expenses: ExpenseSummary[];
+	expenses: ExpensePreview[];
 	viewer: string;
 	total: number;
 	filtered: boolean;
