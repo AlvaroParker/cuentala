@@ -1,36 +1,31 @@
 "use client";
 
-import {
-	BadgeCheck,
-	Check,
-	CircleAlert,
-	Equal,
-	HandCoins,
-	Mail,
-	ReceiptText,
-	SlidersHorizontal,
-	UsersRound,
-} from "lucide-react";
-import { type ReactNode, type Ref, useCallback, useMemo, useState } from "react";
+import { CircleAlert, Equal } from "lucide-react";
+import { type ReactNode, type Ref, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StickyActions } from "@/components/layout/sticky-actions";
+import { ChoiceField } from "@/components/ui/choice-field";
+import { Disclosure } from "@/components/ui/disclosure";
+import { MoneyInput } from "@/components/ui/money-input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ExpensePeople } from "@/components/expenses/people-picker";
+import { allocationMessage, ExpensePreview } from "@/components/expenses/expense-preview";
 import {
 	decidePayments,
 	type PaymentDecision,
 	pendingDecisions,
 } from "@/components/expenses/draft-payments";
-import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import {
 	type PendingPaste,
 	ReceiptEditor,
 	type ReceiptEditorHandle,
 } from "@/components/expenses/receipt-editor";
-import type { ReceiptOriginal } from "@/components/expenses/receipt-original";
+import { type ReceiptOriginal, ReceiptOriginalView } from "@/components/expenses/receipt-original";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { type AppliedPreset, SplitPresetPicker } from "@/components/expenses/split-preset-picker";
-import { Field, TextareaField } from "@/components/ui/field";
-import { FORM_COLUMN } from "@/lib/const/layout";
+import { Field, SelectField, TextareaField } from "@/components/ui/field";
 import type { PresetAllocation, PresetCatalog, SplitPreset } from "@/lib/split-presets";
-import type { ExpenseShareAllocation, ExpenseSplitMode } from "@/lib/types/expense";
+import type { ExpenseDetail, ExpenseShareAllocation, ExpenseSplitMode } from "@/lib/types/expense";
 import type {
 	DraftItemization,
 	ExpenseDraftContent,
@@ -39,7 +34,7 @@ import type {
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { Participant } from "@/lib/types/participant";
 import { compactProduct } from "@/lib/types/product";
-import { CLP_INPUT_ERROR, parseClpAmount } from "@/lib/util/clp-input";
+import { parseClpAmount } from "@/lib/util/clp-input";
 import {
 	equalShares,
 	manualAmounts,
@@ -65,40 +60,12 @@ import {
 /** `products` is not a stored split mode: the lines of the receipt decide each share. */
 type SplitChoice = ExpenseSplitMode | "products";
 
-const splitChoices: Array<{
-	description: string;
-	icon: typeof Equal;
-	label: string;
-	value: SplitChoice;
-}> = [
-	{
-		description: "Calculamos partes iguales y distribuimos cualquier peso restante.",
-		icon: Equal,
-		label: "Partes iguales",
-		value: "equal",
-	},
-	{
-		description: "Copia la boleta y elige quién comparte cada producto.",
-		icon: ReceiptText,
-		label: "Por productos",
-		value: "products",
-	},
-	{
-		description: "Define un monto exacto para cada persona antes de guardar.",
-		icon: SlidersHorizontal,
-		label: "Montos específicos",
-		value: "custom",
-	},
-	{
-		description: "Cada persona puede ajustar su parte pendiente; quien pagó cubre el resto.",
-		icon: HandCoins,
-		label: "Cuenta abierta",
-		value: "open",
-	},
+const splitChoices: { label: string; value: SplitChoice }[] = [
+	{ label: "Partes iguales", value: "equal" },
+	{ label: "Montos distintos", value: "custom" },
+	{ label: "Por productos", value: "products" },
+	{ label: "Cuenta abierta", value: "open" },
 ];
-
-/** An option that cannot be changed, either by its own rule or because the form is being saved. */
-const CLOSED_OPTION = "has-disabled:cursor-not-allowed has-disabled:opacity-60";
 
 const paidInputId = (participantId: string) => `paid-${participantId}`;
 const paidErrorId = (participantId: string) => `paid-${participantId}-error`;
@@ -372,7 +339,10 @@ export function useExpenseFields(
 	}
 	function focusPaidError() {
 		if (paidWithoutAmount.length === 0) return false;
-		document.getElementById(paidInputId(paidWithoutAmount[0].id))?.focus();
+		const mark = document.getElementById(paidInputId(paidWithoutAmount[0].id));
+		const options = mark?.closest("details");
+		if (options) options.open = true;
+		mark?.focus();
 		return true;
 	}
 	const openNonPayerTotal = selectedParticipants.reduce(
@@ -571,10 +541,10 @@ export function useExpenseFields(
 	}
 
 	function toggleParticipant(participantId: string, selected: boolean) {
-		const next = selected
-			? [...participantIds, participantId]
-			: participantIds.filter((id) => id !== participantId);
-		setParticipantIds(next);
+		// A picker can confirm several changes in one render.
+		setParticipantIds((current) =>
+			selected ? [...current, participantId] : current.filter((id) => id !== participantId),
+		);
 		if (!itemization && !selected)
 			setPaidMarks((current) => current.filter((mark) => mark.participantId !== participantId));
 	}
@@ -828,12 +798,13 @@ export function draftContentFromFields(fields: ExpenseFieldState): ExpenseDraftP
 	};
 }
 
-const card =
-	"border-line bg-paper shadow-card rounded-[1.75rem] border p-5 max-[330px]:px-1.5 max-[330px]:[overflow-wrap:anywhere] sm:p-8";
-
 interface ExpenseFieldsProps {
 	allocationNotice?: ReactNode;
-	autoFocusName?: boolean;
+	autoFocusAmount?: boolean;
+	viewerId?: string;
+	expense?: ExpenseDetail;
+	hasDocumentData?: boolean;
+	notes?: ReactNode;
 	/** Messages and buttons that close the form. */
 	children?: ReactNode;
 	disabled?: boolean;
@@ -859,10 +830,13 @@ interface ExpenseFieldsProps {
 	receiptOriginal: ReceiptOriginal | null;
 }
 
-/** The whole form in one card, or in two with the lines of the receipt between them. */
 export function ExpenseFields({
 	allocationNotice,
-	autoFocusName = false,
+	autoFocusAmount = false,
+	viewerId,
+	expense,
+	hasDocumentData,
+	notes,
 	children,
 	disabled = false,
 	draft = false,
@@ -922,271 +896,131 @@ export function ExpenseFields({
 			.map((person) => person.name)
 			.join(", ") || "Sin personas";
 
-	// The same elements in both layouts: choosing the lines never restarts a field or moves what is
-	// above them.
+	const allocation = allocationMessage(fields, missingShare, Boolean(allocationNotice));
+	const problem =
+		allocation ||
+		(paidWithoutAmount.length ? "Revisa las partes de $0 marcadas como pagadas." : "");
+	const hasExtras = Boolean(
+		fields.description ||
+		fields.merchantName ||
+		fields.merchantRut ||
+		hasDocumentData ||
+		initialPaidParticipantIds.length ||
+		fields.reopenedNotices.length ||
+		(isNew && !fields.sendEmailNotifications),
+	);
+	const hasExtraError = [
+		"merchantName",
+		"merchantRut",
+		"receiptType",
+		"folio",
+		"description",
+		"initialPaidParticipantIds",
+		"sendEmailNotifications",
+	].some((key) => errors[key]?.length);
+	const openPayer = !itemization && splitMode === "open" ? payerId : undefined;
+	// Clearing the last optional field must not close the disclosure under the cursor.
+	const options = useRef<HTMLDetailsElement>(null);
+	const [readingOriginal, setReadingOriginal] = useState(false);
+	const [initiallyOpen] = useState(hasExtras || hasExtraError);
+	const paymentWarning = fields.reopenedNotices.length > 0 || paidWithoutAmount.length > 0;
+	useEffect(() => {
+		if ((hasExtras || hasExtraError || paymentWarning) && options.current)
+			options.current.open = true;
+	}, [hasExtras, hasExtraError, paymentWarning]);
+	const canDistribute =
+		splitMode === "custom" &&
+		!financialFieldsLocked &&
+		!fields.hasAmountErrors &&
+		allocationDifference > 0 &&
+		selectedParticipants.length > 0 &&
+		!allocationNotice;
+	function distribute() {
+		const rest = equalShares(
+			allocationDifference,
+			selectedParticipants.map((p) => p.id),
+		);
+		for (const { id } of selectedParticipants)
+			fields.changeShareAmount(id, String((resolvedShareAmounts[id] ?? 0) + rest[id]));
+	}
 	return (
-		<div className={cn("grid min-w-0", itemization ? "gap-6" : cn(FORM_COLUMN, card, "gap-5"))}>
-			<fieldset className="contents" disabled={disabled}>
-				<div
-					className={cn(
-						"grid max-w-full min-w-0 gap-5 sm:grid-cols-2",
-						itemization && cn(FORM_COLUMN, card),
-					)}
-				>
-					<div className="min-w-0 sm:col-span-2">
-						<Field
-							autoFocus={autoFocusName}
-							className="disabled:opacity-60"
-							error={errors.name?.[0]}
-							id="name"
-							label="Nombre del gasto"
-							maxLength={120}
-							name="name"
-							onChange={(event) => fields.setName(event.target.value)}
-							placeholder="Ej. Supermercado"
-							required={!draft}
-							value={fields.name}
-						/>
-					</div>
-					<div className="min-w-0 sm:col-span-2">
-						<label
-							className="text-ink grid max-w-full min-w-0 gap-2 text-sm font-medium"
-							htmlFor="kindId"
-						>
-							<span>Categoría</span>
-							<span className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-3">
-								<span className="border-accent/20 bg-accent/10 text-accent-strong grid size-12 place-items-center rounded-xl border">
-									<ExpenseKindIcon
-										aria-hidden
-										iconKey={expenseKinds.find((kind) => kind.id === kindId)?.iconKey ?? "other"}
-										size={21}
-									/>
-								</span>
-								<select
-									aria-invalid={Boolean(errors.kindId)}
-									className="border-line-strong bg-paper text-ink focus:border-accent focus:ring-accent/15 min-h-12 w-full max-w-full min-w-0 rounded-xl border px-4 text-base outline-none focus:ring-3 disabled:opacity-60"
-									id="kindId"
-									name="kindId"
-									onChange={(event) => fields.setKindId(event.target.value)}
-									required={!draft}
-									value={kindId}
-								>
-									{kindId ? null : (
-										<option disabled value="">
-											Selecciona una categoría
-										</option>
-									)}
-									{expenseKinds.map((kind) => (
-										<option key={kind.id} value={kind.id}>
-											{kind.name}
-										</option>
-									))}
-								</select>
-							</span>
-							{errors.kindId?.[0] ? (
-								<span className="text-danger text-xs font-normal">{errors.kindId[0]}</span>
-							) : null}
-						</label>
-					</div>
-					<div className="min-w-0 sm:col-span-2">
-						{receipt}
-						{errors.receipt?.[0] ? (
-							<p className="text-danger mt-2 text-xs" role="alert">
-								{errors.receipt[0]}
-							</p>
-						) : null}
-					</div>
-					<Field
-						className="disabled:opacity-60 max-[255px]:px-1 max-[255px]:text-xs max-[255px]:tracking-tight"
+		<div className="flex min-w-0 flex-col gap-8 [overflow-wrap:anywhere] md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] md:items-start md:gap-9 lg:gap-14">
+			<div className="grid min-w-0 gap-5">
+				<fieldset className="contents" disabled={disabled}>
+					<MoneyInput
+						autoFocus={autoFocusAmount}
+						variant="large"
+						groupDigits
 						disabled={financialFieldsLocked}
-						error={fields.amountInvalid ? CLP_INPUT_ERROR : errors.amountMinor?.[0]}
-						hint={
-							itemization
-								? "El que aparece impreso, en pesos enteros"
-								: "Monto entero en pesos chilenos"
+						error={
+							fields.amountInvalid ? "Usa pesos enteros, sin decimales." : errors.amountMinor?.[0]
 						}
 						id="amountMinor"
-						inputMode="numeric"
-						label={itemization ? "Total de la boleta (CLP)" : "Monto (CLP)"}
+						label={itemization ? "Total de la boleta (CLP)" : "Monto en pesos"}
 						name="amountMinor"
-						onChange={(event) => fields.changeAmount(event.target.value)}
-						placeholder="30000"
+						onValueChange={(value, text) =>
+							fields.changeAmount(text ?? (value === null ? "" : String(value)))
+						}
 						required={!draft}
-						value={fields.amountValue}
+						unreadable={fields.invalidAmounts?.total}
+						value={fields.amountValue && !fields.amountInvalid ? amountMinor : null}
 					/>
-					<div className="grid max-w-full min-w-0 content-start gap-2 text-sm font-medium">
-						<label htmlFor="paidByParticipantId">¿Quién pagó?</label>
-						<select
-							aria-invalid={Boolean(errors.paidByParticipantId)}
-							className="border-line-strong bg-paper text-ink focus:border-accent focus:ring-accent/15 min-h-12 w-full max-w-full min-w-0 rounded-xl border px-4 text-base outline-none focus:ring-3 disabled:opacity-60"
-							disabled={financialFieldsLocked}
-							id="paidByParticipantId"
-							name="paidByParticipantId"
-							onChange={(event) => fields.changePayer(event.target.value)}
-							required={!draft}
-							value={payerId}
-						>
-							<option disabled value="">
-								Selecciona una persona
-							</option>
-							{payers.map((participant) => (
-								<option key={participant.id} value={participant.id}>
-									{fields.names.get(participant.id) ?? participant.name}
-								</option>
-							))}
-						</select>
-						{errors.paidByParticipantId?.[0] ? (
-							<span className="text-danger text-xs">{errors.paidByParticipantId[0]}</span>
-						) : null}
-					</div>
-
-					<div className={cn("min-w-0", documentFields && "sm:col-span-2")}>
-						<Field
-							error={errors.merchantName?.[0]}
-							id="merchantName"
-							label="Comercio (opcional)"
-							maxLength={150}
-							name="merchantName"
-							onChange={(event) => fields.setMerchantName(event.target.value)}
-							value={fields.merchantName}
+					<Field
+						id="name"
+						label="¿Qué pagaron?"
+						error={errors.name?.[0]}
+						maxLength={120}
+						name="name"
+						onChange={(event) => fields.setName(event.target.value)}
+						placeholder="Ej. Feria del sábado"
+						required={!draft}
+						value={fields.name}
+					/>
+					<ExpensePeople
+						single
+						locked={financialFieldsLocked}
+						people={payers.map((p) => ({ ...p, name: fields.names.get(p.id) ?? p.name }))}
+						selected={[payerId]}
+						error={errors.paidByParticipantId?.[0]}
+						onChange={fields.changePayer}
+					/>
+					<div className="grid gap-1">
+						<ExpensePeople
+							locked={financialFieldsLocked}
+							lockedId={openPayer && participantIds.includes(openPayer) ? openPayer : undefined}
+							people={participants}
+							selected={participantIds}
+							error={
+								errors.participantIds?.[0] ??
+								(!participantIds.length ? "Selecciona al menos una persona." : undefined)
+							}
+							onChange={fields.toggleParticipant}
 						/>
+						{itemization && (
+							<p className="text-ink-muted text-sm">
+								Comparten cada línea de la boleta marcada para «Todos».
+							</p>
+						)}
 					</div>
-					{/* A draft asks for the RUT with the other details of its document. */}
-					{documentFields ?? (
-						<div className="min-w-0">
-							<Field
-								autoComplete="off"
-								error={errors.merchantRut?.[0]}
-								id="merchantRut"
-								label="RUT del comercio (opcional)"
-								maxLength={16}
-								name="merchantRut"
-								onChange={(event) => fields.setMerchantRut(event.target.value)}
-								placeholder="76.543.210-3"
-								value={fields.merchantRut}
-							/>
-						</div>
-					)}
-					{canUsePresets && (presets === null || presets?.presets.length) ? (
-						<SplitPresetPicker
-							applied={fields.appliedPreset}
-							catalog={presets}
-							amountMinor={amountMinor}
-							disabled={presetsDisabled}
-							openAccount={splitMode === "open"}
-							context={{
-								name: fields.name,
-								kindId,
-								merchantName: fields.merchantName,
-								expenseDate: fields.expenseDate,
-								paidByParticipantId: payerId,
-							}}
-							clearPayments={initialPaidParticipantIds.length > 0}
-							onApply={(snapshot, preset, people) => {
-								fields.applyPreset(snapshot, preset);
-								onPresetApplied(people, snapshot.participantIds);
-							}}
-						/>
-					) : null}
-
-					<fieldset
-						className="border-line bg-paper-strong/45 grid max-w-full min-w-0 scroll-mt-4 gap-3 rounded-2xl border p-4 sm:col-span-2"
-						id="participantIds"
-					>
-						<legend className="px-1 text-sm font-semibold">¿Entre quiénes se divide?</legend>
-						<p className="text-ink-muted flex items-center gap-2 text-xs leading-5">
-							<UsersRound aria-hidden className="shrink-0" size={16} />
-							<span>
-								{itemization
-									? "Comparten cada línea de la boleta marcada para «Todos»."
-									: "Cada persona seleccionada recibe una parte. Quien pagó puede quedar fuera, salvo en una cuenta abierta."}
-							</span>
-						</p>
-						<div className="grid min-w-0 gap-2 sm:grid-cols-2">
-							{participants.map((participant) => {
-								const selected = participantIds.includes(participant.id);
-								const requiredOpenPayer =
-									!itemization && splitMode === "open" && participant.id === payerId;
-								const selectionLocked = financialFieldsLocked || (requiredOpenPayer && selected);
-								return (
-									<label
-										className={`focus-within:outline-accent relative flex min-h-12 min-w-0 items-center gap-3 rounded-xl border px-4 py-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 ${
-											selected
-												? "border-accent/45 bg-accent/8 text-ink"
-												: "border-line bg-paper text-ink-muted"
-										} cursor-pointer ${CLOSED_OPTION}`}
-										key={participant.id}
-									>
-										<input
-											checked={selected}
-											className="absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-not-allowed"
-											disabled={selectionLocked}
-											onChange={(event) =>
-												fields.toggleParticipant(participant.id, event.target.checked)
-											}
-											type="checkbox"
-										/>
-										<span
-											className={`grid size-6 shrink-0 place-items-center rounded-full border ${selected ? "border-accent bg-accent text-accent-foreground" : "border-line-strong bg-paper"}`}
-										>
-											{selected ? <Check aria-hidden size={14} strokeWidth={3} /> : null}
-										</span>
-										<span className="min-w-0 font-medium [overflow-wrap:anywhere]">
-											{participant.name}
-										</span>
-									</label>
-								);
-							})}
-						</div>
-						{errors.participantIds?.[0] || participantIds.length === 0 ? (
-							<span className={`text-xs ${draft ? "text-ink-muted" : "text-danger"}`}>
-								{errors.participantIds?.[0] ?? "Selecciona al menos una persona."}
-							</span>
-						) : null}
-					</fieldset>
-
-					{linesRequired ? null : (
-						<fieldset
-							className="border-line grid max-w-full min-w-0 scroll-mt-4 gap-3 rounded-2xl border p-4 sm:col-span-2"
-							id="splitMode"
-						>
-							<legend className="px-1 text-sm font-semibold">¿Cómo se divide?</legend>
-							<div className="grid min-w-0 gap-2 sm:grid-cols-2">
-								{splitChoices.map((option) => {
-									const selected = option.value === (itemization ? "products" : splitMode);
-									const optionDisabled =
-										financialFieldsLocked || (option.value === "open" && openPayerUnavailable);
-									const Icon = option.icon;
-									return (
-										<label
-											className={`focus-within:outline-accent relative grid min-w-0 grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 rounded-xl border p-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 sm:grid-cols-1 sm:gap-2 sm:p-4 ${
-												selected ? "border-accent/50 bg-accent/8" : "border-line bg-paper"
-											} not-has-disabled:hover:border-line-strong cursor-pointer ${CLOSED_OPTION}`}
-											key={option.value}
-										>
-											<input
-												checked={selected}
-												className="absolute inset-0 opacity-0"
-												disabled={optionDisabled}
-												name="splitMode"
-												onChange={() => fields.changeSplitChoice(option.value)}
-												type="radio"
-											/>
-											<Icon
-												aria-hidden
-												className={selected ? "text-accent-strong" : "text-ink-faint"}
-												size={20}
-											/>
-											<strong className="text-sm">{option.label}</strong>
-											<span className="text-ink-muted col-start-2 text-xs leading-5 sm:col-start-1">
-												{option.description}
-											</span>
-										</label>
-									);
-								})}
+					{!linesRequired && (
+						<div className="grid min-w-0 gap-3">
+							<div id="splitMode" className="min-w-0">
+								<p className="mb-2 text-[.9375rem] leading-[1.4] font-bold">¿Cómo se divide?</p>
+								<SegmentedControl<SplitChoice>
+									name="splitMode"
+									columns={2}
+									label="¿Cómo se divide?"
+									options={splitChoices.map((option) => ({
+										...option,
+										disabled:
+											financialFieldsLocked || (option.value === "open" && openPayerUnavailable),
+									}))}
+									onChange={(choice) => fields.changeSplitChoice(choice)}
+									value={itemization ? "products" : splitMode}
+								/>
 							</div>
 							{fields.extras.unusedReceipt ? (
-								<p className="text-ink-muted text-xs leading-5">
+								<p className="text-ink-muted text-sm leading-5">
 									{unusedLineCount === 0
 										? "El descuento que escribiste sigue en «Por productos». Si guardas con esta división, se descarta."
 										: unusedLineCount === 1
@@ -1195,277 +1029,198 @@ export function ExpenseFields({
 								</p>
 							) : null}
 							{!itemization && fields.extras.pastedText ? (
-								<p className="text-ink-muted text-xs leading-5">
+								<p className="text-ink-muted text-sm leading-5">
 									El texto pegado que no agregaste sigue en «Por productos». No se guarda.
 								</p>
 							) : null}
 							{openPayerUnavailable ? (
-								<p className="text-ink-muted text-xs leading-5">
+								<p className="text-ink-muted text-sm leading-5">
 									Para usar una cuenta abierta, elige primero a una persona activa como pagadora.
 								</p>
 							) : null}
 							{financialFieldsLocked ? (
-								<p className="text-ink-muted text-xs leading-5">
+								<p className="text-ink-muted text-sm leading-5">
 									Solo una persona administradora puede cambiar la estructura de una cuenta abierta.
 								</p>
 							) : null}
-						</fieldset>
-					)}
-				</div>
 
-				{itemization && receiptTotals ? (
-					<ReceiptEditor
-						amountMinor={amountMinor}
-						error={errors.itemization?.[0]}
-						itemization={itemization}
-						onAmountChange={(amount) => fields.changeAmount(String(amount))}
-						onAttach={onAttachReceipt}
-						onChange={fields.changeItemization}
-						onPasteChange={fields.setPendingPaste}
-						onUnreadable={fields.changeUnreadable}
-						paste={fields.pendingPaste}
-						original={receiptOriginal}
-						participantIds={participantIds}
-						participants={participants}
-						previousShares={previousShares}
-						ref={receiptEditorRef}
-						totals={receiptTotals}
-						unreadable={fields.unreadableAmounts}
-					/>
-				) : null}
-			</fieldset>
-
-			<div
-				className={cn(
-					"grid max-w-full min-w-0 gap-5 sm:grid-cols-2",
-					itemization && cn(FORM_COLUMN, card),
-				)}
-			>
-				<fieldset className="contents" disabled={disabled}>
-					{splitMode !== "equal" && !itemization ? (
-						<fieldset
-							aria-describedby={fields.appliedPreset ? "shareAllocations-source" : undefined}
-							className="border-accent/20 bg-accent/5 focus-visible:outline-accent grid max-w-full min-w-0 scroll-mt-4 gap-4 rounded-2xl border p-4 focus-visible:outline-2 focus-visible:outline-offset-2 max-[330px]:px-1 sm:col-span-2"
-							id="shareAllocations"
-							tabIndex={-1}
-						>
-							<legend className="px-1 text-sm font-semibold">
-								{splitMode === "custom" ? "Montos por persona" : "Montos iniciales"}
-							</legend>
-							{allocationNotice}
-							{fields.appliedPreset ? (
-								<p
-									className="text-ink-muted -mt-1 text-xs leading-5 text-pretty [overflow-wrap:anywhere]"
-									id="shareAllocations-source"
-								>
-									{fields.appliedPreset.state === "stale"
-										? `Copiados de «${fields.appliedPreset.name}» cuando el gasto era de ${formatMoney(fields.appliedPreset.amountMinor)}.`
-										: fields.appliedPreset.state === "adjusted"
-											? `Copiados de «${fields.appliedPreset.name}» y ajustados a mano.`
-											: `Copiados de «${fields.appliedPreset.name}».`}
-								</p>
+							{canUsePresets && (presets === null || presets?.presets.length) ? (
+								<SplitPresetPicker
+									applied={fields.appliedPreset}
+									catalog={presets}
+									amountMinor={amountMinor}
+									disabled={presetsDisabled}
+									openAccount={splitMode === "open"}
+									context={{
+										name: fields.name,
+										kindId,
+										merchantName: fields.merchantName,
+										expenseDate: fields.expenseDate,
+										paidByParticipantId: payerId,
+									}}
+									clearPayments={initialPaidParticipantIds.length > 0}
+									onApply={(snapshot, preset, people) => {
+										fields.applyPreset(snapshot, preset);
+										onPresetApplied(people, snapshot.participantIds);
+									}}
+								/>
 							) : null}
-							<div className="grid min-w-0 gap-3">
-								{selectedParticipants.map((participant) => {
-									const isOpenPayer = splitMode === "open" && participant.id === payerId;
-									const invalid = fields.invalidShares.has(participant.id);
-									const messageId = `share-${participant.id}-message`;
-									return (
-										<label
-											className="border-line bg-paper grid min-w-0 gap-2 rounded-xl border p-3 max-[330px]:px-1 sm:grid-cols-[minmax(0,1fr)_min(100%,16rem)] sm:items-center"
-											htmlFor={`share-${participant.id}`}
-											key={participant.id}
-										>
-											<span className="min-w-0">
-												<strong className="block text-sm [overflow-wrap:anywhere]">
-													{participant.name}
-												</strong>
-												<span className="text-ink-muted text-xs">
-													{isOpenPayer ? "Cubre el saldo restante" : "Monto en CLP"}
-												</span>
-											</span>
-											<input
-												aria-describedby={invalid ? messageId : undefined}
-												aria-invalid={invalid}
-												aria-label={`Monto de ${participant.name}`}
-												className="border-line-strong bg-paper-strong text-ink focus:border-accent focus:ring-accent/15 aria-invalid:border-danger min-h-11 w-full max-w-full min-w-0 scroll-mt-12 scroll-mb-24 rounded-xl border px-3 text-right text-base font-semibold tabular-nums outline-none focus:ring-3 disabled:opacity-60 max-[300px]:scroll-mb-40 max-[255px]:px-1 max-[255px]:text-xs max-[255px]:tracking-tight"
-												disabled={financialFieldsLocked || isOpenPayer}
-												id={`share-${participant.id}`}
-												inputMode="numeric"
-												onChange={(event) =>
-													fields.changeShareAmount(participant.id, event.target.value)
-												}
-												// A browser can consider the field visible underneath the sticky total.
-												onFocus={(event) =>
-													event.currentTarget.scrollIntoView?.({
-														block: "nearest",
-														behavior: "instant",
-													})
-												}
-												value={
-													isOpenPayer
-														? fields.hasAmountErrors || !amountMinor
-															? ""
-															: resolvedShareAmounts[participant.id]
-														: (fields.shareValues[participant.id] ?? (draft ? "" : 0))
-												}
-											/>
-											{invalid ? (
-												<span className="text-danger text-xs sm:col-span-2" id={messageId}>
-													{CLP_INPUT_ERROR}
-												</span>
-											) : null}
-										</label>
-									);
-								})}
-							</div>
-							{/* It stays above the navigation while the parts are edited, so the difference is never
-							    hidden behind it. */}
-							<div className="border-line-strong bg-paper sticky bottom-[var(--mobile-navigation-offset,0px)] z-10 -mx-4 -mb-4 grid min-w-0 gap-1 rounded-b-2xl border-t px-4 py-3 text-sm [overflow-wrap:anywhere] tabular-nums max-[330px]:-mx-1 max-[330px]:px-1 [@media(max-height:30rem)]:static">
-								<div
-									className="flex flex-wrap items-center justify-between gap-x-2 max-[255px]:text-xs max-[255px]:tracking-tight"
-									aria-live="polite"
-								>
-									{fields.hasAmountErrors || !Number.isSafeInteger(allocatedTotal) ? (
-										<span className="text-danger">Revisa los montos antes de continuar.</span>
-									) : missingShare ? (
-										<span className="text-pending-strong">
-											Completa los montos en blanco. Si alguien no paga, escribe 0.
-										</span>
-									) : allocationNotice ? (
-										<span className="text-pending-strong">
-											Revisa y confirma los montos propuestos.
-										</span>
-									) : !amountMinor ? (
-										<span className="text-ink-muted">
-											Indica el monto del gasto para revisar la división.
-										</span>
-									) : (
-										<>
-											<span className="text-ink-muted">
-												Asignado {formatMoney(allocatedTotal)} de {formatMoney(amountMinor)}
-											</span>
-											<strong
-												className={manualAllocationInvalid ? "text-danger" : "text-positive-strong"}
-											>
-												{allocationDifference < 0
-													? `Excede por ${formatMoney(-allocationDifference)}`
-													: allocationDifference === 0
-														? "Total completo"
-														: `Faltan ${formatMoney(allocationDifference)}`}
-											</strong>
-										</>
-									)}
-								</div>
-								{shareError ? (
-									<span className="text-danger text-xs" role="alert">
-										{shareError}
-									</span>
-								) : null}
-							</div>
-						</fieldset>
-					) : null}
 
-					{isNew &&
-					payerId &&
-					(eligibleInitialPaidParticipants.length > 0 || fields.reopenedNotices.length > 0) ? (
-						<fieldset
-							aria-describedby="initial-payment-help"
-							className="border-positive/20 bg-positive/5 grid max-w-full min-w-0 scroll-mt-4 gap-3 rounded-2xl border p-4 sm:col-span-2"
-							id="initialPaidParticipantIds"
-						>
-							<legend className="px-1 text-sm font-semibold">¿Quién ya pagó su parte?</legend>
-							<p
-								className="text-ink-muted flex items-start gap-2 text-xs leading-5"
-								id="initial-payment-help"
-							>
-								<BadgeCheck aria-hidden className="text-positive mt-0.5 shrink-0" size={16} />
-								{itemization && sharesUnknown
-									? "Completa los precios, descuentos y participantes y revisa el total antes de marcar pagos. Puedes quitar una marca guardada."
-									: `Al ${draft ? "publicar" : "guardar"} el gasto, cada marca registra un pago nuevo. Deja sin marcar los pagos ya registrados. El saldo a favor se descuenta automáticamente.${splitMode === "open" && !itemization ? " En una cuenta abierta se guarda el monto indicado arriba." : ""}`}
-							</p>
-							<div className="grid min-w-0 gap-2 sm:grid-cols-2">
-								{eligibleInitialPaidParticipants.map((participant) => {
-									const paid = initialPaidParticipantIds.includes(participant.id);
-									const shareAmount = resolvedShareAmounts[participant.id] ?? 0;
-									const withoutAmount = paidWithoutAmount.includes(participant);
-									const reopened = fields.reopenedNotices.some(({ id }) => id === participant.id);
-									return (
-										<label
-											className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl border px-4 py-3 ${
-												paid ? "border-positive/40 bg-positive/10" : "border-line bg-paper"
-											} cursor-pointer ${CLOSED_OPTION}`}
-											key={participant.id}
-										>
-											<input
-												aria-describedby={
-													withoutAmount
-														? paidErrorId(participant.id)
-														: reopened
-															? paidNoticeId(participant.id)
-															: undefined
-												}
-												aria-invalid={withoutAmount}
-												checked={paid}
-												// Leaves room for the messages below when focus scrolls here.
-												className="accent-positive size-4 scroll-mb-28"
-												disabled={!paid && (sharesUnknown || shareAmount === 0)}
-												id={paidInputId(participant.id)}
-												onChange={(event) =>
-													fields.togglePaid(participant.id, event.target.checked)
-												}
-												type="checkbox"
-											/>
-											<span className="min-w-0">
-												<strong className="block text-sm">{participant.name}</strong>
-												<span className="text-ink-muted text-xs tabular-nums">
-													{sharesUnknown || awaitingAmount(participant.id)
-														? "Por revisar"
-														: formatMoney(shareAmount)}
-												</span>
-											</span>
-										</label>
-									);
-								})}
-							</div>
-							{/* With receipt lines it is there before any notice, so screen readers announce them. */}
-							{itemization || fields.reopenedNotices.length > 0 ? (
-								<div
-									className={fields.reopenedNotices.length ? "grid gap-2" : "sr-only"}
-									role="status"
+							{!itemization && splitMode !== "equal" && (
+								<fieldset
+									aria-describedby={
+										[
+											fields.appliedPreset && "shareAllocations-source",
+											shareError && "shareAllocations-error",
+										]
+											.filter(Boolean)
+											.join(" ") || undefined
+									}
+									className="grid min-w-0 scroll-mt-4 gap-2 focus-visible:outline-2"
+									id="shareAllocations"
+									aria-invalid={Boolean(shareError)}
+									tabIndex={-1}
 								>
-									{fields.reopenedNotices.map(({ id, message }) => (
-										<p
-											className="text-pending-strong flex items-start gap-2 text-xs leading-5 [overflow-wrap:anywhere]"
-											id={paidNoticeId(id)}
-											key={id}
-										>
-											<CircleAlert aria-hidden className="mt-0.5 shrink-0" size={16} />
-											<span className="min-w-0">{message}</span>
+									<legend className="sr-only">
+										{splitMode === "open" ? "Montos iniciales" : "Montos por persona"}
+									</legend>
+									{splitMode === "open" && (
+										<p className="text-ink-muted text-[.9375rem]">
+											Cada persona puede ajustar su parte pendiente después. Las partes pagadas
+											quedan bloqueadas. Lo que nadie tome queda en la parte de{" "}
+											{fields.names.get(payerId) ?? "quien pagó"}.
 										</p>
-									))}
-								</div>
-							) : null}
-							{paidWithoutAmount.map(({ id, name }) => (
-								<p
-									className="text-danger text-xs leading-5 [overflow-wrap:anywhere]"
-									id={paidErrorId(id)}
-									key={id}
-								>
-									{awaitingAmount(id)
-										? `Falta el monto de ${name}. Escríbelo o quita la marca de que ya pagó.`
-										: paidWithoutAmountError(name)}
-								</p>
-							))}
-							{errors.initialPaidParticipantIds?.[0] && paidWithoutAmount.length === 0 ? (
-								<span className="text-danger text-xs">{errors.initialPaidParticipantIds[0]}</span>
-							) : null}
-						</fieldset>
+									)}
+									{allocationNotice}
+									{fields.appliedPreset ? (
+										<p
+											className="text-ink-muted -mt-1 text-sm leading-5 text-pretty [overflow-wrap:anywhere]"
+											id="shareAllocations-source"
+										>
+											{fields.appliedPreset.state === "stale"
+												? `Copiados de «${fields.appliedPreset.name}» cuando el gasto era de ${formatMoney(fields.appliedPreset.amountMinor)}.`
+												: fields.appliedPreset.state === "adjusted"
+													? `Copiados de «${fields.appliedPreset.name}» y ajustados a mano.`
+													: `Copiados de «${fields.appliedPreset.name}».`}
+										</p>
+									) : null}
+
+									<div
+										className={cn(
+											"grid min-w-0 gap-2",
+											selectedParticipants.length === 1
+												? "grid-cols-1"
+												: selectedParticipants.length === 2
+													? "grid-cols-2"
+													: "grid-cols-3 max-[360px]:grid-cols-2",
+										)}
+									>
+										{selectedParticipants.map(({ id, name }) => {
+											const raw = fields.shareValues[id] ?? (draft ? "" : 0);
+											const value =
+												id === openPayer
+													? fields.hasAmountErrors || !amountMinor
+														? null
+														: resolvedShareAmounts[id]
+													: typeof raw === "number"
+														? raw
+														: raw.trim()
+															? parseClpAmount(raw)
+															: null;
+											return (
+												<MoneyInput
+													key={id}
+													id={`share-${id}`}
+													label={name}
+													aria-label={`Monto de ${name}`}
+													disabled={financialFieldsLocked || id === openPayer}
+													value={value}
+													error={fields.invalidShares.has(id) ? "Usa pesos enteros." : undefined}
+													unreadable={fields.invalidAmounts?.shares[id]}
+													onValueChange={(value, text) =>
+														fields.changeShareAmount(
+															id,
+															text ?? (value === null ? "" : String(value)),
+														)
+													}
+													onFocus={(event) =>
+														event.currentTarget.scrollIntoView?.({
+															block: "nearest",
+															behavior: "instant",
+														})
+													}
+													className="min-h-[26px] pl-[10px] text-left text-base font-[650] disabled:opacity-70"
+												/>
+											);
+										})}
+									</div>
+									<div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-[.9375rem] font-bold tabular-nums">
+										<p className={allocation ? "text-danger" : "text-positive"}>
+											{allocation && manualAllocationInvalid && !missingShare && !allocationNotice
+												? allocation
+												: allocation
+													? "Revisa la división"
+													: "Total completo"}
+										</p>
+										{canDistribute && (
+											<Button variant="text" onClick={distribute}>
+												<Equal size={18} aria-hidden /> Repartir lo que falta
+											</Button>
+										)}
+									</div>
+									{shareError && (
+										<span className="text-danger text-sm" role="alert" id="shareAllocations-error">
+											{shareError}
+										</span>
+									)}
+								</fieldset>
+							)}
+						</div>
+					)}
+					{itemization && receiptTotals ? (
+						<ReceiptEditor
+							amountMinor={amountMinor}
+							error={errors.itemization?.[0]}
+							itemization={itemization}
+							onAmountChange={(amount) => fields.changeAmount(String(amount))}
+							onAttach={onAttachReceipt}
+							onChange={fields.changeItemization}
+							onPasteChange={fields.setPendingPaste}
+							onUnreadable={fields.changeUnreadable}
+							paste={fields.pendingPaste}
+							original={receiptOriginal}
+							participantIds={participantIds}
+							participants={participants}
+							previousShares={previousShares}
+							ref={receiptEditorRef}
+							totals={receiptTotals}
+							unreadable={fields.unreadableAmounts}
+						/>
 					) : null}
 
-					<div className="min-w-0">
+					<div className="grid min-w-0 grid-cols-2 gap-2.5 max-[375px]:grid-cols-1">
+						<SelectField
+							id="kindId"
+							name="kindId"
+							label="Categoría"
+							error={errors.kindId?.[0]}
+							className="truncate"
+							required={!draft}
+							value={kindId}
+							onChange={(event) => fields.setKindId(event.target.value)}
+						>
+							{kindId ? null : (
+								<option disabled value="">
+									Selecciona una categoría
+								</option>
+							)}
+							{expenseKinds.map((kind) => (
+								<option key={kind.id} value={kind.id}>
+									{kind.name}
+								</option>
+							))}
+						</SelectField>
 						<Field
-							className="disabled:opacity-60"
 							error={errors.expenseDate?.[0]}
 							id="expenseDate"
 							label="Fecha"
@@ -1476,69 +1231,172 @@ export function ExpenseFields({
 							value={fields.expenseDate}
 						/>
 					</div>
-					<div className="min-w-0 sm:col-span-2">
-						<TextareaField
-							className="disabled:opacity-60"
-							error={errors.description?.[0]}
-							id="description"
-							label="Descripción (opcional)"
-							maxLength={2000}
-							name="description"
-							onChange={(event) => fields.setDescription(event.target.value)}
-							placeholder="Agrega un detalle que ayude a reconocerlo"
-							value={fields.description}
-						/>
+					<div className="min-w-0">
+						{receipt}
+						{errors.receipt?.[0] && (
+							<p className="text-danger mt-2 text-sm" role="alert">
+								{errors.receipt[0]}
+							</p>
+						)}
 					</div>
-					{isNew ? (
-						<label
-							className={`border-line bg-paper-strong/55 focus-within:ring-accent/20 flex min-w-0 cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4 transition focus-within:ring-3 max-[300px]:flex-col max-[300px]:px-2 sm:col-span-2 ${CLOSED_OPTION}`}
-						>
-							<span className="flex min-w-0 items-start gap-3">
-								<span className="bg-accent/10 text-accent-strong mt-0.5 grid size-9 shrink-0 place-items-center rounded-full">
-									<Mail aria-hidden size={17} />
-								</span>
-								<span className="min-w-0">
-									<strong className="block text-sm">Enviar notificaciones por correo</strong>
-									<span className="text-ink-muted mt-1 block text-xs leading-5">
-										{draft
-											? "Al publicar, avisa a quienes participan y tienen el correo verificado."
-											: "Al guardar, avisa a quienes participan y tienen el correo verificado."}
-									</span>
-								</span>
-							</span>
-							<span className="relative inline-flex shrink-0">
-								<input
-									checked={fields.sendEmailNotifications}
-									className="peer absolute inset-0 z-10 cursor-pointer opacity-0"
-									name="sendEmailNotifications"
-									onChange={(event) => fields.setSendEmailNotifications(event.target.checked)}
-									role="switch"
-									type="checkbox"
+					<Disclosure ref={options} summary="Más opciones" open={initiallyOpen}>
+						<div className="grid min-w-0 gap-4 pb-3">
+							<TextareaField
+								id="description"
+								rows={1}
+								className="field-sizing-content min-h-[26px]"
+								label="Descripción (opcional)"
+								maxLength={2000}
+								error={errors.description?.[0]}
+								name="description"
+								onChange={(event) => fields.setDescription(event.target.value)}
+								value={fields.description}
+							/>
+							<div className="min-w-0">
+								<Field
+									error={errors.merchantName?.[0]}
+									id="merchantName"
+									label="Comercio (opcional)"
+									maxLength={150}
+									name="merchantName"
+									onChange={(event) => fields.setMerchantName(event.target.value)}
+									value={fields.merchantName}
 								/>
-								<span className="bg-line-strong peer-checked:bg-accent peer-focus-visible:outline-accent pointer-events-none relative h-7 w-12 rounded-full transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:duration-200 peer-checked:after:translate-x-5" />
-							</span>
-						</label>
-					) : null}
+							</div>
+							{/* A draft asks for the RUT with the other details of its document. */}
+							{documentFields ?? (
+								<div className="min-w-0">
+									<Field
+										autoComplete="off"
+										error={errors.merchantRut?.[0]}
+										id="merchantRut"
+										label="RUT del comercio (opcional)"
+										maxLength={16}
+										name="merchantRut"
+										onChange={(event) => fields.setMerchantRut(event.target.value)}
+										placeholder="76.543.210-3"
+										value={fields.merchantRut}
+									/>
+								</div>
+							)}
 
-					<div className="border-line bg-paper-strong/55 rounded-2xl border p-4 text-sm sm:col-span-2">
-						<p className="font-semibold">
-							{itemization
-								? "La división sale de las líneas de la boleta"
-								: splitMode === "equal"
-									? "La división se calcula automáticamente"
-									: splitMode === "custom"
-										? "La división queda fijada al guardar"
-										: "La cuenta permanece abierta"}
-						</p>
-						<p className="text-ink-muted mt-1 leading-6">
-							{splitMode === "open" && !itemization
-								? "Cada participante puede ajustar su monto pendiente. Las partes pagadas quedan bloqueadas y quien pagó absorbe el saldo restante."
-								: "Todos los montos se guardan en pesos enteros y siempre suman exactamente el total."}
-						</p>
-					</div>
+							{isNew &&
+								payerId &&
+								(eligibleInitialPaidParticipants.length > 0 ||
+									fields.reopenedNotices.length > 0) && (
+									<fieldset
+										aria-describedby="initial-payment-help"
+										className="grid min-w-0 scroll-mt-4"
+										id="initialPaidParticipantIds"
+									>
+										<legend className="text-[.9375rem] font-bold">
+											¿Alguien ya pagó su parte?
+										</legend>
+										<p className="text-ink-muted mb-1 text-sm" id="initial-payment-help">
+											{itemization && sharesUnknown
+												? "Completa los precios, descuentos y participantes y revisa el total antes de marcar pagos. Puedes quitar una marca guardada."
+												: `Al ${draft ? "publicar" : "guardar"} el gasto, cada marca registra un pago nuevo. Deja sin marcar los pagos ya registrados. El saldo a favor se descuenta automáticamente.${splitMode === "open" && !itemization ? " En una cuenta abierta se guarda el monto indicado arriba." : ""}`}
+										</p>
+										{eligibleInitialPaidParticipants.map((participant) => {
+											const { id, name } = participant;
+											const paid = initialPaidParticipantIds.includes(id);
+											const shareAmount = resolvedShareAmounts[id] ?? 0;
+											const withoutAmount = paidWithoutAmount.includes(participant);
+											const reopened = fields.reopenedNotices.some((p) => p.id === id);
+											const amount =
+												sharesUnknown || awaitingAmount(id)
+													? "Por revisar"
+													: formatMoney(shareAmount);
+											return (
+												<ChoiceField
+													key={id}
+													id={paidInputId(id)}
+													label={`${name} ${viewerId === payerId ? "ya me pagó" : "ya pagó"} ${amount}`}
+													aria-describedby={
+														withoutAmount
+															? paidErrorId(id)
+															: reopened
+																? paidNoticeId(id)
+																: undefined
+													}
+													aria-invalid={withoutAmount}
+													checked={paid}
+													disabled={!paid && (sharesUnknown || shareAmount === 0)}
+													onChange={(event) => fields.togglePaid(id, event.target.checked)}
+												/>
+											);
+										})}
+										{/* With receipt lines it is there before any notice, so screen readers announce them. */}
+										{itemization || fields.reopenedNotices.length > 0 ? (
+											<div
+												className={fields.reopenedNotices.length ? "grid gap-2" : "sr-only"}
+												role="status"
+											>
+												{fields.reopenedNotices.map(({ id, message }) => (
+													<p
+														className="text-pending-strong flex items-start gap-2 text-sm leading-5 [overflow-wrap:anywhere]"
+														id={paidNoticeId(id)}
+														key={id}
+													>
+														<CircleAlert aria-hidden className="mt-0.5 shrink-0" size={16} />
+														<span className="min-w-0">{message}</span>
+													</p>
+												))}
+											</div>
+										) : null}
+										{paidWithoutAmount.map(({ id, name }) => (
+											<p
+												className="text-danger text-sm leading-5 [overflow-wrap:anywhere]"
+												id={paidErrorId(id)}
+												key={id}
+											>
+												{awaitingAmount(id)
+													? `Falta el monto de ${name}. Escríbelo o quita la marca de que ya pagó.`
+													: paidWithoutAmountError(name)}
+											</p>
+										))}
+										{errors.initialPaidParticipantIds?.[0] && paidWithoutAmount.length === 0 ? (
+											<span className="text-danger text-sm">
+												{errors.initialPaidParticipantIds[0]}
+											</span>
+										) : null}
+									</fieldset>
+								)}
+							{isNew && (
+								<ChoiceField
+									type="switch"
+									id="sendEmailNotifications"
+									name="sendEmailNotifications"
+									checked={fields.sendEmailNotifications}
+									onChange={(event) => fields.setSendEmailNotifications(event.target.checked)}
+									label="Enviar notificaciones por correo"
+									hint={`Al ${draft ? "publicar" : "guardar"}, avisa a quienes participan y tienen el correo verificado.`}
+								/>
+							)}
+						</div>
+					</Disclosure>
 				</fieldset>
-				{children ? <div className="grid min-w-0 gap-5 pt-2 sm:col-span-2">{children}</div> : null}
+				{notes}
 			</div>
+			<StickyActions
+				className="md:sticky md:top-6 md:bottom-auto md:z-10 md:max-h-[calc(100dvh-3rem)]! md:min-h-0 md:overflow-auto md:rounded-[20px] md:border md:p-5 lg:p-7"
+				summary={
+					<ExpensePreview fields={fields} message={problem} viewerId={viewerId} expense={expense} />
+				}
+			>
+				{children}
+				{itemization && receiptOriginal && (
+					<Disclosure
+						className="hidden md:block"
+						summary="Boleta original"
+						onToggle={(event) => setReadingOriginal(event.currentTarget.open)}
+					>
+						{readingOriginal && (
+							<ReceiptOriginalView className="h-[60dvh]" original={receiptOriginal} />
+						)}
+					</Disclosure>
+				)}
+			</StickyActions>
 			{fields.choosingPeople && fields.extras.unusedReceipt ? (
 				<Dialog
 					description="Cambió el grupo mientras editabas otra división. Elige quién comparte las líneas para todos. Las demás conservan sus asignaciones."
@@ -1548,14 +1406,12 @@ export function ExpenseFields({
 				>
 					<div className="grid min-w-0 gap-3">
 						<Button
-							className="rounded-2xl py-3"
 							onClick={() => fields.changeSplitChoice("products", "receipt")}
 							variant="secondary"
 						>
 							Grupo original · {listNames(fields.extras.unusedReceipt.participantIds)}
 						</Button>
 						<Button
-							className="rounded-2xl py-3"
 							onClick={() => fields.changeSplitChoice("products", "current")}
 							variant="secondary"
 						>

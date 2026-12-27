@@ -1,6 +1,6 @@
 "use client";
 
-import { LockKeyhole, Save, UsersRound } from "lucide-react";
+import { Check, LockKeyhole, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -69,11 +69,12 @@ import {
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { Participant } from "@/lib/types/participant";
 import { receiptIdentityFields } from "@/lib/types/receipt-identity";
-import { FORM_COLUMN } from "@/lib/const/layout";
+
 import { amountsByPerson } from "@/lib/util/expense-shares";
 import { formatMoney } from "@/lib/util/format";
 
 interface DraftEditorProps {
+	viewerId?: string;
 	draft: ExpenseDraft;
 	expenseKinds: ExpenseKind[];
 	/** Current members. Former members the draft still names are added so they can be removed. */
@@ -149,6 +150,7 @@ function isClosed({ code }: ExpenseDraftApiError): boolean {
 
 function DraftForm({
 	draft,
+	viewerId,
 	expenseKinds,
 	loaded,
 	onReload: reload,
@@ -401,6 +403,8 @@ function DraftForm({
 		}
 		const target = document.getElementById(window.location.hash.slice(1));
 		if (!target || target.id === "itemization") return;
+		const options = target.closest("details");
+		if (options) options.open = true;
 		const control = target.matches("input, select, textarea") ? target : firstControl(target);
 		control?.focus({ preventScroll: true });
 		target.scrollIntoView({ block: "center" });
@@ -408,7 +412,21 @@ function DraftForm({
 
 	// Saving disables the button that started it, which would leave a keyboard user nowhere.
 	useEffect(() => {
-		if (pending || document.activeElement !== document.body) return;
+		if (pending) return;
+		if (failure?.errors) {
+			const field = failureRef.current
+				?.closest("form")
+				?.querySelector<HTMLElement>(
+					'input[aria-invalid="true"]:not(:disabled), textarea[aria-invalid="true"], select[aria-invalid="true"], fieldset[aria-invalid="true"] button',
+				);
+			if (field) {
+				const options = field.closest("details");
+				if (options) options.open = true;
+				field.focus();
+				return;
+			}
+		}
+		if (document.activeElement !== document.body) return;
 		if (failure) failureRef.current?.focus();
 		else if (status) statusRef.current?.focus({ preventScroll: true });
 	}, [failure, pending, status]);
@@ -723,7 +741,7 @@ function DraftForm({
 
 	const current = conflict ?? confirmed;
 	const shared = current.visibility === "household";
-	const form = (
+	return (
 		<form
 			className="grid max-w-full min-w-0 gap-5"
 			noValidate
@@ -734,7 +752,7 @@ function DraftForm({
 		>
 			{loaded.recovered ? (
 				<div
-					className={`${FORM_COLUMN} border-accent/20 bg-accent/5 flex min-w-0 flex-col gap-3 rounded-2xl border p-4 text-sm leading-6 sm:flex-row sm:items-center sm:justify-between`}
+					className={`border-line bg-blush flex min-w-0 flex-col gap-3 rounded-2xl border p-4 text-sm leading-6 sm:flex-row sm:items-center sm:justify-between`}
 				>
 					<p role="status">
 						{loaded.saveError && failure && !conflict
@@ -776,6 +794,21 @@ function DraftForm({
 			) : null}
 
 			<ExpenseFields
+				notes={
+					<p className="text-ink-muted flex items-start gap-2 text-sm leading-6">
+						{shared ? (
+							<UsersRound aria-hidden className="mt-1 shrink-0" size={16} />
+						) : (
+							<LockKeyhole aria-hidden className="mt-1 shrink-0" size={16} />
+						)}
+						<span>
+							<strong className="text-ink font-semibold">
+								{shared ? "Toda la casa verá lo que guardes." : "Solo tú verás lo que guardes."}
+							</strong>{" "}
+							No cambia los saldos hasta que se publique.
+						</span>
+					</p>
+				}
 				allocationNotice={
 					keepAmounts || conflicting.length > 0 ? (
 						<div className="text-pending-strong grid min-w-0 gap-2 text-sm [overflow-wrap:anywhere]">
@@ -812,48 +845,42 @@ function DraftForm({
 				draft
 				disabled={Boolean(merging)}
 				documentFields={
-					<details
-						className="border-line min-w-0 border-y sm:col-span-2"
-						open={Boolean(initial.merchantRut || initial.folio || initial.receiptType)}
-					>
-						<summary className="text-accent-strong focus-visible:outline-accent cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2">
-							Datos de la boleta o factura (opcional)
-						</summary>
-						<div className="grid min-w-0 gap-4 pb-5 sm:grid-cols-2">
-							<p className="text-ink-muted text-sm leading-5 sm:col-span-2">
-								Usamos estos datos para detectar compras repetidas. Si un dato no aparece en el
-								documento, déjalo en blanco.
-							</p>
-							<div className="sm:col-span-2">
-								<Field
-									id="merchantRut"
-									label="RUT del comercio"
-									value={merchantRut}
-									onChange={(event) => setMerchantRut(event.target.value)}
-									maxLength={16}
-									error={rut.success ? errors.merchantRut?.[0] : rut.error.issues[0].message}
-									hint="Incluye el dígito verificador."
-								/>
-							</div>
+					<div className="grid min-w-0 gap-4 pb-5 sm:grid-cols-2">
+						<p className="text-ink-muted text-sm leading-5 sm:col-span-2">
+							Usamos estos datos para detectar compras repetidas. Si un dato no aparece en el
+							documento, déjalo en blanco.
+						</p>
+						<div className="sm:col-span-2">
 							<Field
-								id="receiptType"
-								label="Tipo de documento"
-								value={receiptType}
-								onChange={(event) => setReceiptType(event.target.value)}
-								maxLength={50}
-								error={errors.receiptType?.[0]}
-							/>
-							<Field
-								id="folio"
-								label="Folio"
-								value={folio}
-								onChange={(event) => setFolio(event.target.value)}
-								maxLength={64}
-								error={errors.folio?.[0]}
+								id="merchantRut"
+								label="RUT del comercio"
+								value={merchantRut}
+								onChange={(event) => setMerchantRut(event.target.value)}
+								maxLength={16}
+								error={rut.success ? errors.merchantRut?.[0] : rut.error.issues[0].message}
+								hint="Incluye el dígito verificador."
 							/>
 						</div>
-					</details>
+						<Field
+							id="receiptType"
+							label="Tipo de documento"
+							value={receiptType}
+							onChange={(event) => setReceiptType(event.target.value)}
+							maxLength={50}
+							error={errors.receiptType?.[0]}
+						/>
+						<Field
+							id="folio"
+							label="Folio"
+							value={folio}
+							onChange={(event) => setFolio(event.target.value)}
+							maxLength={64}
+							error={errors.folio?.[0]}
+						/>
+					</div>
 				}
+				viewerId={viewerId}
+				hasDocumentData={Boolean(merchantRut || receiptType || folio)}
 				errors={errors}
 				expenseKinds={expenseKinds}
 				fields={fields}
@@ -929,7 +956,7 @@ function DraftForm({
 
 				{failure ? (
 					<p
-						className="border-danger/20 bg-danger/8 text-danger rounded-2xl border p-4 text-sm leading-6"
+						className="bg-blush text-danger-strong rounded-2xl p-4 text-sm leading-6"
 						ref={failureRef}
 						role="alert"
 						tabIndex={-1}
@@ -947,72 +974,41 @@ function DraftForm({
 					</p>
 				) : null}
 
-				<div className="border-line grid gap-4 border-t pt-5">
-					<p className="text-ink-muted flex items-start gap-2 text-sm leading-6">
-						{shared ? (
-							<UsersRound aria-hidden className="mt-1 shrink-0" size={16} />
-						) : (
-							<LockKeyhole aria-hidden className="mt-1 shrink-0" size={16} />
-						)}
-						<span>
-							<strong className="text-ink font-semibold">
-								{shared ? "Toda la casa verá lo que guardes." : "Solo tú verás lo que guardes."}
-							</strong>{" "}
-							No cambia los saldos hasta que se publique.
-						</span>
+				<div className="grid min-w-0 gap-2">
+					<p
+						className="text-ink-muted min-h-5 flex-1 text-sm outline-none"
+						ref={statusRef}
+						role="status"
+						tabIndex={-1}
+					>
+						{pending
+							? ""
+							: laterEdits && (dirty || hasUnsent)
+								? "Borrador guardado. Lo que escribiste después sigue sin guardar."
+								: dirty
+									? "Tienes cambios sin guardar."
+									: status}
 					</p>
-					<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-						<p
-							className="text-ink-muted min-h-5 flex-1 text-sm outline-none"
-							ref={statusRef}
-							role="status"
-							tabIndex={-1}
+					<div className="flex min-w-0 gap-3 md:flex-col-reverse md:gap-2 [&>button]:px-3 [&>button:last-child]:flex-1">
+						{/* After a conflict these would fail again, so the choice above comes first. */}
+						<Button
+							disabled={locked || !dirty || conflict !== null || mustResolve || readingReceipt}
+							onClick={() => save("save")}
+							variant="secondary"
 						>
-							{pending
-								? ""
-								: laterEdits && (dirty || hasUnsent)
-									? "Borrador guardado. Lo que escribiste después sigue sin guardar."
-									: dirty
-										? "Tienes cambios sin guardar."
-										: status}
-						</p>
-						<div className="flex flex-col gap-3 sm:flex-row">
-							{/* After a conflict these would fail again, so the choice above comes first. */}
-							<Button
-								disabled={locked || !dirty || conflict !== null || mustResolve || readingReceipt}
-								onClick={() => save("save")}
-								variant="secondary"
-							>
-								<SavingLabel saving={pending && busy === "save" && !conflict}>Guardar</SavingLabel>
-							</Button>
-							<Button
-								disabled={locked || conflict !== null || mustResolve || readingReceipt}
-								type="submit"
-							>
-								<SavingLabel saving={pending && busy === "review"}>
-									<Save aria-hidden size={18} /> Guardar y revisar
-								</SavingLabel>
-							</Button>
-						</div>
+							<SavingLabel saving={pending && busy === "save" && !conflict}>Guardar</SavingLabel>
+						</Button>
+						<Button
+							disabled={!hydrated || locked || conflict !== null || mustResolve || readingReceipt}
+							type="submit"
+						>
+							<SavingLabel saving={pending && busy === "review"}>
+								<Check aria-hidden size={18} /> Guardar y revisar
+							</SavingLabel>
+						</Button>
 					</div>
 				</div>
 			</ExpenseFields>
 		</form>
-	);
-	return (
-		<>
-			<header className={`${FORM_COLUMN} mt-6 mb-8`}>
-				<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
-					{shared ? "Borrador compartido" : "Borrador privado"}
-				</p>
-				<h1 className="font-display mt-2 text-4xl font-semibold tracking-[-0.03em]">
-					Editar borrador
-				</h1>
-				<p className="text-ink-muted mt-3">
-					Guarda aunque falten datos. Antes de publicarlo podrás revisar cómo queda dividido.
-				</p>
-			</header>
-			{form}
-		</>
 	);
 }
