@@ -135,7 +135,12 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await publishCurrentDraft(page);
 	const detail = page.getByRole("region", { name: "Detalle de la compra" });
 	await expect(detail.getByText("38 productos y 1 cargo")).toBeVisible();
-	await expect(detail.getByText("Cuadra exacto: las partes de todos suman $54.980.")).toBeVisible();
+	await expect(
+		detail
+			.getByRole("region", { name: "Total de la compra" })
+			.getByText("$54.980", { exact: true }),
+	).toBeVisible();
+	await expect(detail.getByText(/no coincide con los montos/)).toHaveCount(0);
 	await expect(page.getByRole("link", { name: /Ver boleta\.png/ })).toBeVisible();
 });
 

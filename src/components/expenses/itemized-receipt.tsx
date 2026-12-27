@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, CircleAlert, CircleCheck } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleAlert } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Panel } from "@/components/ui/panel";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionHeading } from "@/components/layout/page";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/util/cn";
 import { formatMoney } from "@/lib/util/format";
@@ -15,7 +16,6 @@ import {
 	formatPackage,
 	formatQuantity,
 	referenceUnit,
-	summarizeProduct,
 	unitLabel,
 } from "@/lib/util/product-measure";
 import type { ReceiptBreakdown, ReceiptLine, ReceiptPerson } from "@/lib/util/receipt-breakdown";
@@ -26,12 +26,10 @@ const SHORTEN_FROM_LENGTH = 16;
 
 const listFormatter = new Intl.ListFormat("es-CL", { type: "conjunction" });
 
-// Below 300px, such as a phone at 200% zoom, the amount moves under the product.
-const rowGrid =
-	"grid grid-cols-[1rem_minmax(0,1fr)_fit-content(40%)] gap-x-3 max-[299px]:grid-cols-[1rem_minmax(0,1fr)]";
+// Let each row wrap when a longer price or larger type no longer fits next to the name.
+const rowGrid = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1";
 const rowAmount =
-	"text-right font-bold [overflow-wrap:anywhere] max-[299px]:col-start-2 max-[299px]:mt-1 max-[299px]:text-left";
-const priceColumns = "md:grid-cols-[1rem_minmax(0,1fr)_repeat(3,minmax(0,7rem))]";
+	"ml-auto min-w-0 text-right font-bold [overflow-wrap:anywhere] tabular-nums @min-[20rem]/line:min-w-[4.75rem]";
 
 /** Jumps land on these blocks, which take focus so reading continues from there. */
 const jumpTarget =
@@ -126,10 +124,6 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 			<h2 className="sr-only" id={`${id}-title`}>
 				Detalle de la compra
 			</h2>
-			<p className="text-ink-muted mb-2 text-sm [overflow-wrap:anywhere]">
-				{source ? `${source} · ` : ""}
-				{countItems(breakdown.lines.length, countCharges(breakdown))}
-			</p>
 
 			{hasOwnView ? (
 				<div
@@ -175,7 +169,7 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 				id={`${id}-whole`}
 				role={hasOwnView ? "tabpanel" : undefined}
 			>
-				<WholePurchase breakdown={breakdown} currency={currency} />
+				<WholePurchase breakdown={breakdown} currency={currency} source={source} />
 			</div>
 			{hasOwnView && viewer ? (
 				<div
@@ -190,31 +184,20 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 				</div>
 			) : null}
 
-			<Reconciliation reconciles={breakdown.reconciles}>
-				{hasOwnView && view === "mine"
-					? "Cuadra exacto: el detalle suma lo mismo que tu parte en la división."
-					: `Cuadra exacto: las partes de todos suman ${formatMoney(breakdown.totalMinor, currency)}.`}
-			</Reconciliation>
+			{!breakdown.reconciles && <ReconciliationWarning />}
 		</section>
 	);
 }
 
-function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; currency: string }) {
+function WholePurchase({ breakdown, currency, source }: ItemizedReceiptProps) {
 	const { lines } = breakdown;
 	const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
 	const [expanded, setExpanded] = useState(false);
 	const allOpen = lines.every((line) => openIds.has(line.id));
 	const appliedDiscount = lines.reduce((total, line) => total + line.discountMinor, 0);
 	const hasDiscount = breakdown.discountMinor > 0 || appliedDiscount > 0;
-	// Use the compact layout for the whole receipt if a price cannot fit its column.
-	const columns =
-		hasDiscount &&
-		lines.every((line) =>
-			[line.beforeMinor, line.discountMinor, line.finalMinor].every(
-				(amount) => amount < 1_000_000_000,
-			),
-		);
-	const hasCharges = countCharges(breakdown) > 0;
+	const charges = lines.filter((line) => line.isCharge);
+	const hasCharges = charges.length > 0;
 	const isLong = isLongList(lines);
 	const canOpenAll = lines.length > 1 && breakdown.people.length > 1;
 
@@ -229,22 +212,14 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 	}
 
 	return (
-		<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-			<div className="min-w-0">
-				{canOpenAll || isLong ? (
-					<div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
-						{canOpenAll ? (
-							<p
-								className={cn(
-									"text-ink-muted min-w-0 flex-1 basis-32 text-sm",
-									isLong && "max-sm:basis-full",
-								)}
-							>
-								{isLong
-									? `Abre una línea para ver cada parte, o las ${lines.length} a la vez.`
-									: "Abre una línea para ver cada parte."}
-							</p>
-						) : null}
+		<div className="@container/receipt">
+			<div className="grid min-w-0 items-start gap-8 @min-[55rem]/receipt:grid-cols-[minmax(0,1fr)_400px] @min-[55rem]/receipt:gap-x-14">
+				<div className="min-w-0">
+					<div className="mb-1 flex min-w-0 flex-wrap items-center justify-between gap-x-3">
+						<p className="text-ink-muted min-w-0 text-sm [overflow-wrap:anywhere]">
+							{source ? `${source} · ` : ""}
+							{countItems(lines.length, charges.length)}
+						</p>
 						{isLong ? (
 							<JumpLink href="#total-compra" icon={ArrowDown}>
 								Ir al total
@@ -252,12 +227,12 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 						) : null}
 						{canOpenAll ? (
 							<Button
-								className="-mr-3 shrink-0 px-3 max-[299px]:-ml-3"
+								className="text-[.9375rem]"
 								onClick={() => {
 									if (!allOpen) setExpanded(true);
 									setOpenIds(allOpen ? new Set() : new Set(lines.map((line) => line.id)));
 								}}
-								variant="ghost"
+								variant="text"
 							>
 								{/* Both labels share one cell, so switching them never reflows the row. */}
 								<span className="grid text-sm font-semibold">
@@ -271,166 +246,144 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 							</Button>
 						) : null}
 					</div>
-				) : null}
-
-				{columns ? (
-					<div
-						aria-hidden
-						className={cn(
-							rowGrid,
-							priceColumns,
-							"border-line text-ink-muted mt-2 hidden border-b pb-2 text-right text-sm md:grid",
+					<ShortenedList expanded={expanded} lines={lines} setExpanded={setExpanded}>
+						{(line) => (
+							<LineDetails
+								currency={currency}
+								hasDiscount={hasDiscount}
+								line={line}
+								onToggle={(open) => setOpen(line.id, open)}
+								open={openIds.has(line.id)}
+							/>
 						)}
-					>
-						<span className="col-span-2 text-left">Producto</span>
-						<span>Antes</span>
-						<span>Descuento global</span>
-						<span>Final</span>
+					</ShortenedList>
+				</div>
+				<Panel
+					role="region"
+					aria-label="Total de la compra"
+					className={cn("grid gap-3", jumpTarget)}
+					id="total-compra"
+					tabIndex={-1}
+				>
+					<div className="min-w-0">
+						<SectionHeading>Total</SectionHeading>
+						<dl className="divide-line border-line [&>div:last-child]:border-ink mt-2 divide-y border-t [&_dd]:font-bold [&>div]:py-3 [&>div:last-child]:border-t-2">
+							{hasDiscount || hasCharges ? (
+								<AmountRow label="Productos">
+									{formatMoney(breakdown.beforeMinor, currency)}
+								</AmountRow>
+							) : null}
+							{hasCharges && (
+								<AmountRow label={charges.length === 1 ? charges[0].label : "Cargos"}>
+									{formatMoney(breakdown.chargesMinor, currency)}
+								</AmountRow>
+							)}
+							{hasDiscount && (
+								<AmountRow label="Descuento global">
+									−{formatMoney(breakdown.discountMinor, currency)}
+								</AmountRow>
+							)}
+							<AmountRow label="Total" strong>
+								{formatMoney(breakdown.totalMinor, currency)}
+							</AmountRow>
+						</dl>
 					</div>
-				) : null}
-
-				<ShortenedList expanded={expanded} lines={lines} setExpanded={setExpanded}>
-					{(line) => (
-						<LineDetails
-							columns={columns}
-							currency={currency}
-							hasDiscount={hasDiscount}
-							line={line}
-							onToggle={(open) => setOpen(line.id, open)}
-							open={openIds.has(line.id)}
-						/>
-					)}
-				</ShortenedList>
-				<p className="text-ink-muted mt-4 max-w-[70ch] text-sm leading-5">
-					{hasDiscount
-						? `«Antes» ya incluye las ofertas de cada producto. El descuento global se reparte según ese precio. Al redondear, el descuento de dos productos del mismo precio puede variar en ${formatMoney(1, currency)}.`
-						: "Sin descuento global. Los precios guardados ya incluyen las ofertas propias de cada producto."}
-					{hasCharges ? " Los cargos se suman por separado y no reciben el descuento global." : ""}
-					{appliedDiscount !== breakdown.discountMinor ? (
-						<span className="text-danger mt-1 block">
+					{appliedDiscount !== breakdown.discountMinor && (
+						<p className="text-danger-strong text-sm">
 							Los descuentos de los productos suman {formatMoney(appliedDiscount, currency)}. El
 							descuento global registrado es {formatMoney(breakdown.discountMinor, currency)}.
-						</span>
-					) : null}
-				</p>
+						</p>
+					)}
+					<p className="text-ink-muted text-sm leading-5">
+						{hasDiscount
+							? `El descuento se reparte según el precio de cada producto después de las ofertas. Al redondear, dos productos del mismo precio pueden diferir en ${formatMoney(1, currency)}.`
+							: "Sin descuento global. Los precios ya incluyen las ofertas."}
+						{hasCharges ? " Los cargos no reciben el descuento global." : ""}
+					</p>
+					{breakdown.people.length > 1 && (
+						<ProductsByPerson breakdown={breakdown} currency={currency} />
+					)}
+				</Panel>
 			</div>
-			<Panel className={cn("grid gap-5", jumpTarget)} id="total-compra" tabIndex={-1}>
-				<div className="min-w-0">
-					<SectionHeading>Total</SectionHeading>
-					<dl className="divide-line border-line [&>div:last-child]:border-ink mt-2 divide-y border-t [&>div]:py-3 [&>div:last-child]:border-t-2">
-						{hasDiscount || hasCharges ? (
-							<AmountRow label="Suma de productos">
-								{formatMoney(breakdown.beforeMinor, currency)}
-							</AmountRow>
-						) : null}
-						{hasDiscount ? (
-							<AmountRow label="Descuento global">
-								−{formatMoney(breakdown.discountMinor, currency)}
-							</AmountRow>
-						) : null}
-						{hasCharges ? (
-							<AmountRow label="Cargos">{formatMoney(breakdown.chargesMinor, currency)}</AmountRow>
-						) : null}
-						<AmountRow label="Total" strong>
-							{formatMoney(breakdown.totalMinor, currency)}
-						</AmountRow>
-					</dl>
-				</div>
-				<div className="min-w-0">
-					<h3 className="font-bold">Por persona</h3>
-					<dl className="mt-2 grid gap-2 text-sm">
-						{breakdown.people.map((person) => (
-							<AmountRow
-								key={person.id}
-								label={personLabel(person)}
-								note={
-									person.itemCount
-										? countItems(person.itemCount, person.chargeCount)
-										: "Sin productos"
-								}
-							>
-								{formatMoney(person.totalMinor, currency)}
-							</AmountRow>
-						))}
-					</dl>
-				</div>
-			</Panel>
 		</div>
 	);
 }
 
+/** A long receipt can have thousands of assignments. Only render them on demand. */
+function ProductsByPerson({
+	breakdown,
+	currency,
+}: {
+	breakdown: ReceiptBreakdown;
+	currency: string;
+}) {
+	const [open, setOpen] = useState(false);
+	return (
+		<Disclosure summary="Por persona" onToggle={(event) => setOpen(event.currentTarget.open)}>
+			<div className="grid gap-4">
+				{breakdown.people.map((person) => (
+					<section key={person.id}>
+						<h3 className="flex flex-wrap justify-between gap-x-3 font-bold">
+							{personLabel(person)} <span>{formatMoney(person.totalMinor, currency)}</span>
+						</h3>
+						<p className="text-ink-muted text-sm">
+							{person.itemCount
+								? countItems(person.itemCount, person.chargeCount)
+								: "Sin productos"}
+						</p>
+						{open && (
+							<dl className="mt-2 grid gap-1.5 text-sm">
+								{breakdown.lines.map((line) => {
+									const share = line.shares.find((s) => s.person.id === person.id);
+									return share ? (
+										<AmountRow key={line.id} label={line.label}>
+											{formatMoney(share.amountMinor, currency)}
+										</AmountRow>
+									) : null;
+								})}
+							</dl>
+						)}
+					</section>
+				))}
+			</div>
+		</Disclosure>
+	);
+}
+
 function LineDetails({
-	columns,
 	currency,
 	hasDiscount,
 	line,
 	onToggle,
 	open,
 }: {
-	columns: boolean;
 	currency: string;
 	hasDiscount: boolean;
 	line: ReceiptLine;
 	onToggle: (open: boolean) => void;
 	open: boolean;
 }) {
-	const before = formatMoney(line.beforeMinor, currency);
-	const discount = `${line.discountMinor ? "−" : ""}${formatMoney(line.discountMinor, currency)}`;
 	return (
 		<ProductDisclosure
-			className={columns ? priceColumns : undefined}
 			currency={currency}
 			line={line}
 			note={describeSharing(line)}
+			hasDiscount={hasDiscount}
 			onToggle={onToggle}
 			open={open}
 			prices={
-				<>
-					{columns ? (
-						<>
-							<span className="text-ink-muted hidden text-right [overflow-wrap:anywhere] md:block">
-								<span className="sr-only">Antes </span>
-								{before}
-							</span>
-							<span className="text-ink-muted hidden text-right [overflow-wrap:anywhere] md:block">
-								<span className="sr-only">Descuento global </span>
-								{discount}
-							</span>
-						</>
-					) : null}
-					<span className={cn(rowAmount, columns && "md:col-start-5")}>
-						{hasDiscount ? <span className="sr-only">Final </span> : null}
-						{formatMoney(line.finalMinor, currency)}
-						{hasDiscount ? (
-							<span
-								className={cn(
-									"text-ink-muted mt-0.5 block text-sm font-normal",
-									columns && "md:hidden",
-								)}
-							>
-								antes {before}
-							</span>
-						) : null}
-					</span>
-				</>
+				<span className={rowAmount}>
+					{hasDiscount && <span className="sr-only">Final </span>}
+					{formatMoney(line.finalMinor, currency)}
+				</span>
 			}
-		>
-			{hasDiscount ? (
-				<dl className={cn("border-line mb-3 grid gap-2 border-b pb-3", columns && "md:hidden")}>
-					<AmountRow label="Antes">{before}</AmountRow>
-					<AmountRow label="Descuento global">{discount}</AmountRow>
-					<AmountRow label="Final">{formatMoney(line.finalMinor, currency)}</AmountRow>
-				</dl>
-			) : null}
-			<PersonAmounts currency={currency} line={line} />
-		</ProductDisclosure>
+		/>
 	);
 }
 
 /** A product that opens in place. Without `open`, the browser keeps its state. */
 function ProductDisclosure({
-	children,
-	className,
+	hasDiscount,
 	currency,
 	line,
 	note,
@@ -438,8 +391,7 @@ function ProductDisclosure({
 	open,
 	prices,
 }: {
-	children: ReactNode;
-	className?: string;
+	hasDiscount: boolean;
 	currency: string;
 	line: ReceiptLine;
 	note: string;
@@ -464,22 +416,40 @@ function ProductDisclosure({
 				className={cn(
 					rowGrid,
 					"hover:bg-blush focus-visible:outline-accent -mx-[8px] min-h-[60px] cursor-pointer scroll-my-3 list-none items-center rounded-xl px-[8px] py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden",
-					className,
 				)}
 				onClick={() => {
 					pressedRef.current = true;
 				}}
 			>
-				<ChevronRight
-					aria-hidden
-					className="text-ink-faint mt-0.5 transition-transform duration-200 group-open:rotate-90"
-					size={16}
-				/>
 				<ProductName whole={onToggle !== undefined} currency={currency} line={line} note={note} />
 				{prices}
 			</summary>
-			<div className="pt-1 pb-4 pl-7 text-sm md:ml-auto md:w-[calc(50%-1.5rem)] md:pl-0">
-				{children}
+			<div className="grid min-w-0 gap-2 pt-1 pb-4 text-sm">
+				{(hasDiscount || line.offer) && (
+					<dl className="border-line mb-3 grid gap-2 border-b pb-3">
+						{line.offer && (
+							<>
+								<AmountRow label="Precio">
+									{formatMoney(line.offer.originalMinor, currency)}
+								</AmountRow>
+								<AmountRow label="Oferta del producto">
+									−{formatMoney(line.offer.discountMinor, currency)}
+								</AmountRow>
+							</>
+						)}
+						{hasDiscount && (
+							<>
+								<AmountRow label="Antes">{formatMoney(line.beforeMinor, currency)}</AmountRow>
+								<AmountRow label="Descuento global">
+									{line.discountMinor ? "−" : ""}
+									{formatMoney(line.discountMinor, currency)}
+								</AmountRow>
+							</>
+						)}
+						<AmountRow label="Final">{formatMoney(line.finalMinor, currency)}</AmountRow>
+					</dl>
+				)}
+				<PersonAmounts currency={currency} line={line} />
 				{line.product ? <ProductFacts currency={currency} line={line} /> : null}
 			</div>
 		</details>
@@ -497,40 +467,52 @@ function ProductName({
 	note: string;
 	whole?: boolean;
 }) {
+	const product = line.product;
+	const quantity =
+		product?.quantityUnit === "un" && product.quantityMilli
+			? `${(product.quantityMilli / 1000).toLocaleString("es-CL")} ${product.quantityMilli === 1000 ? "unidad" : "unidades"}`
+			: product && formatQuantity(product);
+	const detail = [
+		line.isCharge ? "Cargo" : null,
+		quantity,
+		product?.unitPriceMinor != null
+			? `${formatMoney(product.unitPriceMinor, currency)} por ${unitLabel(referenceUnit(product.quantityUnit ?? "un"))}`
+			: null,
+		line.offer ? `Con ${formatMoney(line.offer.discountMinor, currency)} de descuento` : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const avatars =
+		whole && !line.hasMissingShares && line.shares.length > 0 && line.shares.length <= 5;
 	return (
-		<span className="flex min-w-0 flex-wrap items-center gap-x-4">
-			<span className="min-w-0 flex-[1_1_120px]">
-				<span className="block font-bold [overflow-wrap:anywhere]">
-					{line.isCharge ? "Cargo · " : ""}
-					{line.label}
+		<>
+			<span className="min-w-0 flex-[1_1_9rem] [overflow-wrap:anywhere]">
+				<span className="block font-bold">{line.label}</span>
+				{detail && <span className="text-ink-muted mt-0.5 block text-sm">{detail}</span>}
+				<span
+					className={cn(
+						"text-ink-muted mt-0.5 block text-sm",
+						avatars && "@min-[19rem]/line:sr-only",
+						line.hasMissingShares && "text-danger-strong font-bold",
+					)}
+				>
+					{note}
 				</span>
-				{line.offer ? (
-					<span className="text-ink-muted mt-0.5 block text-sm [overflow-wrap:anywhere]">
-						Precio {formatMoney(line.offer.originalMinor, currency)}, oferta −
-						{formatMoney(line.offer.discountMinor, currency)}
-					</span>
-				) : null}
-				{summarizeProduct(line.product) ? (
-					<span className="text-ink-muted mt-0.5 block text-sm [overflow-wrap:anywhere]">
-						{summarizeProduct(line.product)}
-					</span>
-				) : null}
-				<span className="text-ink-muted mt-0.5 block text-sm [overflow-wrap:anywhere]">{note}</span>
 			</span>
-			{whole && line.shares.length > 0 && line.shares.length <= 5 && (
-				<span aria-hidden className="flex flex-wrap pl-2 max-[340px]:hidden">
+			{avatars && (
+				<span aria-hidden className="hidden shrink-0 pl-[8px] @min-[19rem]/line:flex">
 					{line.shares.map(({ person }) => (
 						<Avatar
 							key={person.id}
 							participantId={person.id}
 							name={person.name}
 							size={32}
-							className="border-paper -ml-2 border-2"
+							className="border-paper -ml-[8px] border-2"
 						/>
 					))}
 				</span>
 			)}
-		</span>
+		</>
 	);
 }
 
@@ -609,7 +591,6 @@ function OwnShare({
 	);
 	const [expanded, setExpanded] = useState(false);
 	const otherCount = breakdown.lines.length - lines.length;
-	const hasShared = lines.some((line) => line.shares.length > 1);
 	return (
 		<>
 			{breakdown.discountMinor > 0 ? (
@@ -624,7 +605,6 @@ function OwnShare({
 						: otherCount === 0
 							? "Participas en todos los productos."
 							: `Participas en ${lines.length} de ${breakdown.lines.length} productos.`}
-					{hasShared ? " Abre uno compartido para ver cada parte." : ""}
 				</p>
 				{isLongList(lines) ? (
 					<JumpLink href="#total-tu-parte" icon={ArrowDown}>
@@ -644,9 +624,8 @@ function OwnShare({
 					);
 					// Nothing to open when the product is only yours and has no details. Its name still lines up.
 					const onlyYours = line.shares.length === 1 && !line.hasMissingShares;
-					return onlyYours && !line.product ? (
+					return onlyYours && !line.product && !line.offer && !breakdown.discountMinor ? (
 						<div className={cn(rowGrid, "min-h-14 items-start py-3 text-sm")}>
-							<span aria-hidden />
 							<ProductName currency={currency} line={line} note="Solo tú" />
 							{own}
 						</div>
@@ -662,9 +641,8 @@ function OwnShare({
 										: `${formatMoney(line.finalMinor, currency)} entre ${line.shares.length} personas`
 							}
 							prices={own}
-						>
-							<PersonAmounts currency={currency} line={line} />
-						</ProductDisclosure>
+							hasDiscount={breakdown.discountMinor > 0 || line.discountMinor > 0}
+						/>
 					);
 				}}
 			</ShortenedList>
@@ -723,7 +701,7 @@ function ShortenedList({
 			<ul className="divide-line border-line divide-y border-y" ref={listRef}>
 				{visible.map((line, index) => (
 					<li
-						className="focus-visible:outline-accent scroll-my-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+						className="focus-visible:outline-accent @container/line scroll-my-3 focus-visible:outline-2 focus-visible:outline-offset-2"
 						key={line.id}
 						tabIndex={expanded && index === SHORT_LIST_LENGTH ? -1 : undefined}
 					>
@@ -775,62 +753,42 @@ function JumpLink({
 	);
 }
 
-/** Below 300px the amount moves under its label, because a broken number misreads. */
 function AmountRow({
 	children,
 	label,
-	note,
 	strong = false,
 }: {
 	children: ReactNode;
 	label: string;
-	note?: string;
 	strong?: boolean;
 }) {
 	return (
-		<div className="flex items-baseline justify-between gap-4 max-[299px]:flex-col max-[299px]:gap-0">
-			<dt className={cn("min-w-0 [overflow-wrap:anywhere]", strong && "font-semibold")}>
-				{label}
-				{note ? <span className="text-ink-muted block text-sm">{note}</span> : null}
-			</dt>
-			<dd
-				className={cn(
-					"min-w-0 text-right [overflow-wrap:anywhere]",
-					strong && "text-[1.1875rem] font-bold",
-				)}
-			>
-				{children}
-			</dd>
+		<div
+			className={cn(
+				"flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 [overflow-wrap:anywhere]",
+				strong && "text-[1.1875rem] font-bold",
+			)}
+		>
+			<dt>{label}</dt>
+			<dd className="ml-auto text-right tabular-nums">{children}</dd>
 		</div>
 	);
 }
 
-function Reconciliation({ children, reconciles }: { children: string; reconciles: boolean }) {
-	const Icon = reconciles ? CircleCheck : CircleAlert;
+function ReconciliationWarning() {
 	return (
 		<p
-			className={cn(
-				"mt-5 flex items-start gap-2 text-sm",
-				reconciles ? "text-positive-strong" : "text-danger-strong font-semibold",
-			)}
+			role="alert"
+			className="text-danger-strong mt-5 flex items-start gap-2 text-sm font-semibold"
 		>
-			<Icon aria-hidden className="mt-0.5 shrink-0" size={16} />
+			<CircleAlert aria-hidden className="mt-0.5 shrink-0" size={16} />
 			<span className="min-w-0 [overflow-wrap:anywhere]">
-				{reconciles ? (
-					children
-				) : (
-					<>
-						Este detalle no coincide con los montos registrados del gasto. Para los pagos vale lo
-						que dice{" "}
-						<a
-							className="rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
-							href="#division"
-						>
-							División y reembolsos
-						</a>
-						.
-					</>
-				)}
+				Este detalle no coincide con los montos registrados del gasto. Para los pagos vale lo que
+				dice{" "}
+				<a className="inline-flex min-h-11 items-center underline" href="#division">
+					División y reembolsos
+				</a>
+				.
 			</span>
 		</p>
 	);
