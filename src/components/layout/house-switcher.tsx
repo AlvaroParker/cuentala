@@ -16,6 +16,7 @@ import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/ui/avatar";
 import { ownHouseholdRole } from "@/lib/const/roles";
 import { selectHousehold } from "@/lib/api/households";
+import { mayLeavePage } from "@/lib/hooks/use-unsaved-changes";
 import type { HouseholdMembership } from "@/lib/types/household";
 import type { SessionUser } from "@/lib/types/user";
 
@@ -103,12 +104,15 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 	function choose(house: HouseholdMembership) {
 		if (pending) return;
 		if (house.householdId === membership.householdId) return close();
+		if (!mayLeavePage()) return;
 		setChosen(house);
 		setError("");
 		startTransition(async () => {
 			const result = await selectHousehold(house.householdId);
 			if (result.err) {
 				setError(result.val.message);
+				// The menu can be dismissed while the request is on its way.
+				setOpen((current) => current ?? "first");
 				return;
 			}
 			close();

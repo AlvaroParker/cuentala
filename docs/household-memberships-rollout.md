@@ -82,7 +82,7 @@ deja la parte pendiente. Este botón da por pagado todo el saldo restante.
    ```
 
 2. Cambia el nombre de la casa en **Ajustes → Datos de la casa**.
-3. Revisa **Ajustes → Administrar usuarios** y cambia a **Miembro** a quienes no deban administrar.
+3. Revisa **Ajustes → Personas y accesos** y cambia a **Integrante** a quienes no deban administrar.
 4. **Quita de la casa las cuentas que solo operaban la instalación**, como una antigua `root` de
    alguien que también tiene cuenta regular. Mientras sigan en la casa, cada gasto nuevo creado desde
    el formulario las incluye en la división. A las antiguas `root` y `admin` que sí participarán,

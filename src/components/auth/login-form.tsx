@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ChoiceField } from "@/components/ui/choice-field";
@@ -25,9 +25,7 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 	const [pending, startTransition] = useTransition();
 	const form = useInvalidFieldFocus(pending, missing ?? rejected);
 
-	function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const formData = new FormData(event.currentTarget);
+	function submit(formData: FormData) {
 		const username = String(formData.get("username") ?? "");
 		const password = String(formData.get("password") ?? "");
 		setError("");
@@ -69,7 +67,18 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 	}
 
 	return (
-		<form className="grid min-w-0 gap-3.5" method="post" noValidate onSubmit={submit} ref={form}>
+		<form
+			className="grid min-w-0 gap-3.5"
+			// React replays an action sent before the page was ready. Afterwards the handler
+			// takes over, because an action would clear the fields on every attempt.
+			action={submit}
+			noValidate
+			onSubmit={(event) => {
+				event.preventDefault();
+				submit(new FormData(event.currentTarget));
+			}}
+			ref={form}
+		>
 			<Field
 				autoComplete="username"
 				error={missing?.username}

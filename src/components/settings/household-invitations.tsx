@@ -27,17 +27,17 @@ export function HouseholdInvitations({
 }: HouseholdInvitationsProps) {
 	const [invitations, setInvitations] = useState(initialInvitations);
 	const [role, setRole] = useState<HouseholdRole>("member");
-	const [link, setLink] = useState<string | null>(null);
+	const [link, setLink] = useState<{ id: string; url: string } | null>(null);
 	const [message, setMessage] = useState("");
 	const [error, setError] = useState("");
 	const [pending, startTransition] = useTransition();
 
 	const [open, setOpen] = useState(false);
 	const feedback = useRef<HTMLParagraphElement>(null);
+	/** The link cannot be shown again, so Escape or a tap outside keeps it for the next opening. */
 	function close() {
 		if (!pending) {
 			setOpen(false);
-			setLink(null);
 			setError("");
 			setMessage("");
 		}
@@ -53,7 +53,7 @@ export function HouseholdInvitations({
 			}
 			const { token, ...summary } = result.val.invitation;
 			setInvitations((current) => [summary, ...current]);
-			setLink(`${window.location.origin}/invitations/${token}`);
+			setLink({ id: summary.id, url: `${window.location.origin}/invitations/${token}` });
 		});
 	}
 
@@ -67,6 +67,7 @@ export function HouseholdInvitations({
 				return;
 			}
 			setInvitations((current) => current.filter((invitation) => invitation.id !== id));
+			setLink((current) => (current?.id === id ? null : current));
 
 			setMessage("La invitación fue anulada.");
 			feedback.current?.focus();
@@ -75,7 +76,7 @@ export function HouseholdInvitations({
 
 	async function copy() {
 		try {
-			if (link) await navigator.clipboard.writeText(link);
+			if (link) await navigator.clipboard.writeText(link.url);
 			setMessage("Enlace copiado.");
 		} catch {
 			setMessage("Copia el enlace manualmente.");
@@ -155,7 +156,13 @@ export function HouseholdInvitations({
 				onClose={close}
 				actions={
 					link ? (
-						<Button variant="secondary" onClick={close}>
+						<Button
+							variant="secondary"
+							onClick={() => {
+								setLink(null);
+								close();
+							}}
+						>
 							Listo
 						</Button>
 					) : (
@@ -185,7 +192,7 @@ export function HouseholdInvitations({
 					<Panel tone="blush" className="mt-3.5 px-[18px] py-4 md:px-[18px] md:py-4">
 						<strong role="status">Enlace listo</strong>
 						<code className="mt-1 mb-2.5 block font-sans text-[.9375rem] [overflow-wrap:anywhere]">
-							{link}
+							{link.url}
 						</code>
 						<Button size="sm" onClick={copy}>
 							<Copy size={17} aria-hidden />

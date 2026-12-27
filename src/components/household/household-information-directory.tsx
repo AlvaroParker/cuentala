@@ -539,7 +539,7 @@ export function HouseholdInformationDirectory({
 				</RowList>
 			) : (
 				<EmptyState
-					illustration="casa"
+					illustration="llave"
 					title="Aún no hay datos de la casa"
 					description={
 						canManage

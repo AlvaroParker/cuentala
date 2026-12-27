@@ -23,5 +23,7 @@ export async function leaveDebts({ householdId, participantId }: HouseholdMember
 			)
 			.join(" ");
 	});
-	return result.ok ? result.val : null;
+	return result.ok
+		? result.val
+		: "No pudimos revisar lo que debes en esta casa. Revísalo antes de salir.";
 }

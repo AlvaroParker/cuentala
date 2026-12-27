@@ -1,7 +1,7 @@
 # Crear casas sin tener una cuenta
 
 La instalación de `depto.parker.ci` se mantiene en `private`. Para incorporar a una persona,
-quien administra la casa debe invitarla desde **Ajustes → Administrar usuarios**. Al aceptar
+quien administra la casa debe invitarla desde **Ajustes → Personas y accesos**. Al aceptar
 la invitación, se comprueba que quien la envió siga administrando esa casa. Los enlaces para
 crear casas que se emiten desde la terminal no habilitan el registro en este modo.
 
@@ -21,7 +21,7 @@ pero no se anulan: volverán a servir si cambias el modo antes de que venzan.
 Estas formas de entrar no dependen del modo:
 
 - `/setup` crea la primera cuenta y la primera casa de una instalación vacía.
-- Los enlaces de **Ajustes → Administrar usuarios** suman a alguien a una casa que ya existe, con una
+- Los enlaces de **Ajustes → Personas y accesos** suman a alguien a una casa que ya existe, con una
   cuenta nueva o con la suya.
 - Quien ya tiene una cuenta crea más casas desde **Tus casas**. No necesita una invitación ni otra
   cuenta.

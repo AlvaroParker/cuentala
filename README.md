@@ -84,7 +84,7 @@ pnpm run deploy --secrets-file=.env.deploy
 
 En una instalación nueva, abre `/setup` en tu URL pública apenas termine el despliegue. Ahí creas tu
 cuenta y tu primera casa. Esa cuenta administra la casa y participa en sus gastos como cualquier
-integrante. Desde **Ajustes → Administrar usuarios**, comparte un enlace de invitación con cada
+integrante. Desde **Ajustes → Personas y accesos**, comparte un enlace de invitación con cada
 integrante. El enlace define si entra como **miembro** o **administrador**, y cada persona elige su
 propia contraseña.
 
@@ -123,7 +123,7 @@ cada una:
 
 - **Administrador**: registra, paga y debe gastos como cualquier integrante. Además, administra las
   personas, las invitaciones, los roles, las categorías y los datos de la casa.
-- **Miembro**: registra, paga y debe gastos, y gestiona sus propios reembolsos.
+- **Integrante**: registra, paga y debe gastos, y gestiona sus propios reembolsos.
 
 Al crear un gasto, quien lo registra puede indicar qué partes ya se pagaron. El historial identifica
 a quien registró el gasto. Después, solo quien debe una parte puede marcarla como pagada, adjuntar
@@ -238,7 +238,7 @@ incluye `ADJUNTOS_FALTANTES.txt`. Guarda la copia en un lugar privado.
 Añade `https://gastos.example.com/mcp` con el dominio de tu instalación en un cliente compatible
 con Streamable HTTP y OAuth. Inicia sesión, elige la casa a la que tendrá acceso y concede los
 permisos solicitados. La conexión queda ligada a esa casa aunque después cambies de casa en el
-navegador. Puedes revocarla en **Ajustes → Aplicaciones conectadas**.
+navegador. Puedes revocarla en **Ajustes → Asistentes de IA**.
 
 El asistente también puede preparar borradores para que los revises en Cuentala antes de publicarlos.
 Como incluye tus borradores privados, requiere un permiso aparte. Si ya tenías una conexión, vuelve a

@@ -8,6 +8,7 @@ import { ACCOUNT_META_NAME } from "@/lib/api/household-header";
 import { getPageContext } from "@/lib/auth/page";
 import { getDatabase } from "@/lib/db/bindings";
 import { readParticipantNames } from "@/lib/db/participants";
+import { safeDbCall } from "@/lib/db/safe-db-call";
 import { personColors } from "@/lib/util/person-colors";
 
 export const dynamic = "force-dynamic";
@@ -16,11 +17,12 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 	const context = await getPageContext();
 	if (context.kind === "anonymous") redirect("/login");
 	const membership = context.kind === "household" ? context.membership : null;
+	const roster =
+		membership &&
+		(await safeDbCall(() => readParticipantNames(getDatabase(), membership.householdId)));
+	// The colours only decorate. Without them the page still loads.
 	const colors = membership
-		? personColors(
-				membership.participantId,
-				(await readParticipantNames(getDatabase(), membership.householdId)).participants.keys(),
-			)
+		? personColors(membership.participantId, roster?.ok ? roster.val.participants.keys() : [])
 		: new Map();
 	return (
 		<HouseholdTabSync accountId={context.account.id} householdId={membership?.householdId ?? null}>

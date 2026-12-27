@@ -10,6 +10,13 @@ interface NavigateEvent extends Event {
 	navigationType: string;
 }
 
+const LEAVE_EVENT = "app:leave-page";
+
+/** Ask before a button leaves the page. Links and history are already guarded below. */
+export function mayLeavePage() {
+	return window.dispatchEvent(new Event(LEAVE_EVENT, { cancelable: true }));
+}
+
 /** Another page of this app. A different site loads a new document, where `beforeunload` asks. */
 function leavesPage(url: string): boolean {
 	const { origin, pathname } = new URL(url, window.location.href);
@@ -66,9 +73,11 @@ export function useUnsavedChanges(unsaved: boolean, saving = false, onDiscard?: 
 		}
 		const { navigation } = window as Window & { navigation?: EventTarget };
 		window.addEventListener("click", onClick, true);
+		window.addEventListener(LEAVE_EVENT, confirmLeaving);
 		navigation?.addEventListener("navigate", onNavigate);
 		return () => {
 			window.removeEventListener("click", onClick, true);
+			window.removeEventListener(LEAVE_EVENT, confirmLeaving);
 			navigation?.removeEventListener("navigate", onNavigate);
 		};
 	}, [onDiscard, unsaved]);

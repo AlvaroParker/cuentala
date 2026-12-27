@@ -6,7 +6,7 @@ interface EmptyStateProps {
 	action?: ReactNode;
 	description?: ReactNode;
 	icon?: LucideIcon;
-	illustration?: "casa" | "mudanza" | "boleta" | "ampolleta" | "llave";
+	illustration?: "mudanza" | "boleta" | "ampolleta" | "llave";
 	title: string;
 }
 
@@ -17,14 +17,14 @@ export function EmptyState({
 	illustration,
 	title,
 }: EmptyStateProps) {
-	const wide = illustration === "mudanza" || illustration === "casa";
+	const wide = illustration === "mudanza";
 	return (
 		<div className="flex min-w-0 flex-col items-center gap-3 py-10 text-center [overflow-wrap:anywhere]">
 			{illustration ? (
 				<Image
 					alt=""
 					className={wide ? "h-auto max-w-full mix-blend-multiply" : "rounded-full"}
-					height={illustration === "mudanza" ? 243 : wide ? 350 : 112}
+					height={wide ? 243 : 112}
 					src={`/${illustration}.webp`}
 					width={wide ? 350 : 112}
 					unoptimized

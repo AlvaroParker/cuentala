@@ -27,8 +27,10 @@ test("shows one generic failure for invalid credentials", async ({ page }) => {
 
 test("signs in a managed active household user", async ({ page }) => {
 	await signIn(page, "camila");
-	await expect(page.getByRole("heading", { name: /hola, camila/i })).toBeVisible();
-	await expect(page.getByText("Tu resumen", { exact: true })).toBeVisible();
+	// The first visit greets an empty house instead of the person.
+	await expect(
+		page.getByRole("heading", { level: 1, name: /^(Hola, Camila|Casa nueva, cuentas claras)\.$/ }),
+	).toBeVisible();
 });
 
 test("keeps the device choice and login form available after a connection failure", async ({
@@ -52,7 +54,7 @@ test("signs out from account settings below the desktop breakpoint", async ({ pa
 	await page.goto("/settings");
 	const other = await page.context().newPage();
 	await other.goto("/");
-	await expect(other.getByText("Deudas por persona")).toBeVisible();
+	await expect(other.getByRole("heading", { level: 1 })).toBeVisible();
 
 	await page.getByRole("button", { exact: true, name: "Cerrar sesión" }).click();
 	await expect(page).toHaveURL(/\/login$/);

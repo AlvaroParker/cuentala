@@ -225,7 +225,7 @@ test("lets one account work in two households with different roles", async ({ br
 	await stale.addInitScript(() => Reflect.deleteProperty(window, "BroadcastChannel"));
 	await stale.goto("/households");
 	await stale.getByRole("button", { name: "Salir de Casa E2E" }).click();
-	await expect(stale.getByRole("dialog")).not.toContainText("nadie podrá volver a abrirla");
+	await expect(stale.getByRole("dialog")).toContainText("Si nadie más queda");
 	await page.context().clearCookies();
 	await signIn(page, ownerUsername);
 	await stale.getByRole("dialog").getByRole("button", { name: "Salir de la casa" }).click();

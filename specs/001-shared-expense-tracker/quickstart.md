@@ -119,7 +119,7 @@ current proof but cannot change another participant's status or attachment.
 
 ## Email-notification smoke test
 
-1. Give two regular users distinct inboxes in **Ajustes → Administrar usuarios**.
+1. Give two regular users distinct inboxes in **Ajustes → Personas y accesos**.
 2. Create an expense that selects both participants.
 3. Confirm each inbox receives an individual message from `info@depto.parker.ci` containing that
    participant's exact share and a working authenticated expense-detail link.

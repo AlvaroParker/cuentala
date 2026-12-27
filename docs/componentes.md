@@ -203,7 +203,7 @@ type EmptyStateProps = {
 	action?: ReactNode;
 	description?: ReactNode;
 	icon?: LucideIcon;
-	illustration?: "casa" | "mudanza" | "boleta" | "ampolleta" | "llave";
+	illustration?: "mudanza" | "boleta" | "ampolleta" | "llave";
 	title: string;
 };
 type SkeletonProps = { className?: string };

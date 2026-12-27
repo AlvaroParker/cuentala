@@ -152,7 +152,7 @@ test("someone who left agrees on the last bill and settles without household acc
 	const warning = guest.getByRole("dialog");
 	await expect(warning).toContainText("Le debes $15.000 a Alvaro.");
 	await expect(warning).toContainText("Es tu única casa");
-	await expect(warning).not.toContainText("nadie podrá volver a abrirla");
+	await expect(warning).toContainText("Si nadie más queda");
 	await warning.getByRole("button", { name: "Cancelar" }).click();
 	await leave(guest);
 

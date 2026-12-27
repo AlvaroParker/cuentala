@@ -182,6 +182,7 @@ export function SessionSettings({ policy, sessions, now }: SessionSettingsProps)
 												) : (
 													<>
 														Se cierra tras {formatCount(policy.idleHours, "hora", "horas")} sin uso
+														o al cumplir 24 horas
 													</>
 												)
 											) : (
