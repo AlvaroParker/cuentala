@@ -19,6 +19,7 @@ export function IssueStatement({
 	return (
 		<div className="mt-3 grid gap-3">
 			<Button
+				variant="secondary"
 				loading={pending}
 				loadingLabel="Guardando…"
 				onClick={() => run(() => issueStatement(scope, reviewToken))}

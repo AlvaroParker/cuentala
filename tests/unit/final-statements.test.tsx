@@ -160,7 +160,10 @@ const statement: FinalStatement = {
 	snapshot,
 };
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+});
 
 describe("a saved final statement", () => {
 	it("keeps an intermediary's two reductions separate without assuming no transfer happened", () => {
@@ -219,6 +222,7 @@ describe("a saved final statement", () => {
 		expect(container.textContent).not.toMatch(/sin transferencias|\$20\.000/i);
 	});
 	it("keeps its money and its proposals apart from debts, as they were saved", () => {
+		vi.useFakeTimers({ now: new Date("2026-12-26T12:00:00Z") });
 		const { container } = render(
 			<StatementDocument
 				back="/households"

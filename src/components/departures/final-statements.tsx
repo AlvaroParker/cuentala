@@ -6,7 +6,14 @@ import { BRAND } from "@/lib/const/brand";
 import { Check } from "lucide-react";
 import { IssueStatement } from "@/components/departures/issue-statement";
 import { Disclosure } from "@/components/ui/disclosure";
-import { nameOf, type Names, reconstructionNote } from "@/components/departures/parts";
+import { shortDate } from "@/components/payments/short-date";
+import { withoutDepartureNote } from "@/lib/util/participant-names";
+import {
+	nameOf,
+	paymentTitle,
+	type Names,
+	reconstructionNote,
+} from "@/components/departures/parts";
 import { Badge } from "@/components/ui/badge";
 import type { DepartureScope } from "@/lib/api/departures";
 import type {
@@ -18,12 +25,21 @@ import type {
 	StatementAgreement,
 	StatementReview,
 } from "@/lib/types/departure";
-import { formatDateTime, formatExpenseDate as date, formatMoney as money } from "@/lib/util/format";
+import { formatDateTime, formatExpenseDate, formatMoney as money } from "@/lib/util/format";
 import { santiagoDay } from "@/lib/util/monthly-statement";
 import { joinNames, reimbursement } from "@/lib/util/departure";
 
+// Keep the column headings available to screen readers when values stack under the expense.
+const tableLayout = [
+	"w-full text-right tabular-nums [&_td]:[overflow-wrap:normal]",
+	"@max-[20rem]/values:block @max-[20rem]/values:[&_thead]:sr-only @max-[20rem]/values:[&_tbody]:block",
+	"@max-[20rem]/values:[&_tbody_tr]:grid @max-[20rem]/values:[&_tbody_tr]:py-2 @max-[20rem]/values:[&_tbody_th]:w-full",
+	"@max-[20rem]/values:[&_td]:flex @max-[20rem]/values:[&_td]:flex-wrap @max-[20rem]/values:[&_td]:justify-between",
+	"@max-[20rem]/values:[&_td]:gap-x-3 @max-[20rem]/values:[&_td]:py-1",
+].join(" ");
+const stackedLabel = "text-ink-muted hidden font-normal @max-[20rem]/values:block";
+
 interface FinalStatementsProps {
-	names: Names;
 	review: StatementReview | null;
 	scope: DepartureScope;
 	statements: FinalStatement[];
@@ -33,8 +49,7 @@ interface FinalStatementsProps {
  * Numbered copies of what was open on a given day. They document the accounts but never move them,
  * so each line also shows what is left of it today.
  */
-export function FinalStatements({ names, review, scope, statements }: FinalStatementsProps) {
-	const own = names.subjectId === names.viewerId;
+export function FinalStatements({ review, scope, statements }: FinalStatementsProps) {
 	const current = review?.kind === "review" ? review : null;
 	const kept = statements.find(({ reviewToken }) => reviewToken === current?.reviewToken);
 	const path =
@@ -57,14 +72,6 @@ export function FinalStatements({ names, review, scope, statements }: FinalState
 			) : null}
 			{current ? (
 				<div className="mt-3">
-					<dl className="grid gap-x-8 gap-y-1 sm:max-w-md">
-						{(scope.kind !== "former" || current.snapshot.owedMinor > 0) && (
-							<Total label={own ? "Debes" : "Debe"} value={current.snapshot.owedMinor} />
-						)}
-						{(scope.kind !== "former" || current.snapshot.dueMinor > 0) && (
-							<Total label={own ? "Te deben" : "Le deben"} value={current.snapshot.dueMinor} />
-						)}
-					</dl>
 					<Month snapshot={current.snapshot} />
 					{kept ? (
 						<p className="text-positive-strong mt-3 flex min-h-11 items-center gap-2 font-semibold">
@@ -88,7 +95,7 @@ export function FinalStatements({ names, review, scope, statements }: FinalState
 							href={path + "?estado=" + encodeURIComponent(statementKey(statement))}
 							chevron
 							title={`Estado final n.º ${statement.number}`}
-							description={`${date(santiagoDay(statement.issuedAt))} · Lo guardó ${statement.issuedByName}`}
+							description={`${shortDate(santiagoDay(statement.issuedAt))} · Lo guardó ${statement.issuedByName}`}
 						/>
 					))}
 				</RowList>
@@ -115,25 +122,40 @@ export function StatementDocument({
 }) {
 	const own = names.subjectId === names.viewerId;
 	const { number, snapshot, issuedAt, issuedByName } = statement;
-	const subject =
+	const subject = withoutDepartureNote(
 		snapshot.people.find((person) => person.id === names.subjectId)?.name ??
-		nameOf(names, names.subjectId);
+			nameOf(names, names.subjectId),
+	);
+	const owed = snapshot.lines.filter(
+		(line) => line.debtorId === names.subjectId && line.remainingMinor > 0,
+	);
+	const due = snapshot.lines.filter(
+		(line) => line.creditorId === names.subjectId && line.remainingMinor > 0,
+	);
 	return (
 		<Page
 			width={820}
 			title={`Estado final n.º ${number}`}
 			back={{ href: back, label: "Volver" }}
 			actions={<PrintStatement />}
-			description={`${subject}, con salida el ${date(snapshot.departureOn)}. Lo guardó ${issuedByName} el ${formatDateTime(issuedAt).replace(/\.$/, "")}. Es una copia, no cambia si después corrigen algo.`}
+			description={`${subject}, con salida el ${formatExpenseDate(snapshot.departureOn)}. Lo guardó ${issuedByName} el ${formatDateTime(issuedAt).replace(/\.$/, "")}. Es una copia, no cambia si después corrigen algo.`}
 		>
-			<article data-statement="" className="min-w-0 [overflow-wrap:anywhere]">
+			<article data-statement="" className="@container/values min-w-0 [overflow-wrap:anywhere]">
 				<SectionHeading>Deudas ese día</SectionHeading>
-				<p className="text-ink-muted mt-2">
-					{own ? "Debías" : "Debía"} {money(snapshot.owedMinor)} · {own ? "Te debían" : "Le debían"}{" "}
-					{money(snapshot.dueMinor)}
-				</p>
+				{(owed.length > 1 || due.length > 1) && (
+					<p className="text-ink-muted mt-2">
+						{[
+							owed.length > 1 && `${own ? "Debías" : "Debía"} ${money(snapshot.owedMinor)}`,
+							due.length > 1 && `${own ? "Te debían" : "Le debían"} ${money(snapshot.dueMinor)}`,
+						]
+							.filter(Boolean)
+							.join(" · ")}
+					</p>
+				)}
 				{snapshot.lines.length ? (
-					<table className="[&_tr]:border-line mt-2 w-full table-fixed text-right tabular-nums max-md:text-[.9375rem] [&_td]:px-2 [&_td]:py-3 [&_th]:px-2 [&_th]:py-3 [&_tr]:border-b">
+					<table
+						className={`${tableLayout} [&_tr]:border-line mt-2 max-md:text-[.9375rem] [&_td]:px-2 [&_td]:py-3 [&_th]:px-2 [&_th]:py-3 [&_tr]:border-b`}
+					>
 						<caption className="sr-only">
 							Pendiente al guardar el estado final y pendiente hoy
 						</caption>
@@ -169,8 +191,16 @@ export function StatementDocument({
 											<span className="font-semibold">{line.name}</span>
 											<span className="text-ink-muted block text-sm">{direction}</span>
 										</th>
-										<td>{money(line.remainingMinor)}</td>
+										<td>
+											<span aria-hidden className={stackedLabel}>
+												Ese día
+											</span>
+											{money(line.remainingMinor)}
+										</td>
 										<td className="font-semibold">
+											<span aria-hidden className={stackedLabel}>
+												Hoy
+											</span>
 											{!today ? (
 												<span className="text-pending-strong">Ya no está</span>
 											) : today.remainingMinor ? (
@@ -289,8 +319,6 @@ function SavedTransfers({ names, snapshot }: { names: Names; snapshot: FinalStat
 			<ul className="divide-line divide-y">
 				{transfers.map((transfer) => {
 					const { currency } = transfer;
-					const sent = transfer.debtorId === snapshot.participantId;
-					const other = savedName(snapshot, names, sent ? transfer.creditorId : transfer.debtorId);
 					const unknownOriginal =
 						transfer.evidence === "reconstructed_unverified" &&
 						transfer.originalAmountMinor === null;
@@ -301,10 +329,9 @@ function SavedTransfers({ names, snapshot }: { names: Names; snapshot: FinalStat
 							: `a favor de ${savedName(snapshot, names, transfer.debtorId)}`;
 					return (
 						<li className="py-3" key={transfer.id}>
-							<div className="flex items-baseline justify-between gap-4 font-semibold">
+							<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold">
 								<span className="min-w-0 [overflow-wrap:anywhere]">
-									{sent ? "A " : "De "}
-									{other}
+									{paymentTitle({ ...names, people: snapshot.people }, transfer)}
 								</span>
 								<span className="min-w-0 text-right tabular-nums">
 									{unknownOriginal ? <span className="font-normal">Al menos </span> : null}
@@ -312,8 +339,8 @@ function SavedTransfers({ names, snapshot }: { names: Names; snapshot: FinalStat
 								</span>
 							</div>
 							<p className="text-ink-muted">
-								{transfer.paidOn ? date(transfer.paidOn) : "Sin fecha de pago"} · Registrada el{" "}
-								{date(santiagoDay(transfer.recordedAt))}
+								{transfer.paidOn ? shortDate(transfer.paidOn) : "Sin fecha de pago"} · Registrada el{" "}
+								{shortDate(santiagoDay(transfer.recordedAt))}
 							</p>
 							{note ? (
 								<p
@@ -386,9 +413,9 @@ const chargeStates: Record<
 
 function chargeDay(charge: DepartureCharge): string {
 	if (charge.periodStart && charge.periodEnd)
-		return `Del ${date(charge.periodStart)} al ${date(charge.periodEnd)}${charge.expenseOn ? `. Fecha del gasto: ${date(charge.expenseOn)}` : ""}`;
-	if (charge.expenseOn) return `Con fecha ${date(charge.expenseOn)}`;
-	return `Propuesta el ${date(santiagoDay(charge.proposedAt))}`;
+		return `Del ${shortDate(charge.periodStart)} al ${shortDate(charge.periodEnd)}${charge.expenseOn ? `. Fecha del gasto: ${shortDate(charge.expenseOn)}` : ""}`;
+	if (charge.expenseOn) return `Con fecha ${shortDate(charge.expenseOn)}`;
+	return `Propuesta el ${shortDate(santiagoDay(charge.proposedAt))}`;
 }
 
 /** The signed amounts explain the original split. Only debt lines say what was still unpaid. */
@@ -493,18 +520,11 @@ function Part({
 	label: string;
 }) {
 	return (
-		<div className={`flex items-baseline justify-between gap-4 py-0.5 ${className}`}>
+		<div
+			className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-0.5 ${className}`}
+		>
 			<dt className="min-w-0 [overflow-wrap:anywhere]">{label}</dt>
 			<dd className="min-w-0 text-right tabular-nums">{amount}</dd>
-		</div>
-	);
-}
-
-function Total({ label, value }: { label: string; value: number }) {
-	return (
-		<div className="flex justify-between gap-4">
-			<dt>{label}</dt>
-			<dd className="shrink-0 font-semibold whitespace-nowrap">{money(value)}</dd>
 		</div>
 	);
 }
@@ -537,8 +557,11 @@ function Month({ snapshot }: { snapshot: FinalStatementSnapshot }) {
 		["Saldo final", balance(owed.closing), balance(due.closing)],
 	];
 	return (
-		<Disclosure className="first-of-type:mt-6" summary={`Movimientos de ${label}`}>
-			<table className="w-full table-fixed text-right [&_td]:py-1.5 [&_td]:pl-2 [&_th]:py-1.5">
+		<Disclosure
+			className="@container/values first-of-type:mt-6"
+			summary={`Movimientos de ${label}`}
+		>
+			<table className={`${tableLayout} [&_td]:py-1.5 [&_td]:pl-2 [&_th]:py-1.5`}>
 				<caption className="sr-only">Movimientos de {label}</caption>
 				<thead>
 					<tr className="border-line border-b">
@@ -555,8 +578,18 @@ function Month({ snapshot }: { snapshot: FinalStatementSnapshot }) {
 							<th className="text-left font-normal" scope="row">
 								{title}
 							</th>
-							<td>{mine}</td>
-							<td>{theirs}</td>
+							<td>
+								<span aria-hidden className={stackedLabel}>
+									Por pagar
+								</span>
+								{mine}
+							</td>
+							<td>
+								<span aria-hidden className={stackedLabel}>
+									Por recibir
+								</span>
+								{theirs}
+							</td>
 						</tr>
 					))}
 				</tbody>

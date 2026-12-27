@@ -6,7 +6,9 @@ import { useState } from "react";
 import {
 	ErrorMessage,
 	linkStyle,
+	formerParty,
 	nameOf,
+	paymentTitle,
 	type Names,
 	reconstructionNote,
 } from "@/components/departures/parts";
@@ -23,7 +25,8 @@ import {
 } from "@/lib/api/departures";
 import type { AccountTransfer } from "@/lib/types/departure";
 import type { TransferApplicationPreview } from "@/lib/types/transfer";
-import { formatExpenseDate as date, formatMoney as money } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney as money } from "@/lib/util/format";
 import { santiagoDay } from "@/lib/util/monthly-statement";
 
 interface TransfersProps {
@@ -84,6 +87,7 @@ function Transfer({
 	const [dialog, setDialog] = useState<"apply" | "void" | null>(null);
 	const sent = transfer.debtorId === names.subjectId;
 	const otherId = sent ? transfer.creditorId : transfer.debtorId;
+	const inactive = formerParty(names, otherId);
 	const portrait = otherId === names.viewerId ? names.subjectId : otherId;
 	const other = otherId === names.viewerId ? "ti" : nameOf(names, otherId);
 	const { currency } = transfer;
@@ -92,21 +96,23 @@ function Transfer({
 	return (
 		<li className="py-4">
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-				<Avatar size={42} participantId={portrait} name={nameOf(names, portrait)} />
-				<h3 className="min-w-0 flex-1 basis-40 text-base font-semibold [overflow-wrap:anywhere]">
-					{sent ? "A " : "De "}
-					{other}
-				</h3>
+				<div className="flex min-w-0 flex-1 basis-[min(11rem,100%)] items-center gap-3">
+					<Avatar size={42} participantId={portrait} name={nameOf(names, portrait)} />
+					<h3 className="min-w-0 flex-1 text-base font-semibold [overflow-wrap:anywhere]">
+						{paymentTitle(names, transfer)}
+					</h3>
+				</div>
 				<strong
-					className={`shrink-0 text-base whitespace-nowrap ${transfer.voidedAt ? "text-ink-muted line-through" : ""}`}
+					className={`text-base tabular-nums ${transfer.voidedAt ? "text-ink-muted line-through" : ""}`}
 				>
 					{transfer.originalAmountMinor === null ? "Al menos " : ""}
 					{money(transfer.originalAmountMinor ?? transfer.amountMinor, currency)}
 				</strong>
 			</div>
 			<p className="text-ink-muted text-sm">
-				{transfer.paidOn ? date(transfer.paidOn) : "Sin fecha de pago"} · Registrada el{" "}
-				{date(santiagoDay(transfer.recordedAt))}
+				{inactive && <span className="block">{inactive}</span>}
+				{transfer.paidOn ? shortDate(transfer.paidOn) : "Sin fecha de pago"} · Registrada el{" "}
+				{shortDate(santiagoDay(transfer.recordedAt))}
 				{transfer.proofIds.map((proofId, index) => (
 					<span key={proofId}>
 						{" · "}
@@ -128,13 +134,16 @@ function Transfer({
 			{note && <p className="text-pending-strong mt-1">{note}</p>}
 			{transfer.voidedAt ? (
 				<p className="text-danger-strong mt-1">
-					Anulada el {date(santiagoDay(transfer.voidedAt))}. No paga nada.
+					Anulada el {shortDate(santiagoDay(transfer.voidedAt))}. No paga nada.
 				</p>
 			) : null}
 			{transfer.uses.length ? (
 				<ul className="mt-2">
 					{transfer.uses.map((use) => (
-						<li className="flex justify-between gap-4 py-0.5" key={use.allocationId}>
+						<li
+							className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-0.5"
+							key={use.allocationId}
+						>
 							<span className="min-w-0 [overflow-wrap:anywhere]">
 								{use.expenseName}
 								{use.held ? <span className="text-pending-strong"> · gasto eliminado</span> : null}
@@ -145,7 +154,7 @@ function Transfer({
 				</ul>
 			) : null}
 			{transfer.settledMinor > 0 ? (
-				<p className="mt-2 flex justify-between gap-4">
+				<p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1">
 					<span className="min-w-0">Paga un acuerdo entre varias personas</span>
 					<span className="shrink-0 whitespace-nowrap">
 						{money(transfer.settledMinor, currency)}
@@ -279,7 +288,10 @@ function ApplyTransfer({
 				{preview?.lines.length ? (
 					<ul className="divide-line divide-y">
 						{preview.lines.map((line) => (
-							<li className="flex justify-between gap-4 py-2" key={line.shareId}>
+							<li
+								className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2"
+								key={line.shareId}
+							>
 								<span className="min-w-0 [overflow-wrap:anywhere]">{line.name}</span>
 								<strong className="shrink-0 whitespace-nowrap">{money(line.amountMinor)}</strong>
 							</li>

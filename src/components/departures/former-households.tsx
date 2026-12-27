@@ -2,7 +2,7 @@ import { DoorOpen } from "lucide-react";
 import { SectionHeading } from "@/components/layout/page";
 import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
 import type { FormerHousehold } from "@/lib/types/departure";
-import { formatExpenseDate } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
 import { santiagoDay } from "@/lib/util/monthly-statement";
 
 /** The only way back to a household someone left: their own remaining accounts, nothing else. */
@@ -24,7 +24,7 @@ export function FormerHouseholds({ households }: { households: FormerHousehold[]
 						href={`/former/${encodeURIComponent(participantId)}`}
 						description={
 							accessEndedAt
-								? `Sin acceso desde el ${formatExpenseDate(santiagoDay(accessEndedAt))}`
+								? `Sin acceso desde el ${shortDate(santiagoDay(accessEndedAt))}`
 								: "Sin acceso"
 						}
 						status={

@@ -1,19 +1,16 @@
 import Link from "next/link";
-import { nameOf, type Names, linkStyle } from "@/components/departures/parts";
+import { formerParty, nameOf, rowName, type Names, linkStyle } from "@/components/departures/parts";
 import { TransferForm } from "@/components/departures/transfer-form";
 import { SectionHeading } from "@/components/layout/page";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { RowList } from "@/components/ui/list-row";
+import { shortDate } from "@/components/payments/short-date";
 import { BRAND } from "@/lib/const/brand";
 import { Badge } from "@/components/ui/badge";
 import type { DepartureAccounts, AccountLine } from "@/lib/types/departure";
-import {
-	expenseCountLabel,
-	formatExpenseDate as date,
-	formatMoney as money,
-} from "@/lib/util/format";
+import { expenseCountLabel, formatMoney as money } from "@/lib/util/format";
 
 interface BalancesProps {
 	linksExpenses: boolean;
@@ -47,7 +44,7 @@ export function FormerPayments({
 				);
 				return (
 					<Panel key={id}>
-						<SectionHeading>Pagarle a {name}</SectionHeading>
+						<SectionHeading>Pagarle a {rowName(names, id)}</SectionHeading>
 						{mixed ? (
 							<p className="text-pending mt-3">
 								No se puede registrar una transferencia aquí mientras haya gastos pendientes en otra
@@ -55,7 +52,6 @@ export function FormerPayments({
 							</p>
 						) : (
 							<>
-								<p className="text-ink-muted mt-3">Le debes {money(sum(lines))}.</p>
 								<TransferForm
 									availableMinor={accounts.transfers
 										.filter(
@@ -117,14 +113,8 @@ export function Balances({ departureOn, linksExpenses, names, accounts }: Balanc
 						const groups = Map.groupBy(lines, (line) => `${line[other]}\n${line.currency}`);
 						return (
 							<div key={mine}>
-								{pesos.length > 0 && (
-									<h3
-										className={
-											!own && groups.size <= 1 && !lines.some(isForeign)
-												? "sr-only"
-												: "flex flex-wrap justify-between gap-x-2 py-2 font-bold"
-										}
-									>
+								{new Set(pesos.map((line) => line[other])).size > 1 && (
+									<h3 className="flex flex-wrap justify-between gap-x-2 py-2 font-bold">
 										<span>{title}</span>
 										<strong className={tone}>{money(sum(pesos))}</strong>
 									</h3>
@@ -135,28 +125,34 @@ export function Balances({ departureOn, linksExpenses, names, accounts }: Balanc
 										const debtor = owed[0].debtorId,
 											creditor = owed[0].creditorId;
 										const label =
-											debtor === viewerId
-												? `Le debes a ${nameOf(names, creditor)}`
-												: creditor === viewerId
-													? `${nameOf(names, debtor)} te debe`
-													: `${nameOf(names, debtor)} le debe a ${nameOf(names, creditor)}`;
+											debtor === viewerId ? (
+												<>Le debes a {rowName(names, creditor)}</>
+											) : creditor === viewerId ? (
+												<>{rowName(names, debtor)} te debe</>
+											) : (
+												<>
+													{rowName(names, debtor)} le debe a {rowName(names, creditor)}
+												</>
+											);
 										const person = id === viewerId ? subjectId : id;
+										const inactive = formerParty(names, id);
 										return (
 											<li key={key} className="py-2">
 												<Disclosure
 													className="border-none"
 													summary={
-														<span className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+														<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
 															<Avatar
 																size={42}
 																name={nameOf(names, person)}
 																participantId={person}
 															/>
-															<span className="min-w-0 flex-1 basis-24">
+															<span className="min-w-0 flex-1 basis-[min(8rem,calc(100%-54px))]">
 																{label}
 																<span className="text-ink-muted block text-sm font-normal">
+																	{inactive && <span className="block">{inactive}</span>}
 																	{owed.length === 1
-																		? `${owed[0].name} · ${date(owed[0].expenseDate)}`
+																		? `${owed[0].name} · ${shortDate(owed[0].expenseDate)}`
 																		: expenseCountLabel(owed.length)}
 																</span>
 															</span>
@@ -241,7 +237,7 @@ function Line({
 					<p className="font-semibold">{line.name}</p>
 				)}
 				<p className="text-ink-muted">
-					{date(line.expenseDate)} · Total {money(line.totalMinor, currency)} · {shareLabel}{" "}
+					{shortDate(line.expenseDate)} · Total {money(line.totalMinor, currency)} · {shareLabel}{" "}
 					{money(line.shareMinor, currency)}
 					{line.paidMinor > 0 ? ` · Pagado ${money(line.paidMinor, currency)}` : ""}
 					{line.settledMinor > 0

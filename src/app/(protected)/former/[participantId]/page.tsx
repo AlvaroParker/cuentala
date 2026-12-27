@@ -135,12 +135,7 @@ export default async function FormerPage({ params, searchParams }: FormerPagePro
 						</div>
 						<div className="grid min-w-0 gap-5">
 							<FormerPayments accounts={accounts} names={names} maxDay={santiagoDay(new Date())} />
-							<FinalStatements
-								names={names}
-								review={review}
-								scope={scope}
-								statements={statements}
-							/>
+							<FinalStatements review={review} scope={scope} statements={statements} />
 							<Disclosure summary="Sobre tu salida">
 								<DepartureFacts
 									accessEndedAt={accessEndedAt}

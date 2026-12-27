@@ -11,6 +11,7 @@ import {
 	ErrorMessage,
 	linkStyle,
 	nameOf,
+	rowName,
 	type Names,
 } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
@@ -21,7 +22,8 @@ import { Button } from "@/components/ui/button";
 import { answerCharge, type DepartureScope } from "@/lib/api/departures";
 import type { ChargeState, DepartureCharge, AccountPerson } from "@/lib/types/departure";
 import type { DepartureBill } from "@/lib/types/household-bills";
-import { formatExpenseDate as date, formatMoney as money } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney as money } from "@/lib/util/format";
 
 const states: Record<
 	ChargeState,
@@ -157,8 +159,8 @@ function explain(charge: DepartureCharge, names: Names): string {
 		const debt = { creditorId, debtorId: debtor.participantId };
 		return `${debtSentence(names, debt, money(totalMinor!), moment)}.`;
 	}
-	const recordedDate = charge.expenseOn ? ` Fecha del gasto: ${date(charge.expenseOn)}.` : "";
-	const period = `Cobra del ${date(charge.periodStart!)} al ${date(charge.periodEnd!)}.${recordedDate}`;
+	const recordedDate = charge.expenseOn ? ` Fecha del gasto: ${shortDate(charge.expenseOn)}.` : "";
+	const period = `Cobra del ${shortDate(charge.periodStart!)} al ${shortDate(charge.periodEnd!)}.${recordedDate}`;
 	// Whoever noted a bill may have said who will pay it. Until it has a total, nobody has.
 	if (totalMinor === null)
 		return creditorId
@@ -257,9 +259,12 @@ function Charge({
 			{parts.length || otherParts.count ? (
 				<ul className="mt-2 max-w-md">
 					{parts.map(({ agreedAt, amountMinor, participantId }) => (
-						<li className="flex items-baseline justify-between gap-4 py-1" key={participantId}>
+						<li
+							className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1"
+							key={participantId}
+						>
 							<span className="min-w-0 [overflow-wrap:anywhere]">
-								{nameOf(names, participantId)}
+								{rowName(names, participantId)}
 								{participantId === creditorId && charge.kind === "bill" ? (
 									<span className="text-ink-muted">
 										{participantId === names.viewerId ? " · ya la pagaste" : " · ya la pagó"}
@@ -290,7 +295,7 @@ function Charge({
 						</li>
 					))}
 					{otherParts.count ? (
-						<li className="flex items-baseline justify-between gap-4 py-1">
+						<li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1">
 							<span>
 								{otherParts.count === 1 ? "Otra persona" : `Otras ${otherParts.count} personas`}
 								{state === "proposed" ? (
@@ -308,7 +313,7 @@ function Charge({
 					) : null}
 					{/* What each person used adds up to the total. Only part of it is owed to someone. */}
 					{charge.kind === "bill" && creditorId && (state === "proposed" || state === "applied") ? (
-						<li className="border-line mt-1 flex items-baseline justify-between gap-4 border-t pt-2 font-semibold">
+						<li className="border-line mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-2 font-semibold">
 							<span className="min-w-0 [overflow-wrap:anywhere]">
 								{state === "applied" ? "Reembolso acordado para " : "Reembolso para "}
 								{creditorId === names.viewerId ? "ti" : nameOf(names, creditorId)}
@@ -322,7 +327,7 @@ function Charge({
 				<p className="text-ink-muted mt-2 max-w-prose">
 					{missing
 						? `Además de la tuya, ${missing === 1 ? "falta otra respuesta" : `faltan otras ${missing} respuestas`}. Hasta entonces nadie debe nada.`
-						: `Solo falta tu respuesta. Si aceptas, se vuelve deuda de inmediato. ${BRAND.name} no mueve dinero.`}
+						: `Solo falta tu respuesta. Si aceptas, se vuelve deuda de inmediato. ${BRAND.name} no mueve plata.`}
 				</p>
 			) : null}
 			{state === "applied" && charge.expenseId && scope.kind === "member" ? (

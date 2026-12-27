@@ -20,7 +20,8 @@ import {
 	reimbursement,
 	withCreditor,
 } from "@/lib/util/departure";
-import { formatExpenseDate as date, formatMoney as money } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatExpenseDate, formatMoney as money } from "@/lib/util/format";
 import { joinNames } from "@/lib/util/departure";
 
 export interface ChargeFormProps {
@@ -46,7 +47,7 @@ const radio =
 const choice =
 	"flex min-h-11 min-w-0 cursor-pointer items-center gap-3 font-bold [overflow-wrap:anywhere]";
 const note = "bg-peach rounded-2xl p-4 text-pretty [overflow-wrap:anywhere]";
-const row = "flex items-baseline justify-between gap-4 py-1";
+const row = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1";
 
 function amountText(value: number | null | undefined) {
 	return value ? value.toLocaleString("es-CL") : "";
@@ -113,7 +114,7 @@ function ChargeShell({
 	}, [error]);
 	return (
 		<form
-			className={`flex min-h-80 min-w-0 flex-col text-sm leading-5 [@media(max-height:30rem)]:h-auto ${size}`}
+			className={`flex min-h-[320px] min-w-0 flex-col text-sm leading-5 [@media(max-height:30rem)]:h-auto ${size}`}
 			noValidate
 			onBlur={(event) => onVisit(event.target.id)}
 			onSubmit={(event) => {
@@ -264,7 +265,7 @@ export function BillForm({
 		!start || !end
 			? "Elige el primer y el último día que cobra."
 			: gone
-				? `Empieza después de la salida, el ${date(departureOn)}. No hay días que repartir.`
+				? `Empieza después de la salida, el ${formatExpenseDate(departureOn)}. No hay días que repartir.`
 				: backwards;
 	const proration =
 		totalMinor && !periodProblem
@@ -392,7 +393,7 @@ export function BillForm({
 				{!bill ? (
 					<fieldset>
 						<legend className="mb-2 min-h-6 font-bold">¿Ya llegó la cuenta?</legend>
-						<div className="grid grid-cols-2 gap-2">
+						<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
 							<label className={choice}>
 								<input
 									checked={arrived}
@@ -427,26 +428,28 @@ export function BillForm({
 					value={label}
 				/>
 				{arrived && (
-					<FieldShell {...totalField} large>
-						<span className="font-display relative flex min-w-0 items-baseline text-[2.625rem] leading-[1.15] md:text-[3.125rem]">
-							<span aria-hidden>$</span>
-							<input
-								id="charge-total"
-								aria-describedby={fieldDescription(totalField)}
-								aria-invalid={!!totalField.error}
-								className="w-0 min-w-0 flex-1"
-								autoComplete="off"
-								inputMode="numeric"
-								onChange={(event) => setTotal(event.target.value)}
-								placeholder="0"
-								readOnly={!!bill}
-								value={total}
-							/>
-						</span>
-					</FieldShell>
+					<div className="@container">
+						<FieldShell {...totalField} large>
+							<span className="font-display relative flex min-w-0 items-baseline text-[min(2.625rem,20cqw)] leading-[1.15] md:text-[3.125rem]">
+								<span aria-hidden>$</span>
+								<input
+									id="charge-total"
+									aria-describedby={fieldDescription(totalField)}
+									aria-invalid={!!totalField.error}
+									className="w-0 min-w-0 flex-1"
+									autoComplete="off"
+									inputMode="numeric"
+									onChange={(event) => setTotal(event.target.value)}
+									placeholder="0"
+									readOnly={!!bill}
+									value={total}
+								/>
+							</span>
+						</FieldShell>
+					</div>
 				)}
 				<div className="grid gap-1">
-					<div className="grid grid-cols-1 gap-3 min-[341px]:grid-cols-2">
+					<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
 						<Field
 							{...period}
 							aria-invalid={Boolean(shownPeriod)}
@@ -551,7 +554,7 @@ export function BillForm({
 								Fecha{kinds.length ? " y categoría" : ""} del gasto
 								<span className="text-ink-muted block font-normal">
 									{[
-										(expenseOn || end) && date(expenseOn || end),
+										(expenseOn || end) && shortDate(expenseOn || end),
 										kinds.length
 											? (kinds.find(({ id }) => id === kindId)?.name ?? "Otros gastos")
 											: "",
@@ -610,7 +613,7 @@ function Owed({
 	parts: BillProration["parts"];
 }) {
 	return (
-		<p className="flex items-baseline justify-between gap-4 font-semibold">
+		<p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold">
 			<span className="min-w-0">
 				Reembolso para {creditorId === names.viewerId ? "ti" : nameOf(names, creditorId)}
 			</span>
@@ -680,8 +683,8 @@ function BillSplit({
 				}))}
 			/>
 			<p className="text-ink-muted mt-2">
-				El último día en la casa, el {date(departureOn)}, también cuenta. El resto se divide en
-				partes iguales.
+				El último día en la casa, el {formatExpenseDate(departureOn)}, también cuenta. El resto se
+				divide en partes iguales.
 			</p>
 			<div className="border-line mt-3 border-t pt-3">
 				{creditorId ? (
@@ -791,7 +794,7 @@ export function AdjustmentForm({
 			/>
 			<fieldset>
 				<legend className="mb-2 font-medium">¿En qué dirección?</legend>
-				<div className="grid grid-cols-2 gap-2">
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
 					<label className={choice}>
 						<input
 							checked={!receives}

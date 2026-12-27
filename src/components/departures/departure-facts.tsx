@@ -3,7 +3,8 @@ import { DepartureDayForm } from "@/components/departures/departure-day-form";
 import { Disclosure } from "@/components/ui/disclosure";
 import { nameOf, type Names } from "@/components/departures/parts";
 import type { Departure, DepartureEvent } from "@/lib/types/departure";
-import { formatExpenseDate as date } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatExpenseDate } from "@/lib/util/format";
 import { santiagoDay } from "@/lib/util/monthly-statement";
 
 interface DepartureFactsProps {
@@ -22,10 +23,10 @@ export function departureSummary(
 	former = false,
 ) {
 	const day = departure
-		? `Último día: ${date(departure.departureOn)}.`
+		? `Último día: ${formatExpenseDate(departure.departureOn)}.`
 		: "Nadie ha indicado el último día en la casa.";
 	const access = accessEndedAt
-		? `El acceso terminó el ${date(santiagoDay(accessEndedAt))}.`
+		? `El acceso terminó el ${shortDate(santiagoDay(accessEndedAt))}.`
 		: departure?.returned
 			? "El acceso terminó, sin fecha registrada."
 			: former
@@ -47,14 +48,15 @@ export function DepartureFacts({
 	const describe = ({ action, actorId, afterOn, beforeOn }: DepartureEvent) => {
 		const me = actorId === names.viewerId;
 		if (action === "cancelled") return me ? "descartaste la salida" : "descartó la salida";
-		if (action === "opened") return `${me ? "indicaste" : "indicó"} el ${date(afterOn!)}`;
-		return `${me ? "cambiaste" : "cambió"} el día del ${date(beforeOn!)} al ${date(afterOn!)}`;
+		if (action === "opened")
+			return `${me ? "indicaste" : "indicó"} el ${formatExpenseDate(afterOn!)}`;
+		return `${me ? "cambiaste" : "cambió"} el día del ${formatExpenseDate(beforeOn!)} al ${formatExpenseDate(afterOn!)}`;
 	};
 	const history = (
 		<ul className="text-ink-muted grid gap-1 pb-2 text-sm">
 			{events.map((event) => (
 				<li key={event.id}>
-					{date(santiagoDay(event.at))} · {nameOf(names, event.actorId)} {describe(event)}
+					{shortDate(santiagoDay(event.at))} · {nameOf(names, event.actorId)} {describe(event)}
 				</li>
 			))}
 		</ul>

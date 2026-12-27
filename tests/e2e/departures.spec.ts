@@ -177,7 +177,15 @@ test("someone who left agrees on the last bill and settles without household acc
 	await form.getByRole("button", { name: "Enviar propuesta" }).click();
 	const proposal = guest.getByRole("listitem", { name: bill });
 	await expect(proposal).toContainText("Por acordar");
-	await expect(guest.getByRole("heading", { name: "Debes $15.000" })).toBeVisible();
+	const debt = guest
+		.getByRole("region", { name: "Lo pendiente" })
+		.locator("summary")
+		.filter({ hasText: "Le debes a Alvaro" });
+	await expect(debt.getByText("$15.000", { exact: true })).toBeVisible();
+	await expect(guest.getByRole("heading", { name: "Debes $15.000" })).toHaveCount(0);
+	await expect(
+		guest.getByRole("region", { name: "Estado final" }).getByText("$15.000", { exact: true }),
+	).not.toBeVisible();
 	await expect(guest.getByRole("heading", { name: "Te deben $0" })).toHaveCount(0);
 
 	await page.goto("/");
@@ -190,7 +198,7 @@ test("someone who left agrees on the last bill and settles without household acc
 	await expect(page.getByRole("listitem", { name: bill })).toContainText("Acordada");
 
 	await guest.reload();
-	await expect(guest.getByRole("heading", { name: "Debes $20.000" })).toBeVisible();
+	await expect(debt.getByText("$20.000", { exact: true })).toBeVisible();
 	await guest.getByRole("button", { name: "Registrar pago" }).click();
 	const transfer = guest.getByRole("dialog", { name: "Transferencia a Alvaro" });
 	await transfer.getByLabel("¿Qué día?").fill("2026-03-15");
@@ -213,7 +221,7 @@ test("someone who left agrees on the last bill and settles without household acc
 	await expect(
 		guest
 			.getByRole("region", { exact: true, name: "Transferencias" })
-			.getByRole("heading", { exact: true, name: "A Alvaro" }),
+			.getByRole("heading", { exact: true, name: "Le pagaste a Alvaro" }),
 	).toHaveCount(1);
 
 	await guest.getByRole("button", { name: "Guardar estado final" }).click();
@@ -334,7 +342,13 @@ test("an agreement is undone after someone left only when the same people accept
 	for (const person of [middle, last]) await accept(person, undoPath);
 
 	await leaver.page.reload();
-	await expect(leaver.page.getByRole("heading", { name: "Debes $10.000" })).toBeVisible();
+	await expect(
+		leaver.page
+			.getByRole("region", { name: "Lo pendiente" })
+			.locator("summary")
+			.filter({ hasText: `Le debes a ${middle.displayName}` })
+			.getByText("$10.000", { exact: true }),
+	).toBeVisible();
 	await expect(leaver.page.getByText(/\$10\.000 no están pagando nada/)).toBeVisible();
 	for (const { context } of [leaver, middle, last, owner]) await context.close();
 });

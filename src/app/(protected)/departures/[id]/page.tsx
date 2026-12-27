@@ -1,3 +1,4 @@
+import { withoutDepartureNote } from "@/lib/util/participant-names";
 import { Avatar } from "@/components/ui/avatar";
 import { Page } from "@/components/layout/page";
 import { DepartureDayForm } from "@/components/departures/departure-day-form";
@@ -68,7 +69,9 @@ export default async function DeparturePage({ params, searchParams }: DepartureP
 		: null;
 	const names = { people, subjectId: participantId, viewerId: actor.participantId };
 	const scope = { departureId: departure.id, kind: "member" } as const;
-	const subject = people.find((person) => person.id === participantId)?.name ?? "Alguien";
+	const subject = withoutDepartureNote(
+		people.find((person) => person.id === participantId)?.name ?? "Alguien",
+	);
 	const statements = details?.val?.statements.filter((s) => s.departureId === departure.id) ?? [];
 	if (query.estado) {
 		const statement = statements.find((s) => statementKey(s) === query.estado);
@@ -141,12 +144,7 @@ export default async function DeparturePage({ params, searchParams }: DepartureP
 					</div>
 					<div className="grid min-w-0 gap-5">
 						{details?.val && (
-							<FinalStatements
-								names={names}
-								review={details.val.review}
-								scope={scope}
-								statements={statements}
-							/>
+							<FinalStatements review={details.val.review} scope={scope} statements={statements} />
 						)}
 						<DepartureFacts
 							accessEndedAt={departure.accessEndedAt}

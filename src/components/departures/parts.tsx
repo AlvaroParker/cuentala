@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { AccountTransfer } from "@/lib/types/departure";
+import { comparableName, withoutDepartureNote } from "@/lib/util/participant-names";
 import { Notice } from "@/components/ui/notice";
 import { formatMoney as money } from "@/lib/util/format";
 
@@ -37,9 +38,52 @@ export interface Names {
 	viewerId: string;
 }
 
-export function nameOf({ people, viewerId }: Names, id: string): string {
+export function nameOf({ people, viewerId, subjectId }: Names, id: string): string {
 	if (id === viewerId) return "Tú";
-	return people.find((person) => person.id === id)?.name ?? "Alguien de la casa";
+	const full = people.find((person) => person.id === id)?.name ?? "Alguien de la casa";
+	// The departure header already states when this person lost access.
+	if (id !== subjectId) return full;
+	const name = withoutDepartureNote(full);
+	if (name === full) return name;
+	return people.some(
+		(person) => person.id !== id && comparableName(person.name) === comparableName(name),
+	)
+		? full
+		: name;
+}
+
+/** Keep roster numbering and distinguish a former namesake from a current one. */
+export function rowName(names: Names, id: string) {
+	const full = nameOf(names, id);
+	const name = withoutDepartureNote(full);
+	return full === name ? (
+		name
+	) : (
+		<>
+			{name} <span className="sr-only">(exintegrante)</span>
+		</>
+	);
+}
+
+/** A different former participant has no page-level note of their own. */
+export function formerParty(names: Names, id: string) {
+	if (id === names.subjectId || id === names.viewerId) return null;
+	const full = nameOf(names, id);
+	const name = withoutDepartureNote(full);
+	return name === full ? null : `${name} ya no está en la casa`;
+}
+
+export function paymentTitle(
+	names: Names,
+	{ debtorId, creditorId }: Pick<AccountTransfer, "debtorId" | "creditorId">,
+) {
+	if (debtorId === names.viewerId) return <>Le pagaste a {rowName(names, creditorId)}</>;
+	if (creditorId === names.viewerId) return <>{rowName(names, debtorId)} te pagó</>;
+	return (
+		<>
+			{rowName(names, debtorId)} le pagó a {rowName(names, creditorId)}
+		</>
+	);
 }
 
 const owes = {

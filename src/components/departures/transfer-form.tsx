@@ -30,7 +30,9 @@ import type { ApiError } from "@/lib/types/api";
 import type { FormerTransferReview } from "@/lib/types/departure";
 import { paymentProofFileError } from "@/lib/util/attachment-file";
 import { parseClpAmount } from "@/lib/util/clp-amount";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { withoutDepartureNote } from "@/lib/util/participant-names";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney } from "@/lib/util/format";
 
 export interface Recipient {
 	id: string;
@@ -85,6 +87,7 @@ function outcomeOf({ code, httpStatus }: ApiError): "changed" | "conflict" | "re
 export function TransferForm(props: TransferFormProps) {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
+	const name = withoutDepartureNote(props.recipient.name);
 	// Kept while the dialog is closed, so an unanswered attempt can still be repeated as it was.
 	const [submission, setSubmission] = useState(NEW_SUBMISSION);
 	const pageOutdated = useRef(false);
@@ -107,10 +110,10 @@ export function TransferForm(props: TransferFormProps) {
 			</Button>
 			<Dialog
 				size="lg"
-				description={`Haz primero la transferencia en tu banco. ${BRAND.name} solo la registra. No mueve dinero.`}
+				description={`${name === props.recipient.name ? "" : `${name} ya no está en la casa. `}Haz primero la transferencia en tu banco. ${BRAND.name} solo la registra. No mueve plata.`}
 				onClose={guard.dismiss}
 				open={open}
-				title={`Transferencia a ${props.recipient.name}`}
+				title={`Transferencia a ${name}`}
 			>
 				<div {...guard.contentProps}>
 					{open ? (
@@ -403,7 +406,7 @@ function TransferSteps({
 				<Notice tone="pending">
 					<p>
 						Intentaste registrar {formatMoney(transfer.amountMinor)} a {recipient.name} con fecha{" "}
-						{formatExpenseDate(transfer.paidOn)}
+						{shortDate(transfer.paidOn)}
 						{sentProof ? ` y el comprobante ${sentProof.name}` : ", sin comprobante"}, pero no
 						recibimos la confirmación.
 					</p>
@@ -441,8 +444,8 @@ function TransferSteps({
 			{unanswered ? (
 				<Notice tone="pending">
 					Tu intento por {formatMoney(unanswered.transfer.amountMinor)} del{" "}
-					{formatExpenseDate(unanswered.transfer.paidOn)} sigue sin confirmar. Si ya quedó
-					registrado, te lo diremos y no registraremos otra transferencia con los datos nuevos.
+					{shortDate(unanswered.transfer.paidOn)} sigue sin confirmar. Si ya quedó registrado, te lo
+					diremos y no registraremos otra transferencia con los datos nuevos.
 				</Notice>
 			) : null}
 			{availableMinor > 0 ? (
@@ -557,7 +560,7 @@ function TransferReview({
 		>
 			<div className="outline-none" id={STEP_ID} tabIndex={-1}>
 				<p className="text-ink-muted [overflow-wrap:anywhere]">
-					El {formatExpenseDate(paidOn)} transferiste a {recipient.name}
+					El {shortDate(paidOn)} transferiste a {recipient.name}
 				</p>
 				<p className="text-3xl font-bold tabular-nums">{formatMoney(amountMinor)}</p>
 			</div>
@@ -589,7 +592,7 @@ function TransferReview({
 				<h3 className="font-semibold">Qué paga</h3>
 				<ul className="divide-line mt-1 divide-y">
 					{lines.map((line) => (
-						<li className="flex justify-between gap-4 py-2" key={line.shareId}>
+						<li className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2" key={line.shareId}>
 							<span className="min-w-0 [overflow-wrap:anywhere]">
 								{line.name}
 								<span className="text-ink-muted block">
@@ -606,8 +609,8 @@ function TransferReview({
 				</ul>
 				{laterMinor ? (
 					<p className="text-pending-strong mt-2">
-						{formatMoney(laterMinor)} pagan gastos posteriores al {formatExpenseDate(paidOn)}.
-						Revisa que la fecha de la transferencia esté bien.
+						{formatMoney(laterMinor)} pagan gastos posteriores al {shortDate(paidOn)}. Revisa que la
+						fecha de la transferencia esté bien.
 					</p>
 				) : null}
 				{proof ? (

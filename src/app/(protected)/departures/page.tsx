@@ -9,6 +9,8 @@ import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";
 import { listDeparturePeople, listDepartures } from "@/lib/db/departures";
+import { participantNames, withoutDepartureNote } from "@/lib/util/participant-names";
+import { shortDate } from "@/components/payments/short-date";
 import { formatExpenseDate } from "@/lib/util/format";
 import { santiagoDay } from "@/lib/util/monthly-statement";
 
@@ -21,6 +23,10 @@ export default async function DeparturesPage() {
 		listDeparturePeople(actor.householdId),
 	]);
 	if (departures.err || people.err) throw new Error("Could not load departures.");
+	// The roster is already sorted within each group of current and former members.
+	const labels = participantNames(
+		people.val.map((person, sortOrder) => ({ ...person, sortOrder, slug: person.id })),
+	);
 	const stated = new Set(
 		departures.val.filter(({ returned }) => !returned).map(({ participantId }) => participantId),
 	);
@@ -40,8 +46,7 @@ export default async function DeparturesPage() {
 					{departures.val.length ? (
 						<RowList>
 							{departures.val.map(({ accessEndedAt, departureOn, id, participantId, returned }) => {
-								const name =
-									people.val.find((person) => person.id === participantId)?.name ?? "Alguien";
+								const name = withoutDepartureNote(labels.get(participantId) ?? "Alguien");
 								return (
 									<ListRow
 										key={id}
@@ -49,7 +54,7 @@ export default async function DeparturesPage() {
 										chevron
 										leading={<Avatar size={48} participantId={participantId} name={name} />}
 										title={name + (participantId === actor.participantId ? " (tú)" : "")}
-										description={`Último día: ${formatExpenseDate(departureOn)} · ${returned ? "Volvió a entrar" : accessEndedAt ? `Sin acceso desde el ${formatExpenseDate(santiagoDay(accessEndedAt))}` : "Todavía tiene acceso"}`}
+										description={`Último día: ${formatExpenseDate(departureOn)} · ${returned ? "Volvió a entrar" : accessEndedAt ? `Sin acceso desde el ${shortDate(santiagoDay(accessEndedAt))}` : "Todavía tiene acceso"}`}
 									/>
 								);
 							})}
@@ -65,9 +70,9 @@ export default async function DeparturesPage() {
 							<div className="mt-3">
 								<DepartureDayForm
 									opensDeparture
-									people={available.map(({ active, id, name }) => ({
+									people={available.map(({ id, name }) => ({
 										id,
-										name: active ? name : `${name} (ya salió)`,
+										name: labels.get(id) ?? name,
 									}))}
 									viewerId={actor.participantId}
 								/>
