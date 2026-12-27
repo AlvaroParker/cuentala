@@ -19,6 +19,7 @@ import { HouseholdSettings } from "@/components/settings/household-settings";
 import { LegacySettingsLinks } from "@/components/settings/legacy-settings-links";
 import { Avatar } from "@/components/ui/avatar";
 import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { SettingsFallback } from "@/components/settings/settings-fallback";
 import { requireAccountPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";
 import { readNotificationSettings } from "@/lib/db/notification-settings";
@@ -38,7 +39,12 @@ export default async function SettingsPage() {
 	const account = accountResult.val;
 	const enabled = notices?.ok ? notices.val?.preferences.enabled : undefined;
 	return (
-		<HouseholdMain accountId={context.account.id} householdId={membership?.householdId ?? null}>
+		<HouseholdMain
+			className="settings-readable"
+			accountId={context.account.id}
+			householdId={membership?.householdId ?? null}
+		>
+			<SettingsFallback />
 			<LegacySettingsLinks />
 			<Page title="Ajustes">
 				<div className="grid items-start gap-8 md:grid-cols-2 md:gap-9 lg:gap-14">

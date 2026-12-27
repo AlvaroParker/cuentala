@@ -5,6 +5,7 @@ import { EmailSettings } from "@/components/settings/email-settings";
 import { PasswordSettings } from "@/components/settings/password-settings";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { SessionSettings } from "@/components/settings/session-settings";
+import { SettingsFallback } from "@/components/settings/settings-fallback";
 import { requireAccountPage } from "@/lib/auth/page";
 import { getSessionPolicy } from "@/lib/auth/session-policy";
 import { listAccountSessions } from "@/lib/db/account-sessions";
@@ -22,9 +23,11 @@ export default async function AccountPage() {
 	const account = accountResult.val;
 	return (
 		<HouseholdMain
+			className="settings-readable"
 			accountId={context.account.id}
 			householdId={context.kind === "household" ? context.membership.householdId : null}
 		>
+			<SettingsFallback />
 			<Page title="Tu cuenta" back={{ href: "/settings", label: "Volver" }} width={680}>
 				<div className="grid min-w-0 gap-11 leading-[1.4]">
 					<ProfileSettings displayName={account.displayName} username={account.username} />

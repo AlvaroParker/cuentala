@@ -1,5 +1,6 @@
 "use client";
 
+import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { MessageCircle } from "lucide-react";
 import { IconDisc, RowList } from "@/components/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -58,6 +59,9 @@ export function ConnectedApplications({
 }: {
 	initialGrants: OAuthGrantSummary[] | null;
 }) {
+	useEffect(() => {
+		focusLinkedSection(document.getElementById("connected-apps-title"));
+	}, []);
 	const [disconnected, setDisconnected] = useState<string[]>([]);
 	const [list, setList] = useState<GrantList>({
 		grants: initialGrants,

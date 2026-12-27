@@ -135,6 +135,37 @@ test("verifies an email and recovers the account with it", async ({ browser, pag
 	await visitorContext.close();
 });
 
+test("keeps an old settings fragment through login and offers a read-only path without scripts", async ({
+	browser,
+	page,
+}) => {
+	await page.goto("/settings#contrasena");
+	await page.getByLabel("Usuario").fill("camila");
+	await page.getByLabel("Contraseña").fill(password());
+	await page.getByRole("button", { name: "Ingresar" }).click();
+	await expect(page).toHaveURL(/\/settings\/account#contrasena$/);
+	await expect(page.locator("#contrasena")).toBeFocused();
+
+	const readOnly = await browser.newContext({
+		javaScriptEnabled: false,
+		storageState: await page.context().storageState(),
+	});
+	try {
+		const account = await readOnly.newPage();
+		await account.goto("/settings#correo");
+		await account.getByRole("link", { name: "Ir a la sección de Ajustes" }).click();
+		await expect(account).toHaveURL(/\/settings\/account#correo$/);
+		await expect(account.getByRole("region", { name: "Correo" })).toBeVisible();
+		await expect(account.getByLabel("Contraseña actual")).toBeDisabled();
+		await account.goto("/settings/data");
+		await expect(
+			account.getByRole("heading", { name: "Asistentes de IA", level: 1 }),
+		).toBeVisible();
+	} finally {
+		await readOnly.close();
+	}
+});
+
 test("reconciles a saved email when the reply was lost", async ({ browser, page }) => {
 	const username = await createAccount(browser, "correo");
 	const address = `nuevo-${username}@example.com`;

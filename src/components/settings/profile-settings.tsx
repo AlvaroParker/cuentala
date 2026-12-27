@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { SectionHeading } from "@/components/layout/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -22,6 +23,7 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 	const [notice, setNotice] = useState("");
 	const [pending, startTransition] = useTransition();
 
+	const hydrated = useHydrated();
 	const formRef = useInvalidFieldFocus(pending, errors);
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -57,7 +59,7 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 					<Field
 						autoComplete="name"
 						defaultValue={displayName}
-						disabled={pending}
+						disabled={!hydrated || pending}
 						error={errors.displayName?.[0]}
 						id="profile-displayName"
 						label="Nombre visible"
@@ -68,7 +70,7 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 						autoCapitalize="none"
 						autoComplete="username"
 						defaultValue={username}
-						disabled={pending}
+						disabled={!hydrated || pending}
 						error={errors.username?.[0]}
 						id="profile-username"
 						label="Usuario"
@@ -77,7 +79,13 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 					/>
 				</div>
 				<div className="flex flex-wrap items-center gap-x-4">
-					<Button size="sm" type="submit" loading={pending} loadingLabel="Guardando…">
+					<Button
+						size="sm"
+						type="submit"
+						disabled={!hydrated}
+						loading={pending}
+						loadingLabel="Guardando…"
+					>
 						<Check aria-hidden size={18} />
 						Guardar datos
 					</Button>

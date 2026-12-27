@@ -3,6 +3,7 @@ import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { Page } from "@/components/layout/page";
 import { ConnectedApplications } from "@/components/settings/connected-applications";
 import { ExportSettings } from "@/components/settings/export-settings";
+import { SettingsFallback } from "@/components/settings/settings-fallback";
 import { requireAccountPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";
 import { listOAuthGrantsForUser } from "@/lib/db/oauth";
@@ -13,7 +14,12 @@ export default async function DataPage() {
 	const membership = context.kind === "household" ? context.membership : null;
 	const grants = await listOAuthGrantsForUser(context.account.id);
 	return (
-		<HouseholdMain accountId={context.account.id} householdId={membership?.householdId ?? null}>
+		<HouseholdMain
+			className="settings-readable"
+			accountId={context.account.id}
+			householdId={membership?.householdId ?? null}
+		>
+			<SettingsFallback />
 			<Page
 				title={
 					<span tabIndex={-1} id="connected-apps-title">

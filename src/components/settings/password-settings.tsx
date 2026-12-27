@@ -7,6 +7,7 @@ import { type FormEvent, useState, useTransition } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { Field } from "@/components/ui/field";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { apiRequest } from "@/lib/api/client";
 import { signInWithCredentials } from "@/lib/api/credential-sign-in";
@@ -26,6 +27,7 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 	const [notice, setNotice] = useState("");
 	const [signInRequired, setSignInRequired] = useState<"changed" | "uncertain" | null>(null);
 	const [pending, startTransition] = useTransition();
+	const hydrated = useHydrated();
 	const formRef = useInvalidFieldFocus(pending, errors);
 	const router = useRouter();
 
@@ -116,7 +118,7 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 			<form className="mt-3.5 grid gap-3" method="post" noValidate onSubmit={submit} ref={formRef}>
 				<Field
 					autoComplete="current-password"
-					disabled={pending}
+					disabled={!hydrated || pending}
 					error={errors.currentPassword?.[0]}
 					id="current-password"
 					label="Contraseña actual"
@@ -127,7 +129,7 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 				<div className="grid gap-3 min-[341px]:grid-cols-2">
 					<Field
 						autoComplete="new-password"
-						disabled={pending}
+						disabled={!hydrated || pending}
 						error={errors.newPassword?.[0]}
 						hint="Mínimo 12 caracteres."
 						id="new-password"
@@ -139,7 +141,7 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 					/>
 					<Field
 						autoComplete="new-password"
-						disabled={pending}
+						disabled={!hydrated || pending}
 						error={errors.newPasswordConfirmation?.[0]}
 						id="new-password-confirmation"
 						label="Repetir contraseña nueva"
@@ -149,7 +151,13 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 					/>
 				</div>
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-					<Button type="submit" size="sm" loading={pending} loadingLabel="Guardando…">
+					<Button
+						type="submit"
+						disabled={!hydrated}
+						size="sm"
+						loading={pending}
+						loadingLabel="Guardando…"
+					>
 						<Check aria-hidden size={18} />
 						Cambiar contraseña
 					</Button>
