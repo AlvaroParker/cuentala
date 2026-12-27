@@ -94,6 +94,35 @@ test("reflows navigation at a 200% zoom-equivalent width without hiding labels",
 	expect(rowPositions).toHaveLength(2);
 });
 
+test("keeps the house menu and navigation reachable with 200% text", async ({ page }) => {
+	await signIn(page);
+	await page.locator("html").evaluate((root) => (root.style.fontSize = "200%"));
+	const trigger = page.getByRole("button", { name: /^Casa actual:/ });
+	for (const width of [280, 390, 768, 800, 1024]) {
+		await page.setViewportSize({ width, height: 844 });
+		const navigation = page.getByRole("navigation", { name: "Principal" });
+		await expect(navigation).toBeVisible();
+		await expectNoHorizontalOverflowWithin(navigation, `Navigation with enlarged text at ${width}`);
+		await expect
+			.poll(() =>
+				navigation.evaluate((bar) => {
+					if (!bar.hasAttribute("data-mobile-navigation")) return true;
+					const reserved = Number.parseFloat(
+						getComputedStyle(document.documentElement).scrollPaddingBottom,
+					);
+					return Math.abs(reserved - bar.getBoundingClientRect().height) <= 1;
+				}),
+			)
+			.toBe(true);
+		await trigger.press("ArrowUp");
+		const signOut = page.getByRole("menuitem", { name: "Cerrar sesión" });
+		await expect(signOut).toBeFocused();
+		await expect(signOut).toBeInViewport();
+		await page.keyboard.press("Escape");
+		await expect(trigger).toBeFocused();
+	}
+});
+
 test("keeps standalone navigation and filter actions at least 44px tall", async ({ page }) => {
 	await page.setViewportSize({ height: 800, width: 360 });
 	await signIn(page);

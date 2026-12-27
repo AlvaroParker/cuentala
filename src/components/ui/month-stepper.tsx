@@ -14,7 +14,7 @@ function StepControl({ step, forward = false }: { step: Step; forward?: boolean 
 	const Icon = forward ? ChevronRight : ChevronLeft;
 	const label = forward ? "Mes siguiente" : "Mes anterior";
 	const style =
-		"grid size-11 shrink-0 place-items-center rounded-full hover:bg-blush active:scale-[.98] disabled:text-ink-faint";
+		"grid size-[44px] shrink-0 place-items-center rounded-full hover:bg-blush active:scale-[.98] disabled:text-ink-faint";
 	const icon = <Icon aria-hidden size={20} />;
 	return typeof step === "string" ? (
 		<Link href={step} className={style} aria-label={label}>
