@@ -39,12 +39,14 @@ export function FormerPayments({
 		<>
 			{Array.from(debts, ([id, lines]) => {
 				const name = nameOf(names, id);
+				const inactive = formerParty(names, id);
 				const mixed = open.some(
 					(line) => isForeign(line) && (line.debtorId === id || line.creditorId === id),
 				);
 				return (
 					<Panel key={id}>
 						<SectionHeading>Pagarle a {rowName(names, id)}</SectionHeading>
+						{inactive && <p className="text-ink-muted mt-1 text-sm">{inactive}</p>}
 						{mixed ? (
 							<p className="text-pending mt-3">
 								No se puede registrar una transferencia aquí mientras haya gastos pendientes en otra

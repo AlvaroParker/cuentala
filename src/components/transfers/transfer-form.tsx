@@ -321,7 +321,8 @@ export function TransferForm({
 
 	/** Hides the message of the field being changed, unless it is about how two of them combine. */
 	function edit(change: () => void, field: keyof FieldErrors) {
-		setAmount(amount);
+		// A pasted proof can arrive after the person has typed another amount.
+		setAmount((current) => current ?? amount);
 		change();
 		setEdited(true);
 		setError("");

@@ -509,10 +509,9 @@ describe("transfer form", () => {
 		},
 	);
 
-	it("waits for a pasted proof before reviewing a transfer", async () => {
+	it("waits for a pasted proof and keeps an amount typed meanwhile", async () => {
 		const user = userEvent.setup();
 		renderPage(form);
-		await fill(user, "15000");
 		await user.click(screen.getByRole("button", { name: "Hoy" }));
 		const image = Promise.withResolvers<Blob>();
 		vi.spyOn(navigator.clipboard, "read").mockResolvedValueOnce([
@@ -520,7 +519,9 @@ describe("transfer form", () => {
 		]);
 		await user.click(screen.getByRole("button", { name: "Pegar imagen" }));
 		expect(submit()).toBeDisabled();
+		await fill(user, "15000");
 		await act(async () => image.resolve(new Blob(["image"], { type: "image/png" })));
+		expect(submit()).toHaveAccessibleName("Revisar pago de $15.000");
 		await user.click(submit());
 		expect(within(await screen.findByRole("dialog")).getByText(/\.png/)).toBeVisible();
 	});
