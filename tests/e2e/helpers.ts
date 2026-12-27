@@ -52,12 +52,12 @@ export async function leaveHousehold(page: Page) {
 	await page.goto("/households");
 	await page.getByRole("button", { name: /^Salir de / }).click();
 	await page
-		.getByRole("dialog", { name: "Salir de la casa" })
+		.getByRole("dialog", { name: /^¿Salir de / })
 		.getByRole("button", { name: "Salir de la casa" })
 		.click();
 	await page.getByRole("link", { name: /Sin acceso desde el/ }).click();
 	await expect(
-		page.getByRole("heading", { level: 1, name: /Tu cuenta al salir de/ }),
+		page.getByRole("heading", { level: 1, name: /Tu cuenta en/ }),
 	).toBeVisible();
 }
 

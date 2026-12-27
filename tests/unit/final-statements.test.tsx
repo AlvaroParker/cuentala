@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FinalStatements } from "@/components/departures/final-statements";
+import { StatementDocument } from "@/components/departures/final-statements";
 import type {
 	DepartureCharge,
 	FinalStatement,
@@ -197,7 +197,8 @@ describe("a saved final statement", () => {
 			],
 		};
 		const { container } = render(
-			<FinalStatements
+			<StatementDocument
+				back="/households"
 				accounts={{
 					agreements: [],
 					charges: [],
@@ -207,14 +208,10 @@ describe("a saved final statement", () => {
 					transfers: [],
 				}}
 				names={{ people: [], subjectId: "camila", viewerId: "camila" }}
-				review={null}
-				scope={{ kind: "former", participantId: "camila" }}
-				statements={[
-					{
-						...statement,
-						snapshot: { ...snapshot, transfers: [], charges: [], agreements: [entry] },
-					},
-				]}
+				statement={{
+					...statement,
+					snapshot: { ...snapshot, transfers: [], charges: [], agreements: [entry] },
+				}}
 			/>,
 		);
 		expect(screen.getByText("Rebaja de lo que debías").nextSibling?.textContent).toBe("$10.000");
@@ -223,7 +220,8 @@ describe("a saved final statement", () => {
 	});
 	it("keeps its money and its proposals apart from debts, as they were saved", () => {
 		const { container } = render(
-			<FinalStatements
+			<StatementDocument
+				back="/households"
 				accounts={{
 					agreements: [],
 					charges: [],
@@ -233,9 +231,7 @@ describe("a saved final statement", () => {
 					transfers: [],
 				}}
 				names={{ people: [], subjectId: "camila", viewerId: "camila" }}
-				review={null}
-				scope={{ kind: "former", participantId: "camila" }}
-				statements={[statement]}
+				statement={statement}
 			/>,
 		);
 

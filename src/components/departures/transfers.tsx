@@ -1,16 +1,18 @@
 "use client";
 
+import { BRAND } from "@/lib/const/brand";
+import { Avatar } from "@/components/ui/avatar";
 import { useState } from "react";
 import {
 	ErrorMessage,
-	heading,
 	linkStyle,
 	nameOf,
 	type Names,
-	panel,
 	reconstructionNote,
 } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
+import { RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
@@ -35,12 +37,10 @@ interface TransfersProps {
 export function Transfers({ names, participantId, transfers }: TransfersProps) {
 	if (!transfers.length) return null;
 	return (
-		<section aria-labelledby="transfers-title" className="mt-10">
-			<h2 className={heading} id="transfers-title">
-				Transferencias
-			</h2>
+		<section aria-labelledby="transfers-title" className="min-w-0">
+			<SectionHeading id="transfers-title">Transferencias</SectionHeading>
 			<p className="text-ink-muted mt-1 max-w-prose">Compáralas con la cartola de tu banco.</p>
-			<ul className={`${panel} divide-line mt-4 divide-y`}>
+			<RowList className="mt-3">
 				{transfers.toReversed().map((transfer) => (
 					<Transfer
 						key={transfer.id}
@@ -49,7 +49,7 @@ export function Transfers({ names, participantId, transfers }: TransfersProps) {
 						transfer={transfer}
 					/>
 				))}
-			</ul>
+			</RowList>
 		</section>
 	);
 }
@@ -59,13 +59,13 @@ function unusedAdvice(names: Names, { creditorId, debtorId }: AccountTransfer): 
 	const payer = nameOf(names, debtorId);
 	const recipient = nameOf(names, creditorId);
 	if (debtorId === names.viewerId)
-		return `Antes de transferir otra vez, úsalos en lo que le debas a ${recipient}. Si no le debes nada, pídele que te los devuelva fuera de Cuentala.`;
+		return `Antes de transferir otra vez, úsalos en lo que le debas a ${recipient}. Si no le debes nada, pídele que te los devuelva fuera de ${BRAND.name}.`;
 	if (creditorId === names.viewerId)
-		return `${payer} puede usarlos en lo que te deba. Si no te debe nada, devuélveselos fuera de Cuentala.`;
-	return `${payer} puede usarlos en lo que le deba a ${recipient}. Si no le debe nada, ${recipient} puede devolverlos fuera de Cuentala.`;
+		return `${payer} puede usarlos en lo que te deba. Si no te debe nada, devuélveselos fuera de ${BRAND.name}.`;
+	return `${payer} puede usarlos en lo que le deba a ${recipient}. Si no le debe nada, ${recipient} puede devolverlos fuera de ${BRAND.name}.`;
 }
 
-/** A credit is part of the unused amount. A refund outside Depto would leave it available. */
+/** A credit is part of the unused amount. A refund outside Cuentala would leave it available. */
 function creditAdvice(names: Names, { debtorId, creditMinor }: AccountTransfer): string {
 	const beneficiary =
 		debtorId === names.viewerId ? "a tu favor" : `a favor de ${nameOf(names, debtorId)}`;
@@ -84,13 +84,15 @@ function Transfer({
 	const [dialog, setDialog] = useState<"apply" | "void" | null>(null);
 	const sent = transfer.debtorId === names.subjectId;
 	const otherId = sent ? transfer.creditorId : transfer.debtorId;
+	const portrait = otherId === names.viewerId ? names.subjectId : otherId;
 	const other = otherId === names.viewerId ? "ti" : nameOf(names, otherId);
 	const { currency } = transfer;
 	const foreign = currency !== "CLP";
 	const note = reconstructionNote(transfer);
 	return (
 		<li className="py-4">
-			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+				<Avatar size={42} participantId={portrait} name={nameOf(names, portrait)} />
 				<h3 className="min-w-0 flex-1 basis-40 text-base font-semibold [overflow-wrap:anywhere]">
 					{sent ? "A " : "De "}
 					{other}
@@ -102,7 +104,7 @@ function Transfer({
 					{money(transfer.originalAmountMinor ?? transfer.amountMinor, currency)}
 				</strong>
 			</div>
-			<p className="text-ink-muted">
+			<p className="text-ink-muted text-sm">
 				{transfer.paidOn ? date(transfer.paidOn) : "Sin fecha de pago"} · Registrada el{" "}
 				{date(santiagoDay(transfer.recordedAt))}
 				{transfer.proofIds.map((proofId, index) => (

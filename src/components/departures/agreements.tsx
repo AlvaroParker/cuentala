@@ -3,16 +3,11 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import {
-	disclosure,
-	ErrorMessage,
-	heading,
-	linkStyle,
-	type Names,
-	panel,
-} from "@/components/departures/parts";
+import { disclosure, ErrorMessage, linkStyle, type Names } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
 import { Badge } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { answerUndo, requestUndo } from "@/lib/api/departures";
@@ -81,25 +76,23 @@ export function Agreements({ agreements, left, names, participantId }: Agreement
 			/>
 		));
 	return (
-		<section aria-labelledby="agreements-title" className="mt-10">
-			<h2 className={heading} id="agreements-title">
-				Acuerdos entre varias personas
-			</h2>
+		<section aria-labelledby="agreements-title" className="min-w-0">
+			<SectionHeading id="agreements-title">Acuerdos entre varias personas</SectionHeading>
 			<p className="text-ink-muted mt-1 max-w-prose">
 				Con un acuerdo pueden compensar deudas o cambiar a quién le pagan. Aquí ves qué se descontó
 				y qué falta por resolver.
 			</p>
-			{open.length ? <ul className={`${panel} divide-line mt-4 divide-y`}>{list(open)}</ul> : null}
+			{open.length ? <RowList className="mt-3">{list(open)}</RowList> : null}
 			{applied.length ? (
 				<details className="mt-2">
 					<summary className={disclosure}>Acuerdos aplicados ({applied.length})</summary>
-					<ul className={`${panel} divide-line divide-y`}>{list(applied)}</ul>
+					<RowList>{list(applied)}</RowList>
 				</details>
 			) : null}
 			{closed.length ? (
 				<details className="mt-2">
 					<summary className={disclosure}>Acuerdos sin efecto ({closed.length})</summary>
-					<ul className={`${panel} divide-line divide-y`}>{list(closed)}</ul>
+					<RowList>{list(closed)}</RowList>
 				</details>
 			) : null}
 		</section>

@@ -1,12 +1,19 @@
-import { ArrowLeft } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { Page } from "@/components/layout/page";
+import { DepartureDayForm } from "@/components/departures/departure-day-form";
+import "@/components/departures/print-statement.css";
 import type { Metadata } from "next";
-import Link from "next/link";
+
 import { notFound } from "next/navigation";
 import { Agreements } from "@/components/departures/agreements";
 import { Balances } from "@/components/departures/balances";
 import { Charges } from "@/components/departures/charges";
-import { DepartureFacts } from "@/components/departures/departure-facts";
-import { FinalStatements } from "@/components/departures/final-statements";
+import { DepartureFacts, departureSummary } from "@/components/departures/departure-facts";
+import {
+	FinalStatements,
+	StatementDocument,
+	statementKey,
+} from "@/components/departures/final-statements";
 import { Transfers } from "@/components/departures/transfers";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { requireHouseholdPage } from "@/lib/auth/page";
@@ -24,7 +31,7 @@ export const metadata: Metadata = { title: "Salida de la casa" };
 interface DeparturePageProps {
 	params: Promise<{ id: string }>;
 	/** The monthly bill someone came to prorate. */
-	searchParams: Promise<{ month?: string; rule?: string }>;
+	searchParams: Promise<{ month?: string; rule?: string; estado?: string }>;
 }
 
 /**
@@ -61,73 +68,97 @@ export default async function DeparturePage({ params, searchParams }: DepartureP
 		: null;
 	const names = { people, subjectId: participantId, viewerId: actor.participantId };
 	const scope = { departureId: departure.id, kind: "member" } as const;
+	const subject = people.find((person) => person.id === participantId)?.name ?? "Alguien";
+	const statements = details?.val?.statements.filter((s) => s.departureId === departure.id) ?? [];
+	if (query.estado) {
+		const statement = statements.find((s) => statementKey(s) === query.estado);
+		if (!statement || !details?.val) notFound();
+		return (
+			<HouseholdMain accountId={actor.userId} householdId={householdId}>
+				<StatementDocument
+					back={`/departures/${encodeURIComponent(departure.id)}`}
+					accounts={details.val.accounts}
+					names={names}
+					statement={statement}
+				/>
+			</HouseholdMain>
+		);
+	}
 	return (
-		<HouseholdMain
-			accountId={actor.userId}
-			householdId={actor.householdId}
-			className="mx-auto max-w-4xl px-4 pt-3 pb-12 text-sm leading-6 [overflow-wrap:anywhere] sm:px-7 sm:pt-6 lg:px-10"
-		>
-			<Link
-				className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-2"
-				href={billMonth ? `/household/bills?month=${billMonth}` : "/departures"}
+		<HouseholdMain accountId={actor.userId} householdId={householdId}>
+			<Page
+				title={own ? "Tu salida de la casa" : `Salida de ${subject}`}
+				leading={<Avatar size={64} participantId={participantId} name={subject} />}
+				lead={departureSummary(departure, departure.accessEndedAt)}
+				back={{
+					href: billMonth ? `/household/bills?month=${billMonth}` : "/departures",
+					label: billMonth ? "Cuentas del mes" : "Volver",
+				}}
+				actions={
+					canManage && standing && !departure.returned ? (
+						<DepartureDayForm
+							current={departure}
+							modal
+							people={[{ id: participantId, name: subject }]}
+							viewerId={names.viewerId}
+						/>
+					) : undefined
+				}
 			>
-				<ArrowLeft aria-hidden size={16} /> {billMonth ? "Cuentas del mes" : "Salidas"}
-			</Link>
-			<h1 className="font-display mt-2 text-4xl font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
-				{own
-					? "Tu salida de la casa"
-					: `Salida de ${people.find(({ id }) => id === participantId)?.name}`}
-			</h1>
-			{standing ? null : (
-				<p className="text-pending-strong mt-3 font-semibold">Esta salida se descartó.</p>
-			)}
-			<DepartureFacts
-				accessEndedAt={departure.accessEndedAt}
-				canManage={canManage}
-				departure={departure}
-				events={details?.val?.events ?? history?.val ?? []}
-				former={false}
-				names={names}
-			/>
-			{details?.val ? (
-				<>
-					<Balances
-						accounts={details.val.accounts}
-						departureOn={departure.departureOn}
-						linksExpenses
-						names={names}
-					/>
-					<Agreements
-						agreements={details.val.accounts.agreements}
-						left={departure.accessEndedAt !== null && !departure.returned}
-						names={names}
-					/>
-				</>
-			) : null}
-			<Charges
-				bill={bill ?? undefined}
-				charges={charges.filter(({ departureId }) => departureId === departure.id)}
-				defaultOthers={members.val.map(({ id }) => id)}
-				departure={standing ? departure : null}
-				kinds={kinds.val.map(({ id, name }) => ({ id, name }))}
-				names={names}
-				people={people}
-				scope={scope}
-			/>
-			{details?.val ? (
-				<>
-					<Transfers names={names} transfers={details.val.accounts.transfers} />
-					<FinalStatements
-						accounts={details.val.accounts}
-						names={names}
-						review={details.val.review}
-						scope={scope}
-						statements={details.val.statements.filter(
-							({ departureId }) => departureId === departure.id,
+				{!standing && (
+					<p className="text-pending-strong mb-4 font-semibold">Esta salida se descartó.</p>
+				)}
+				<div className="grid items-start gap-8 [overflow-wrap:anywhere] md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+					<div className="grid min-w-0 gap-11">
+						{details?.val && (
+							<Balances
+								accounts={details.val.accounts}
+								departureOn={departure.departureOn}
+								linksExpenses
+								names={names}
+							/>
 						)}
-					/>
-				</>
-			) : null}
+						<Charges
+							bill={bill ?? undefined}
+							charges={charges.filter((charge) => charge.departureId === departure.id)}
+							defaultOthers={members.val.map((person) => person.id)}
+							departure={standing ? departure : null}
+							kinds={kinds.val.map(({ id, name }) => ({ id, name }))}
+							names={names}
+							people={people}
+							scope={scope}
+						/>
+						{details?.val && (
+							<>
+								<Transfers names={names} transfers={details.val.accounts.transfers} />
+								<Agreements
+									agreements={details.val.accounts.agreements}
+									left={departure.accessEndedAt !== null && !departure.returned}
+									names={names}
+								/>
+							</>
+						)}
+					</div>
+					<div className="grid min-w-0 gap-5">
+						{details?.val && (
+							<FinalStatements
+								names={names}
+								review={details.val.review}
+								scope={scope}
+								statements={statements}
+							/>
+						)}
+						<DepartureFacts
+							accessEndedAt={departure.accessEndedAt}
+							canManage={canManage}
+							departure={departure}
+							events={details?.val?.events ?? history?.val ?? []}
+							former={false}
+							names={names}
+						/>
+					</div>
+				</div>
+			</Page>
 		</HouseholdMain>
 	);
 }

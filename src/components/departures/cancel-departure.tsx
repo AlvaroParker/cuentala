@@ -1,5 +1,6 @@
 "use client";
 
+import { Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorMessage } from "@/components/departures/parts";
@@ -27,8 +28,9 @@ export function CancelDeparture({
 					clear();
 					setOpen(true);
 				}}
-				variant="ghost"
+				variant="text"
 			>
+				<Undo2 aria-hidden size={17} />
 				{own ? "Al final me quedo" : "Al final se queda"}
 			</Button>
 			<Dialog
@@ -38,15 +40,11 @@ export function CancelDeparture({
 				}}
 				open={open}
 				title="Descartar esta salida"
-			>
-				<div className="grid gap-5 text-sm">
-					{error ? <ErrorMessage>{error.message}</ErrorMessage> : null}
-					<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-						<Button disabled={pending} onClick={() => setOpen(false)} variant="secondary">
-							Volver
-						</Button>
+				actions={
+					<>
 						<Button
-							disabled={pending}
+							loading={pending}
+							loadingLabel="Descartando…"
 							onClick={() =>
 								run(
 									() => cancelDeparture(id, version),
@@ -55,10 +53,15 @@ export function CancelDeparture({
 							}
 							variant="danger"
 						>
-							{pending ? "Descartando…" : "Descartar salida"}
+							Descartar salida
 						</Button>
-					</div>
-				</div>
+						<Button disabled={pending} onClick={() => setOpen(false)} variant="secondary">
+							Volver
+						</Button>
+					</>
+				}
+			>
+				{error ? <ErrorMessage>{error.message}</ErrorMessage> : null}
 			</Dialog>
 		</>
 	);

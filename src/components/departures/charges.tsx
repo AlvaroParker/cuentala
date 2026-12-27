@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, Check, Plus } from "lucide-react";
+import { BRAND } from "@/lib/const/brand";
 import Link from "next/link";
 import { useState } from "react";
 import { ChargeDialog, type ChargeDraft } from "@/components/departures/charge-dialog";
@@ -8,14 +9,14 @@ import {
 	debtSentence,
 	disclosure,
 	ErrorMessage,
-	heading,
 	linkStyle,
 	nameOf,
 	type Names,
-	panel,
 } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
-import { Badge } from "@/components/ui/badge";
+import { SplitBar } from "@/components/ui/split-bar";
+import { RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { answerCharge, type DepartureScope } from "@/lib/api/departures";
 import type { ChargeState, DepartureCharge, AccountPerson } from "@/lib/types/departure";
@@ -87,31 +88,31 @@ export function Charges(props: ChargesProps) {
 		/>
 	);
 	return (
-		<section aria-labelledby="charges-title" className="mt-10">
-			<h2 className={heading} id="charges-title">
-				Cuentas por llegar y ajustes
-			</h2>
-			<p className="text-ink-muted mt-1 max-w-prose">
+		<section aria-labelledby="charges-title" className="min-w-0">
+			<div className="flex flex-wrap items-center justify-between gap-x-3">
+				<SectionHeading id="charges-title">Cuentas por llegar y ajustes</SectionHeading>
+				{departure ? (
+					<div className="flex flex-wrap gap-x-4">
+						{monthly && bill ? (
+							<Button onClick={() => setDraft(monthly)}>
+								{bill.actualAmountMinor === null ? "Anotar" : "Repartir"} {bill.label}
+							</Button>
+						) : null}
+						<Button onClick={() => setDraft({ kind: "bill" })} variant="text">
+							<Plus aria-hidden size={16} /> Agregar una cuenta
+						</Button>
+						<Button onClick={() => setDraft({ kind: "adjustment" })} variant="text">
+							<Plus aria-hidden size={16} /> Proponer un ajuste
+						</Button>
+					</div>
+				) : null}
+			</div>
+			<p className="text-ink-muted mt-1">
 				Anotar una cuenta que no ha llegado no cambia nada. Las que tienen monto y los ajustes se
 				vuelven deuda cuando todas las personas incluidas aceptan.
 			</p>
-			{departure ? (
-				<div className="mt-4 flex flex-wrap gap-2">
-					{monthly && bill ? (
-						<Button onClick={() => setDraft(monthly)}>
-							{bill.actualAmountMinor === null ? "Anotar" : "Repartir"} {bill.label}
-						</Button>
-					) : null}
-					<Button onClick={() => setDraft({ kind: "bill" })} variant="secondary">
-						<Plus aria-hidden size={16} /> Agregar una cuenta
-					</Button>
-					<Button onClick={() => setDraft({ kind: "adjustment" })} variant="secondary">
-						<Plus aria-hidden size={16} /> Proponer un ajuste
-					</Button>
-				</div>
-			) : null}
 			{current.length ? (
-				<ul className={`${panel} divide-line mt-4 divide-y`}>{current.map(item)}</ul>
+				<RowList className="mt-3">{current.map(item)}</RowList>
 			) : (
 				<p className="text-ink-muted mt-4">
 					{departure
@@ -122,7 +123,7 @@ export function Charges(props: ChargesProps) {
 			{closed.length ? (
 				<details className="mt-2">
 					<summary className={disclosure}>Propuestas cerradas ({closed.length})</summary>
-					<ul className={`${panel} divide-line divide-y`}>{closed.map(item)}</ul>
+					<RowList>{closed.map(item)}</RowList>
 				</details>
 			) : null}
 			{departure ? (
@@ -215,11 +216,21 @@ function Charge({
 				<h3 className="min-w-0 flex-1 basis-40 text-base font-semibold [overflow-wrap:anywhere]">
 					{charge.label}
 				</h3>
-				<div className="flex items-center gap-3">
+				<div className="flex flex-wrap items-center gap-3">
 					{totalMinor ? (
 						<strong className="shrink-0 text-base whitespace-nowrap">{money(totalMinor)}</strong>
 					) : null}
-					<Badge tone={states[state].tone}>{states[state].label}</Badge>
+					<span
+						className={
+							state === "applied"
+								? "text-positive font-semibold"
+								: states[state].tone === "pending"
+									? "text-pending font-semibold"
+									: "text-ink-muted"
+						}
+					>
+						{waiting ? "Falta tu respuesta" : states[state].label}
+					</span>
 				</div>
 			</div>
 			<p className="text-ink-muted mt-1 max-w-prose">{explain(charge, names)}</p>
@@ -234,6 +245,16 @@ function Charge({
 					</span>
 				</p>
 			) : null}
+			{charge.kind === "bill" && !otherParts.count && parts.length > 0 && (
+				<SplitBar
+					className="mt-3 max-w-[560px]"
+					parts={parts.map(({ participantId, amountMinor }) => ({
+						participantId,
+						amountMinor,
+						name: nameOf(names, participantId),
+					}))}
+				/>
+			)}
 			{parts.length || otherParts.count ? (
 				<ul className="mt-2 max-w-md">
 					{parts.map(({ agreedAt, amountMinor, participantId }) => (
@@ -302,7 +323,7 @@ function Charge({
 				<p className="text-ink-muted mt-2 max-w-prose">
 					{missing
 						? `Además de la tuya, ${missing === 1 ? "falta otra respuesta" : `faltan otras ${missing} respuestas`}. Hasta entonces nadie debe nada.`
-						: "Solo falta tu respuesta. Si aceptas, se vuelve deuda de inmediato. Cuentala no mueve dinero."}
+						: `Solo falta tu respuesta. Si aceptas, se vuelve deuda de inmediato. ${BRAND.name} no mueve dinero.`}
 				</p>
 			) : null}
 			{state === "applied" && charge.expenseId && scope.kind === "member" ? (
@@ -316,13 +337,19 @@ function Charge({
 			{open && mayChange ? (
 				<div className="mt-3 flex flex-wrap gap-2">
 					{waiting ? (
-						<Button disabled={pending} onClick={() => answer("agree")}>
+						<Button size="sm" disabled={pending} onClick={() => answer("agree")}>
+							<Check aria-hidden size={16} />
 							{pending ? "Guardando…" : agreeLabel}
 						</Button>
 					) : null}
 					{/* Someone outside cannot name, or include, people they never shared an amount with. */}
 					{onCorrect && !otherParts.count && !charge.counterparties?.length ? (
-						<Button disabled={pending} onClick={onCorrect} variant="secondary">
+						<Button
+							size="sm"
+							disabled={pending}
+							onClick={onCorrect}
+							variant={state === "expected" ? "secondary" : "text"}
+						>
 							{state === "expected"
 								? "Agregar el total"
 								: state === "outdated"
@@ -331,10 +358,10 @@ function Charge({
 						</Button>
 					) : null}
 					<Button
-						className="first:-ml-5"
+						size="sm"
 						disabled={pending}
 						onClick={() => answer("decline")}
-						variant="ghost"
+						variant={waiting ? "secondary" : "text"}
 					>
 						{proposedByMe ? "Retirar" : totalMinor === null ? "Descartar" : "No acepto"}
 					</Button>

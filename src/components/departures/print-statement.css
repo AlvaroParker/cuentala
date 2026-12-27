@@ -1,0 +1,14 @@
+@media print {
+	body:has([data-statement]) :is([data-app-header], [data-mobile-navigation], [data-page-back]) {
+		display: none;
+	}
+	[data-statement] :is(tr, dl > div, summary) {
+		break-inside: avoid;
+	}
+	[data-statement] :is(summary, h2, h3) {
+		break-after: avoid;
+	}
+	[data-statement] summary {
+		list-style: none;
+	}
+}

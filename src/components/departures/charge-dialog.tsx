@@ -148,11 +148,12 @@ export function ChargeDialog({
 	};
 	return (
 		<Dialog
+			size={draft?.kind === "bill" ? "wide" : "lg"}
 			onClose={guard.dismiss}
 			open={draft !== null}
 			title={
 				draft?.kind !== "adjustment"
-					? "Cuenta del último periodo"
+					? "Repartir una cuenta"
 					: correcting
 						? "Corregir el ajuste"
 						: "Proponer un ajuste"

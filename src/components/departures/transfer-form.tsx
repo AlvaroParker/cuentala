@@ -1,6 +1,7 @@
 "use client";
 
-import { Landmark } from "lucide-react";
+import { ChoiceField } from "@/components/ui/choice-field";
+import { BRAND } from "@/lib/const/brand";
 import { useRouter } from "next/navigation";
 import {
 	type FormEvent,
@@ -15,7 +16,7 @@ import { LeavePrompt } from "@/components/departures/leave-prompt";
 import { ErrorMessage } from "@/components/departures/parts";
 import { type DialogGuard, useDialogGuard } from "@/components/departures/use-dialog-guard";
 import { useRequest } from "@/components/departures/use-request";
-import { Notice } from "@/components/transfers/notice";
+import { Notice } from "@/components/ui/notice";
 import { AttachmentInput } from "@/components/ui/attachment-input";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -101,12 +102,12 @@ export function TransferForm(props: TransferFormProps) {
 	});
 	return (
 		<>
-			<Button className="mt-1" onClick={() => setOpen(true)} variant="secondary">
-				<Landmark aria-hidden size={16} />{" "}
-				{submission.unanswered ? "Retomar registro sin confirmar" : "Registrar una transferencia"}
+			<Button className="mt-4 w-full" arrow onClick={() => setOpen(true)}>
+				{submission.unanswered ? "Retomar registro sin confirmar" : "Registrar pago"}
 			</Button>
 			<Dialog
-				description="Haz primero la transferencia en tu banco. Cuentala solo la registra: no mueve dinero."
+				size="lg"
+				description={`Haz primero la transferencia en tu banco. ${BRAND.name} solo la registra. No mueve dinero.`}
 				onClose={guard.dismiss}
 				open={open}
 				title={`Transferencia a ${props.recipient.name}`}
@@ -307,7 +308,7 @@ function TransferSteps({
 		return (
 			<div className="grid gap-5 text-sm">
 				<StepTitle>Ya registraste una transferencia desde aquí</StepTitle>
-				<Notice role="alert">
+				<Notice tone="danger" role="alert">
 					<p>
 						Tu intento anterior a {recipient.name} sí quedó registrado, con otros datos. No
 						registramos otra transferencia.
@@ -343,7 +344,9 @@ function TransferSteps({
 		return (
 			<div className="grid gap-5 text-sm">
 				<StepTitle>{refusal.title}</StepTitle>
-				<Notice role="alert">{refusal.message}</Notice>
+				<Notice tone="danger" role="alert">
+					{refusal.message}
+				</Notice>
 				<Actions guard={guard}>
 					<Button
 						onClick={() => {
@@ -397,7 +400,7 @@ function TransferSteps({
 		return (
 			<div className="grid gap-5 text-sm">
 				<StepTitle>No sabemos si quedó registrada</StepTitle>
-				<Notice>
+				<Notice tone="pending">
 					<p>
 						Intentaste registrar {formatMoney(transfer.amountMinor)} a {recipient.name} con fecha{" "}
 						{formatExpenseDate(transfer.paidOn)}
@@ -436,7 +439,7 @@ function TransferSteps({
 		<form className="relative grid gap-5 text-sm" noValidate onSubmit={check}>
 			<StepTitle className="sr-only">Datos de la transferencia</StepTitle>
 			{unanswered ? (
-				<Notice>
+				<Notice tone="pending">
 					Tu intento por {formatMoney(unanswered.transfer.amountMinor)} del{" "}
 					{formatExpenseDate(unanswered.transfer.paidOn)} sigue sin confirmar. Si ya quedó
 					registrado, te lo diremos y no registraremos otra transferencia con los datos nuevos.
@@ -556,12 +559,12 @@ function TransferReview({
 				<p className="text-ink-muted [overflow-wrap:anywhere]">
 					El {formatExpenseDate(paidOn)} transferiste a {recipient.name}
 				</p>
-				<p className="font-display text-4xl font-semibold">{formatMoney(amountMinor)}</p>
+				<p className="text-3xl font-bold tabular-nums">{formatMoney(amountMinor)}</p>
 			</div>
 			{possibleDuplicate ? (
 				<div className="grid gap-3" id={warningsId}>
 					{similarCount > 0 ? (
-						<Notice>
+						<Notice tone="pending">
 							<p>
 								{similarCount === 1
 									? `Ya hay una transferencia a ${recipient.name} por el mismo monto que podría ser esta.`
@@ -574,7 +577,7 @@ function TransferReview({
 						</Notice>
 					) : null}
 					{unappliedMinor > 0 ? (
-						<Notice>
+						<Notice tone="pending">
 							{recipient.name} ya tiene {formatMoney(unappliedMinor)} tuyos que no están pagando
 							nada. Si es el mismo dinero, no lo registres otra vez: úsalo desde Transferencias, más
 							abajo en esta página.
@@ -613,19 +616,18 @@ function TransferReview({
 					</p>
 				) : null}
 			</div>
-			<label className="border-line-strong has-checked:border-accent has-checked:bg-accent/8 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2">
-				<input
-					aria-describedby={possibleDuplicate ? warningsId : undefined}
-					checked={confirmed}
-					className="accent-accent size-5 shrink-0"
-					disabled={pending}
-					onChange={({ target }) => setConfirmed(target.checked)}
-					type="checkbox"
-				/>
-				{possibleDuplicate
-					? "Ya hice esta transferencia en mi banco y es distinta de las que ya están registradas."
-					: "Ya hice esta transferencia en mi banco."}
-			</label>
+			<ChoiceField
+				id="confirmed-transfer"
+				aria-describedby={possibleDuplicate ? warningsId : undefined}
+				checked={confirmed}
+				disabled={pending}
+				onChange={({ target }) => setConfirmed(target.checked)}
+				label={
+					possibleDuplicate
+						? "Ya hice esta transferencia en mi banco y es distinta de las que ya están registradas."
+						: "Ya hice esta transferencia en mi banco."
+				}
+			/>
 			{error ? <ErrorMessage>No registramos este envío. {error.message}</ErrorMessage> : null}
 			<Actions guard={guard}>
 				<Button disabled={pending} onClick={onBack} variant="secondary">

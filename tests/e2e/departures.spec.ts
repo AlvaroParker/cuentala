@@ -45,7 +45,7 @@ test("a departure bill stays in place, survives accidents, and is sent once", as
 	await page.goto(`/departures/${departure.id}`);
 	const opener = page.getByRole("button", { name: "Agregar una cuenta" });
 	await opener.click();
-	const form = page.getByRole("dialog", { name: "Cuenta del último periodo" });
+	const form = page.getByRole("dialog", { name: "Repartir una cuenta" });
 	const bill = uniqueName("Agua de marzo");
 	await form.getByLabel("¿Qué cuenta es?").fill(bill);
 	await form.getByLabel("Total de la cuenta").fill("31.000");
@@ -64,7 +64,7 @@ test("a departure bill stays in place, survives accidents, and is sent once", as
 	await pending.click();
 	await expect(form.getByRole("button", { name: "Anotar cuenta" })).toBeVisible();
 	expect(await pending.boundingBox()).toEqual(before);
-	await form.getByRole("radio", { name: "Sí, tengo el total" }).click();
+	await form.getByRole("radio", { name: "Ya llegó, tengo el total" }).click();
 	expect(await pending.boundingBox()).toEqual(before);
 
 	// The browser closes a dialog by itself when Escape repeats without any other action.
@@ -142,7 +142,7 @@ test("someone who left agrees on the last bill and settles without household acc
 	await guest.getByLabel("Tu último día en la casa").fill("2026-03-10");
 	await guest.getByRole("button", { name: "Guardar el día" }).click();
 	await guest.getByRole("button", { name: "Agregar una cuenta" }).click();
-	const form = guest.getByRole("dialog", { name: "Cuenta del último periodo" });
+	const form = guest.getByRole("dialog", { name: "Repartir una cuenta" });
 	await form.getByLabel("¿Qué cuenta es?").fill(bill);
 	await form.getByLabel("Total de la cuenta").fill("31.000");
 	await form.getByLabel("¿Quién la pagó?").selectOption({ label: "Alvaro" });
@@ -163,7 +163,7 @@ test("someone who left agrees on the last bill and settles without household acc
 
 	await guest.reload();
 	await expect(guest.getByRole("heading", { name: "Debes $20.000" })).toBeVisible();
-	await guest.getByRole("button", { name: "Registrar una transferencia" }).click();
+	await guest.getByRole("button", { name: "Registrar pago" }).click();
 	const transfer = guest.getByRole("dialog", { name: "Transferencia a Alvaro" });
 	await transfer.getByLabel("¿Qué día?").fill("2026-03-15");
 	await transfer.getByRole("button", { name: "Revisar" }).click();
@@ -192,6 +192,12 @@ test("someone who left agrees on the last bill and settles without household acc
 	await expect(guest.getByText("El estado final n.º 1 ya guarda esto.")).toBeVisible();
 	await expectNoHorizontalOverflow(guest, "former member settlement");
 	await expectNoAccessibilityViolations(guest, "former member settlement");
+	await guest.getByRole("link", { name: /Estado final n.º 1/ }).click();
+	await expect(guest.getByRole("heading", { level: 1, name: "Estado final n.º 1" })).toBeVisible();
+	await expect(guest.getByRole("heading", { name: "Deudas ese día" })).toBeVisible();
+	await expectNoHorizontalOverflow(guest, "saved final statement");
+	await expectNoAccessibilityViolations(guest, "saved final statement");
+
 	await guestContext.close();
 });
 
