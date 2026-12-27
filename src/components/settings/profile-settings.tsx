@@ -1,8 +1,11 @@
 "use client";
 
-import { LoaderCircle, Save, UserRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
+import { SectionHeading } from "@/components/layout/page";
+import { focusLinkedSection } from "@/components/settings/focus-linked-section";
+import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { updateProfile } from "@/lib/api/users";
@@ -19,6 +22,7 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 	const [notice, setNotice] = useState("");
 	const [pending, startTransition] = useTransition();
 
+	const formRef = useInvalidFieldFocus(pending, errors);
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
@@ -41,23 +45,15 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 	return (
 		<section
 			aria-labelledby="profile-settings-title"
-			className="border-line bg-paper/85 shadow-card mt-8 max-w-full min-w-0 rounded-3xl border p-4 sm:p-7"
+			id="datos"
+			ref={focusLinkedSection}
+			tabIndex={-1}
+			className="min-w-0 scroll-mt-4"
 		>
-			<div className="flex min-w-0 flex-wrap items-start gap-4">
-				<span className="bg-accent/10 text-accent-strong grid size-11 shrink-0 place-items-center rounded-2xl">
-					<UserRound aria-hidden size={21} />
-				</span>
-				<div className="min-w-0 flex-1 basis-32">
-					<h2 className="font-display text-2xl font-semibold" id="profile-settings-title">
-						Tus datos
-					</h2>
-					<p className="text-ink-muted mt-1 text-sm leading-6">
-						Se muestran en todas tus casas. Solo tú puedes cambiarlos.
-					</p>
-				</div>
-			</div>
-			<form className="mt-6 grid gap-5" noValidate onSubmit={submit}>
-				<div className="grid gap-5 sm:grid-cols-2">
+			<SectionHeading id="profile-settings-title">Tus datos</SectionHeading>
+			<p className="text-ink-muted mt-1">Se ven en todas tus casas. Solo tú puedes cambiarlos.</p>
+			<form className="mt-3.5 grid gap-3.5" ref={formRef} noValidate onSubmit={submit}>
+				<div className="grid gap-3 min-[341px]:grid-cols-2">
 					<Field
 						autoComplete="name"
 						defaultValue={displayName}
@@ -80,7 +76,11 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 						required
 					/>
 				</div>
-				<div className="min-h-5">
+				<div className="flex flex-wrap items-center gap-x-4">
+					<Button size="sm" type="submit" loading={pending} loadingLabel="Guardando…">
+						<Check aria-hidden size={18} />
+						Guardar datos
+					</Button>
 					{notice ? (
 						<p className="text-positive-strong text-sm" role="status">
 							{notice}
@@ -90,16 +90,6 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 							{errors.form[0]}
 						</p>
 					) : null}
-				</div>
-				<div className="flex justify-end">
-					<Button className="w-full sm:w-auto" disabled={pending} type="submit">
-						{pending ? (
-							<LoaderCircle aria-hidden className="animate-spin" size={16} />
-						) : (
-							<Save aria-hidden size={16} />
-						)}
-						{pending ? "Guardando…" : "Guardar datos"}
-					</Button>
 				</div>
 			</form>
 		</section>

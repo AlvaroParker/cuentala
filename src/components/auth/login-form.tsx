@@ -58,7 +58,12 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 				return;
 			}
 			announceSessionChange("signed-in");
-			router.replace(callbackUrl);
+			// Browsers carry a deep link’s fragment onto the login redirect. It never reaches middleware.
+			const fragment =
+				/^\/settings(?:\/|\?|$)/.test(callbackUrl) && !callbackUrl.includes("#")
+					? window.location.hash
+					: "";
+			router.replace(callbackUrl + fragment);
 			router.refresh();
 		});
 	}

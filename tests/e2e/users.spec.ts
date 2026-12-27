@@ -165,7 +165,7 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await page.context().clearCookies();
 	await signIn(page, memberUsername);
 	await expectHouseholdAdmin(page, true);
-	await page.goto("/settings");
+	await page.goto("/settings/account");
 	await page.getByLabel("Nombre visible").fill(editedDisplayName);
 	await page.getByRole("button", { name: "Guardar datos" }).click();
 	await expect(page.getByText("Tus datos fueron actualizados.")).toBeVisible();
@@ -176,14 +176,14 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	const otherContext = await browser.newContext();
 	const otherSession = await otherContext.newPage();
 	await signIn(otherSession, memberUsername);
-	await page.goto("/settings");
+	await page.goto("/settings/account");
 	await page.getByLabel("Contraseña actual").fill(password());
 	await page.getByLabel("Contraseña nueva", { exact: true }).fill(`${password()}-nueva`);
 	await page.getByLabel("Repetir contraseña nueva").fill(`${password()}-nueva`);
 	await page.getByRole("button", { name: "Cambiar contraseña" }).click();
 	await expect(page.getByText("Tu contraseña fue actualizada.", { exact: false })).toBeVisible();
 	await page.reload();
-	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page).toHaveURL(/\/settings\/account$/);
 	await otherSession.reload();
 	await expect(otherSession).toHaveURL(/\/login/);
 	await otherContext.close();

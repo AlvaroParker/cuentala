@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { Page } from "@/components/layout/page";
+import { ConnectedApplications } from "@/components/settings/connected-applications";
+import { ExportSettings } from "@/components/settings/export-settings";
+import { requireAccountPage } from "@/lib/auth/page";
+import { canManageHousehold } from "@/lib/const/roles";
+import { listOAuthGrantsForUser } from "@/lib/db/oauth";
+
+export const metadata: Metadata = { title: "Asistentes de IA y exportación" };
+export default async function DataPage() {
+	const context = await requireAccountPage();
+	const membership = context.kind === "household" ? context.membership : null;
+	const grants = await listOAuthGrantsForUser(context.account.id);
+	return (
+		<HouseholdMain accountId={context.account.id} householdId={membership?.householdId ?? null}>
+			<Page
+				title={<span id="connected-apps-title">Asistentes de IA</span>}
+				lead="Estas aplicaciones pueden ver o anotar cosas por ti, según lo que aprobaste."
+				back={{ href: "/settings", label: "Volver" }}
+				width={680}
+			>
+				<div className="grid min-w-0 gap-11 leading-[1.4]">
+					<ConnectedApplications
+						key={context.sessionId}
+						initialGrants={grants.ok ? grants.val : null}
+					/>
+					{membership && (
+						<ExportSettings
+							canManage={canManageHousehold(membership.role)}
+							householdName={membership.householdName}
+							key={membership.participantId + membership.role}
+						/>
+					)}
+				</div>
+			</Page>
+		</HouseholdMain>
+	);
+}

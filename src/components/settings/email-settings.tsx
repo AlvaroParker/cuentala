@@ -1,9 +1,9 @@
 "use client";
 
-import { LoaderCircle, Mail, Save, Send } from "lucide-react";
+import { Check, Mail, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState, useTransition } from "react";
-import { Badge } from "@/components/ui/badge";
+import { SectionHeading } from "@/components/layout/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -110,76 +110,59 @@ export function EmailSettings({ email, mailAvailable, verified }: EmailSettingsP
 	return (
 		<section
 			aria-labelledby="email-settings-title"
-			className="border-line bg-paper/85 shadow-card mt-8 max-w-full min-w-0 scroll-mt-4 rounded-3xl border p-4 sm:p-7"
+			className="min-w-0 scroll-mt-4"
 			id="correo"
 			ref={focusLinkedSection}
 			tabIndex={-1}
 		>
-			<div className="flex min-w-0 flex-wrap items-start gap-4">
-				<span className="bg-accent/10 text-accent-strong grid size-11 shrink-0 place-items-center rounded-2xl">
-					<Mail aria-hidden size={21} />
-				</span>
-				<div className="min-w-0 flex-1 basis-32">
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-						<h2 className="font-display text-2xl font-semibold" id="email-settings-title">
-							Correo
-						</h2>
-						{email === null ? (
-							<Badge tone="pending">Falta agregarlo</Badge>
-						) : verified ? (
-							<Badge tone="paid">Verificado</Badge>
-						) : (
-							<Badge tone="pending">Sin verificar</Badge>
-						)}
-					</div>
-					{email ? (
-						<p className="mt-2 text-sm font-semibold [overflow-wrap:anywhere]">{email}</p>
-					) : null}
-					<p className="text-ink-muted mt-1 text-sm leading-6">{explanation}</p>
+			<SectionHeading id="email-settings-title">Correo</SectionHeading>
+			<div className="my-2 mb-3 flex flex-wrap items-center justify-between gap-x-3">
+				<div className="min-w-0">
+					{email && <p className="font-bold">{email}</p>}
+					<p
+						className={
+							verified
+								? "text-positive text-[.9375rem] font-semibold"
+								: "text-pending text-[.9375rem] font-semibold"
+						}
+					>
+						{!email ? "Falta agregarlo" : verified ? "Verificado" : "Sin verificar"}
+					</p>
 				</div>
-			</div>
-
-			<div className="mt-5 min-h-10 sm:min-h-5">
-				{notice ? (
-					<p className="text-positive-strong text-sm [overflow-wrap:anywhere]" role="status">
-						{notice}
-					</p>
-				) : errors.form ? (
-					<p className="text-danger text-sm" role="alert">
-						{errors.form[0]}
-					</p>
-				) : null}
-			</div>
-
-			{email ? (
-				<div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+				{email && (
 					<Button
 						aria-controls={formId}
 						aria-expanded={editing}
 						disabled={pending}
 						onClick={() => {
 							clearFeedback();
-							setEditing((value) => !value);
+							setEditing(!editing);
 						}}
-						variant="secondary"
+						variant="text"
 					>
+						{!editing && <Pencil aria-hidden size={17} />}
 						{editing ? "Cancelar cambio" : "Cambiar correo"}
 					</Button>
-					{!verified && mailAvailable && !editing ? (
-						<Button disabled={pending} onClick={sendLink}>
-							{pending && pendingAction === "send" ? (
-								<LoaderCircle aria-hidden className="animate-spin" size={16} />
-							) : (
-								<Send aria-hidden size={16} />
-							)}
-							{pending && pendingAction === "send" ? "Enviando…" : "Enviar enlace de verificación"}
-						</Button>
-					) : null}
-				</div>
-			) : null}
+				)}
+			</div>
+			<p className="text-ink-muted">{explanation}</p>
+			{email && !verified && mailAvailable && !editing && (
+				<Button
+					className="mt-3"
+					size="sm"
+					variant="secondary"
+					disabled={pending}
+					loading={pending && pendingAction === "send"}
+					loadingLabel="Enviando…"
+					onClick={sendLink}
+				>
+					<Mail aria-hidden size={18} />
+					Enviar enlace de verificación
+				</Button>
+			)}
 
 			<form
-				className={editing ? "mt-5 grid gap-5" : "hidden"}
+				className={editing ? "mt-3 grid gap-3" : "hidden"}
 				id={formId}
 				method="post"
 				noValidate
@@ -188,7 +171,7 @@ export function EmailSettings({ email, mailAvailable, verified }: EmailSettingsP
 			>
 				{editing ? (
 					<>
-						<div className="grid items-start gap-5 sm:grid-cols-2">
+						<div className="grid items-start gap-3 sm:grid-cols-2">
 							<Field
 								autoCapitalize="none"
 								autoComplete="email"
@@ -219,19 +202,30 @@ export function EmailSettings({ email, mailAvailable, verified }: EmailSettingsP
 								type="password"
 							/>
 						</div>
-						<div className="flex justify-end">
-							<Button className="w-full sm:w-auto" disabled={disabled} type="submit">
-								{pending ? (
-									<LoaderCircle aria-hidden className="animate-spin" size={16} />
-								) : (
-									<Save aria-hidden size={16} />
-								)}
-								{pending ? "Guardando…" : "Guardar correo"}
+						<div>
+							<Button
+								size="sm"
+								disabled={disabled}
+								type="submit"
+								loading={pending}
+								loadingLabel="Guardando…"
+							>
+								<Check aria-hidden size={18} />
+								Guardar correo
 							</Button>
 						</div>
 					</>
 				) : null}
 			</form>
+			{notice ? (
+				<p className="text-positive-strong mt-2 text-sm" role="status">
+					{notice}
+				</p>
+			) : errors.form ? (
+				<p className="text-danger mt-2 text-sm" role="alert">
+					{errors.form[0]}
+				</p>
+			) : null}
 		</section>
 	);
 }

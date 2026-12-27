@@ -139,7 +139,7 @@ test("reconciles a saved email when the reply was lost", async ({ browser, page 
 	const username = await createAccount(browser, "correo");
 	const address = `nuevo-${username}@example.com`;
 	await signIn(page, username);
-	await page.goto("/settings");
+	await page.goto("/settings/account");
 	const section = page.getByRole("region", { name: "Correo" });
 	await section.getByRole("button", { name: "Cambiar correo" }).click();
 	await section.getByLabel("Correo nuevo").fill(address);
@@ -169,7 +169,9 @@ test("recovers when the password change request or its response was lost", async
 	const username = await createAccount(browser, "cambio");
 	const nextPassword = `${password()}-nueva`;
 	await signIn(page, username);
-	await page.goto("/settings");
+	await page.goto("/settings#contrasena");
+	await expect(page).toHaveURL(/\/settings\/account#contrasena$/);
+	await expect(page.locator("#contrasena")).toBeFocused();
 	for (const committed of [false, true]) {
 		await page.getByLabel("Contraseña actual").fill(password());
 		await page.getByLabel("Contraseña nueva", { exact: true }).fill(nextPassword);
@@ -208,7 +210,7 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 	await page.getByLabel("Contraseña").fill(password());
 	await page.getByRole("button", { name: "Ingresar" }).click();
 	await page.waitForURL("/");
-	await page.goto("/settings");
+	await page.goto("/settings/account");
 
 	const section = page.getByRole("region", { name: "Sesiones abiertas" });
 	const rows = section.getByRole("listitem");
@@ -240,6 +242,6 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 		await expect(device).toHaveURL(/\/login/);
 	}
 	await page.reload();
-	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page).toHaveURL(/\/settings\/account$/);
 	await Promise.all(contexts.map((context) => context.close()));
 });

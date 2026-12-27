@@ -156,7 +156,7 @@ test("the household reviews a notice, takes the bill to its expense and reviews 
 	await expect(button).toHaveCount(0);
 	await expect(row).toContainText("$22.300");
 	await expectNoHorizontalOverflow(page, "reviewed bills");
-	await page.goto("/settings");
+	await page.goto("/settings/data");
 	const application = page.getByRole("listitem").filter({ hasText: "Buzón de boletas" }).first();
 	await expect(application).toContainText("Lectura de las cuentas del mes");
 	await expect(application).toContainText("Envío de avisos de boletas para revisión");

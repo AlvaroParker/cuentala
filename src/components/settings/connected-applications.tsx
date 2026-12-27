@@ -1,5 +1,8 @@
 "use client";
 
+import { MessageCircle } from "lucide-react";
+import { IconDisc, RowList } from "@/components/ui/list-row";
+import { Disclosure } from "@/components/ui/disclosure";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -175,13 +178,7 @@ export function ConnectedApplications({
 	}
 
 	return (
-		<section aria-labelledby="connected-apps-title" className="mt-10">
-			<h2 id="connected-apps-title" className="font-display text-2xl font-semibold">
-				Aplicaciones conectadas
-			</h2>
-			<p className="text-ink-muted mt-2 text-sm">
-				Estas aplicaciones pueden acceder a tu información según los permisos que aprobaste.
-			</p>
+		<section aria-labelledby="connected-apps-title" className="min-w-0 [overflow-wrap:anywhere]">
 			{notice ? (
 				<p
 					className={`mt-4 text-sm break-words ${notice.done ? "text-positive-strong" : "text-ink"}`}
@@ -203,28 +200,44 @@ export function ConnectedApplications({
 					</a>
 				</p>
 			) : grants.length === 0 ? (
-				<p className="border-line bg-paper text-ink-muted mt-5 rounded-2xl border p-5 text-sm">
+				<p className="border-line text-ink-muted border-y py-4">
 					{list.source === "checking" && pageShowsGrants
 						? "Comprobando tus aplicaciones conectadas…"
 						: "No hay aplicaciones conectadas. Las aplicaciones que autorices aparecerán aquí."}
 				</p>
 			) : (
-				<ul className="mt-5 space-y-4">
+				<RowList>
 					{grants.map((grant) => (
-						<li className="border-line bg-paper rounded-2xl border p-5" key={grant.id}>
-							<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-								<div className="min-w-0 flex-1">
-									<h3 className="font-bold break-words">{grant.clientName}</h3>
-									<p className="text-ink-muted mt-1 text-sm break-words">
-										Casa: {grant.householdName}
+						<li className="py-[18px]" key={grant.id}>
+							<div className="flex flex-wrap items-start gap-3">
+								<IconDisc icon={MessageCircle} tone="blush" />
+								<div className="min-w-0 flex-1 basis-28">
+									<h2 className="text-[1.0625rem] font-bold">{grant.clientName}</h2>
+									<p className="text-ink-muted text-sm" id={`connected-${grant.id}`}>
+										Casa: {grant.householdName} · Conectada el{" "}
+										<LocalDateTime value={grant.createdAt} /> · Último uso:{" "}
+										{grant.lastUsedAt ? (
+											<LocalDateTime value={grant.lastUsedAt} />
+										) : (
+											"Aún no utilizada"
+										)}
 									</p>
-									<p className="text-ink-muted mt-1 text-xs" id={`registration-${grant.id}`}>
+									<p
+										className={
+											grant.status === "active"
+												? "text-positive text-sm font-semibold"
+												: "text-pending text-sm font-semibold"
+										}
+									>
+										{connectionStatusLabels[grant.status]}
+									</p>
+									<p className="text-ink-muted mt-1 text-sm" id={`registration-${grant.id}`}>
 										Registro de la aplicación:{" "}
 										<code className="text-ink font-mono break-all" translate="no">
 											{grant.clientId}
 										</code>
 									</p>
-									<p className="mt-2 text-sm">{connectionStatusLabels[grant.status]}</p>
+
 									{grant.refreshReuseDetected ? (
 										<p className="text-ink-muted mt-1 text-sm">
 											La aplicación reutilizó una credencial anterior. Por seguridad, debes volver a
@@ -232,38 +245,16 @@ export function ConnectedApplications({
 										</p>
 									) : null}
 									{grant.refreshExpiresAt ? (
-										<p className="text-ink-muted mt-1 text-xs">
+										<p className="text-ink-muted mt-1 text-sm">
 											Puede renovar el acceso hasta el{" "}
 											<LocalDateTime value={grant.refreshExpiresAt} />.
 										</p>
 									) : grant.status === "active" && grant.accessExpiresAt ? (
-										<p className="text-ink-muted mt-1 text-xs">
+										<p className="text-ink-muted mt-1 text-sm">
 											Acceso hasta el <LocalDateTime value={grant.accessExpiresAt} />. Esta conexión
 											no tiene renovación automática.
 										</p>
 									) : null}
-									<p className="text-ink-muted mt-1 text-xs" id={`connected-${grant.id}`}>
-										Conectada el <LocalDateTime value={grant.createdAt} />
-									</p>
-									<p className="text-ink-muted mt-1 text-xs">
-										Último uso:{" "}
-										{grant.lastUsedAt ? (
-											<LocalDateTime value={grant.lastUsedAt} />
-										) : (
-											"Aún no utilizada"
-										)}
-									</p>
-									<ul aria-label="Permisos concedidos" className="mt-3 flex flex-wrap gap-2">
-										{grant.scopes.map((scope) => (
-											<li
-												className="bg-accent/10 text-accent-strong rounded-full px-3 py-1 text-xs"
-												id={`permission-${grant.id}-${scope}`}
-												key={scope}
-											>
-												{scopeLabels[scope] ?? scope}
-											</li>
-										))}
-									</ul>
 								</div>
 								<Button
 									aria-describedby={[
@@ -280,14 +271,28 @@ export function ConnectedApplications({
 										setDisconnectingGrant(grant);
 									}}
 									type="button"
+									size="sm"
 									variant="secondary"
 								>
-									Desconectar aplicación
+									Desconectar
 								</Button>
 							</div>
+							<Disclosure
+								className="mt-1"
+								open
+								summary={`Qué puede hacer (${grant.scopes.length})`}
+							>
+								<ul aria-label="Permisos concedidos" className="grid gap-2 pb-2.5 text-[.9375rem]">
+									{grant.scopes.map((scope) => (
+										<li id={`permission-${grant.id}-${scope}`} key={scope}>
+											{scopeLabels[scope] ?? scope}
+										</li>
+									))}
+								</ul>
+							</Disclosure>
 						</li>
 					))}
-				</ul>
+				</RowList>
 			)}
 			{grants?.length && list.source === "unchecked" ? (
 				<p className="text-ink mt-4 text-sm" role="status">
@@ -307,6 +312,25 @@ export function ConnectedApplications({
 				onClose={closeDialog}
 				open={Boolean(disconnectingGrant)}
 				title="Desconectar aplicación"
+				actions={
+					<>
+						<Button
+							aria-describedby={detailsId}
+							loading={pending}
+							loadingLabel="Desconectando aplicación…"
+							variant="danger"
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (gesture.accept(event)) disconnect();
+							}}
+						>
+							Desconectar aplicación
+						</Button>
+						<Button disabled={pending} onClick={closeDialog} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 			>
 				{disconnectingGrant ? (
 					<div className="text-ink-muted mb-4 space-y-2 text-sm break-words" id={detailsId}>
@@ -327,22 +351,6 @@ export function ConnectedApplications({
 						{error}
 					</p>
 				) : null}
-				<div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-					<Button disabled={pending} onClick={closeDialog} variant="secondary">
-						Cancelar
-					</Button>
-					<Button
-						aria-describedby={detailsId}
-						disabled={pending}
-						variant="danger"
-						onPointerDown={gesture.onPointerDown}
-						onClick={(event) => {
-							if (gesture.accept(event)) disconnect();
-						}}
-					>
-						{pending ? "Desconectando aplicación…" : "Desconectar aplicación"}
-					</Button>
-				</div>
 			</Dialog>
 		</section>
 	);

@@ -53,7 +53,7 @@ function VerifyWithToken({ token }: { token: string | null }) {
 					Puede haber vencido. También deja de servir si cambias tu correo o tu contraseña. Pide
 					otro en Ajustes, en la sección Correo.
 				</AuthText>
-				<Link className={authPrimaryLinkClassName} href="/settings">
+				<Link className={authPrimaryLinkClassName} href="/settings/account#correo">
 					Ir a Ajustes
 				</Link>
 			</AuthCard>

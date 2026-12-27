@@ -1,3 +1,10 @@
+import Image from "next/image";
+import { Eye, Pencil, RefreshCw, ReceiptText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
+import { SelectField } from "@/components/ui/field";
+import { RowList } from "@/components/ui/list-row";
+import { BRAND } from "@/lib/const/brand";
 import type { HouseholdSummary } from "@/lib/types/household";
 
 interface ConsentFormProps {
@@ -38,104 +45,94 @@ export function ConsentForm({
 	selectedHouseholdId,
 	scopes,
 }: ConsentFormProps) {
-	const single = households.length === 1 ? households[0] : null;
 	return (
-		<main className="bg-canvas text-ink min-h-screen px-4 py-7 sm:px-5 sm:py-12">
-			<section
-				aria-labelledby="consent-title"
-				className="border-line bg-paper mx-auto max-w-lg rounded-3xl border p-5 shadow-sm sm:p-7"
-			>
-				<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
-					Conexión segura
-				</p>
-				<h1
-					id="consent-title"
-					className="font-display mt-2 max-w-full text-3xl font-semibold [overflow-wrap:anywhere]"
-				>
-					¿Conectar {clientName}?
-				</h1>
-				<p className="text-ink-muted mt-3">
-					Esta aplicación solicita permiso para actuar en tu nombre. Puedes desconectarla en
-					cualquier momento desde Ajustes.
-				</p>
-				<p className="text-ink-muted mt-4 text-sm">
-					Registro de la aplicación:{" "}
-					<code className="text-ink font-mono break-all" translate="no">
-						{fields.client_id}
-					</code>
-				</p>
-				<p className="text-ink-muted mt-1 text-xs">
-					Otra aplicación puede usar el mismo nombre. Este código público las distingue y también
-					aparece en Ajustes.
-				</p>
-				<h2 className="mt-6 text-sm font-bold">Permisos solicitados</h2>
-				<ul className="mt-3 space-y-2 text-sm">
-					{scopes.map((scope) => (
-						<li className="border-line rounded-xl border px-4 py-3" key={scope}>
-							{scopeLabels[scope] ?? scope}
-						</li>
-					))}
-				</ul>
-				<form action="/oauth/authorize/decision" className="mt-7" method="post">
-					{Object.entries(fields).map(([name, value]) => (
-						<input key={name} name={name} type="hidden" value={value} />
-					))}
-					{single ? (
-						<>
-							<input name="household_id" type="hidden" value={single.id} />
-							<p className="text-ink-muted text-sm [overflow-wrap:anywhere]">
-								La conexión trabajará solo con la casa{" "}
-								<strong className="text-ink">{single.name}</strong>.
-							</p>
-						</>
-					) : (
-						<fieldset>
-							<legend className="text-sm font-bold">Casa que podrá usar la aplicación</legend>
-							<p className="text-ink-muted mt-1 text-xs">
-								La conexión quedará ligada a esta casa, aunque después cambies de casa en el
-								navegador.
-							</p>
-							<div className="mt-3 grid gap-2">
+		<main className="grid min-h-dvh place-items-center px-4 py-7">
+			<div className="w-full max-w-[560px] min-w-0">
+				<Image
+					src="/cuentala.svg"
+					className="mx-auto mb-6 h-auto"
+					alt={BRAND.name}
+					width={150}
+					height={28}
+					unoptimized
+				/>
+				<Panel role="region" aria-labelledby="consent-title">
+					<h1 id="consent-title" className="font-display text-[2.0625rem] leading-[1.08]">
+						¿Conectar {clientName}?
+					</h1>
+					<p className="text-ink-muted mt-2">
+						Podrá actuar en tu nombre. La desconectas cuando quieras desde Ajustes.
+					</p>
+					<form action="/oauth/authorize/decision" method="post">
+						{Object.entries(fields).map(([name, value]) => (
+							<input key={name} name={name} type="hidden" value={value} />
+						))}
+						<div className="my-5">
+							<SelectField
+								id="consent-household"
+								label="Casa que podrá usar"
+								name="household_id"
+								required
+								defaultValue={
+									selectedHouseholdId ?? (households.length === 1 ? households[0]?.id : "")
+								}
+								hint="Queda ligada a esta casa, aunque después cambies de casa."
+							>
+								{!selectedHouseholdId && households.length > 1 && (
+									<option value="" disabled>
+										Elige una casa
+									</option>
+								)}
 								{households.map((household) => (
-									<label
-										className="border-line has-[:checked]:border-accent has-[:checked]:bg-accent/5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm"
-										key={household.id}
-									>
-										<input
-											className="accent-accent size-4 shrink-0"
-											defaultChecked={household.id === selectedHouseholdId}
-											name="household_id"
-											required
-											type="radio"
-											value={household.id}
-										/>
-										<span className="[overflow-wrap:anywhere]">{household.name}</span>
-									</label>
+									<option key={household.id} value={household.id}>
+										{household.name}
+									</option>
 								))}
-							</div>
-						</fieldset>
-					)}
-					<div className="mt-6 flex flex-col gap-3 sm:flex-row">
-						<button
-							className="bg-accent text-accent-foreground focus-visible:ring-accent max-w-full rounded-xl px-5 py-3 font-bold [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-offset-2"
-							name="decision"
-							type="submit"
-							value="approve"
-						>
-							Permitir conexión
-						</button>
-						<button
-							className="border-line focus-visible:ring-accent max-w-full rounded-xl border px-5 py-3 font-bold [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-offset-2"
-							formNoValidate
-							name="decision"
-							type="submit"
-							value="deny"
-						>
-							Cancelar
-						</button>
-					</div>
-				</form>
-			</section>
+							</SelectField>
+						</div>
+						<h2 className="font-bold">Podrá</h2>
+						<RowList className="mt-2">
+							{scopes.map((scope) => {
+								const Icon =
+									scope === "offline_access"
+										? RefreshCw
+										: scope.startsWith("bills:")
+											? ReceiptText
+											: scope.endsWith(":write")
+												? Pencil
+												: Eye;
+								return (
+									<li
+										key={scope}
+										className="flex items-center gap-3 py-3 text-[.9375rem] leading-[1.4]"
+									>
+										<Icon size={20} aria-hidden />
+										<span className="min-w-0 [overflow-wrap:anywhere]">
+											{scopeLabels[scope] ?? scope}
+										</span>
+									</li>
+								);
+							})}
+						</RowList>
+						<p className="text-ink-muted mt-3.5 text-sm">
+							Registro de la aplicación:{" "}
+							<strong className="text-ink" translate="no">
+								{fields.client_id}
+							</strong>
+							. Otra aplicación puede usar el mismo nombre. Este código público las distingue y
+							también aparece en Ajustes.
+						</p>
+						<div className="mt-5 grid gap-2">
+							<Button name="decision" type="submit" value="approve">
+								Permitir conexión
+							</Button>
+							<Button variant="secondary" formNoValidate name="decision" type="submit" value="deny">
+								Cancelar
+							</Button>
+						</div>
+					</form>
+				</Panel>
+			</div>
 		</main>
 	);
 }

@@ -58,14 +58,14 @@ test("approves, denies, lists, and disconnects OAuth applications", async ({ con
 	const approved = await register(page, approvedName, origin);
 	await page.goto(authorizationUrl(approved.client_id, "approve-state", origin));
 	await expect(page.getByText(approved.client_id, { exact: true })).toBeVisible();
-	await expect(page.getByText("Permisos solicitados", { exact: true })).toBeVisible();
+	await expect(page.getByText("Podrá", { exact: true })).toBeVisible();
 	await expect(page.getByText("Ver tus borradores, incluso los privados")).toBeVisible();
 	await expect(page.getByText(/Ver gastos, productos y sus precios/)).toBeVisible();
 	await page.getByRole("button", { name: "Permitir conexión" }).click();
 	await expect(page).toHaveURL(/\/oauth\/callback\?code=[A-Za-z0-9_-]+&state=approve-state/);
 
-	await page.goto("/settings");
-	await expect(page.getByRole("heading", { name: "Aplicaciones conectadas" })).toBeVisible();
+	await page.goto("/settings/data");
+	await expect(page.getByRole("heading", { name: "Asistentes de IA" })).toBeVisible();
 	// Verify the list itself before testing a replacement while a disconnect is in flight.
 	const listed = await page.request.get("/api/oauth/grants");
 	expect(listed.ok()).toBe(true);
@@ -104,7 +104,7 @@ test("approves, denies, lists, and disconnects OAuth applications", async ({ con
 		await route.fulfill({ response: result });
 	});
 	await disconnect.press("Enter");
-	const notice = page.getByRole("region", { name: "Aplicaciones conectadas" }).getByRole("status");
+	const notice = page.getByRole("region", { name: "Asistentes de IA" }).getByRole("status");
 	await expect(notice).toContainText("La aplicación tiene otra conexión, que sigue en la lista.");
 	await expect(notice).toBeFocused();
 	await expectNoHorizontalOverflow(page, "replaced connection notice at 200x700");
@@ -167,7 +167,7 @@ test("explains report permissions and opens each report in the connected house",
 	} finally {
 		await page.request.post("/api/households/leave", { data: { householdId } });
 	}
-	await page.goto("/settings");
+	await page.goto("/settings/data");
 	const application = page.getByRole("listitem").filter({ hasText: name });
 	await expect(application).toContainText("Cálculo previo de tus pagos");
 	await expect(application).toContainText("Lectura de deudas de la casa y cómo simplificarlas");

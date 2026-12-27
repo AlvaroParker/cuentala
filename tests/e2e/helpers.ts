@@ -110,10 +110,8 @@ export const publishCurrentDraft = (page: Page) =>
 /** Household administration is reached through Settings on every viewport. */
 export async function expectHouseholdAdmin(page: Page, admin: boolean): Promise<void> {
 	await page.goto("/settings");
-	await expect(page.getByRole("link", { name: /Administrar usuarios/ })).toHaveCount(admin ? 1 : 0);
-	await expect(page.getByRole("link", { name: /Administrar categorías/ })).toHaveCount(
-		admin ? 1 : 0,
-	);
+	await expect(page.getByRole("link", { name: /Personas y accesos/ })).toHaveCount(admin ? 1 : 0);
+	await expect(page.getByRole("link", { name: /^Categorías/ })).toHaveCount(admin ? 1 : 0);
 }
 
 /** The current household is the button that opens the switcher. */
