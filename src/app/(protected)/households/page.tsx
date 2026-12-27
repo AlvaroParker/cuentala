@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Page } from "@/components/layout/page";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import Image from "next/image";
 import { FormerHouseholds } from "@/components/departures/former-households";
 import { HouseholdChooser } from "@/components/households/household-chooser";
@@ -45,27 +47,21 @@ export default async function HouseholdsPage({ searchParams }: HouseholdsPagePro
 		);
 	}
 	return (
-		<main className="px-4 py-7 sm:px-7 lg:px-12 lg:py-11">
-			<div className="mx-auto max-w-3xl">
-				<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
-					Tus casas
-				</p>
-				<h1 className="font-display mt-2 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
-					{context.kind === "household_required"
-						? "¿En qué casa quieres trabajar?"
-						: "Cada casa, con sus propias cuentas."}
-				</h1>
-				<p className="text-ink-muted mt-3 max-w-2xl text-sm leading-6">
-					Tus gastos, saldos y permisos son independientes en cada casa. Las aplicaciones conectadas
-					siguen ligadas a la casa que elegiste al conectarlas.
-				</p>
+		<HouseholdMain accountId={context.account.id} householdId={currentHouseholdId}>
+			<Page
+				back={currentHouseholdId ? { href: "/settings", label: "Volver" } : undefined}
+				title={
+					context.kind === "household_required" ? "¿En qué casa quieres trabajar?" : "Tus casas"
+				}
+				lead="Cada casa tiene sus propios gastos, saldos y permisos. Las aplicaciones siguen ligadas a la casa que elegiste al conectarlas."
+			>
 				<HouseholdChooser
 					currentHouseholdId={currentHouseholdId}
 					memberships={memberships}
 					next={next}
 				/>
 				<FormerHouseholds households={former.val} />
-			</div>
-		</main>
+			</Page>
+		</HouseholdMain>
 	);
 }

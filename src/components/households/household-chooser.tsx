@@ -1,16 +1,19 @@
 "use client";
 
-import { Check, House, LoaderCircle, LogOut, Plus } from "lucide-react";
-import Link from "next/link";
+import { House } from "lucide-react";
+import { SectionHeading } from "@/components/layout/page";
+import { IconDisc, RowList } from "@/components/ui/list-row";
+import { Notice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { createHousehold, leaveHousehold, selectHousehold } from "@/lib/api/households";
-import { HOUSEHOLD_ROLE_LABELS } from "@/lib/const/roles";
+import { canManageHousehold } from "@/lib/const/roles";
 import type { HouseholdMembership } from "@/lib/types/household";
 
 interface HouseholdChooserProps {
@@ -76,95 +79,81 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 	const leavingIsOnlyMembership = memberships.length === 1;
 
 	return (
-		<>
+		<div className={first ? undefined : "grid items-start gap-8 md:grid-cols-2 md:gap-9 lg:gap-14"}>
 			{memberships.length ? (
-				<ul className="mt-8 grid gap-3" aria-label="Casas en las que participas">
-					{memberships.map((membership) => {
-						const current = membership.householdId === currentHouseholdId;
-						return (
-							<li
-								className="border-line bg-paper/90 flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border p-4 sm:p-5"
-								key={membership.householdId}
-							>
-								<span className="bg-accent/10 text-accent-strong grid size-11 shrink-0 place-items-center rounded-2xl">
-									<House aria-hidden size={20} />
-								</span>
-								<div className="min-w-0 flex-1 basis-40">
-									<p className="font-semibold [overflow-wrap:anywhere]">
-										{membership.householdName}
-									</p>
-									<div className="mt-1 flex flex-wrap items-center gap-2">
-										<Badge>{HOUSEHOLD_ROLE_LABELS[membership.role]}</Badge>
-										{current ? (
-											<span className="text-positive-strong flex items-center gap-1 text-xs font-semibold">
-												<Check aria-hidden size={14} /> Casa actual
-											</span>
-										) : null}
+				<RowList aria-label="Casas en las que participas">
+					{memberships
+						.toSorted(
+							(a, b) =>
+								Number(b.householdId === currentHouseholdId) -
+								Number(a.householdId === currentHouseholdId),
+						)
+						.map((membership) => {
+							const current = membership.householdId === currentHouseholdId;
+							return (
+								<li className="flex flex-wrap items-center gap-3 py-4" key={membership.householdId}>
+									<div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
+										<IconDisc icon={House} size={48} tone={current ? "mint" : "paper"} />
+										<div className="min-w-0 leading-[1.4]">
+											<p className="text-[1.0625rem] font-bold">{membership.householdName}</p>
+											<p className="text-ink-muted text-sm">
+												{canManageHousehold(membership.role)
+													? "Administras esta casa"
+													: "Participas"}
+												{current && (
+													<span className="text-positive font-semibold"> · Casa actual</span>
+												)}
+											</p>
+										</div>
 									</div>
-								</div>
-								<div className="flex shrink-0 items-center gap-1">
-									{current ? null : (
-										<Button disabled={pending} onClick={() => open(membership.householdId)}>
-											Abrir
+									<div className="flex flex-wrap items-center gap-3">
+										{!current && (
+											<Button
+												size="sm"
+												disabled={pending}
+												onClick={() => open(membership.householdId)}
+											>
+												Abrir
+											</Button>
+										)}
+										<Button
+											aria-label={`Salir de ${membership.householdName}`}
+											className="text-danger-strong"
+											disabled={pending}
+											onClick={() => {
+												setLeaveError("");
+												setLeaving(membership);
+											}}
+											variant="text"
+										>
+											Salir
 										</Button>
-									)}
-									<Button
-										aria-label={`Salir de ${membership.householdName}`}
-										className="size-11 p-0"
-										disabled={pending}
-										onClick={() => {
-											setLeaveError("");
-											setLeaving(membership);
-										}}
-										variant="ghost"
-									>
-										<LogOut aria-hidden size={18} />
-									</Button>
-								</div>
-							</li>
-						);
-					})}
-				</ul>
+									</div>
+								</li>
+							);
+						})}
+				</RowList>
 			) : null}
-			{error ? (
-				<p className="text-danger mt-4 text-sm" role="alert">
-					{error}
-				</p>
-			) : null}
-
-			<section
+			<Panel
+				role="region"
 				aria-labelledby="create-household-title"
 				className={
-					first
-						? "mx-auto mt-[26px] max-w-[420px]"
-						: "border-line bg-paper/85 shadow-card mt-8 rounded-3xl border p-4 sm:p-7"
+					first ? "mx-auto mt-[26px] max-w-[420px] border-0 bg-transparent p-0 md:p-0" : undefined
 				}
 			>
-				<h2
-					className={first ? "sr-only" : "font-display text-2xl font-semibold"}
-					id="create-household-title"
-				>
-					Crear una casa
-				</h2>
-				<p className={first ? "sr-only" : "text-ink-muted mt-1 text-sm leading-6"}>
-					Serás su primera persona administradora y participarás en sus gastos como cualquier otra.
-				</p>
-				<form
-					className={
-						first
-							? "grid gap-3"
-							: "mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
-					}
-					ref={createForm}
-					noValidate
-					onSubmit={create}
-				>
+				<div className={first ? "sr-only" : "mb-3.5"}>
+					<SectionHeading id="create-household-title">Crear una casa</SectionHeading>
+					<p className="text-ink-muted mt-1.5">
+						La administras tú y también participas en sus gastos.
+					</p>
+				</div>
+				<form className="grid gap-3" ref={createForm} noValidate onSubmit={create}>
 					<Field
 						disabled={pending}
 						error={nameError || undefined}
 						id="household-name"
 						label="Nombre de la casa"
-						placeholder={first ? "Ej. Casa Ñuñoa" : undefined}
+						placeholder={first ? "Ej. Casa Ñuñoa" : "Ej. Casa de la playa"}
 						maxLength={80}
 						onChange={(event) => {
 							setName(event.target.value);
@@ -173,17 +162,16 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 						required
 						value={name}
 					/>
-					<Button disabled={pending} type="submit">
-						{first ? null : pending ? (
-							<LoaderCircle aria-hidden className="animate-spin" size={16} />
-						) : (
-							<Plus aria-hidden size={16} />
-						)}
+					<Button loading={pending} loadingLabel="Creando…" type="submit">
 						Crear casa
 					</Button>
 				</form>
-			</section>
-
+			</Panel>
+			{error && (
+				<p className="text-danger text-sm md:col-span-full" role="alert">
+					{error}
+				</p>
+			)}
 			<Dialog
 				description={
 					leaving
@@ -198,43 +186,46 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 					if (!pending) setLeaving(null);
 				}}
 				open={Boolean(leaving)}
-				title="Salir de la casa"
-			>
-				<div className="grid gap-5">
-					{leaving?.householdId === currentHouseholdId ? (
-						<p className="text-sm">
-							¿Quieres dejar todo claro antes?{" "}
-							<Link
-								className="text-accent-strong decoration-line-strong hover:decoration-accent font-semibold underline underline-offset-4"
-								href="/departures"
-							>
-								Revisa tu salida
-							</Link>
-							.
-						</p>
-					) : null}
-					<p className="text-sm">
-						Los acuerdos entre varias personas que todavía no se aplican quedarán sin efecto. No
-						transfieras más dinero por ellos.
-					</p>
-					{leaveError ? (
-						<p
-							className="border-danger/20 bg-danger/8 text-danger rounded-xl border px-4 py-3 text-sm"
-							role="alert"
+				title={leaving ? `¿Salir de ${leaving.householdName}?` : "Salir de la casa"}
+				size="lg"
+				actions={
+					<>
+						<Button
+							loadingLabel="Saliendo…"
+							loading={pending}
+							onClick={confirmLeave}
+							variant="danger"
 						>
-							{leaveError}
-						</p>
-					) : null}
-					<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+							Salir de la casa
+						</Button>
 						<Button disabled={pending} onClick={() => setLeaving(null)} variant="secondary">
 							Cancelar
 						</Button>
-						<Button disabled={pending} onClick={confirmLeave} variant="danger">
-							<LogOut aria-hidden size={17} /> {pending ? "Saliendo…" : "Salir de la casa"}
-						</Button>
-					</div>
-				</div>
+					</>
+				}
+			>
+				<Notice
+					tone="pending"
+					title="Los acuerdos entre varias personas que todavía no se aplican quedarán sin efecto."
+					action={
+						leaving?.householdId === currentHouseholdId ? (
+							<ButtonLink variant="text" href="/departures" arrow>
+								Preparar mi salida
+							</ButtonLink>
+						) : undefined
+					}
+				>
+					No transfieras más dinero por ellos.
+					{leaving?.householdId === currentHouseholdId
+						? " Tu último día también sirve para repartir las cuentas que faltan."
+						: ""}
+				</Notice>
+				{leaveError && (
+					<Notice role="alert" tone="danger" className="mt-3">
+						{leaveError}
+					</Notice>
+				)}
 			</Dialog>
-		</>
+		</div>
 	);
 }
