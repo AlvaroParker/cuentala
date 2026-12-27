@@ -8,6 +8,8 @@ import { useHydrated } from "@/components/ui/use-hydrated";
 interface AttachmentInputProps {
 	accept: readonly string[];
 	chooseLabel?: string;
+	/** The choose action also labels the field. Keep format and shortcut hints accessible. */
+	compact?: boolean;
 	disabled?: boolean;
 	file?: File | null;
 	hint: string;
@@ -28,6 +30,7 @@ const imageExtensions: Record<string, string> = {
 export function AttachmentInput({
 	accept,
 	chooseLabel = "Elegir archivo",
+	compact = false,
 	disabled: busy = false,
 	file,
 	hint,
@@ -109,8 +112,10 @@ export function AttachmentInput({
 	}
 
 	return (
-		<fieldset className="grid min-w-0 gap-2" onPaste={paste}>
-			<legend className="text-ink text-[.9375rem] font-bold">{label}</legend>
+		<fieldset className="relative grid min-w-0 gap-2" onPaste={paste}>
+			<legend className={compact ? "sr-only" : "text-ink text-[.9375rem] font-bold"}>
+				{label}
+			</legend>
 			{hydrated && (
 				<input
 					accept={accept.join(",")}
@@ -182,11 +187,11 @@ export function AttachmentInput({
 					) : null}
 				</div>
 			) : null}
-			<p className="text-ink-muted text-sm" id={`${inputId}-hint`}>
+			<p className={compact ? "sr-only" : "text-ink-muted text-sm"} id={`${inputId}-hint`}>
 				{hint}
 			</p>
 			<p
-				className="text-ink-muted sr-only text-sm pointer-fine:not-sr-only"
+				className={compact ? "sr-only" : "text-ink-muted sr-only text-sm pointer-fine:not-sr-only"}
 				id={`${inputId}-paste-hint`}
 			>
 				En «Pegar imagen», usa Ctrl+V o ⌘V.

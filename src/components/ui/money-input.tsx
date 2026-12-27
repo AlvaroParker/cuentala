@@ -15,6 +15,8 @@ interface MoneyInputProps extends Omit<
 	error?: string;
 	hint?: string;
 	variant?: "default" | "large";
+	/** Group bare digits while typing. Pasted or hand-written punctuation still goes to the parser. */
+	groupDigits?: boolean;
 	/** `unreadable` is what was written when it is not a whole amount in pesos. */
 	onValueChange: (value: number | null, unreadable?: string) => void;
 	/** Text kept from before that is not an amount. It is shown exactly as it was written. */
@@ -35,6 +37,7 @@ export function MoneyInput({
 	error,
 	hint,
 	variant = "default",
+	groupDigits = false,
 	id,
 	"aria-describedby": describedBy,
 	onBlur,
@@ -51,12 +54,22 @@ export function MoneyInput({
 	/** What is being typed. It stays verbatim until the person leaves the field. */
 	const [typed, setTyped] = useState<string | null>(null);
 	const editing = typed !== null;
+	const caret = useRef<number | null>(null);
+	const grouped =
+		groupDigits && typed !== null && /^[1-9]\d*$/.test(typed) && parseClpAmount(typed) !== null;
+	const display = grouped ? thousands.format(Number(typed)) : typed;
 	const prefix = discount ? (value || unreadable ? "−" : null) : "$";
 
 	// Reaching the field by keyboard selects the amount, so typing replaces it.
 	useLayoutEffect(() => {
 		if (editing) input.current?.select();
 	}, [editing]);
+
+	useLayoutEffect(() => {
+		if (caret.current === null) return;
+		input.current?.setSelectionRange(caret.current, caret.current);
+		caret.current = null;
+	});
 
 	const control = (
 		<span
@@ -102,7 +115,26 @@ export function MoneyInput({
 					onBlur?.(event);
 				}}
 				onChange={(event) => {
-					const text = event.target.value;
+					let text = event.target.value;
+					const { inputType, data } = event.nativeEvent as InputEvent;
+					// Only remove separators we inserted. In particular, never turn a pasted
+					// decimal or a partially typed thousands group into another amount.
+					if (
+						grouped &&
+						(inputType?.startsWith("delete") ||
+							(inputType === "insertText" && /^\d$/.test(data ?? "")))
+					) {
+						const end = event.target.selectionStart ?? text.length;
+						const before = text.slice(0, end).replaceAll(".", "").length;
+						text = text.replaceAll(".", "");
+						const parsed = parseClpAmount(text);
+						const next = parsed && !text.startsWith("0") ? thousands.format(parsed) : text;
+						let position = 0;
+						for (let digits = 0; digits < before && position < next.length; position++) {
+							if (next[position] !== ".") digits++;
+						}
+						caret.current = position;
+					}
 					setTyped(text);
 					if (!text.trim()) return onValueChange(null);
 					const amount = discount ? text.replace(/^\s*[-−–]/, "") : text;
@@ -116,7 +148,7 @@ export function MoneyInput({
 				}}
 				ref={input}
 				type="text"
-				value={typed ?? unreadable ?? (value === null ? "" : thousands.format(value))}
+				value={display ?? unreadable ?? (value === null ? "" : thousands.format(value))}
 				{...props}
 			/>
 		</span>

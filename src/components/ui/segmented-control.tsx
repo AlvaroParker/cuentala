@@ -17,8 +17,12 @@ export function SegmentedControl<T extends string>({
 	value,
 	onChange,
 	columns,
+	name,
 	className,
-}: ChoiceProps<T> & { columns?: 2 | 3 | 4 }) {
+}: ChoiceProps<T> & {
+	columns?: 2 | 3 | 4;
+	/** Use native radio navigation for a form field. */ name?: string;
+}) {
 	return (
 		<div
 			role="group"
@@ -30,18 +34,36 @@ export function SegmentedControl<T extends string>({
 			)}
 			style={columns ? { gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` } : undefined}
 		>
-			{options.map((option) => (
-				<button
-					type="button"
-					aria-pressed={value === option.value}
-					className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:bg-paper-strong disabled:text-ink-muted min-h-11 min-w-0 rounded-full px-2 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] md:px-5"
-					key={option.value}
-					disabled={option.disabled}
-					onClick={() => onChange(option.value)}
-				>
-					{option.label}
-				</button>
-			))}
+			{options.map((option) =>
+				name ? (
+					<label
+						key={option.value}
+						className="hover:bg-blush has-checked:bg-ink has-checked:text-surface has-disabled:text-ink-muted has-focus-visible:outline-danger has-disabled:not-has-checked:bg-paper-strong relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-full px-2 py-1.5 text-center text-[.9375rem] font-bold [overflow-wrap:anywhere] transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-disabled:cursor-not-allowed"
+					>
+						<input
+							type="radio"
+							name={name}
+							value={option.value}
+							checked={value === option.value}
+							disabled={option.disabled}
+							onChange={() => onChange(option.value)}
+							className="absolute inset-0 size-full cursor-[inherit] opacity-0"
+						/>
+						{option.label}
+					</label>
+				) : (
+					<button
+						type="button"
+						aria-pressed={value === option.value}
+						className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:bg-paper-strong disabled:text-ink-muted min-h-11 min-w-0 rounded-full px-2 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] md:px-5"
+						key={option.value}
+						disabled={option.disabled}
+						onClick={() => onChange(option.value)}
+					>
+						{option.label}
+					</button>
+				),
+			)}
 		</div>
 	);
 }
