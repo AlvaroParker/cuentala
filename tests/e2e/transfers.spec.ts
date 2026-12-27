@@ -231,10 +231,11 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	await page.goBack();
 	await page.getByRole("link", { name: "Simplificar deudas" }).click();
 	await expect(page.getByRole("heading", { level: 1, name: "Simplificar deudas" })).toBeVisible();
+	// The Next.js development indicator overlaps the first mobile tab.
 	await page
 		.getByRole("navigation", { name: "Principal" })
 		.getByRole("link", { name: "Resumen", exact: true })
-		.click();
+		.press("Enter");
 	await page.getByRole("link", { name: "Registrar pago a Trinidad" }).click();
 	await page.getByRole("button", { name: "Reintentar registro" }).click();
 
