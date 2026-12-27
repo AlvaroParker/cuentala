@@ -121,7 +121,7 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 										)}
 										<Button
 											aria-label={`Salir de ${membership.householdName}`}
-											className="text-danger-strong"
+											className="text-danger-strong min-w-[44px]"
 											disabled={pending}
 											onClick={() => {
 												setLeaveError("");

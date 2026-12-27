@@ -707,6 +707,7 @@ export function ReceiptEditor({
 							{(items.length >= 2 || selecting) && (
 								<Button
 									key="selection"
+									className="min-w-[44px]"
 									variant="text"
 									data-selection-toggle
 									aria-pressed={selecting}

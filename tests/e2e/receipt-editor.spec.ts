@@ -7,7 +7,11 @@ import {
 	signIn,
 	uniqueName,
 } from "./helpers";
-import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
+import {
+	expectMinimumTouchTarget,
+	expectNoAccessibilityViolations,
+	expectNoHorizontalOverflow,
+} from "./ui-quality";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -99,7 +103,9 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.keyboard.press("Enter");
 	await choosePeople(page, ["Alvaro", "Camila"]);
 	await expect(editor(page).getByRole("checkbox", { name: /producto 6:/ })).toBeFocused();
-	await editor(page).getByRole("button", { name: "Listo" }).click();
+	const done = editor(page).getByRole("button", { name: "Listo" });
+	await expectMinimumTouchTarget(done, "finish selecting receipt lines");
+	await done.click();
 	await expect(editor(page).getByRole("checkbox")).toHaveCount(0);
 	await editor(page).getByRole("button", { name: "Personas del producto 38: todos" }).click();
 	await choosePeople(page, ["Trinidad"]);

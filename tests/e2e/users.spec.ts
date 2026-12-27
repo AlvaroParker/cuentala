@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { currentHouseholdLink, expectHouseholdAdmin, signIn } from "./helpers";
+import { expectMinimumTouchTarget } from "./ui-quality";
 
 function suffix(): string {
 	return `${Date.now()}-${Math.round(Math.random() * 10_000)}`;
@@ -258,7 +259,9 @@ test("lets one account work in two households with different roles", async ({ br
 	await expect(page.getByRole("link", { name: "Personas y accesos 1 persona" })).toBeVisible();
 	await expect(page.getByRole("link", { name: "Divisiones guardadas 0 divisiones" })).toBeVisible();
 	await page.goto("/households");
-	await page.getByRole("button", { name: `Salir de Cabaña ${id}` }).click();
+	const leave = page.getByRole("button", { name: `Salir de Cabaña ${id}` });
+	await expectMinimumTouchTarget(leave, "leave household");
+	await leave.click();
 	await expect(page.getByRole("dialog")).toContainText("nadie podrá volver a abrirla");
 	await expect(page.getByRole("dialog")).not.toContainText("Es tu única casa");
 	await page.getByRole("button", { name: "Cancelar" }).click();
