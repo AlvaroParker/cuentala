@@ -4,6 +4,7 @@ import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./u
 
 test("after removal, the departure list and the household header change together", async ({
 	browser,
+	isMobile,
 	page,
 }) => {
 	await signIn(page);
@@ -27,6 +28,14 @@ test("after removal, the departure list and the household header change together
 	expect((await page.request.delete("/api/admin/users/" + member.id)).status()).toBe(204);
 	await guest.page.getByRole("link", { name: /Salidas de la casa/ }).click();
 	await expect(guest.page.getByRole("heading", { name: "Salidas de la casa" })).toBeVisible();
+	if (isMobile) {
+		// Subpages replace the house menu with Volver. The retained shell must already be current.
+		await expect(guest.page.locator('[data-app-header] [aria-haspopup="menu"]')).toHaveAttribute(
+			"aria-label",
+			/Casa actual: Casa del sur/,
+		);
+		await guest.page.getByRole("link", { name: "Volver", exact: true }).click();
+	}
 	await expect(guest.page.getByRole("button", { name: /Casa actual: Casa del sur/ })).toBeVisible();
 	await guest.context.close();
 });
