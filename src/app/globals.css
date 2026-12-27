@@ -250,6 +250,16 @@ dialog [role="region"]:focus-visible {
 	outline: none;
 }
 
+/* The browser's own arrow insets the text and clips long options on a phone. */
+.field select {
+	padding-right: 26px;
+	overflow: hidden;
+	appearance: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23511431' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+		no-repeat right center / 20px;
+	text-overflow: ellipsis;
+}
+
 .field:has([aria-invalid="true"]) {
 	border-color: var(--danger);
 	outline: 1px solid var(--danger);

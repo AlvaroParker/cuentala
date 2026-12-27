@@ -336,7 +336,9 @@ describe("bulk payment dashboard", () => {
 		);
 		expect(screen.getByText(/Camila todavía te deberá/)).toHaveTextContent("$12.000");
 		const confirm = screen.getByRole("checkbox", { name: /pagué \$105\.000 y que el comprobante/ });
-		const pay = screen.getByRole("button", { name: "Registrar $105.000 con comprobante" });
+		const pay = await screen.findByRole("button", {
+			name: "Registrar $105.000 con comprobante",
+		});
 		expect(pay).toBeDisabled();
 		await user.click(confirm);
 		expect(pay).toBeEnabled();
