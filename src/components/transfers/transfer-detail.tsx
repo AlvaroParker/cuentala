@@ -169,7 +169,7 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 						</p>
 					)}
 					{counterparty.member ? null : (
-						<Badge className="mt-3">{name} ya no está en el hogar</Badge>
+						<Badge className="mt-3">{name} ya no está en la casa</Badge>
 					)}
 				</Panel>
 				<div className="mt-7 grid gap-3 empty:hidden">

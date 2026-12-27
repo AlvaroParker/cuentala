@@ -414,7 +414,7 @@ export function ReimbursementList({
 												<Paperclip aria-hidden size={14} />{" "}
 												{ownsShare || share.paidToParticipantId === currentUser.participantId
 													? "Sin comprobante de pago"
-													: "Sin comprobante compartido con el hogar"}
+													: "Sin comprobante compartido con la casa"}
 											</p>
 										) : null}
 
@@ -486,7 +486,7 @@ export function ReimbursementList({
 						})}
 					</ul>
 					<p className="text-ink-muted mt-2 text-sm">
-						El hogar puede ver los comprobantes que adjuntes aquí.
+						Toda la casa puede ver los comprobantes que adjuntes aquí.
 					</p>
 					<PreviousPaymentProofs expenseId={expenseId} proofs={previousProofs} />
 

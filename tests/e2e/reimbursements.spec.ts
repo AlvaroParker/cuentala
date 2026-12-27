@@ -56,7 +56,7 @@ test("pays every pending expense owed to one person from the dashboard", async (
 	const dialog = page.getByRole("dialog", { name: "Registrar pago a Camila" });
 	await expect(dialog.getByText(/gastos por un total/)).toBeVisible();
 	await expect(dialog.getByRole("button", { name: "Pegar imagen" })).toHaveAccessibleDescription(
-		/Todo el hogar podrá ver este archivo, incluso en el historial de pagos/,
+		/Toda la casa podrá ver este archivo, incluso en el historial de pagos/,
 	);
 	await dialog.getByRole("button", { name: "Copiar datos bancarios" }).click();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(

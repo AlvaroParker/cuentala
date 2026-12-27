@@ -253,7 +253,7 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	await expect(privateProof(page)).toHaveAttribute("href", proofUrl!);
 	await expect(page.getByText("Sin comprobante de pago")).toHaveCount(0);
 	await page.getByRole("button", { name: "Agregar comprobante: Alvaro" }).click();
-	await expect(page.getByRole("dialog")).toContainText("Todo el hogar podrá ver este archivo");
+	await expect(page.getByRole("dialog")).toContainText("Toda la casa podrá ver este archivo");
 	await page.keyboard.press("Escape");
 	await page.goto("/transfers?filter=sent");
 	await expect(page.getByRole("listitem").filter({ hasText: names[0] })).toHaveCount(1);
@@ -271,7 +271,7 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	const outsiderPage = await outsider.newPage();
 	await signIn(outsiderPage, "camila");
 	await outsiderPage.goto(urls[0]);
-	await expect(outsiderPage.getByText("Sin comprobante compartido con el hogar")).toBeVisible();
+	await expect(outsiderPage.getByText("Sin comprobante compartido con la casa")).toBeVisible();
 	await expect(privateProof(outsiderPage)).toHaveCount(0);
 	expect((await outsiderPage.request.get(proofUrl!)).status()).toBe(404);
 	await outsiderPage.goto(detailUrl);

@@ -46,7 +46,7 @@ export function TransferList({ transfers }: { transfers: TransferSummary[] }) {
 				const states = [
 					voided && "Anulado",
 					t.hasProof && "Con comprobante",
-					!counterparty.member && "Ya no está en el hogar",
+					!counterparty.member && "Ya no está en la casa",
 					!voided &&
 						!unsupportedCurrency &&
 						!!creditMinor &&
