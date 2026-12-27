@@ -11,6 +11,8 @@ export interface SplitPart {
 	amountMinor: number;
 	/** For a preset the proportional value can be a percentage or a weight. */
 	valueLabel?: string;
+	/** A prior share to compare while editing an existing expense. */
+	previousAmountMinor?: number;
 }
 
 interface SplitBarProps {
@@ -37,7 +39,7 @@ export function SplitBar({
 			aria-label={label}
 			className={cn("text-ink flex min-w-0 gap-[3px]", thin ? "h-[14px]" : "flex-wrap", className)}
 		>
-			{parts.map(({ participantId, name, amountMinor, valueLabel }) => (
+			{parts.map(({ participantId, name, amountMinor, valueLabel, previousAmountMinor }) => (
 				<li
 					key={participantId}
 					className={cn(
@@ -62,6 +64,11 @@ export function SplitBar({
 						<strong className="text-[.9375rem] font-bold [overflow-wrap:break-word] tabular-nums md:text-[1.0625rem]">
 							{valueLabel ?? formatMoney(amountMinor, currency)}
 						</strong>
+						{!thin && previousAmountMinor !== undefined && previousAmountMinor !== amountMinor && (
+							<small className="text-sm whitespace-nowrap tabular-nums">
+								antes {formatMoney(previousAmountMinor, currency)}
+							</small>
+						)}
 					</span>
 				</li>
 			))}

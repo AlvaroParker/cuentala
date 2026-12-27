@@ -159,11 +159,16 @@ export function Dialog({
 		const footer = footerRef.current;
 		const observer =
 			heading && typeof ResizeObserver !== "undefined"
-				? new ResizeObserver(() =>
-						setPinHeading(
-							heading.offsetHeight + (footer?.offsetHeight ?? 0) < dialog.clientHeight / 2,
-						),
-					)
+				? new ResizeObserver(() => {
+						// A review has a keyboard-scrollable body. On a short phone, keep both
+						// decisions and Close in reach if the body can still show at least 6em of content.
+						const line = Number.parseFloat(getComputedStyle(dialog).fontSize);
+						const limit =
+							scrollableReview && footer
+								? dialog.clientHeight * 0.9 - 6 * line
+								: dialog.clientHeight / 2;
+						setPinHeading(heading.offsetHeight + (footer?.offsetHeight ?? 0) < limit);
+					})
 				: null;
 		if (heading) observer?.observe(heading);
 		if (footer) observer?.observe(footer);
@@ -179,7 +184,7 @@ export function Dialog({
 			if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
 			else focusFallback(fallbackFocus);
 		};
-	}, [fallbackFocus, open, size]);
+	}, [fallbackFocus, open, scrollableReview, size]);
 
 	if (size === "page") {
 		return (

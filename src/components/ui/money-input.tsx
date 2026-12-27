@@ -58,6 +58,7 @@ export function MoneyInput({
 	const grouped =
 		groupDigits && typed !== null && /^[1-9]\d*$/.test(typed) && parseClpAmount(typed) !== null;
 	const display = grouped ? thousands.format(Number(typed)) : typed;
+	const inline = groupDigits && !large && !!label;
 	const prefix = discount ? (value || unreadable ? "−" : null) : "$";
 
 	// Reaching the field by keyboard selects the amount, so typing replaces it.
@@ -75,6 +76,7 @@ export function MoneyInput({
 		<span
 			className={cn(
 				"relative block min-w-0",
+				inline && "text-ink flex items-baseline text-[1.0625rem] font-[650] tabular-nums",
 				large &&
 					"font-display flex items-baseline text-[2.625rem] leading-[1.15] md:text-[3.125rem]",
 			)}
@@ -84,11 +86,13 @@ export function MoneyInput({
 					aria-hidden
 					className={cn(
 						"pointer-events-none",
-						large
-							? value === null && "text-ink-muted"
-							: label
-								? "absolute inset-y-0 left-0 flex items-center text-base font-[650]"
-								: "text-ink-faint absolute inset-y-0 left-2.5 flex items-center text-sm",
+						inline
+							? "shrink-0"
+							: large
+								? value === null && "text-ink-muted"
+								: label
+									? "absolute inset-y-0 left-0 flex items-center text-base font-[650]"
+									: "text-ink-faint absolute inset-y-0 left-2.5 flex items-center text-sm",
 					)}
 				>
 					{prefix}
@@ -105,7 +109,11 @@ export function MoneyInput({
 				className={cn(
 					"w-full min-w-0",
 					!label && "border-control bg-surface min-h-11 rounded-xl border px-3",
-					large ? "font-display py-0.5 text-left" : "pl-6 text-right tabular-nums",
+					large
+						? "font-display py-0.5 text-left"
+						: inline
+							? "py-0.5 text-left font-[inherit] text-[length:inherit] leading-[1.3]"
+							: "pl-6 text-right tabular-nums",
 					className,
 				)}
 				inputMode="numeric"
