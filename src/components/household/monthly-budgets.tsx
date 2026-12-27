@@ -325,13 +325,13 @@ export function MonthlyBudgets({
 								<RowList>
 									{active.map((c) => (
 										<li key={c.kindId} className="pt-3.5 pb-0">
-											<div className="flex items-center gap-3 max-[360px]:flex-wrap">
+											<div className="flex flex-wrap items-center gap-3">
 												<BillIcon iconKey={icons[c.kindId]} />
-												<div className="min-w-0 flex-1 max-[360px]:basis-1/2">
+												<div className="min-w-0 flex-[1_1_5rem] max-[360px]:basis-1/2">
 													<h2 className="font-bold">{c.name}</h2>
 													<LimitStatus category={c} />
 												</div>
-												<div className="max-w-[40%] min-w-0 text-right tabular-nums max-[360px]:ml-auto max-[360px]:max-w-[70%]">
+												<div className="ml-auto max-w-[40%] min-w-0 text-right tabular-nums max-[360px]:max-w-[70%]">
 													<strong>{money(c.actualMinor)}</strong>
 													{c.limitMinor !== null && (
 														<p className="text-ink-muted text-sm">de {money(c.limitMinor)}</p>

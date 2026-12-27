@@ -174,7 +174,9 @@ export default async function AgreementPage({
 				)}
 
 				<div className="mt-5 grid items-start gap-8 md:grid-cols-2 md:gap-9 lg:gap-14">
-					<div className="grid min-w-0 gap-7">
+					<div
+						className={canTransfer ? "contents md:grid md:min-w-0 md:gap-7" : "grid min-w-0 gap-7"}
+					>
 						{canTransfer && a.recipientId ? (
 							<>
 								<PaymentDestination
@@ -245,7 +247,7 @@ export default async function AgreementPage({
 								)}
 							</Panel>
 						)}
-						<section>
+						<section className={canTransfer ? "max-md:order-last" : undefined}>
 							<SectionHeading>
 								{open && !stale && !reversal
 									? "Deudas que bajarían"
@@ -258,7 +260,7 @@ export default async function AgreementPage({
 								{lines.map((l) => (
 									<li key={l.shareId} className="flex flex-wrap items-center gap-3 py-3.5">
 										<PeoplePair compact from={l.debtorId} to={l.creditorId} names={names} />
-										<div className="min-w-0 flex-1 max-[380px]:basis-full">
+										<div className="min-w-0 flex-1 max-[350px]:basis-full">
 											<strong>
 												{open && !stale && !reversal
 													? relation(l)
