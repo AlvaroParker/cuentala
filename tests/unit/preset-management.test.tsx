@@ -47,7 +47,11 @@ describe("saved division editor", () => {
 		vi.unstubAllGlobals();
 	});
 
-	const method = () => screen.getByLabelText("Cómo se divide");
+	const method = (value: string) =>
+		within(screen.getByRole("group", { name: "Cómo se divide" })).getByRole("button", {
+			name:
+				value === "fixed" ? "Montos fijos" : value === "percentage" ? "Porcentajes" : "Por peso",
+		});
 	const save = () => screen.getByRole("button", { name: "Guardar división" });
 	const part = (person: string) =>
 		screen.getByRole("textbox", { name: new RegExp(`de ${person}`) });
@@ -66,7 +70,9 @@ describe("saved division editor", () => {
 		sameNames.people[0].name = "Camila";
 		sameNames.people.unshift({ ...sameNames.people[0], active: false, id: "former", sortOrder: 0 });
 		render(<PresetManagement catalog={sameNames} kinds={[]} />);
-		expect(screen.getByText(/Camila \(1\), Camila \(2\)/)).toBeInTheDocument();
+		const split = within(screen.getByRole("list", { name: "Reparto" }));
+		expect(split.getByText("Camila (1)")).toBeVisible();
+		expect(split.getByText("Camila (2)")).toBeVisible();
 		await user.click(screen.getByRole("button", { name: "Editar Internet" }));
 		await user.click(screen.getByRole("checkbox", { name: "Camila (1)" }));
 		const retained = screen.getByRole("textbox", { name: /de Camila \(2\)/ });
@@ -82,12 +88,12 @@ describe("saved division editor", () => {
 		const { user } = await edit(preset);
 		await user.clear(part("Alvaro"));
 		await user.type(part("Alvaro"), "62,");
-		await user.selectOptions(method(), "fixed");
+		await user.click(method("fixed"));
 		await user.type(part("Alvaro"), "15.000");
-		await user.selectOptions(method(), "percentage");
+		await user.click(method("percentage"));
 		expect(part("Alvaro")).toHaveValue("62,");
 		expect(part("Camila")).toHaveValue("40");
-		await user.selectOptions(method(), "fixed");
+		await user.click(method("fixed"));
 		await user.click(save());
 		await waitFor(() => expect(fetcher).toHaveBeenCalled());
 		expect(sent().input).toMatchObject({
@@ -108,7 +114,7 @@ describe("saved division editor", () => {
 		"explains an impossible %s split of %s and %s and goes to its field",
 		async (chosen, first, second, focused, message) => {
 			const { user } = await edit(preset);
-			await user.selectOptions(method(), chosen);
+			await user.click(method(chosen));
 			for (const [person, text] of [
 				["Alvaro", first],
 				["Camila", second],

@@ -1,6 +1,9 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Page } from "@/components/layout/page";
+import { RowList } from "@/components/ui/list-row";
+import { PresetSplit } from "@/components/settings/preset-split";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { PresetEditor } from "@/components/settings/preset-editor";
@@ -37,6 +40,7 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 	const [status, setStatus] = useState("");
 	const [confirming, setConfirming] = useState(false);
 	const dirty = useRef(false);
+	const opener = useRef<HTMLElement>(null);
 	const content = useRef<HTMLDivElement>(null);
 	const deleteAlert = useRef<HTMLParagraphElement>(null);
 	const statusRef = useRef<HTMLParagraphElement>(null);
@@ -52,6 +56,8 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 
 	function show(next: typeof editor) {
 		if (pending) return;
+		if (next && document.activeElement instanceof HTMLElement)
+			opener.current = document.activeElement;
 		dirty.current = false;
 		setConfirming(false);
 		setEditor(next);
@@ -69,7 +75,7 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 	const onEscape = useEffectEvent(() => (confirming ? setConfirming(false) : dismiss()));
 	const onForcedClose = useEffectEvent((dialog: HTMLDialogElement) => {
 		if (dialog.open) return;
-		dialog.showModal();
+		dialog.setAttribute("open", "");
 		dismiss();
 	});
 	const open = Boolean(editor);
@@ -98,8 +104,13 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 
 	// Deleting also removes the button that opened the dialog.
 	useEffect(() => {
+		if (!open && opener.current) {
+			if (opener.current.isConnected) opener.current.focus();
+			else statusRef.current?.focus();
+			opener.current = null;
+		}
 		if (status && document.activeElement === document.body) statusRef.current?.focus();
-	}, [catalog, status]);
+	}, [catalog, status, open]);
 
 	// A full navigation during an outage can discard the form. Refresh only the list,
 	// checking the original name even if the person has edited it in the meantime.
@@ -170,80 +181,91 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 	}
 
 	return (
-		<section className="mt-7 min-w-0 [overflow-wrap:anywhere]">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<Button onClick={() => show({})} disabled={pending}>
-					<Plus size={18} aria-hidden />
-					Nueva división
-				</Button>
-				<p
-					className="text-positive-strong text-sm outline-none"
-					ref={statusRef}
-					role="status"
-					tabIndex={-1}
+		<div className="min-w-0 [overflow-wrap:anywhere]">
+			<div hidden={open && !editor?.deleting}>
+				<Page
+					title="Divisiones guardadas"
+					lead="Para no repartir a mano cada vez. Toda la casa puede usarlas. Cambiarlas no modifica gastos anteriores."
+					back={{ href: "/settings", label: "Volver" }}
+					actions={
+						<Button className="max-md:w-full" onClick={() => show({})} disabled={pending}>
+							<Plus size={19} aria-hidden />
+							Nueva división
+						</Button>
+					}
 				>
-					{status}
-				</p>
+					<p
+						className="text-positive-strong text-sm outline-none"
+						ref={statusRef}
+						role="status"
+						tabIndex={-1}
+					>
+						{status}
+					</p>
+					{!catalog.presets.length ? (
+						<p className="border-line text-ink-muted mt-6 border-t pt-6 text-sm leading-6 text-pretty">
+							Aún no hay divisiones. Guarda un grupo para repartir gastos en partes iguales, por
+							porcentaje, por peso relativo o con montos fijos.
+						</p>
+					) : null}
+					<RowList className="empty:hidden">
+						{catalog.presets.map((preset) => {
+							const { defaults } = preset;
+							const missing = unavailableMembers(preset, catalog.people, names);
+							const suggestions = [
+								defaults.ruleKey && presetRuleLabel(catalog.rules, defaults.ruleKey),
+								defaults.merchantName,
+								kinds.find((k) => k.id === defaults.kindId)?.name,
+								defaults.household && "toda la casa",
+							].filter(Boolean);
+							return (
+								<li key={preset.id} className="grid gap-3 py-5">
+									<div className="flex items-start justify-between gap-3">
+										<div className="min-w-0">
+											<h2 className="text-lg font-bold">{preset.name}</h2>
+											<p className="text-ink-muted text-sm">
+												{suggestions.length
+													? `Sugerida para ${suggestions.join(" · ")}`
+													: splitMethods[preset.method]}
+											</p>
+											{missing.length ? (
+												<p className="text-danger mt-1 text-sm">
+													Revisa las personas sin acceso ({missing.join(", ")}).
+												</p>
+											) : null}
+										</div>
+										<div className="flex">
+											<Button
+												aria-label={`Editar ${preset.name}`}
+												variant="ghost"
+												size="sm"
+												className="size-11 p-0"
+												onClick={() => show({ preset })}
+											>
+												<Pencil aria-hidden size={19} />
+											</Button>
+											<Button
+												aria-label={`Eliminar ${preset.name}`}
+												variant="ghost"
+												size="sm"
+												className="size-11 p-0"
+												onClick={() => show({ preset, deleting: true })}
+											>
+												<Trash2 aria-hidden size={19} />
+											</Button>
+										</div>
+									</div>
+									<div className="max-w-[640px] min-w-0">
+										<PresetSplit method={preset.method} members={preset.members} names={names} />
+									</div>
+								</li>
+							);
+						})}
+					</RowList>
+				</Page>
 			</div>
-			{!catalog.presets.length ? (
-				<p className="border-line text-ink-muted mt-6 border-t pt-6 text-sm leading-6 text-pretty">
-					Aún no hay divisiones. Guarda un grupo para repartir gastos en partes iguales, por
-					porcentaje, por peso relativo o con montos fijos.
-				</p>
-			) : null}
-			<ul className="divide-line border-line mt-6 divide-y border-y empty:hidden">
-				{catalog.presets.map((preset) => {
-					const { defaults } = preset;
-					const missing = unavailableMembers(preset, catalog.people, names);
-					const suggestions = [
-						defaults.ruleKey && presetRuleLabel(catalog.rules, defaults.ruleKey),
-						defaults.merchantName,
-						kinds.find((k) => k.id === defaults.kindId)?.name,
-						defaults.household && "toda la casa",
-					].filter(Boolean);
-					return (
-						<li key={preset.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
-							<div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
-								<h2 className="font-semibold">{preset.name}</h2>
-								<p className="text-ink-muted mt-1 text-sm">
-									{splitMethods[preset.method]} ·{" "}
-									{preset.members
-										.map((m) => names.get(m.participantId) ?? "Persona no encontrada")
-										.join(", ")}
-								</p>
-								{suggestions.length ? (
-									<p className="text-positive-strong mt-1 text-sm">
-										Sugerida para {suggestions.join(" · ")}
-									</p>
-								) : null}
-								{missing.length ? (
-									<p className="text-danger mt-1 text-sm">
-										Revisa las personas sin acceso ({missing.join(", ")}).
-									</p>
-								) : null}
-							</div>
-							<div className="flex flex-wrap gap-1">
-								<Button
-									aria-label={`Editar ${preset.name}`}
-									variant="secondary"
-									onClick={() => show({ preset })}
-								>
-									Editar
-								</Button>
-								<Button
-									aria-label={`Eliminar ${preset.name}`}
-									variant="ghost"
-									className="text-danger"
-									onClick={() => show({ preset, deleting: true })}
-								>
-									Eliminar
-								</Button>
-							</div>
-						</li>
-					);
-				})}
-			</ul>
 			<Dialog
+				size={editor?.deleting ? "default" : "page"}
 				open={open}
 				onClose={dismiss}
 				title={
@@ -298,6 +320,7 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 							error={error}
 							kinds={kinds}
 							onCheck={onCheck}
+							onCancel={dismiss}
 							onDiscard={() => show(null)}
 							onResume={() => setConfirming(false)}
 							onSave={save}
@@ -307,6 +330,6 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 					)}
 				</div>
 			</Dialog>
-		</section>
+		</div>
 	);
 }

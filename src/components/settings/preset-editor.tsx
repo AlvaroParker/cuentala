@@ -1,6 +1,11 @@
 "use client";
 
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { Check, TriangleAlert } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { Dialog } from "@/components/ui/dialog";
+import { FilterChips } from "@/components/ui/filter-chips";
+import { PresetSplit } from "@/components/settings/preset-split";
 import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -48,6 +53,7 @@ interface EditorProps {
 	kinds: ExpenseKind[];
 	onCheck?: () => void;
 	checking: boolean;
+	onCancel: () => void;
 	onDiscard: () => void;
 	onResume: () => void;
 	onSave: (input: SplitPresetInput) => void;
@@ -172,6 +178,7 @@ export function PresetEditor({
 	kinds,
 	onCheck,
 	checking,
+	onCancel,
 	onDiscard,
 	onResume,
 	onSave,
@@ -293,7 +300,7 @@ export function PresetEditor({
 	return (
 		<form
 			onChange={() => setInvalidInput(false)}
-			className="flex h-[min(46rem,calc(100dvh-6rem))] min-h-80 min-w-0 flex-col [overflow-wrap:anywhere] sm:h-[min(46rem,calc(100dvh-9.5rem))]"
+			className="grid min-w-0 gap-5 [overflow-wrap:anywhere]"
 			noValidate
 			onFocus={(event) => {
 				if (event.target.matches("input, select")) lastField.current = event.target;
@@ -304,11 +311,7 @@ export function PresetEditor({
 			}}
 			ref={root}
 		>
-			{/* The fields scroll between the title and the total, so changing the method moves neither. */}
-			<div
-				className="-mx-2 min-h-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain px-2 pb-4 [overflow-anchor:none]"
-				inert={confirming}
-			>
+			<div inert={confirming}>
 				<fieldset disabled={pending} className="grid min-w-0 gap-5">
 					{replaced && current ? (
 						<p className="border-warning/25 bg-warning/8 rounded-xl border p-3 text-sm leading-5 text-pretty [overflow-wrap:anywhere]">
@@ -324,7 +327,7 @@ export function PresetEditor({
 									? clashes.name
 									: undefined
 						}
-						hint="Es lo que verá la casa al dividir un gasto."
+
 						id="presetName"
 						label="Nombre de la división"
 						maxLength={80}
@@ -333,21 +336,25 @@ export function PresetEditor({
 						placeholder="Ej. Compras de la semana"
 						value={form.name}
 					/>
-					<SelectField
-						id="method"
-						label="Cómo se divide"
-						value={method}
-						onChange={(event) => change({ method: event.target.value as Method })}
-						hint={hints[method]}
-					>
-						{Object.entries(splitMethods).map(([value, label]) => (
-							<option value={value} key={value}>
-								{label}
-							</option>
-						))}
-					</SelectField>
+					<div>
+						<FilterChips<Method>
+							label="Cómo se divide"
+							options={[
+								{ value: "equal", label: "Partes iguales" },
+								{ value: "percentage", label: "Porcentajes" },
+								{ value: "weight", label: "Por peso" },
+								{ value: "fixed", label: "Montos fijos" },
+							]}
+							value={method}
+							onChange={(method) => {
+								setInvalidInput(false);
+								change({ method });
+							}}
+						/>
+						<p className="text-ink-muted mt-2 text-sm">{hints[method]}</p>
+					</div>
 					<fieldset aria-describedby="preset-total" className="min-w-0">
-						<legend className="mb-2 text-sm font-semibold">Participantes</legend>
+						<legend className="sr-only">Participantes</legend>
 						{gone.length ? (
 							<p className="text-danger mb-2 text-sm leading-5 [overflow-wrap:anywhere]">
 								Al guardar se quitará a quienes ya no tienen acceso a la casa ({gone.join(", ")}).
@@ -363,12 +370,10 @@ export function PresetEditor({
 							const invalid = Boolean(
 								checked && part.error && (attempted || (visited[key] && text.trim())),
 							);
-							const messageId = `part-${person.id}-message`;
+							const messageId = `part-${person.id}-description`;
 							const input = {
 								"aria-describedby": messageId,
 								"aria-invalid": invalid,
-								className:
-									"border-control bg-paper text-ink placeholder:text-ink-muted focus:border-accent focus:ring-accent/15 aria-invalid:border-danger min-h-11 w-full min-w-0 rounded-xl border px-3 text-right text-base tabular-nums outline-none focus:ring-3 disabled:opacity-50 max-[255px]:pr-1 max-[255px]:text-xs max-[255px]:tracking-tight",
 								disabled: !checked,
 								id: `part-${person.id}`,
 								onBlur: () => setVisited((previous) => ({ ...previous, [key]: true })),
@@ -377,33 +382,45 @@ export function PresetEditor({
 								<div
 									key={person.id}
 									className={cn(
-										"border-line grid min-w-0 items-start gap-x-4 border-t py-2",
-										method === "percentage"
-											? "min-[20rem]:grid-cols-[minmax(0,1fr)_8.5rem]"
-											: method !== "equal" && "sm:grid-cols-[minmax(0,1fr)_15rem]",
+										"border-line grid min-w-0 items-center gap-x-3 border-t py-2.5 last:border-b",
+										method === "fixed"
+											? "sm:grid-cols-[minmax(0,1fr)_16rem]"
+											: method !== "equal" && "min-[341px]:grid-cols-[minmax(0,1fr)_120px]",
 									)}
 								>
-									<label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 text-sm font-medium [overflow-wrap:anywhere]">
-										<input
-											type="checkbox"
-											aria-describedby={
-												checked && members.length > MAX_PRESET_MEMBERS ? "preset-total" : undefined
-											}
-											className="accent-accent size-5 shrink-0"
-											checked={checked}
-											id={`member-${person.id}`}
-											onChange={(event) =>
-												// The order of the house, so undoing a change leaves nothing to save.
-												change({
-													selected: catalog.people
-														.filter(({ id }) =>
-															id === person.id ? event.target.checked : form.selected.includes(id),
-														)
-														.map(({ id }) => id),
-												})
-											}
-										/>
-										{displayName}
+									<label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 font-bold [overflow-wrap:anywhere]">
+										<span className="relative flex">
+											<input
+												type="checkbox"
+												aria-describedby={
+													checked && members.length > MAX_PRESET_MEMBERS
+														? "preset-total"
+														: undefined
+												}
+												className="peer border-control checked:bg-ink checked:border-ink bg-surface size-6 shrink-0 cursor-pointer appearance-none rounded-[7px] border-[1.5px] forced-colors:appearance-auto"
+												checked={checked}
+												id={`member-${person.id}`}
+												onChange={(event) =>
+													// The order of the house, so undoing a change leaves nothing to save.
+													change({
+														selected: catalog.people
+															.filter(({ id }) =>
+																id === person.id
+																	? event.target.checked
+																	: form.selected.includes(id),
+															)
+															.map(({ id }) => id),
+													})
+												}
+											/>
+											<Check
+												aria-hidden
+												className="text-surface pointer-events-none absolute top-1 left-1 hidden peer-checked:block forced-colors:invisible"
+												size={16}
+											/>
+										</span>
+										<Avatar size={40} name={displayName ?? ""} participantId={person.id} />
+										<span className="min-w-0">{displayName}</span>
 									</label>
 									{method !== "equal" ? (
 										<div className="min-w-0">
@@ -411,7 +428,8 @@ export function PresetEditor({
 												<MoneyInput
 													{...input}
 													aria-label={`${units.fixed} de ${displayName}`}
-													className={cn(input.className, "pl-6")}
+													className="text-base max-[340px]:text-sm"
+													label="Monto fijo"
 													key={method}
 													onValueChange={(value, unreadable) =>
 														write(person.id, unreadable ?? (value === null ? "" : String(value)))
@@ -421,27 +439,21 @@ export function PresetEditor({
 													value={part.value}
 												/>
 											) : (
-												<span className="flex items-center gap-2">
-													<input
-														{...input}
-														aria-label={`${units[method]} de ${displayName}`}
-														autoComplete="off"
-														inputMode={method === "percentage" ? "decimal" : "numeric"}
-														key={method}
-														onChange={(event) => write(person.id, event.target.value)}
-														value={text}
-													/>
-													{method === "percentage" ? (
-														<span aria-hidden className="text-ink-muted text-sm">
-															%
-														</span>
-													) : null}
-												</span>
+												<Field
+													{...input}
+													label={method === "percentage" ? "Porcentaje" : "Peso"}
+													aria-label={`${units[method]} de ${displayName}`}
+													autoComplete="off"
+													inputMode={method === "percentage" ? "decimal" : "numeric"}
+													key={method}
+													onChange={(event) => write(person.id, event.target.value)}
+													value={text}
+												/>
 											)}
 											{/* One line is always there: the value read back in full, or what is wrong. */}
 											<p
 												className={cn(
-													"mt-1 min-h-4 text-right text-xs leading-4 [overflow-wrap:anywhere] tabular-nums",
+													"mt-1 text-right text-sm leading-4 [overflow-wrap:anywhere] tabular-nums empty:hidden",
 													invalid ? "text-danger" : "text-ink-muted",
 												)}
 												id={messageId}
@@ -466,7 +478,33 @@ export function PresetEditor({
 							);
 						})}
 					</fieldset>
-					<fieldset className="border-line grid min-w-0 gap-4 border-t pt-3">
+					<div className="grid min-w-0 gap-3">
+						<PresetSplit
+							method={method}
+							names={names}
+							members={members.map((person, index) => ({
+								participantId: person.id,
+								...parts[index],
+							}))}
+						/>
+						<div
+							aria-live="polite"
+							className="flex min-h-6 flex-wrap items-center justify-between gap-x-3"
+							id="preset-total"
+						>
+							<strong
+								className={cn(
+									"flex items-center gap-2",
+									!summary.problem ? "text-positive" : showProblem && "text-danger",
+								)}
+							>
+								{summary.problem && showProblem && <TriangleAlert aria-hidden size={18} />}
+								{summary.problem ?? summary.result}
+							</strong>
+							<span className="text-ink-muted text-sm">{summary.text}</span>
+						</div>
+					</div>
+					<fieldset className="grid min-w-0 gap-3">
 						<legend className="pr-2 text-sm font-semibold">Sugerirla al agregar un gasto</legend>
 						<p className="text-ink-muted text-sm leading-5 text-pretty">
 							Es opcional. Si varias coinciden, gana la regla recurrente, luego el comercio, la
@@ -556,86 +594,61 @@ export function PresetEditor({
 				</fieldset>
 			</div>
 
-			<div className="border-line-strong grid shrink-0 gap-3 border-t pt-3 text-sm">
-				{confirming ? (
-					<div
-						aria-describedby="leave-detail"
-						aria-labelledby="leave-title"
-						className="grid gap-3"
-						role="alertdialog"
-					>
-						<div>
-							<p className="font-semibold" id="leave-title">
-								¿Salir sin guardar?
-							</p>
-							<p className="text-ink-muted leading-5" id="leave-detail">
-								Perderás los cambios de esta división.
-							</p>
-						</div>
-						<div className="flex flex-wrap justify-end gap-2">
-							<Button className="text-danger" onClick={onDiscard} variant="ghost">
-								Descartar cambios
-							</Button>
-							<Button id="keep-editing" onClick={onResume}>
-								Seguir editando
-							</Button>
-						</div>
-					</div>
-				) : (
+			<Dialog
+				title="¿Salir sin guardar?"
+				open={confirming}
+				onClose={onResume}
+				actions={
 					<>
-						<div
-							aria-live="polite"
-							className="flex flex-wrap items-center justify-between gap-x-3 leading-5 [overflow-wrap:anywhere] tabular-nums"
-							id="preset-total"
-						>
-							<span className="text-ink-muted">{summary.text}</span>
-							<strong
-								className={
-									!summary.problem
-										? "text-positive-strong"
-										: showProblem
-											? "text-danger"
-											: "text-ink"
-								}
-							>
-								{summary.problem ?? summary.result}
-							</strong>
-						</div>
-						{invalidInput || error || removed ? (
-							<p
-								className="text-danger leading-5 text-pretty outline-none"
-								ref={alert}
-								role="alert"
-								tabIndex={-1}
-							>
-								{removed
-									? "La división original ya no existe. Para crear otra, usa un nombre disponible. "
-									: null}
-								{invalidInput
-									? "No pudimos validar la división. Revisa el nombre, las personas y las sugerencias."
-									: error?.message}
-							</p>
-						) : null}
-						<div className="flex flex-wrap gap-2">
-							{onCheck ? (
-								<Button variant="secondary" disabled={pending} onClick={onCheck} type="button">
-									{pending ? "Revisando…" : "Revisar lista"}
-								</Button>
-							) : null}
-							<Button className="flex-1" disabled={pending} type="submit">
-								{pending && !onCheck
-									? checking
-										? "Revisando…"
-										: "Guardando…"
-									: removed
-										? "Guardar como nueva división"
-										: replaced && current
-											? "Reemplazar y guardar"
-											: "Guardar división"}
-							</Button>
-						</div>
+						<Button variant="danger" onClick={onDiscard}>
+							Descartar cambios
+						</Button>
+						<Button id="keep-editing" variant="secondary" onClick={onResume}>
+							Seguir editando
+						</Button>
 					</>
-				)}
+				}
+			>
+				Perderás los cambios de esta división.
+			</Dialog>
+			<div className="grid gap-3" inert={confirming}>
+				{invalidInput || error || removed ? (
+					<p
+						className="text-danger leading-5 text-pretty outline-none"
+						ref={alert}
+						role="alert"
+						tabIndex={-1}
+					>
+						{removed
+							? "La división original ya no existe. Para crear otra, usa un nombre disponible. "
+							: null}
+						{invalidInput
+							? "No pudimos validar la división. Revisa el nombre, las personas y las sugerencias."
+							: error?.message}
+					</p>
+				) : null}
+				<div className="flex flex-wrap gap-2">
+					{onCheck ? (
+						<Button variant="secondary" disabled={pending} onClick={onCheck} type="button">
+							{pending ? "Revisando…" : "Revisar lista"}
+						</Button>
+					) : null}
+					<Button disabled={pending} type="submit">
+						<Check size={18} aria-hidden />
+						{pending && !onCheck
+							? checking
+								? "Revisando…"
+								: "Guardando…"
+							: removed
+								? "Guardar como nueva división"
+								: replaced && current
+									? "Reemplazar y guardar"
+									: "Guardar división"}
+					</Button>
+					<Button disabled={pending} variant="secondary" onClick={onCancel}>
+						Cancelar
+					</Button>
+				</div>
 			</div>
 		</form>
 	);

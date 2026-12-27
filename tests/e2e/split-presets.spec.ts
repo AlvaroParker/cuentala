@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { saveNewExpense, signIn, uniqueName } from "./helpers";
 
+const chooseMethod = (page: Page, label: string) =>
+	page.getByRole("group", { name: "Cómo se divide" }).getByRole("button", { name: label }).click();
 async function openNewDivision(page: Page) {
 	await page.goto("/settings");
 	await page.getByRole("link", { name: /Divisiones guardadas/ }).click();
@@ -17,7 +19,7 @@ test("members explicitly apply a reviewed split and keep corrections after the a
 	const preset = uniqueName("Compras");
 	const merchant = uniqueName("Café");
 	await page.getByLabel("Nombre de la división").fill(preset);
-	await page.getByLabel("Cómo se divide").selectOption("percentage");
+	await chooseMethod(page, "Porcentajes");
 	await page.getByLabel("Alvaro", { exact: true }).check();
 	await page.getByLabel("Camila", { exact: true }).check();
 	await page.getByLabel("% de Alvaro").fill("33,33");
@@ -75,7 +77,7 @@ test("members explicitly apply a reviewed split and keep corrections after the a
 		await member.getByLabel("Descripción (opcional)").fill("Con propina");
 		await open.click();
 		await row.getByRole("button", { name: `Editar ${preset}` }).click();
-		await page.getByLabel("Cómo se divide").selectOption("equal");
+		await chooseMethod(page, "Partes iguales");
 		await page.getByRole("button", { name: "Guardar división" }).click();
 		await expect(row).toContainText("Partes iguales");
 		await apply.click();
@@ -88,7 +90,7 @@ test("members explicitly apply a reviewed split and keep corrections after the a
 		const start = await selector.boundingBox();
 		for (const amount of ["15000", "5001"]) {
 			await row.getByRole("button", { name: `Editar ${preset}` }).click();
-			await page.getByLabel("Cómo se divide").selectOption("fixed");
+			await chooseMethod(page, "Montos fijos");
 			await page.getByLabel("Monto fijo de Alvaro").fill(amount);
 			await page.getByRole("button", { name: "Guardar división" }).click();
 			await expect(page.getByRole("dialog")).toBeHidden();
@@ -123,11 +125,11 @@ test("comparing methods keeps the selector in place and leaving asks about the e
 }) => {
 	await signIn(page);
 	await openNewDivision(page);
-	const method = page.getByLabel("Cómo se divide");
+	const method = page.getByRole("group", { name: "Cómo se divide" });
 	const dialog = page.getByRole("dialog", { name: "Nueva división" });
 	const resume = page.getByRole("button", { name: "Seguir editando" });
 	await page.getByLabel("Alvaro", { exact: true }).check();
-	await method.selectOption("fixed");
+	await chooseMethod(page, "Montos fijos");
 	const fixed = page.getByLabel("Monto fijo de Alvaro");
 	await fixed.fill("9.007.199.254.740");
 	await fixed.blur();
@@ -135,13 +137,13 @@ test("comparing methods keeps the selector in place and leaving asks about the e
 	expect(await fixed.evaluate((input) => input.scrollWidth <= input.clientWidth)).toBe(true);
 	await method.scrollIntoViewIfNeeded();
 	const start = await method.boundingBox();
-	for (const option of ["equal", "percentage", "weight", "fixed"]) {
-		await method.selectOption(option);
+	for (const option of ["Partes iguales", "Porcentajes", "Por peso", "Montos fijos"]) {
+		await chooseMethod(page, option);
 		expect((await method.boundingBox())?.y).toBeCloseTo(start!.y, 0);
 	}
 
 	await fixed.focus();
-	await page.mouse.click(4, 4);
+	await dialog.getByRole("button", { name: "Volver" }).click();
 	await expect(resume).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expect(fixed).toBeFocused();
@@ -165,7 +167,7 @@ test("keeps a division editable while both saving and reading the list are offli
 	await field.fill(name);
 	await page.getByLabel("Alvaro", { exact: true }).check();
 	await page.getByLabel("Camila", { exact: true }).check();
-	await page.getByLabel("Cómo se divide").selectOption("fixed");
+	await chooseMethod(page, "Montos fijos");
 	const fixed = page.getByLabel("Monto fijo de Alvaro");
 	await fixed.fill("3500");
 	await page.context().setOffline(true);
