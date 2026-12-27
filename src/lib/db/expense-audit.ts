@@ -18,18 +18,30 @@ export interface AuditedExpense {
 	version: number;
 }
 
-export function readAuditedExpense(database: D1Database, householdId: string, id: string) {
+export function readAuditedExpense(
+	database: D1Database,
+	householdId: string,
+	id: string,
+	beforeEventId?: number,
+) {
+	// The web history starts at the page cursor. Undo line additions and removals on newer
+	// pages, including the boundary event, to distinguish receipt splits at that point.
 	return database
 		.prepare(
 			`SELECT e.id, e.name, e.amount_minor AS amountMinor, e.currency, e.expense_date AS expenseDate,
 			        e.deleted_at AS deletedAt, e.version, e.paid_by_participant_id AS payerId, k.name AS kindName,
-			        k.icon_key AS kindIconKey
+			        k.icon_key AS kindIconKey,
+			        COALESCE(json_array_length(e.itemization, '$.items'), 0) + COALESCE((
+			           SELECT SUM((h.before_json IS NOT NULL) - (h.after_json IS NOT NULL))
+			           FROM expense_history h
+			           WHERE h.expense_id=e.id AND h.id >= ? AND h.action='item_updated'
+			        ), 0) AS lineCount
 			 FROM expenses e
 			 JOIN expense_kinds k ON k.id = e.kind_id
 			 WHERE e.household_id = ? AND e.id = ?`,
 		)
-		.bind(householdId, id)
-		.first<AuditedExpense>();
+		.bind(beforeEventId ?? null, householdId, id)
+		.first<AuditedExpense & { lineCount: number }>();
 }
 
 export async function readHistoryNames(

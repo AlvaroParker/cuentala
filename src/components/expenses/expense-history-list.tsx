@@ -64,7 +64,7 @@ function Changes({ changes }: { changes: HistoryChange[] }) {
 }
 
 function ItemChanges({ items }: { items: HistoryChange[] }) {
-	const heading = `Líneas del recibo: ${items.length} ${items.length === 1 ? "cambio" : "cambios"}`;
+	const heading = `Líneas de la boleta: ${items.length} ${items.length === 1 ? "cambio" : "cambios"}`;
 	if (items.length <= MAX_OPEN_ITEMS) {
 		return (
 			<div className="grid gap-3">

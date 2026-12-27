@@ -2,7 +2,8 @@ import type { z } from "zod";
 import type { ExpenseHistoryEvent } from "@/lib/db/expense-history";
 import type { HistoryChange, HistoryEntry, HistoryEntryKind } from "@/lib/types/expense-history";
 import { ProductSchema } from "@/lib/types/product";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney } from "@/lib/util/format";
 import { describeProduct } from "@/lib/util/product-measure";
 
 type Event = z.infer<typeof ExpenseHistoryEvent>;
@@ -20,7 +21,7 @@ export interface HistoryNames {
 
 const UNKNOWN_PERSON = "Persona sin identificar";
 const SPLIT_MODES: Record<string, string> = {
-	custom: "Montos específicos",
+	custom: "Montos distintos",
 	equal: "Partes iguales",
 	open: "Cuenta abierta",
 };
@@ -47,6 +48,7 @@ export function buildHistoryEntries(
 	events: Event[],
 	names: HistoryNames,
 	currency: string,
+	lineCount = 0,
 ): HistoryEntry[] {
 	const operations: Event[][] = [];
 	for (const event of events) {
@@ -55,10 +57,25 @@ export function buildHistoryEntries(
 		if (current && isSameOperation(current[0], event)) current.unshift(event);
 		else operations.push([event]);
 	}
-	return operations.map((operation) => buildEntry(operation, names, currency));
+	// Both manual amounts and purchases by product are stored as "custom". Only the line
+	// events tell us which kind of split was in effect on either side of each correction.
+	return operations.map((operation) => {
+		const after = lineCount > 0;
+		for (const event of operation) {
+			if (event.action !== "item_updated") continue;
+			if (event.before) lineCount++;
+			if (event.after) lineCount--;
+		}
+		return buildEntry(operation, names, currency, { before: lineCount > 0, after });
+	});
 }
 
-function buildEntry(events: Event[], names: HistoryNames, currency: string): HistoryEntry {
+function buildEntry(
+	events: Event[],
+	names: HistoryNames,
+	currency: string,
+	itemized: { before: boolean; after: boolean },
+): HistoryEntry {
 	const money = (minor: number) => formatMoney(minor, currency);
 	const person = (id: string | null) => (id && names.participants.get(id)) || UNKNOWN_PERSON;
 	const base = {
@@ -109,7 +126,7 @@ function buildEntry(events: Event[], names: HistoryNames, currency: string): His
 					: "Un solo pago entre las personas indicadas en el acuerdo redujo varias deudas."
 				: typeof minor === "number"
 					? `La deuda ${movement} en ${money(minor)}. No hubo transferencia.`
-					: "No hubo transferencia de dinero.",
+					: "No hubo transferencia de plata.",
 		};
 	}
 	const { kind, title } = describeOperation(events);
@@ -119,6 +136,16 @@ function buildEntry(events: Event[], names: HistoryNames, currency: string): His
 	const payments: HistoryChange[] = [];
 	const correctedPayments = new Map<string, number>();
 	const proofs: HistoryChange[] = [];
+
+	// Adding products to a manual split leaves split_mode unchanged. With no other field
+	// edits the ledger records only line and share events, with no expense_updated snapshot.
+	if (
+		!itemized.before &&
+		itemized.after &&
+		!events.some(({ action }) => action === "expense_updated" || action === "created")
+	) {
+		entry.changes.push({ label: "División", before: "Montos distintos", after: "Por productos" });
+	}
 
 	for (const event of events) {
 		const { after, before } = event;
@@ -130,7 +157,7 @@ function buildEntry(events: Event[], names: HistoryNames, currency: string): His
 				break;
 			case "created":
 			case "expense_updated":
-				entry.changes.push(...describeFields(before, after, person, names, money));
+				entry.changes.push(...describeFields(before, after, person, names, money, itemized));
 				break;
 			case "participant_added":
 			case "participant_removed":
@@ -269,6 +296,7 @@ function describeFields(
 	person: (id: string | null) => string,
 	names: HistoryNames,
 	money: (minor: number) => string,
+	itemized: { before: boolean; after: boolean },
 ): HistoryChange[] {
 	// Compare IDs before formatting. A change of payer can leave every share amount unchanged.
 	const fields: [string, (snapshot: Snapshot) => string | null, ((value: string) => string)?][] = [
@@ -280,7 +308,7 @@ function describeFields(
 			"Fecha",
 			(value) => {
 				const date = text(value, "expenseDate");
-				return date && formatExpenseDate(date);
+				return date && shortDate(date);
 			},
 		],
 		[
@@ -288,7 +316,15 @@ function describeFields(
 			(value) => text(value, "kindId"),
 			(id) => names.kinds.get(id) ?? "Categoría eliminada",
 		],
-		["División", (value) => SPLIT_MODES[text(value, "splitMode") ?? ""] ?? null],
+		[
+			"División",
+			(value) => {
+				const mode = text(value, "splitMode");
+				if (mode === "custom" && (value === after ? itemized.after : itemized.before))
+					return "Por productos";
+				return SPLIT_MODES[mode ?? ""] ?? null;
+			},
+		],
 		["Comercio", (value) => text(value, "merchantName")],
 		["RUT del comercio", (value) => text(value, "merchantRut")],
 		["Tipo de documento", (value) => text(value, "receiptType")],
@@ -327,7 +363,7 @@ function describeItemChange(
 	person: (id: string | null) => string,
 	money: (minor: number) => string,
 ): HistoryChange {
-	const label = text(after ?? before, "label") ?? "Línea del recibo";
+	const label = text(after ?? before, "label") ?? "Línea de la boleta";
 	const price = (key: string) => (item: Snapshot) =>
 		typeof item?.[key] === "number" ? money(item[key]) : null;
 	const fields: [string, (item: Snapshot) => string | null][] = [

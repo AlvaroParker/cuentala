@@ -51,8 +51,9 @@ export function getExpenseHistoryView(
 		const { householdId } = actor;
 		// The version must be read before the impact. If the expense changes in between, the review
 		// carries an old version and its confirmation is rejected instead of applying unseen changes.
-		const expense = await readAuditedExpense(database, householdId, expenseId);
-		if (!expense) return null;
+		const audited = await readAuditedExpense(database, householdId, expenseId, beforeEventId);
+		if (!audited) return null;
+		const { lineCount, ...expense } = audited;
 		const [history, names] = await Promise.all([
 			readWholeOperations(householdId, expenseId, beforeEventId, database),
 			readHistoryNames(database, householdId, expenseId),
@@ -63,7 +64,7 @@ export function getExpenseHistoryView(
 		]);
 		return {
 			deletedBy: deletionActors.get(expenseId) ?? null,
-			entries: buildHistoryEntries(history.events, names, expense.currency),
+			entries: buildHistoryEntries(history.events, names, expense.currency, lineCount),
 			expense: { ...expense, payerName: names.participants.get(expense.payerId) ?? "Sin dato" },
 			nextBeforeEventId: history.nextBeforeEventId,
 			restoration,
