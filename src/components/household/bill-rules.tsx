@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Check, Pencil, Plus } from "lucide-react";
+import { Check, ChevronDown, Pencil, Plus } from "lucide-react";
 import { Page } from "@/components/layout/page";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -12,7 +12,9 @@ import { RowList } from "@/components/ui/list-row";
 import { formatMoney } from "@/lib/util/format";
 import { BillIcon } from "./bill-display";
 import { useSubview } from "./use-subview";
-import { Field, SelectField } from "@/components/ui/field";
+import { Field, FieldShell } from "@/components/ui/field";
+import { MoneyInput } from "@/components/ui/money-input";
+import { parseClpAmount, CLP_INPUT_ERROR } from "@/lib/util/clp-input";
 import { apiRequest } from "@/lib/api/client";
 import { BillRuleInput, type BillRule, type BillInbox } from "@/lib/types/household-bills";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
@@ -21,6 +23,73 @@ import type { HouseholdInformationItem } from "@/lib/types/household-information
 export interface RuleSettings {
 	providers: Pick<HouseholdInformationItem, "id" | "title" | "providerName">[];
 	kinds: ExpenseKind[];
+}
+
+/** Keep the native picker and let its selected label wrap at narrow widths. */
+function RuleSelect({
+	id,
+	name,
+	label,
+	options,
+	initial = "",
+}: {
+	id: string;
+	name: string;
+	label: string;
+	options: { value: string; label: string }[];
+	initial?: string;
+}) {
+	const [chosen, setChosen] = useState(initial);
+	const current = options.find((option) => option.value === chosen) ?? options[0];
+	return (
+		<FieldShell id={id} label={label}>
+			<span
+				aria-hidden
+				className="flex min-h-[26px] min-w-0 items-center justify-between gap-2 text-base leading-[1.3] font-[650]"
+			>
+				<span className="min-w-0">{current.label}</span>
+				<ChevronDown size={17} className="shrink-0" />
+			</span>
+			<select
+				id={id}
+				name={name}
+				value={current.value}
+				onChange={(event) => setChosen(event.target.value)}
+				className="absolute inset-0 size-full cursor-pointer text-base opacity-0"
+			>
+				{options.map((option) => (
+					<option key={option.value} value={option.value}>
+						{option.label}
+					</option>
+				))}
+			</select>
+		</FieldShell>
+	);
+}
+
+const intervals = Array.from({ length: 60 }, (_, index) => ({
+	value: String(index + 1),
+	label: index === 0 ? "Todos los meses" : `Cada ${index + 1} meses`,
+}));
+
+function EstimatedAmount({ initial }: { initial?: number }) {
+	const [amount, setAmount] = useState(initial ?? null);
+	const [raw, setRaw] = useState<string>();
+	return (
+		<MoneyInput
+			id="amount"
+			name="amount"
+			label="Monto estimado (opcional)"
+			className="text-left"
+			value={amount}
+			unreadable={raw}
+			error={raw ? CLP_INPUT_ERROR : undefined}
+			onValueChange={(value, text) => {
+				setAmount(value);
+				setRaw(text);
+			}}
+		/>
+	);
 }
 
 export function BillRules({
@@ -83,6 +152,7 @@ export function BillRules({
 		setGeneration((n) => n + 1);
 	}
 	const members = inbox.participants.filter((p) => p.active);
+	const people = members.map((m) => ({ value: m.id, label: names.get(m.id)! }));
 	const inactive =
 		rule &&
 		[...rule.participantIds, rule.responsibleId, rule.paidByParticipantId].some(
@@ -102,6 +172,12 @@ export function BillRules({
 			document.getElementById("label")?.focus();
 			return setError("Escribe el nombre de la cuenta.");
 		}
+		const amount = value("amount");
+		const expectedAmountMinor = amount ? parseClpAmount(amount) : undefined;
+		if (expectedAmountMinor === null) {
+			document.getElementById("amount")?.focus();
+			return;
+		}
 		const kindId = value("kindId");
 		const merchantName = value("merchantName");
 		const participantIds = data.getAll("participantIds");
@@ -120,7 +196,7 @@ export function BillRules({
 			endMonth: value("endMonth"),
 			intervalMonths: Number(value("intervalMonths")),
 			dueDay: Number(value("dueDay")) || undefined,
-			expectedAmountMinor: value("amount") ? Number(value("amount")) : undefined,
+			expectedAmountMinor,
 			enabled: data.has("enabled"),
 			kindId,
 			merchantName,
@@ -232,20 +308,19 @@ export function BillRules({
 						defaultValue={rule?.label}
 					/>
 					<div className="grid min-w-0 gap-1">
-						<SelectField
+						<RuleSelect
 							id="provider"
 							name="providerId"
-							label="Proveedor de Casa"
-							defaultValue={rule?.providerId ?? ""}
-						>
-							<option value="">Sin proveedor asociado</option>
-							{settings.providers.map((p) => (
-								<option key={p.id} value={p.id}>
-									{p.title}
-									{p.providerName ? " · " + p.providerName : ""}
-								</option>
-							))}
-						</SelectField>
+							label="Proveedor"
+							initial={rule?.providerId}
+							options={[
+								{ value: "", label: "Sin proveedor asociado" },
+								...settings.providers.map((p) => ({
+									value: p.id,
+									label: p.title + (p.providerName ? " · " + p.providerName : ""),
+								})),
+							]}
+						/>
 						<Link
 							href="/household/information"
 							className="text-accent-strong inline-flex min-h-11 items-center text-sm underline underline-offset-4"
@@ -256,17 +331,7 @@ export function BillRules({
 						</Link>
 					</div>
 					<div className="grid min-w-0 gap-3 min-[380px]:grid-cols-2">
-						<Field
-							label="Estimado en CLP"
-							id="amount"
-							name="amount"
-							type="number"
-							min={0}
-							max={Number.MAX_SAFE_INTEGER}
-							inputMode="numeric"
-							placeholder="Opcional"
-							defaultValue={rule?.expectedAmountMinor}
-						/>
+						<EstimatedAmount initial={rule?.expectedAmountMinor} />
 						<Field
 							label="Día de vencimiento"
 							id="dueDay"
@@ -278,30 +343,22 @@ export function BillRules({
 							defaultValue={rule?.dueDay}
 							placeholder="1 a 31"
 						/>
-						<Field
-							label="Cada cuántos meses"
+						<RuleSelect
 							id="intervalMonths"
 							name="intervalMonths"
-							type="number"
-							required
-							min={1}
-							max={60}
-							inputMode="numeric"
-							defaultValue={rule?.intervalMonths ?? 1}
+							label="Cada cuánto"
+							options={intervals}
+							initial={String(rule?.intervalMonths ?? 1)}
 						/>
-						<SelectField
-							label="Responsable"
+						<RuleSelect
 							id="responsible"
 							name="responsibleId"
-							defaultValue={rule?.responsibleId ?? ""}
-						>
-							<option value="">Sin asignar</option>
-							{members.map((m) => (
-								<option key={m.id} value={m.id}>
-									{names.get(m.id)}
-								</option>
-							))}
-						</SelectField>
+							label="Responsable"
+							initial={rule?.responsibleId}
+							options={[{ value: "", label: "Sin asignar" }, ...people]}
+						/>
+					</div>
+					<div className="grid min-w-0 gap-3 min-[520px]:grid-cols-2">
 						<Field
 							label="Desde"
 							id="startMonth"
@@ -374,32 +431,23 @@ export function BillRules({
 								maxLength={150}
 								defaultValue={rule?.merchantName}
 							/>
-							<SelectField
-								label="Categoría"
+							<RuleSelect
 								id="kindId"
 								name="kindId"
-								defaultValue={rule?.kindId ?? ""}
-							>
-								<option value="">Todas</option>
-								{settings.kinds.map((k) => (
-									<option key={k.id} value={k.id}>
-										{k.name}
-									</option>
-								))}
-							</SelectField>
-							<SelectField
-								label="Quién pagó el gasto"
+								label="Categoría"
+								initial={rule?.kindId}
+								options={[
+									{ value: "", label: "Todas" },
+									...settings.kinds.map((k) => ({ value: k.id, label: k.name })),
+								]}
+							/>
+							<RuleSelect
 								id="paidBy"
 								name="paidByParticipantId"
-								defaultValue={rule?.paidByParticipantId ?? ""}
-							>
-								<option value="">Cualquier integrante</option>
-								{members.map((m) => (
-									<option key={m.id} value={m.id}>
-										{names.get(m.id)}
-									</option>
-								))}
-							</SelectField>
+								label="Quién pagó el gasto"
+								initial={rule?.paidByParticipantId}
+								options={[{ value: "", label: "Cualquier integrante" }, ...people]}
+							/>
 						</div>
 					</Disclosure>
 					<ChoiceField
