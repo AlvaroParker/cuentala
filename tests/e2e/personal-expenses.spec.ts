@@ -37,7 +37,10 @@ test("filters and settles the signed-in user's pending expense shares", async ({
 	}
 
 	await page.getByRole("button", { name: "Marcar pagado: Alvaro" }).click();
-	await page.getByRole("button", { name: "Marcar pagado sin comprobante" }).click();
+	await page
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.click();
 	await expect(page.getByText("Reembolsado", { exact: true })).toBeVisible();
 
 	await page.goto("/expenses?pending=mine");

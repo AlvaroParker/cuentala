@@ -697,6 +697,7 @@ export function TransferForm({
 								tabIndex={-1}
 							>
 								Le debes {formatMoney(totalOwed)} a {recipient.name}
+								{expenses.length > 1 && " en total"}
 							</h2>
 							{bankTransferDetails && (
 								<p className="text-ink-muted text-[.9375rem]">

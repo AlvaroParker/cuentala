@@ -31,12 +31,13 @@ export type ExpensePreview = Pick<
 	| "expenseDate"
 	| "splitMode"
 	| "deletedAt"
-> & { shares: Share[]; payer: Person };
+> & { shares: Share[]; payer: Person; reusePayment?: boolean };
 
 /** Keep proof identifiers, payment reviews and private audit fields off the list client. */
 export function expensePreview(
 	expense: ExpenseSummary,
 	names: ReadonlyMap<string, string>,
+	viewer: string,
 ): ExpensePreview {
 	const person = ({ id, name }: Person) => ({ id, name: names.get(id) ?? name });
 	return {
@@ -50,6 +51,9 @@ export function expensePreview(
 		hasReceipt: expense.hasReceipt,
 		itemized: expense.itemized,
 		splitMode: expense.splitMode,
+		reusePayment: expense.shares.some(
+			(share) => share.participant.id === viewer && share.paymentEffect?.kind === "reuse",
+		),
 		shares: expense.shares.map((share) => ({
 			id: share.id,
 			participant: person(share.participant),

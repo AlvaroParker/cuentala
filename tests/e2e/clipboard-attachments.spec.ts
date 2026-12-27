@@ -67,12 +67,12 @@ test("pastes and replaces an individual payment proof", async ({ page }) => {
 	await prepareExpense(page);
 	await saveNewExpense(page);
 	await page.getByRole("button", { name: "Marcar pagado: Alvaro" }).click();
-	const dialog = page.getByRole("dialog", { name: "Registrar pago" });
+	const dialog = page.getByRole("dialog", { name: "Marcar pagado" });
 	await copyImage(page);
 	await dialog.getByRole("button", { name: "Pegar imagen" }).focus();
 	await page.keyboard.press("ControlOrMeta+V");
 	await expect(dialog.getByRole("status")).toContainText("Archivo seleccionado:");
-	await dialog.getByRole("button", { name: "Marcar pagado y subir comprobante" }).click();
+	await dialog.getByRole("button", { name: "Marcar pagado", exact: true }).click();
 	const proof = page.getByRole("link", { name: "Ver comprobante de pago de Alvaro" });
 	await expect(proof).toBeVisible();
 	await expectStoredImage(page, await proof.getAttribute("href"));

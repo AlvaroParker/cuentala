@@ -3,7 +3,7 @@
 import { ImagePlus, LoaderCircle, PencilLine, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
 	PaymentProofViewer,
 	PreviousPaymentProofs,
@@ -16,7 +16,7 @@ import { Notice } from "@/components/ui/notice";
 import { SplitBar } from "@/components/ui/split-bar";
 import { SectionHeading } from "@/components/layout/page";
 import { PersonShare, remainingMinor, splitLabel, splitParts } from "./expense-summary";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
@@ -309,15 +309,24 @@ export function ReimbursementList({
 
 	const paymentButtonLabel = paymentShare
 		? paymentShare.status === "pending"
-			? file
-				? "Marcar pagado y subir comprobante"
-				: "Marcar pagado sin comprobante"
+			? "Marcar pagado"
 			: paymentShare.paymentProof
 				? "Reemplazar comprobante"
 				: "Guardar comprobante"
 		: "Guardar";
 
 	const ownShare = shares.find((share) => share.participant.id === currentUser.participantId);
+	const reuseButton = useRef<HTMLButtonElement>(null);
+	// Consume the preview shortcut once. If the money is no longer reusable, the
+	// fresh detail has no such button, so we never start a new payment instead.
+	useEffect(() => {
+		const url = new URL(window.location.href);
+		if (url.searchParams.get("reutilizar") !== "1") return;
+		url.searchParams.delete("reutilizar");
+		window.history.replaceState(null, "", url);
+		reuseButton.current?.focus({ preventScroll: true });
+		reuseButton.current?.click();
+	}, []);
 	return (
 		<div className="grid min-w-0 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
 			<div className="min-w-0">
@@ -459,22 +468,17 @@ export function ReimbursementList({
 														</Button>
 													</>
 												) : manageable ? (
-													<>
-														{["Marcar pagado", "Adjuntar comprobante"].map((label) => (
-															<Button
-																key={label}
-																variant="text"
-																aria-label={`${label}: ${share.participant.name}`}
-																disabled={pending}
-																onClick={(event) => {
-																	gesture.remember(event);
-																	openPaymentDialog(share);
-																}}
-															>
-																{label}
-															</Button>
-														))}
-													</>
+													<Button
+														variant="text"
+														aria-label={`Marcar pagado: ${share.participant.name}`}
+														disabled={pending}
+														onClick={(event) => {
+															gesture.remember(event);
+															openPaymentDialog(share);
+														}}
+													>
+														Marcar pagado
+													</Button>
 												) : null}
 											</div>
 										) : null}
@@ -498,7 +502,7 @@ export function ReimbursementList({
 			</div>
 			{actions && (
 				<aside className="grid min-w-0 gap-5">
-					{canPay && ownShare && remainingMinor(ownShare) > 0 && (
+					{canPay && ownShare?.paidToParticipantId && remainingMinor(ownShare) > 0 && (
 						<Panel className="grid gap-4">
 							<SectionHeading>
 								Te toca {formatMoney(remainingMinor(ownShare), currency)}
@@ -506,16 +510,25 @@ export function ReimbursementList({
 							{payeeBankTransferDetails && (
 								<BankAccountCopyAction details={payeeBankTransferDetails} />
 							)}
-							<Button
-								arrow
-								disabled={pending}
-								onClick={(event) => {
-									gesture.remember(event);
-									openPaymentDialog(ownShare);
-								}}
-							>
-								Registrar pago a {payeeName}
-							</Button>
+							{ownShare.paymentEffect?.kind === "reuse" ? (
+								<Button
+									ref={reuseButton}
+									disabled={pending}
+									onClick={(event) => {
+										gesture.remember(event);
+										openPaymentDialog(ownShare);
+									}}
+								>
+									Marcar pagado
+								</Button>
+							) : (
+								<ButtonLink
+									href={`/transfers/new?to=${encodeURIComponent(ownShare.paidToParticipantId)}`}
+									arrow
+								>
+									Registrar pago a {payeeName}
+								</ButtonLink>
+							)}
 						</Panel>
 					)}
 					{actions}
@@ -602,7 +615,7 @@ export function ReimbursementList({
 				}
 				onClose={() => !pending && setDialog(null)}
 				open={Boolean(paymentShare)}
-				title={paymentShare?.status === "paid" ? "Comprobante de pago" : "Registrar pago"}
+				title={paymentShare?.status === "paid" ? "Comprobante de pago" : "Marcar pagado"}
 			>
 				<div className="grid gap-5">
 					{paymentShare?.status === "pending" ? (

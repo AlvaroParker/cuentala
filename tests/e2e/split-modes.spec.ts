@@ -142,7 +142,10 @@ test("lets an open-share owner adjust their amount while the payer absorbs the r
 			participantPage.getByRole("button", { name: "Cambiar monto: Camila" }),
 		).toBeFocused();
 		await participantPage.getByRole("button", { name: "Marcar pagado: Camila" }).click();
-		await participantPage.getByRole("button", { name: "Marcar pagado sin comprobante" }).click();
+		await participantPage
+			.getByRole("dialog", { name: "Marcar pagado" })
+			.getByRole("button", { name: "Marcar pagado", exact: true })
+			.click();
 		await expect(participantPage.getByText("Reembolsado", { exact: true })).toBeVisible();
 		await expect(
 			participantPage.getByRole("button", { name: "Cambiar monto: Camila" }),

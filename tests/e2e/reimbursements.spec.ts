@@ -18,14 +18,15 @@ test("marks a reimbursement paid and updates the dashboard", async ({ page }) =>
 		page.getByRole("complementary").getByRole("button", { name: "Copiar datos bancarios" }),
 	).toBeVisible();
 	await paidButton.click();
-	await page
-		.getByRole("dialog", { name: "Registrar pago" })
-		.getByRole("button", { name: "Copiar datos bancarios" })
-		.click();
+	const dialog = page.getByRole("dialog", { name: "Marcar pagado" });
+	await expect(dialog.getByRole("button", { name: "Pegar imagen" })).toHaveAccessibleDescription(
+		/Toda la casa podrá ver este archivo, incluso en el historial de pagos/,
+	);
+	await dialog.getByRole("button", { name: "Copiar datos bancarios" }).click();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
 		"Alvaro\n18.972.631-7\nCuenta Corriente\n001234567\nBanco de Chile\nalvaro@example.com",
 	);
-	await page.getByRole("button", { name: "Marcar pagado sin comprobante" }).click();
+	await dialog.getByRole("button", { name: "Marcar pagado", exact: true }).click();
 	await expect(page.getByText("Reembolsado")).toBeVisible();
 	await page.goto("/");
 	await expect(page.getByRole("heading", { name: /deudas por persona/i })).toBeVisible();
@@ -122,9 +123,21 @@ test("pays every pending expense owed to one person from the dashboard", async (
 	await other.close();
 
 	// Apply the existing bulk payment again. Do not leave unused money for the next payment.
-	await page.getByRole("button", { name: "Marcar pagado: Alvaro" }).click();
-	await expect(page.getByRole("dialog")).toContainText("Volveremos a aplicar");
-	await page.getByRole("button", { name: "Marcar pagado sin comprobante" }).click();
+	if (page.viewportSize()!.width >= 1024) {
+		const name = await page.getByRole("heading", { level: 1 }).innerText();
+		await page.goto(`/expenses?q=${encodeURIComponent(name)}`);
+		const preview = page.getByRole("complementary", { name: "Detalle del gasto" });
+		await expect(preview.getByRole("link", { name: /Registrar pago/ })).toHaveCount(0);
+		await preview.getByRole("link", { name: "Marcar pagado" }).click();
+		await expect(page.getByRole("dialog")).toContainText("Volveremos a aplicar");
+		await page.keyboard.press("Escape");
+	}
+	const panel = page.getByRole("complementary");
+	await expect(panel.getByRole("link", { name: /Registrar pago/ })).toHaveCount(0);
+	await panel.getByRole("button", { name: "Marcar pagado" }).click();
+	const reuse = page.getByRole("dialog", { name: "Marcar pagado" });
+	await expect(reuse).toContainText("Volveremos a aplicar");
+	await reuse.getByRole("button", { name: "Marcar pagado", exact: true }).click();
 	await expect(page.getByText("Reembolsado")).toBeVisible();
 });
 

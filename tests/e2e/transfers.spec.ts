@@ -155,6 +155,35 @@ test("keeps an open transfer draft only when the same account signs in again", a
 	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveCount(0);
 });
 
+test("both expense panels start the same transfer for all debts to the payer", async ({
+	page,
+	isMobile,
+}) => {
+	const { creditorId, urls, names } = await startDebt(page, [5_000, 8_171]);
+	const transfer = `/transfers/new?to=${creditorId}`;
+	async function checkTransfer() {
+		const link = page.getByRole("link", { name: "Registrar pago a Trinidad" });
+		await expect(link).toHaveAttribute("href", transfer);
+		await link.click();
+		await expect(page).toHaveURL(transfer);
+		await expect(
+			page.getByRole("heading", { name: "Le debes $13.171 a Trinidad en total" }),
+		).toBeVisible();
+		await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("13.171");
+	}
+	if (!isMobile) {
+		await page.goto(`/expenses?q=${encodeURIComponent(names[1])}`);
+		await expect(page.getByRole("link", { name: "Ver gasto completo" })).toHaveAttribute(
+			"href",
+			urls[1],
+		);
+		await checkTransfer();
+	}
+	await page.goto(urls[1]);
+	await expect(page.getByRole("heading", { name: "Te toca $8.171" })).toBeVisible();
+	await checkTransfer();
+});
+
 test("records a partial transfer once when the answer to the first attempt is lost", async ({
 	browser,
 	page,

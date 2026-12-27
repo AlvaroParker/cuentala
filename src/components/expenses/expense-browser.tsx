@@ -98,10 +98,16 @@ export function ExpenseBrowser({
 						{expenseBalance(selected, viewer).owes && selected.currency === DEFAULT_CURRENCY && (
 							<ButtonLink
 								className="mt-5 w-full"
-								href={`/transfers/new?to=${encodeURIComponent(selected.payer.id)}`}
+								href={
+									selected.reusePayment
+										? `/expenses/${selected.id}?reutilizar=1`
+										: `/transfers/new?to=${encodeURIComponent(selected.payer.id)}`
+								}
 								arrow
 							>
-								Registrar pago a {selected.payer.name}
+								{selected.reusePayment
+									? "Marcar pagado"
+									: `Registrar pago a ${selected.payer.name}`}
 							</ButtonLink>
 						)}
 						<ButtonLink href={`/expenses/${selected.id}`} variant="text" arrow>

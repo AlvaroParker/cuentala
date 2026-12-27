@@ -63,10 +63,16 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 			}),
 		{ times: 1 },
 	);
-	await page.getByRole("button", { name: "Marcar pagado y subir comprobante" }).click();
+	await page
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.click();
 	await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Este intento no guardó");
 	await expect(page.getByRole("dialog").getByText("transferencia.png")).toBeVisible();
-	await page.getByRole("button", { name: "Marcar pagado y subir comprobante" }).press("Enter");
+	await page
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.press("Enter");
 
 	const proofLink = page.getByRole("link", { name: "Ver comprobante de pago de Camila" });
 	await expect(proofLink).toBeVisible();
@@ -74,7 +80,10 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 	expect(href).toMatch(/\/expense-shares\/[^/]+\/proof$/);
 	expect(await page.evaluate(async (url) => (await fetch(url)).status, href!)).toBe(200);
 
-	await stale.getByRole("button", { name: "Marcar pagado y subir comprobante" }).click();
+	await stale
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.click();
 	await expect(stale.getByText(/El pago o su comprobante cambió/)).toBeVisible();
 	await expect(stale.getByText("transferencia.png")).toBeVisible();
 	await stale.getByRole("button", { name: "Marcar pendiente: Camila" }).click();
@@ -150,7 +159,7 @@ test("asks for a new review when the expense is edited while its payment is open
 	}
 
 	// Nothing is recorded at the old amount, and the open dialog shows what is owed now.
-	const confirm = dialog.getByRole("button", { name: "Marcar pagado sin comprobante" });
+	const confirm = dialog.getByRole("button", { name: "Marcar pagado", exact: true });
 	await confirm.click();
 	await expect(dialog.getByRole("alert")).toContainText("No registramos ningún pago");
 	await expect(dialog).toContainText("Camila debe $4.000 a Alvaro.");

@@ -221,7 +221,10 @@ test("reviews who a correction and a deletion affect, again if the expense chang
 		await signIn(camila, "camila");
 		await camila.goto(expenseUrl);
 		await camila.getByRole("button", { name: "Marcar pagado: Camila" }).click();
-		await camila.getByRole("button", { name: "Marcar pagado sin comprobante" }).click();
+		await camila
+			.getByRole("dialog", { name: "Marcar pagado" })
+			.getByRole("button", { name: "Marcar pagado", exact: true })
+			.click();
 		await expect(camila.getByText("Reembolsado", { exact: true })).toBeVisible();
 	} finally {
 		await context.close();

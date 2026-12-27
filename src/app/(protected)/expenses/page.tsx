@@ -60,7 +60,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 		({ id }) => !roster.inactiveIds.has(id) || id === query.payer,
 	);
 	const expenses = result.val.expenses.map((expense) =>
-		expensePreview(expense, roster.participants),
+		expensePreview(expense, roster.participants, actor.participantId),
 	);
 	const filtered = Boolean(query.q || query.payer || query.kind || query.dateFrom || query.dateTo);
 	return (
