@@ -104,6 +104,14 @@ test("a departure bill stays in place, survives accidents, and is sent once", as
 	await form.getByRole("button", { name: "Descartar" }).click();
 	await expect(form).toBeHidden();
 	await expect(opener).toBeFocused();
+	// This account belongs only to this scenario. Keep the shared fixture roster stable.
+	expect(
+		(
+			await leaver.page.request.post("/api/households/leave", {
+				data: { householdId: leaver.householdId },
+			})
+		).ok(),
+	).toBe(true);
 	await leaver.context.close();
 });
 
@@ -235,6 +243,14 @@ test("an agreement is undone after someone left only when the same people accept
 		data: { name: uniqueName("Casa de cierre") },
 	});
 	expect(home.status()).toBe(201);
+	// The owner only joined the shared fixture to register. The agreement uses the new home.
+	expect(
+		(
+			await admin.request.post("/api/households/leave", {
+				data: { householdId: owner.householdId },
+			})
+		).ok(),
+	).toBe(true);
 	const leaver = await join(browser, admin, "Persona que sale");
 	const middle = await join(browser, admin, "Del medio");
 	const last = await join(browser, admin, "Quien recibe");

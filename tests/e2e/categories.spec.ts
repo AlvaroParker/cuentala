@@ -35,8 +35,26 @@ test("lets an admin create and edit an icon category, then use and filter it", a
 	await page.getByLabel("¿Qué pagaron?").fill(expenseName);
 	await page.getByLabel("Categoría").selectOption({ label: editedName });
 	await page.getByLabel("Monto en pesos").fill("12000");
-	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	// Large households use pickers for the same choices.
+	const participants = page.getByRole("group", { name: "¿Entre quiénes se divide?" });
+	const picker = participants.getByRole("button");
+	if (await picker.isVisible()) {
+		await picker.click();
+		const dialog = page.getByRole("dialog", { name: "¿Entre quiénes se divide?" });
+		for (const box of await dialog.getByRole("checkbox").all()) await box.uncheck();
+		for (const name of ["Alvaro", "Camila"])
+			await dialog.getByRole("checkbox", { name, exact: true }).check();
+		await dialog.getByRole("button", { name: "Listo" }).click();
+		await page.getByRole("group", { name: "¿Quién pagó?" }).getByRole("button").click();
+		await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+		await page
+			.getByRole("dialog", { name: "¿Quién pagó?" })
+			.getByRole("button", { name: "Listo" })
+			.click();
+	} else {
+		await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
+		await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	}
 	await saveNewExpense(page);
 	await expect(page).toHaveURL(/\/expenses\/[0-9a-f-]+$/);
 	await expect(page.getByText(editedName, { exact: false })).toBeVisible();
