@@ -39,7 +39,7 @@ test("keeps the device choice and login form available after a connection failur
 	await page.goto("/login");
 	await page.getByLabel("Usuario").fill("invited-person");
 	await page.getByLabel("Contraseña").fill("fictional-local-value");
-	const remember = page.getByRole("checkbox", { name: "Recordar este dispositivo" });
+	const remember = page.getByRole("checkbox", { name: "Mantener sesión iniciada por 30 días" });
 	await remember.check();
 	await page.route("**/api/auth/**", (route) => route.abort());
 	await page.getByRole("button", { name: "Ingresar" }).click();

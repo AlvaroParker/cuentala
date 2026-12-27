@@ -87,7 +87,7 @@ function SearchForm({ query }: { query: ProductHistoryQuery }) {
 					defaultChecked={query.matchNames}
 					name="matchNames"
 					value="true"
-					hint="Productos sin código o comercios sin RUT podrían coincidir por error."
+					hint="Puede juntar productos distintos."
 				/>
 			</form>
 		</Panel>

@@ -148,7 +148,6 @@ export function ExportSettings({ canManage, householdName }: ExportSettingsProps
 						className="border-line mt-1.5 border-t"
 						id="files"
 						label="Incluir boletas y comprobantes"
-						hint="La descarga puede tardar más y ocupar más espacio."
 						name="files"
 						checked={attachments}
 						onChange={(event) => setAttachments(event.currentTarget.checked)}

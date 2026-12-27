@@ -36,7 +36,8 @@ evitarlo, prioriza publicar una corrección que mantenga la gestión de sesiones
 
 ## Duración de las sesiones
 
-Al ingresar, cada persona decide si marca **Recordar este dispositivo**.
+Al ingresar, cada persona decide si marca **Mantener sesión iniciada**. La opción muestra
+la duración configurada, por defecto 30 días.
 
 | Sesión     | Termina                                                                  |
 | ---------- | ------------------------------------------------------------------------ |

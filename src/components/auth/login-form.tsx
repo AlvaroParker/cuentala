@@ -100,15 +100,8 @@ export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 			<ChoiceField
 				id="remember"
 				name="remember"
-				label="Recordar este dispositivo"
+				label={`Mantener sesión iniciada por ${formatCount(sessionPolicy.rememberedDays, "día", "días")}`}
 				className="py-0"
-				hint={
-					<>
-						Mantén la sesión por {formatCount(sessionPolicy.rememberedDays, "día", "días")} solo en
-						tu equipo. Sin marcar, se cierra tras{" "}
-						{formatCount(sessionPolicy.idleHours, "hora", "horas")} sin uso o al cumplir 24 horas.
-					</>
-				}
 			/>
 			<Button
 				arrow

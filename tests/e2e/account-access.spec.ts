@@ -272,7 +272,7 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 	for (const device of devices) await signIn(device, username);
 
 	await page.goto("/login");
-	await page.getByLabel("Recordar este dispositivo").check();
+	await page.getByLabel("Mantener sesión iniciada por 30 días").check();
 	await page.getByLabel("Usuario").fill(username);
 	await page.getByLabel("Contraseña").fill(password());
 	await page.getByRole("button", { name: "Ingresar" }).click();

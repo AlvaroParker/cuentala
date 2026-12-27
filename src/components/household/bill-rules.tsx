@@ -437,7 +437,7 @@ export function BillRules({
 						className="border-line border-y py-3.5"
 						defaultChecked={rule?.enabled ?? true}
 						label="Regla activa"
-						hint="Los cambios valen para los meses sin movimientos. Se conservan las cuentas que ya gestionaste."
+						hint="Las cuentas que ya gestionaste no cambian."
 					/>
 					<div className="grid min-h-5 text-sm">
 						<p role="status" className="text-pending-strong">
