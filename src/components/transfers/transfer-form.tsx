@@ -256,7 +256,7 @@ export function TransferForm({
 		// the bank says: never suggest writing a smaller one just to get through.
 		else if (exceedsDebt)
 			next.amount = `Le debes ${formatMoney(totalOwed)} y este monto lo supera en ${formatMoney(amountMinor - totalOwed)}. Revisa en tu banco cuánto transferiste. Si es correcto, puede faltar un gasto por registrar.`;
-		if (!paidOn) next.paidOn = "Indica qué día hiciste la transferencia.";
+		if (!paidOn) next.paidOn = "Indica cuándo transferiste.";
 		else if (paidOn > santiagoDate()) next.paidOn = "La fecha no puede ser futura.";
 		if (choice.mode === "chosen") {
 			if (!chosen.length) next.expenses = "Elige al menos un gasto.";
@@ -663,6 +663,7 @@ export function TransferForm({
 			? allocateTransfer(choice.mode === "chosen" ? chosen : expenses, amountMinor)
 			: null;
 	const remaining = totalOwed - (amountMinor ?? 0);
+	const overpayment = exceedsDebt && errors.amount;
 	const projected = lines
 		? remaining
 			? `Te quedan ${formatMoney(remaining)} por pagar`
@@ -726,12 +727,16 @@ export function TransferForm({
 
 					<MoneyInput
 						variant="large"
+						required
 						disabled={pending}
 						id="transfer-amount"
 						label="¿Cuánto transferiste?"
 						value={amount.trim() ? parseClpAmount(amount) : null}
 						unreadable={invalidAmount}
-						error={errors.amount}
+						error={
+							overpayment ? `Son ${formatMoney(-remaining)} más de lo que le debes.` : errors.amount
+						}
+						aria-describedby={overpayment ? "transfer-overpayment" : undefined}
 						onValueChange={(value, raw) =>
 							edit(() => setAmount(raw ?? value?.toString() ?? ""), "amount")
 						}
@@ -760,6 +765,7 @@ export function TransferForm({
 						error={errors.paidOn}
 						id="transfer-date"
 						label="¿Qué día?"
+						required
 						max={today}
 						onChange={(event) => edit(() => setPaidOn(event.target.value), "paidOn")}
 						type="date"
@@ -824,7 +830,11 @@ export function TransferForm({
 					<div className="hidden md:block">
 						<SectionHeading>Qué cubre</SectionHeading>
 						{lines && (
-							<RowList className="mt-2">
+							<RowList
+								aria-label="Gastos que cubre el pago"
+								className="mt-2 max-h-[40dvh] overflow-y-auto overscroll-contain"
+								tabIndex={lines.length > 3 ? 0 : undefined}
+							>
 								{lines.map((line) => (
 									<ListRow
 										key={line.expenseId}
@@ -840,18 +850,26 @@ export function TransferForm({
 								))}
 							</RowList>
 						)}
-						<p className="mt-3 font-semibold">
-							{projected}
-							{lines ? (remaining ? " a " + recipient.name : " con " + recipient.name) : ""}.
-						</p>
+						{!overpayment && (
+							<p className="mt-3 font-semibold">
+								{projected}
+								{lines ? (remaining ? " a " + recipient.name : " con " + recipient.name) : ""}.
+							</p>
+						)}
 					</div>
 					<StickyActions
 						className="md:gap-3.5"
 						summary={
-							<div className="flex flex-wrap items-center justify-between gap-x-3 md:hidden">
-								{lines && <strong>Cubre {expenseCountLabel(lines.length)}</strong>}
-								<span className="text-ink-muted text-[.9375rem]">{projected}</span>
-							</div>
+							overpayment ? (
+								<p id="transfer-overpayment" className="text-danger-strong text-sm">
+									{overpayment}
+								</p>
+							) : (
+								<div className="flex flex-wrap items-center justify-between gap-x-3 md:hidden">
+									{lines && <strong>Cubre {expenseCountLabel(lines.length)}</strong>}
+									<span className="text-ink-muted text-[.9375rem]">{projected}</span>
+								</div>
+							)
 						}
 					>
 						{error && !retry && !review && (

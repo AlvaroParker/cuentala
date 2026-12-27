@@ -77,6 +77,7 @@ function DialogActions({
 		<>
 			<Button
 				loading={pending}
+				loadingLabel="Anulando…"
 				disabled={pending}
 				onPointerDown={gesture.onPointerDown}
 				onClick={(event) => {
@@ -118,7 +119,6 @@ export function VoidDialog({ open, transfer, ...callbacks }: CorrectionProps & {
 			actions={
 				<DialogActions
 					confirmLabel="Anular pago"
-
 					onCancel={close}
 					onConfirm={() =>
 						send(

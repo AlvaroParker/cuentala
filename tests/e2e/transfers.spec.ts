@@ -82,7 +82,7 @@ async function reviewOldestFirst(page: Page, amount: string): Promise<void> {
 	await acknowledgeRepeatedAmount(page);
 }
 
-// A rapid second tap can land on the same spot as “Revisar transferencia”.
+// A rapid second tap can land on the same spot as “Revisar pago”.
 // Use a separate keyboard action to confirm these short reviews.
 async function confirmAmount(page: Page, amount: string) {
 	const button = page.getByRole("button", { name: `Registrar $${amount}` });
@@ -96,8 +96,7 @@ const confirmation = (page: Page) =>
 /** Other tests pay Trinidad too, so an amount may already be recorded and need a confirmation. */
 async function acknowledgeRepeatedAmount(page: Page): Promise<void> {
 	await expect(page.getByRole("heading", { name: "Revisa antes de registrar" })).toBeVisible();
-	if (await confirmation(page).count())
-		for (const box of await confirmation(page).all()) await box.check();
+	for (const box of await confirmation(page).all()) await box.check();
 }
 
 /** An amount in the review, by its label. */
@@ -114,6 +113,17 @@ async function asTrinidad(browser: Browser, run: (page: Page) => Promise<void>):
 	await signIn(page, "trinidad");
 	await run(page);
 	await context.close();
+}
+
+// The header can stream in before the renewed session finishes mounting.
+// ArrowDown opens the account menu and leaves an already open menu open.
+async function expectSignedInAs(page: Page, username: string) {
+	await expect(async () => {
+		await page.getByRole("button", { name: /^Casa actual:/ }).press("ArrowDown");
+		await expect(page.getByRole("menu").getByText("@" + username, { exact: true })).toBeVisible({
+			timeout: 1000,
+		});
+	}).toPass({ timeout: 10000 });
 }
 
 test("keeps an open transfer draft only when the same account signs in again", async ({
@@ -133,16 +143,14 @@ test("keeps an open transfer draft only when the same account signs in again", a
 	// An expired session can be renewed in another tab without changing the person or house.
 	await context.clearCookies();
 	await signIn(other, "alvaro");
-	await other.getByRole("button", { name: /^Casa actual:/ }).click();
-	await expect(other.getByText(/@alvaro/)).toBeVisible();
+	await expectSignedInAs(other, "alvaro");
 	await expect(page.getByText("privado.png")).toBeVisible();
 	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("3.500");
 
 	await context.clearCookies();
 	await signIn(other, "camila");
 	await expect(page).toHaveURL("/");
-	await page.getByRole("button", { name: /^Casa actual:/ }).click();
-	await expect(page.getByText(/@camila/)).toBeVisible();
+	await expectSignedInAs(page, "camila");
 	await expect(page.getByText("privado.png")).toHaveCount(0);
 	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveCount(0);
 });
@@ -428,7 +436,9 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	// Both share links lead to this same transfer. Follow the February allocation.
 	await page.goto("/statements?month=2026-02");
 	const balances = page.getByText("Ver por gasto", { exact: true });
-	await balances.press("Enter");
+	// An uncertain closing balance already opens its explanation, including the allocations.
+	if ((await balances.locator("..").getAttribute("open")) === null) await balances.press("Enter");
+	await expect(balances.locator("..")).toHaveAttribute("open", "");
 	const allocation = (name: string) =>
 		page.getByRole("link", { name: new RegExp("aplicados a " + name + "$") });
 	await allocation(names[1]).press("Enter");

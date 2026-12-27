@@ -155,6 +155,20 @@ describe("transfer form", () => {
 		expect(mocks.previewTransfer).not.toHaveBeenCalled();
 	});
 
+	it("asks for the bank date in Spanish and focuses it when the prefilled amount is valid", async () => {
+		const user = userEvent.setup();
+		renderPage(form);
+		const date = screen.getByLabelText("¿Qué día?");
+		await user.click(submit());
+		expect(date).toHaveFocus();
+		expect(date).toHaveAccessibleDescription("Indica cuándo transferiste.");
+		await user.type(date, "2999-01-01");
+		await user.click(submit());
+		expect(date).toHaveFocus();
+		expect(date).toHaveAccessibleDescription("La fecha no puede ser futura.");
+		expect(mocks.previewTransfer).not.toHaveBeenCalled();
+	});
+
 	it("keeps the message about the chosen expenses in step with the amount and the selection", async () => {
 		const user = userEvent.setup();
 		renderPage(form);
@@ -455,8 +469,16 @@ describe("transfer form", () => {
 			"/transfers/after",
 		);
 		expect(screen.getByText(/Ya registraste/)).toHaveTextContent("$5.000");
-		expect(screen.getByRole("checkbox", { name: /Es otra transferencia/ })).not.toBeChecked();
-		expect(screen.getByRole("button", { name: "Registrar $15.000" })).toBeDisabled();
+		const confirm = await screen.findByRole("button", { name: "Registrar $15.000" });
+		const distinct = screen.getByRole("checkbox", { name: /Es otra transferencia/ });
+		const changes = screen.getByRole("checkbox", { name: /Revisé los cambios/ });
+		expect(distinct).not.toBeChecked();
+		expect(changes).not.toBeChecked();
+		expect(confirm).toBeDisabled();
+		await user.click(distinct);
+		expect(confirm).toBeDisabled();
+		await user.click(changes);
+		expect(confirm).toBeEnabled();
 	});
 
 	it.each(["recorded", "rejected"])(

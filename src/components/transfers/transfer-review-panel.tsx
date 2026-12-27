@@ -87,7 +87,12 @@ export function TransferReviewPanel({
 			}}
 			actions={
 				<>
-					<Button loading={pending} disabled={needsConfirmation} onClick={onConfirm}>
+					<Button
+						loading={pending}
+						loadingLabel="Registrando…"
+						disabled={needsConfirmation}
+						onClick={onConfirm}
+					>
 						<Check aria-hidden size={18} />
 						Registrar {total}
 					</Button>
