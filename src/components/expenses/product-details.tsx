@@ -32,7 +32,7 @@ import {
 } from "@/lib/util/receipt-lines";
 
 const control =
-	"border-control bg-paper text-ink focus:border-accent focus:ring-accent/15 aria-invalid:border-danger min-h-11 w-full min-w-0 scroll-mt-28 scroll-mb-40 rounded-lg border px-2.5 text-base outline-none focus:ring-3 @[39rem]:text-sm!";
+	"border-control bg-surface text-ink hover:border-ink focus:border-ink aria-invalid:border-danger min-h-11 w-full min-w-0 scroll-mt-28 scroll-mb-40 rounded-xl border px-2.5 text-base font-semibold";
 
 type Field = keyof DraftProduct;
 
@@ -121,7 +121,7 @@ export function ProductDetails({
 	return (
 		<div
 			aria-label={`Detalles del ${name}`}
-			className="bg-paper-strong/55 border-line mt-1 mb-2 rounded-xl border p-3 @[39rem]:mx-2"
+			className="border-line mt-1 mb-2 border-y py-3 @[39rem]:mx-2"
 			id={id}
 			onKeyDown={(event) => {
 				if (event.key !== "Escape") return;
@@ -241,7 +241,7 @@ export function ProductDetails({
 				</DetailField>
 			</div>
 			<div className="border-line mt-1 flex flex-wrap items-center justify-between gap-x-4 border-t pt-2">
-				<div className="min-h-20 min-w-0 flex-1 basis-56 text-xs leading-5 @[39rem]:min-h-10">
+				<div className="min-h-20 min-w-0 flex-1 basis-56 text-sm leading-5 @[39rem]:min-h-10">
 					<p className="text-ink-muted">
 						{derived ? (
 							<>
@@ -300,14 +300,17 @@ function DetailField({
 				wideOnPhone && "col-span-2 @max-[15rem]:col-span-1 @[39rem]:col-span-1",
 			)}
 		>
-			<label className="mb-1 block truncate text-xs font-semibold" htmlFor={id}>
+			<label
+				className="text-ink-muted mb-1 block text-sm font-semibold [overflow-wrap:anywhere]"
+				htmlFor={id}
+			>
 				{label}
 			</label>
 			{children}
 			{/* Two lines are kept for a message, so a problem never moves the fields below. */}
 			<p
 				className={cn(
-					"mt-1 min-h-8 text-xs leading-4",
+					"mt-1 min-h-8 text-sm leading-4",
 					wideOnPhone && "min-h-4 @[39rem]:min-h-8",
 					error ? "text-danger" : "text-ink-muted",
 				)}

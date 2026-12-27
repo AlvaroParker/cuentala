@@ -1,3 +1,5 @@
+import { Disclosure } from "@/components/ui/disclosure";
+import { shortExpenseDate } from "./expense-summary";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type {
@@ -5,7 +7,7 @@ import type {
 	ProductHistoryQuery,
 	ProductSummary,
 } from "@/lib/types/product-history";
-import { formatCount, formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { formatCount, formatMoney } from "@/lib/util/format";
 import {
 	formatPackage,
 	formatQuantity,
@@ -47,7 +49,7 @@ function MerchantPrices({
 }) {
 	return (
 		<section aria-labelledby="shops">
-			<h2 className="font-display text-2xl font-semibold" id="shops">
+			<h2 className="text-[1.0625rem] font-bold" id="shops">
 				Último precio por comercio
 			</h2>
 			{/* This search option changes both product groups and merchants. Keep it available in both states. */}
@@ -71,10 +73,10 @@ function MerchantPrices({
 					<p className="text-ink-muted mt-1 text-sm text-pretty">
 						Las fechas pueden variar. Un RUT puede incluir varias sucursales.
 					</p>
-					<ul className="divide-line border-line-strong mt-3 divide-y border-y">
+					<ul className="divide-line border-line mt-3 divide-y border-y">
 						{report.merchants.map(({ latest, purchaseCount, match }) => (
 							<li
-								className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-3"
+								className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-3 md:px-2.5"
 								key={latest.expenseId}
 							>
 								<div>
@@ -85,7 +87,7 @@ function MerchantPrices({
 											: latest.merchantName && latest.merchantRut}
 									</p>
 									<p className="text-ink-muted text-sm">
-										{formatExpenseDate(latest.expenseDate)} ·{" "}
+										{shortExpenseDate(latest.expenseDate)} ·{" "}
 										{formatCount(purchaseCount, "compra", "compras")}
 									</p>
 								</div>
@@ -113,16 +115,16 @@ function MerchantPrices({
 function LineHistory({ lines }: { lines: ProductHistory["lines"] }) {
 	return (
 		<section aria-labelledby="purchases">
-			<h2 className="font-display text-2xl font-semibold" id="purchases">
+			<h2 className="text-[1.0625rem] font-bold" id="purchases">
 				Líneas de las boletas
 			</h2>
-			<ol className="border-line-strong divide-line mt-3 divide-y border-y">
+			<ol className="border-line divide-line mt-3 divide-y border-y">
 				{lines.map((line) => {
 					const p = line.product;
 					return (
 						<li className="py-4" key={JSON.stringify([line.expenseId, line.id])}>
 							<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-								<strong>{formatExpenseDate(line.expenseDate)}</strong>
+								<strong>{shortExpenseDate(line.expenseDate)}</strong>
 								<strong>{priceText(line.price)}</strong>
 							</div>
 							<p className="mt-1">{line.merchantName ?? line.merchantRut ?? "Sin comercio"}</p>
@@ -183,43 +185,52 @@ export function ProductDetail({
 	const { latest, previousDayPurchase: previous, change } = item;
 	const filters = [
 		query.q && `«${query.q}»`,
-		query.dateFrom && `desde el ${formatExpenseDate(query.dateFrom)}`,
-		query.dateTo && `hasta el ${formatExpenseDate(query.dateTo)}`,
+		query.dateFrom && `desde el ${shortExpenseDate(query.dateFrom)}`,
+		query.dateTo && `hasta el ${shortExpenseDate(query.dateTo)}`,
 	]
 		.filter(Boolean)
 		.join(" ");
 	return (
 		<>
-			<header>
-				<h1 className="font-display text-4xl font-semibold tracking-tight">
-					{item.product?.name ?? item.label}
-				</h1>
-				<p className="text-ink-muted mt-1">{productDescription(item)}</p>
-				{filters && (
-					<p className="text-ink-muted mt-1 text-sm">Solo coincidencias de la búsqueda {filters}</p>
-				)}
-			</header>
-			<div className="border-line-strong my-5 grid items-center gap-3 border-y py-5 sm:grid-cols-2 sm:gap-5">
-				<div>
+			<header className="mt-[30px] mb-[18px] flex flex-wrap items-start justify-between gap-3">
+				<div className="min-w-0">
+					<h2 className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]">
+						{item.product?.name ?? item.label}
+					</h2>
+					<p className="text-ink-muted text-[.9375rem]">{productDescription(item)}</p>
+					{filters && (
+						<p className="text-ink-muted mt-1 text-sm">
+							Solo coincidencias de la búsqueda {filters}
+						</p>
+					)}
 					<p className="text-ink-muted text-sm">
-						Última compra · {formatExpenseDate(latest.expenseDate)}
+						{formatCount(item.purchaseCount, "compra", "compras")} en{" "}
+						{formatCount(item.purchaseDays, "día", "días")}
+						{item.purchaseDays > 1 && ` desde el ${shortExpenseDate(item.firstDate)}`}
 					</p>
-					<p className="mt-1 text-2xl font-semibold">{priceText(latest.price)}</p>
-					<p>{latest.merchantName ?? latest.merchantRut ?? "Sin comercio"}</p>
 				</div>
-				<div>
+				<div className="min-w-0 md:text-right">
+					<p className="text-2xl font-bold tabular-nums">{priceText(latest.price)}</p>
 					{change && previous ? (
 						<>
-							<strong className={change.direction === "down" ? "text-positive-strong" : "text-ink"}>
-								{priceChange(change)}
+							<strong
+								className={
+									change.direction === "down"
+										? "text-positive"
+										: change.direction === "up"
+											? "text-danger-strong"
+											: "text-ink"
+								}
+							>
+								{priceChange(change)} desde el {shortExpenseDate(previous.expenseDate)}
 							</strong>
 							<p className="text-ink-muted text-sm">
-								El {formatExpenseDate(previous.expenseDate)} costó {priceText(previous.price)}
+								Antes {priceText(previous.price)}
 								{previous.merchantName && ` en ${previous.merchantName}`}.
 							</p>
 						</>
 					) : (
-						<p>
+						<p className="text-ink-muted text-sm">
 							{!latest.price
 								? !item.product?.quantityMilli
 									? "Falta la cantidad para calcular el precio."
@@ -229,20 +240,17 @@ export function ProductDetail({
 									: "Falta un precio comparable en la compra anterior."}
 						</p>
 					)}
-					<p className="mt-2 text-sm">
-						{formatCount(item.purchaseCount, "compra", "compras")} en{" "}
-						{formatCount(item.purchaseDays, "día", "días")}
-						{item.purchaseDays > 1 && ` desde el ${formatExpenseDate(item.firstDate)}`}
+					<p className="text-ink-muted text-sm">
+						Última compra · {shortExpenseDate(latest.expenseDate)} ·{" "}
+						{latest.merchantName ?? latest.merchantRut ?? "Sin comercio"}
 					</p>
 				</div>
-			</div>
-			<p className="text-ink-muted max-w-prose text-sm text-pretty">
+			</header>
+			<MerchantPrices report={report} toggleNamesHref={toggleNamesHref} />
+			<p className="text-ink-muted mt-4 max-w-prose text-sm text-pretty">
 				Comparamos el neto en CLP, con la oferta del producto y antes del descuento global.
 			</p>
-			<details className="mb-5 max-w-prose text-sm">
-				<summary className="text-accent-strong cursor-pointer py-3 font-semibold hover:underline">
-					Cómo se calculan los precios
-				</summary>
+			<Disclosure className="mt-4" summary="Cómo se calculan los precios">
 				<div className="grid gap-2 pb-3">
 					<p>
 						Cada gasto cuenta una vez. Sumamos el neto de las líneas que coinciden y lo dividimos
@@ -261,11 +269,14 @@ export function ProductDetail({
 						precio. El precio impreso se muestra por separado.
 					</p>
 				</div>
-			</details>
-			<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:gap-12">
-				<MerchantPrices report={report} toggleNamesHref={toggleNamesHref} />
+			</Disclosure>
+			<Disclosure
+				open
+				className="border-line border-b"
+				summary={`Ver ${formatCount(item.purchaseCount, "compra", "compras")}`}
+			>
 				<LineHistory lines={report.lines} />
-			</div>
+			</Disclosure>
 		</>
 	);
 }

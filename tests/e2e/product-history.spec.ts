@@ -41,7 +41,7 @@ test("compares matching purchases only on request and opens the original expense
 		latestId = (await created.json()).id;
 	}
 	await page.goto("/expenses");
-	await page.getByRole("link", { name: "Productos", exact: true }).press("Enter");
+	await page.getByRole("link", { name: "Productos y precios", exact: true }).press("Enter");
 	const search = page.getByLabel("Producto, marca o código");
 	await search.fill(name);
 	await search.press("Enter");
