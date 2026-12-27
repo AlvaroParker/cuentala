@@ -58,7 +58,7 @@ export function MoneyInput({
 	const grouped =
 		groupDigits && typed !== null && /^[1-9]\d*$/.test(typed) && parseClpAmount(typed) !== null;
 	const display = grouped ? thousands.format(Number(typed)) : typed;
-	const inline = groupDigits && !large && !!label;
+	const inline = !large && !!label;
 	const prefix = discount ? (value || unreadable ? "−" : null) : "$";
 
 	// Reaching the field by keyboard selects the amount, so typing replaces it.

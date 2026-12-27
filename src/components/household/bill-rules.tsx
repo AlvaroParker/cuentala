@@ -60,7 +60,7 @@ function EstimatedAmount({ initial }: { initial?: number }) {
 			id="amount"
 			name="amount"
 			label="Monto estimado (opcional)"
-			className="text-left"
+			groupDigits
 			value={amount}
 			unreadable={raw}
 			error={raw ? CLP_INPUT_ERROR : undefined}

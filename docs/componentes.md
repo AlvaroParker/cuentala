@@ -17,8 +17,10 @@ type PageLink = { href: string; label: string };
 type PageProps = {
 	title: ReactNode;
 	children: ReactNode;
+	description?: ReactNode;
+	leading?: ReactNode;
 	actions?: ReactNode;
-	back?: PageLink;
+	back?: PageLink | { label: string; onClick: () => void };
 	task?: boolean;
 	width?: number;
 	className?: string;
@@ -45,6 +47,10 @@ type StickyActionsProps = { summary?: ReactNode; children: ReactNode; className?
 </HouseholdMain>;
 ```
 
+`description` va bajo el título y `leading` a su lado, por ejemplo con el avatar de la persona. Usa
+`title={null}` cuando el propio detalle incluye el `h1`. Entrega `onClick` en `back` si una vista
+interna debe comprobar cambios sin guardar antes de volver.
+
 En móvil, `back` sustituye la cabecera y `task` oculta la barra inferior desde el primer render.
 `layout/sticky-actions.tsx` va al final del formulario. Deja que su contenedor ocupe el alto
 disponible y evita un ancestro con `overflow` que capture el desplazamiento. En escritorio queda en
@@ -61,7 +67,13 @@ se repiten. Usa el ID del participante, incluso cuando varias personas comparten
 type PersonColors = ReadonlyMap<string, 1 | 2 | 3 | 4 | 5>;
 type PersonColorProviderProps = { colors: PersonColors; children: ReactNode };
 type AvatarProps = { participantId: string; name: string; size?: number; className?: string };
-type SplitPart = { participantId: string; name: string; amountMinor: number };
+type SplitPart = {
+	participantId: string;
+	name: string;
+	amountMinor: number;
+	valueLabel?: string;
+	previousAmountMinor?: number;
+};
 type SplitBarProps = {
 	parts: readonly SplitPart[];
 	variant?: "large" | "thin";
@@ -89,7 +101,8 @@ const palette = usePersonColors();
 
 El avatar es decorativo y mide 44 px por defecto. Acompáñalo con el nombre. Ambas barras
 exponen nombres y montos a lectores de pantalla. Los montos se entregan en unidades menores.
-La barra grande reserva espacio para leer cada monto. La delgada mide 14 px.
+La barra grande reserva espacio para leer cada monto. La delgada mide 14 px. `valueLabel` muestra un
+porcentaje o peso en vez del monto. `previousAmountMinor` añade el valor anterior al corregir.
 
 ## Listas y paneles
 
@@ -97,11 +110,10 @@ La barra grande reserva espacio para leer cada monto. La delgada mide 14 px.
 // ui/list-row.tsx
 type RowListProps = ComponentProps<"ul">;
 type IconDiscProps = {
-	icon: LucideIcon;
 	size?: number;
 	tone?: "paper" | "blush" | "peach" | "mint";
 	className?: string;
-};
+} & ({ icon: LucideIcon; children?: never } | { children: ReactNode; icon?: never });
 type ListRowProps = {
 	title: ReactNode;
 	description?: ReactNode;
@@ -212,7 +224,8 @@ type DialogProps = {
 	children: ReactNode;
 	description?: string;
 	actions?: ReactNode;
-	size?: "default" | "lg" | "wide";
+	size?: "default" | "lg" | "wide" | "page";
+	focusTitle?: boolean;
 	fallbackFocus?: RefObject<HTMLElement | null>;
 	scrollableReview?: boolean;
 };
@@ -238,7 +251,7 @@ type DialogProps = {
 
 Los botones miden al menos 52 px o 44 px en tamaño pequeño. La acción de texto mide al menos
 44 px. Entrega `loadingLabel` también en reposo para reservar el ancho. El diálogo admite paneles
-de 460, 520 o 720 px. La primera acción va arriba en móvil y a la derecha en escritorio.
+de 460, 520 o 720 px. Con `size="page"` el editor ocupa la pantalla y conserva la navegación. La primera acción va arriba en móvil y a la derecha en escritorio.
 Si el botón de origen desaparece al confirmar, proporciona `fallbackFocus`.
 
 ## Campos
@@ -269,6 +282,7 @@ type MoneyInputProps = Omit<
 	hint?: string;
 	error?: string;
 	discount?: boolean;
+	groupDigits?: boolean;
 	unreadable?: string;
 	value: number | null;
 	variant?: "default" | "large";
@@ -309,6 +323,7 @@ type AttachmentInputProps = {
 	hint: string;
 	onChange: (file: File) => void;
 	chooseLabel?: string;
+	compact?: boolean;
 	disabled?: boolean;
 	file?: File | null;
 	id?: string;
@@ -349,7 +364,14 @@ type SegmentedControlProps<T extends string> = ChoiceProps<T> & { columns?: 2 | 
 
 // ui/month-stepper.tsx
 type Step = string | (() => void) | null;
-type MonthStepperProps = { label: string; previous: Step; next: Step; className?: string };
+type MonthStepperProps = {
+	label: string;
+	previous: Step;
+	next: Step;
+	disabled?: boolean;
+	onChoose?: () => void;
+	className?: string;
+};
 <MonthStepper label="Diciembre de 2026" previous="?month=2026-11" next={null} />;
 ```
 
