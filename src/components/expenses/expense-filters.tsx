@@ -197,7 +197,6 @@ export function ExpenseFilters({
 				<div className="flex min-w-0 flex-[1_1_300px] flex-wrap items-center justify-end gap-3">
 					<label className="field border-control bg-surface hover:border-ink flex min-h-[46px] min-w-0 flex-[1_1_170px] items-center gap-2 rounded-xl border px-[13px] md:max-w-[340px]">
 						<Search aria-hidden size={19} />
-
 						<span className="grid min-w-0 flex-1 items-center py-1 text-base leading-[1.3]">
 							<input
 								className="peer col-start-1 row-start-1 w-full bg-transparent"

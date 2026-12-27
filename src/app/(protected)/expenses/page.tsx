@@ -12,6 +12,8 @@ import { listExpenses } from "@/lib/db/expenses";
 import { findActiveParticipants } from "@/lib/db/participants";
 import { type ExpenseQuery, ExpenseQuerySchema } from "@/lib/types/expense";
 
+import "./read-only.css";
+
 export const metadata: Metadata = { title: "Gastos" };
 
 interface ExpensesPageProps {
@@ -52,7 +54,11 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 	const { page, total, expenses } = result.val;
 	const filtered = Boolean(query.q || query.payer || query.kind || query.dateFrom || query.dateTo);
 	return (
-		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+		<HouseholdMain
+			className="expense-reader"
+			accountId={actor.userId}
+			householdId={actor.householdId}
+		>
 			<Page
 				title="Gastos"
 				actions={

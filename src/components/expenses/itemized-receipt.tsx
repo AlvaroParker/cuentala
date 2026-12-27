@@ -358,6 +358,7 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 		</div>
 	);
 }
+
 function LineDetails({
 	columns,
 	currency,
@@ -462,7 +463,7 @@ function ProductDisclosure({
 			<summary
 				className={cn(
 					rowGrid,
-					"hover:bg-blush focus-visible:outline-accent -mx-2 min-h-[60px] cursor-pointer scroll-my-3 list-none items-center rounded-xl px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden",
+					"hover:bg-blush focus-visible:outline-accent -mx-[8px] min-h-[60px] cursor-pointer scroll-my-3 list-none items-center rounded-xl px-[8px] py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden",
 					className,
 				)}
 				onClick={() => {
@@ -578,8 +579,8 @@ function ProductFacts({ currency, line }: { currency: string; line: ReceiptLine 
 			<dl className="mt-2 grid gap-2">
 				{facts.map(([label, value]) =>
 					value ? (
-						<div className="flex items-baseline justify-between gap-4" key={label}>
-							<dt className="text-ink-muted shrink-0">{label}</dt>
+						<div className="flex flex-wrap items-baseline justify-between gap-x-4" key={label}>
+							<dt className="text-ink-muted min-w-0 [overflow-wrap:anywhere]">{label}</dt>
 							<dd className="min-w-0 text-right [overflow-wrap:anywhere]">{value}</dd>
 						</div>
 					) : null,

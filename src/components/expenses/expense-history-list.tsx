@@ -13,6 +13,7 @@ import {
 import { IconDisc } from "@/components/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
 import type { HistoryChange, HistoryEntry, HistoryEntryKind } from "@/lib/types/expense-history";
+
 const timestamp = new Intl.DateTimeFormat("es-CL", {
 	day: "numeric",
 	month: "short",

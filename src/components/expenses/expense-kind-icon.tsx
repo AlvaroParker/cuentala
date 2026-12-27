@@ -24,6 +24,7 @@ import {
 	Wifi,
 	Wrench,
 } from "lucide-react";
+import { createElement } from "react";
 import type { LucideIcon, LucideProps } from "lucide-react";
 import type { ExpenseKindIconKey } from "@/lib/const/expense-kinds";
 
@@ -89,6 +90,5 @@ export function expenseKindIcon(iconKey: string) {
 }
 
 export function ExpenseKindIcon({ iconKey, ...props }: LucideProps & { iconKey: string }) {
-	const Icon = expenseKindIcon(iconKey);
-	return <Icon {...props} />;
+	return createElement(expenseKindIcon(iconKey), props);
 }

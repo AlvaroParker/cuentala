@@ -53,3 +53,80 @@ test("filters and settles the signed-in user's pending expense shares", async ({
 	const recentExpenseCard = page.getByRole("link", { name: new RegExp(expenseName) });
 	await expect(recentExpenseCard.getByText("Al día", { exact: true })).toBeVisible();
 });
+
+test("desktop selection keeps the list, filters and history while narrow rows open the expense", async ({
+	page,
+	isMobile,
+	browser,
+}) => {
+	test.skip(isMobile, "This test crosses the desktop breakpoint.");
+	await signIn(page);
+	const { participants } = await (await page.request.get("/api/participants")).json();
+	const { kinds } = await (await page.request.get("/api/admin/expense-kinds")).json();
+	const prefix = uniqueName("Selección");
+	for (const day of ["01", "02"]) {
+		const response = await page.request.post("/api/expenses", {
+			data: {
+				name: `${prefix} ${day}`,
+				expenseDate: `2026-11-${day}`,
+				amountMinor: 1234,
+				kindId: kinds[0].id,
+				paidByParticipantId: participants[0].id,
+				participantIds: [participants[0].id],
+				sendEmailNotifications: false,
+			},
+		});
+		expect(response.ok()).toBe(true);
+	}
+	await page.setViewportSize({ width: 1024, height: 500 });
+	await page.goto(`/expenses?${new URLSearchParams({ q: prefix, pageSize: "2" })}`);
+	const first = page.getByRole("link", { name: new RegExp(prefix + " 02") });
+	const second = page.getByRole("link", { name: new RegExp(prefix + " 01") });
+	const href = await second.getAttribute("href");
+	expect(href).toMatch(/^\/expenses\/[^/?]+$/);
+	const filters = page.getByRole("button", { name: "Filtros", exact: true });
+	await expect(filters).toBeEnabled();
+	await expect(first).toHaveAttribute("aria-current", "true");
+	await filters.click();
+	await expect(filters).toHaveAttribute("aria-expanded", "false");
+	await second.focus();
+	await second.scrollIntoViewIfNeeded();
+	const scroll = await page.evaluate(() => scrollY);
+	await second.press("Enter");
+	await expect(second).toHaveAttribute("aria-current", "true");
+	await expect(second).toBeFocused();
+	expect(await page.evaluate(() => scrollY)).toBe(scroll);
+	await expect(filters).toHaveAttribute("aria-expanded", "false");
+	const params = new URL(page.url()).searchParams;
+	expect(params.get("gasto")).toBe(href!.split("/").pop());
+	expect(params.get("q")).toBe(prefix);
+	expect(params.get("pageSize")).toBe("2");
+	const preview = page.getByRole("complementary", { name: "Detalle del gasto" });
+	await expect(preview.getByRole("link", { name: "Ver gasto completo" })).toHaveAttribute(
+		"href",
+		href!,
+	);
+	await page.goBack();
+	await expect(first).toHaveAttribute("aria-current", "true");
+	await page.goForward();
+	await page.reload();
+	await expect(second).toHaveAttribute("aria-current", "true");
+	await expect(preview.getByRole("heading", { name: prefix + " 01" })).toBeVisible();
+	await page.setViewportSize({ width: 1023, height: 700 });
+	await expect(preview).toBeHidden();
+	await second.click();
+	await expect(page).toHaveURL(href!);
+	const noScript = await browser.newContext({
+		javaScriptEnabled: false,
+		storageState: await page.context().storageState(),
+	});
+	try {
+		const reader = await noScript.newPage();
+		await reader.goto(`/expenses?q=${encodeURIComponent(prefix)}`);
+		await reader.getByRole("link", { name: new RegExp(prefix + " 01") }).click();
+		await expect(reader).toHaveURL(href!);
+		await expect(reader.getByRole("heading", { name: prefix + " 01" })).toBeVisible();
+	} finally {
+		await noScript.close();
+	}
+});

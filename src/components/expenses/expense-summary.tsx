@@ -111,22 +111,20 @@ export function PersonShare({
 	viewer,
 	currency,
 	compact = false,
-	deleted = false,
+
 	children,
 }: {
 	share: ExpenseShare;
 	viewer: string;
 	currency: string;
 	compact?: boolean;
-	deleted?: boolean;
+
 	children?: React.ReactNode;
 }) {
 	const { participant, status, paidAt, settledMinor, shareAmountMinor } = share;
 	const state =
 		status === "settled" ? (
 			"Pagó la cuenta"
-		) : deleted ? (
-			"No cuenta"
 		) : !shareAmountMinor ? (
 			"Sin monto asignado"
 		) : status === "pending" ? (
@@ -154,7 +152,7 @@ export function PersonShare({
 					{viewer === participant.id ? " (tú)" : ""}
 				</strong>
 				<p
-					className={`text-sm leading-[1.45] font-semibold ${compact ? "mt-0.5" : ""} ${deleted || (compact && status === "paid") || !shareAmountMinor || status === "settled" ? "text-ink-muted" : status === "pending" ? "text-pending" : "text-positive"}`}
+					className={`text-sm leading-[1.45] font-semibold ${compact ? "mt-0.5" : ""} ${(compact && status === "paid") || !shareAmountMinor || status === "settled" ? "text-ink-muted" : status === "pending" ? "text-pending" : "text-positive"}`}
 				>
 					{state}
 				</p>
@@ -162,7 +160,7 @@ export function PersonShare({
 			</div>
 			<strong className="max-w-[45%] text-right text-[1.0625rem] tabular-nums">
 				{formatMoney(shareAmountMinor, currency)}
-				{!deleted && status === "pending" && !!share.reimbursedMinor && (
+				{status === "pending" && !!share.reimbursedMinor && (
 					<span className="text-pending block text-sm">
 						Pendiente {formatMoney(remainingMinor(share), currency)}
 					</span>

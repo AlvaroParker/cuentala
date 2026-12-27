@@ -1,0 +1,13 @@
+/* Without scripting React cannot swap the protected layout's loading fallback
+   for the streamed page. Reveal only the completed expense landmark. */
+@layer base {
+	@media (scripting: none) {
+		body:has(main.expense-reader) main[aria-busy="true"] {
+			display: none;
+		}
+		body > div[hidden]:has(> main.expense-reader) {
+			display: block !important;
+			padding-bottom: var(--mobile-navigation-offset, 0px);
+		}
+	}
+}

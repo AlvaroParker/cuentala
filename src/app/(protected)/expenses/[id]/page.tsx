@@ -25,6 +25,8 @@ import { santiagoDate } from "@/lib/util/calendar";
 import { formatDateTime, formatExpenseDate } from "@/lib/util/format";
 import { buildReceiptBreakdown } from "@/lib/util/receipt-breakdown";
 
+import "../read-only.css";
+
 interface ExpenseDetailPageProps {
 	params: Promise<{ id: string }>;
 }
@@ -88,7 +90,11 @@ export default async function ExpenseDetailPage({ params }: ExpenseDetailPagePro
 		.join(" · ");
 	const creator = roster.actors.get(expense.createdByUserId);
 	return (
-		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+		<HouseholdMain
+			className="expense-reader"
+			accountId={actor.userId}
+			householdId={actor.householdId}
+		>
 			<Page title={null} back={{ href: "/expenses", label: "Volver" }} className="md:-mt-2.5">
 				{breakdown && (
 					<div className="mb-9">
@@ -153,7 +159,7 @@ export default async function ExpenseDetailPage({ params }: ExpenseDetailPagePro
 							<div className="min-w-0">
 								{expense.receiptFilename && <p className="font-bold">{expense.receiptFilename}</p>}
 								<p className="text-ink-muted text-sm">
-									{source && !breakdown ? `${source}. ` : ""}
+									{source && !breakdown && <span className="block">Comercio: {source}</span>}
 									{expense.hasReceipt
 										? "Todos en la casa pueden verla."
 										: "Este gasto todavía no tiene comprobante."}
