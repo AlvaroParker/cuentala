@@ -71,7 +71,14 @@ async function SettlementSummary({ actor }: { actor: SessionActor }) {
 	if (mine.some((o) => o.blocked)) return null;
 	const outgoing = plan.transfers.filter((t) => t.debtorId === actor.participantId);
 	if (!mine.length) return "Hay opciones para la casa";
-	if (!outgoing.length) return "Podrías quedar sin pagos pendientes";
+	if (!outgoing.length) {
+		const incoming = plan.transfers
+			.filter((t) => t.creditorId === actor.participantId)
+			.reduce((sum, t) => sum + t.amountMinor, 0);
+		return incoming
+			? "Podrías recibir " + formatMoney(incoming)
+			: "Podrías quedar sin pagos pendientes";
+	}
 	return "Podrías pagar " + formatMoney(outgoing.reduce((sum, t) => sum + t.amountMinor, 0));
 }
 
@@ -163,7 +170,7 @@ export default async function HouseholdPage() {
 									href={href}
 									title={title}
 									description={
-										<span className="block min-h-[1.3em] text-[.9375rem]">
+										<span className="block min-h-[1.3em] text-[.9375rem] max-[340px]:min-h-[2.6em]">
 											<Suspense fallback={null}>{description}</Suspense>
 										</span>
 									}

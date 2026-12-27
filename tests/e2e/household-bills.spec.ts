@@ -223,6 +223,7 @@ test("an admin schedules a provider and a member records, attaches, pays and mat
 	await page.getByLabel("Responsable").selectOption({ label: "Camila" });
 	const estimated = page.getByLabel("Monto estimado (opcional)");
 	await estimated.fill("$18.000");
+	await estimated.blur();
 	await page.getByLabel("Cada cuánto").selectOption({ label: "Cada 60 meses" });
 	await expect(estimated).toHaveValue("18.000");
 	await page.getByLabel("Cada cuánto").selectOption({ label: "Todos los meses" });
