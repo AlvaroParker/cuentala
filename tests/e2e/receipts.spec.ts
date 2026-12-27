@@ -4,9 +4,9 @@ import { saveNewExpense, signIn, uniqueName } from "./helpers";
 test("uploads and privately opens a PDF receipt", async ({ page }) => {
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Con boleta"));
-	await page.getByLabel("Monto (CLP)").fill("4500");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Con boleta"));
+	await page.getByLabel("Monto en pesos").fill("4500");
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 	await page.getByLabel("Comprobante (opcional)").setInputFiles({
 		buffer: Buffer.from("unsupported"),
 		mimeType: "text/plain",

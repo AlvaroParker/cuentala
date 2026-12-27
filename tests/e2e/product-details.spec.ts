@@ -9,7 +9,7 @@ test("keeps the whole measurement until an ambiguous entry is corrected or remov
 }) => {
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Envases"));
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Envases"));
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 	await page.getByLabel("Nombre del producto 1").fill("Leche");
 	await page.getByRole("button", { name: /^Detalles del producto 1/ }).click();
@@ -58,8 +58,8 @@ test("adds product details to a receipt without slowing down or changing its lin
 }) => {
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Verdulería"));
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Verdulería"));
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 
 	// The details never get in the way of typing names and prices.
@@ -105,6 +105,7 @@ test("adds product details to a receipt without slowing down or changing its lin
 	await expect(milk.getByText(/\$2\.180 por\s+L/)).toBeVisible();
 
 	// A wrong code can wait in a draft, and the review leads back to the field itself.
+	await page.getByText("Más opciones", { exact: true }).click();
 	await page.getByLabel("RUT del comercio").fill("76.543.210-0");
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
 	await page.waitForURL(/\/expenses\/drafts\/[^/]+$/);
@@ -136,7 +137,7 @@ test("explains an invalid price beside it while the details stay open on a phone
 	await page.setViewportSize({ width: 360, height: 800 });
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Pan"));
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Pan"));
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 	await page.getByLabel("Nombre del producto 1").fill("Pan");
 	await page.getByRole("button", { name: /^Detalles del producto 1/ }).click();

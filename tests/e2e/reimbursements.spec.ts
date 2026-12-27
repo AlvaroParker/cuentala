@@ -7,10 +7,10 @@ test("marks a reimbursement paid and updates the dashboard", async ({ page }) =>
 	const expenseName = uniqueName("Reembolso");
 	await signIn(page, "camila");
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(expenseName);
-	await page.getByLabel("Monto (CLP)").fill("9000");
+	await page.getByLabel("¿Qué pagaron?").fill(expenseName);
+	await page.getByLabel("Monto en pesos").fill("9000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await saveNewExpense(page);
 	const paidButton = page.getByRole("button", { name: "Marcar pagado: Camila" });
 	await expect(paidButton).toBeVisible();
@@ -41,10 +41,10 @@ test("pays every pending expense owed to one person from the dashboard", async (
 	await signIn(page, "alvaro");
 	async function addExpense(tab: Page, amount: number) {
 		await tab.goto("/expenses/new");
-		await tab.getByLabel("Nombre del gasto").fill(uniqueName("Pago agrupado"));
-		await tab.getByLabel("Monto (CLP)").fill(String(amount));
+		await tab.getByLabel("¿Qué pagaron?").fill(uniqueName("Pago agrupado"));
+		await tab.getByLabel("Monto en pesos").fill(String(amount));
 		await selectExpenseParticipants(tab, ["Alvaro", "Camila"]);
-		await tab.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+		await tab.getByRole("radio", { name: "Camila", exact: true }).check();
 		await saveNewExpense(tab);
 		return tab.url();
 	}
@@ -134,10 +134,10 @@ test("asks to confirm again when an expense changes during the payment review", 
 	const renamed = `${expenseName} corregido`;
 	await signIn(page, "alvaro");
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(expenseName);
-	await page.getByLabel("Monto (CLP)").fill("6000");
+	await page.getByLabel("¿Qué pagaron?").fill(expenseName);
+	await page.getByLabel("Monto en pesos").fill("6000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 	await saveNewExpense(page);
 	const expenseUrl = page.url();
 	await page.goto("/");
@@ -150,7 +150,7 @@ test("asks to confirm again when an expense changes during the payment review", 
 	const otherPage = await otherContext.newPage();
 	await signIn(otherPage, "camila");
 	await otherPage.goto(`${expenseUrl}/edit`);
-	await otherPage.getByLabel("Nombre del gasto").fill(renamed);
+	await otherPage.getByLabel("¿Qué pagaron?").fill(renamed);
 	await otherPage.getByRole("button", { name: "Guardar cambios" }).click();
 	await expect(otherPage.getByRole("heading", { name: renamed })).toBeVisible();
 	await otherContext.close();
