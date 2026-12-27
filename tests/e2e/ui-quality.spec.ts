@@ -141,13 +141,13 @@ test("keeps standalone navigation and filter actions at least 44px tall", async 
 		"dashboard expenses link",
 	);
 
-	await page.goto("/expenses");
+	await page.goto("/expenses?pending=mine");
 	await expectMinimumTouchTarget(
 		page.getByRole("button", { name: /Quitar Estado:/ }),
 		"active filter removal",
 	);
 	await expectMinimumTouchTarget(
-		page.getByRole("button", { name: "Limpiar todos" }),
+		page.getByRole("button", { name: "Limpiar todo" }),
 		"clear filters action",
 	);
 });

@@ -119,8 +119,8 @@ test("explains a stored receipt and the signed-in person's own part of it", asyn
 	await expectNoHorizontalOverflow(page, "whole purchase");
 	await expectNoAccessibilityViolations(page, "whole purchase");
 
-	await detail.getByRole("tab", { name: "Tu parte $1.800" }).click();
-	const own = detail.getByRole("tabpanel", { name: /Tu parte/ });
+	await detail.getByRole("tab", { name: "Lo tuyo $1.800" }).click();
+	const own = detail.getByRole("tabpanel", { name: /Lo tuyo/ });
 	await expect(own.getByRole("listitem")).toHaveCount(1);
 	await expect(own).toContainText("Participas en 1 de 2 productos.");
 	await expectNoAccessibilityViolations(page, "own part of the purchase");

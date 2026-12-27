@@ -67,8 +67,8 @@ describe("ItemizedReceipt", () => {
 		expect(screen.getByRole("tab", { name: /Toda la compra/ })).toHaveFocus();
 		await user.keyboard("{ArrowRight}");
 
-		expect(screen.getByRole("tab", { name: /Tu parte/ })).toHaveFocus();
-		const own = screen.getByRole("tabpanel", { name: /Tu parte/ });
+		expect(screen.getByRole("tab", { name: /Lo tuyo/ })).toHaveFocus();
+		const own = screen.getByRole("tabpanel", { name: /Lo tuyo/ });
 		expect(within(own).getAllByRole("listitem")).toHaveLength(1);
 		expect(own).toHaveTextContent("Pan$1.800 entre 2 personas$900");
 		expect(own).not.toHaveTextContent("Café");
@@ -117,8 +117,8 @@ describe("ItemizedReceipt", () => {
 			]),
 		);
 
-		await user.click(screen.getByRole("tab", { name: /Tu parte/ }));
-		const own = screen.getByRole("tabpanel", { name: /Tu parte/ });
+		await user.click(screen.getByRole("tab", { name: /Lo tuyo/ }));
+		const own = screen.getByRole("tabpanel", { name: /Lo tuyo/ });
 		const [bread, tea, coffee] = within(own).getAllByRole("listitem");
 		await user.click(within(bread).getByText("Pan"));
 		await user.click(within(tea).getByText("Té"));

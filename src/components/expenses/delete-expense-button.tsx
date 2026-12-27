@@ -11,6 +11,7 @@ import {
 } from "@/components/expenses/review/review-parts";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { Button } from "@/components/ui/button";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteExpenseVersion, reviewDeletion } from "@/lib/api/expense-review";
@@ -149,9 +150,11 @@ export function DeleteExpenseButton({
 					trigger.remember(event);
 					start();
 				}}
-				variant="danger"
+				variant="secondary"
+				size="sm"
+				aria-label="Eliminar gasto"
 			>
-				<Trash2 aria-hidden size={16} /> Eliminar gasto
+				<Trash2 aria-hidden size={17} /> Eliminar
 			</Button>
 			<Dialog
 				description={purchaseDescription(current, householdName)}
@@ -159,6 +162,7 @@ export function DeleteExpenseButton({
 					if (!pending) setOpen(false);
 				}}
 				open={open}
+				size="lg"
 				scrollableReview
 				title="¿Eliminar este gasto?"
 			>
@@ -207,23 +211,17 @@ export function DeleteExpenseButton({
 									],
 								] as const
 							).map(([value, title, description]) => (
-								<label
+								<ChoiceField
+									type="radio"
 									key={value}
-									className="border-line has-checked:border-accent has-checked:bg-accent/5 flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm leading-5"
-								>
-									<input
-										type="radio"
-										name="payments"
-										value={value}
-										checked={decision === value}
-										onChange={() => setDecision(value)}
-										className="accent-accent mt-0.5 size-4 shrink-0"
-									/>
-									<span>
-										<strong className="block">{title}</strong>
-										<span className="text-ink-muted">{description}</span>
-									</span>
-								</label>
+									id={`delete-${expenseId}-${value}`}
+									name="payments"
+									label={title}
+									hint={description}
+									value={value}
+									checked={decision === value}
+									onChange={() => setDecision(value)}
+								/>
 							))}
 						</fieldset>
 					) : null}

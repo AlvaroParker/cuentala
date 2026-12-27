@@ -1,15 +1,16 @@
-import { ExternalLink, FileCheck2 } from "lucide-react";
+import { buttonClassName } from "@/components/ui/button";
+import { Eye } from "lucide-react";
 
 export function ReceiptViewer({ expenseId, filename }: { expenseId: string; filename: string }) {
 	return (
 		<a
-			className="text-accent-strong inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+			className={buttonClassName({ variant: "text" })}
+			aria-label={`Ver ${filename} en otra pestaña`}
 			href={`/api/expenses/${expenseId}/receipt`}
 			rel="noreferrer"
 			target="_blank"
 		>
-			<FileCheck2 aria-hidden size={18} /> Ver {filename}
-			<ExternalLink aria-hidden size={14} />
+			<Eye aria-hidden size={18} /> Ver boleta
 		</a>
 	);
 }

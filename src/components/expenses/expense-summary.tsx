@@ -94,7 +94,9 @@ export function ExpenseHeading({
 					</p>
 				</div>
 			</div>
-			<div className="my-[18px] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<div
+				className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 ${compact ? "my-[21px]" : "my-[18px]"}`}
+			>
 				<HeroAmount className="text-[2.875rem] leading-none md:text-[2.875rem]">
 					{formatMoney(expense.amountMinor, expense.currency)}
 				</HeroAmount>

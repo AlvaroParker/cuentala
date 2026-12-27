@@ -3,6 +3,9 @@
 import { ArrowDown, ArrowUp, ChevronRight, CircleAlert, CircleCheck } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Panel } from "@/components/ui/panel";
+import { Avatar } from "@/components/ui/avatar";
+import { SectionHeading } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/util/cn";
 import { formatMoney } from "@/lib/util/format";
@@ -25,10 +28,10 @@ const listFormatter = new Intl.ListFormat("es-CL", { type: "conjunction" });
 
 // Below 300px, such as a phone at 200% zoom, the amount moves under the product.
 const rowGrid =
-	"grid grid-cols-[1rem_minmax(0,1fr)_auto] gap-x-3 max-[299px]:grid-cols-[1rem_minmax(0,1fr)]";
+	"grid grid-cols-[1rem_minmax(0,1fr)_fit-content(40%)] gap-x-3 max-[299px]:grid-cols-[1rem_minmax(0,1fr)]";
 const rowAmount =
-	"text-right font-semibold whitespace-nowrap max-[299px]:col-start-2 max-[299px]:mt-1 max-[299px]:text-left";
-const priceColumns = "md:grid-cols-[1rem_minmax(0,1fr)_7rem_7rem_7rem]";
+	"text-right font-bold [overflow-wrap:anywhere] max-[299px]:col-start-2 max-[299px]:mt-1 max-[299px]:text-left";
+const priceColumns = "md:grid-cols-[1rem_minmax(0,1fr)_repeat(3,minmax(0,7rem))]";
 
 /** Jumps land on these blocks, which take focus so reading continues from there. */
 const jumpTarget =
@@ -95,8 +98,8 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 	const viewer = breakdown.people.find((person) => person.isViewer);
 	const hasOwnView = Boolean(viewer?.itemCount) && breakdown.people.length > 1;
 	const tabs = [
+		{ label: "Lo tuyo", totalMinor: viewer?.totalMinor ?? 0, value: "mine" },
 		{ label: "Toda la compra", totalMinor: breakdown.totalMinor, value: "whole" },
-		{ label: "Tu parte", totalMinor: viewer?.totalMinor ?? 0, value: "mine" },
 	] as const;
 
 	function moveBetweenTabs(event: KeyboardEvent) {
@@ -104,8 +107,8 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 		const next = {
 			ArrowLeft: view === "whole" ? "mine" : "whole",
 			ArrowRight: view === "whole" ? "mine" : "whole",
-			End: "mine",
-			Home: "whole",
+			End: "whole",
+			Home: "mine",
 		}[event.key] as typeof view | undefined;
 		if (!next) return;
 		event.preventDefault();
@@ -116,17 +119,14 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 	return (
 		<section
 			aria-labelledby={`${id}-title`}
-			className={cn(
-				"border-line bg-paper mt-4 min-w-0 rounded-[1.75rem] border p-5 sm:p-7",
-				jumpTarget,
-			)}
+			className={cn("mt-5 min-w-0", jumpTarget)}
 			id="detalle"
 			tabIndex={-1}
 		>
-			<h2 className="font-display text-2xl font-semibold" id={`${id}-title`}>
+			<h2 className="sr-only" id={`${id}-title`}>
 				Detalle de la compra
 			</h2>
-			<p className="text-ink-muted mt-1 text-sm [overflow-wrap:anywhere]">
+			<p className="text-ink-muted mb-2 text-sm [overflow-wrap:anywhere]">
 				{source ? `${source} · ` : ""}
 				{countItems(breakdown.lines.length, countCharges(breakdown))}
 			</p>
@@ -134,7 +134,7 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 			{hasOwnView ? (
 				<div
 					aria-label="Qué parte del detalle ver"
-					className="border-line bg-paper-strong/60 mt-5 grid grid-cols-2 gap-1 rounded-2xl border p-1 max-[299px]:grid-cols-1 md:max-w-md"
+					className="bg-paper-strong mb-3.5 grid w-fit max-w-full grid-cols-2 gap-1 rounded-[26px] p-1 max-[299px]:grid-cols-1"
 					onKeyDown={moveBetweenTabs}
 					ref={tabsRef}
 					role="tablist"
@@ -146,10 +146,8 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 								aria-controls={`${id}-${tab.value}`}
 								aria-selected={selected}
 								className={cn(
-									"focus-visible:outline-accent min-h-14 min-w-0 rounded-xl border px-2 py-2 text-center text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2",
-									selected
-										? "border-line-strong bg-paper text-ink"
-										: "text-ink-muted hover:text-ink hover:bg-paper/60 border-transparent",
+									"min-h-11 min-w-0 rounded-full px-5 py-2 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98]",
+									selected ? "bg-ink text-surface" : "hover:bg-blush text-ink",
 								)}
 								data-view={tab.value}
 								id={`${id}-${tab.value}-tab`}
@@ -159,10 +157,8 @@ export function ItemizedReceipt({ breakdown, currency, source }: ItemizedReceipt
 								tabIndex={selected ? 0 : -1}
 								type="button"
 							>
-								<span className="block font-semibold">{tab.label}</span>
-								<span className="block [overflow-wrap:anywhere]">
-									{formatMoney(tab.totalMinor, currency)}
-								</span>
+								<span className="block">{tab.label}</span>
+								<span className="sr-only">{formatMoney(tab.totalMinor, currency)}</span>
 							</button>
 						);
 					})}
@@ -233,101 +229,95 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 	}
 
 	return (
-		<>
-			<p className="text-ink-muted mt-4 max-w-[70ch] text-xs leading-5">
-				{hasDiscount
-					? `«Antes» ya incluye las ofertas de cada producto. El descuento global se reparte según ese precio. Al redondear, el descuento de dos productos del mismo precio puede variar en ${formatMoney(1, currency)}.`
-					: "Sin descuento global. Los precios guardados ya incluyen las ofertas propias de cada producto."}
-				{hasCharges ? " Los cargos se suman por separado y no reciben el descuento global." : ""}
-				{appliedDiscount !== breakdown.discountMinor ? (
-					<span className="text-danger mt-1 block">
-						Los descuentos de los productos suman {formatMoney(appliedDiscount, currency)}. El
-						descuento global registrado es {formatMoney(breakdown.discountMinor, currency)}.
-					</span>
+		<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+			<div className="min-w-0">
+				{canOpenAll || isLong ? (
+					<div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+						{canOpenAll ? (
+							<p
+								className={cn(
+									"text-ink-muted min-w-0 flex-1 basis-32 text-sm",
+									isLong && "max-sm:basis-full",
+								)}
+							>
+								{isLong
+									? `Abre una línea para ver cada parte, o las ${lines.length} a la vez.`
+									: "Abre una línea para ver cada parte."}
+							</p>
+						) : null}
+						{isLong ? (
+							<JumpLink href="#total-compra" icon={ArrowDown}>
+								Ir al total
+							</JumpLink>
+						) : null}
+						{canOpenAll ? (
+							<Button
+								className="-mr-3 shrink-0 px-3 max-[299px]:-ml-3"
+								onClick={() => {
+									if (!allOpen) setExpanded(true);
+									setOpenIds(allOpen ? new Set() : new Set(lines.map((line) => line.id)));
+								}}
+								variant="ghost"
+							>
+								{/* Both labels share one cell, so switching them never reflows the row. */}
+								<span className="grid text-sm font-semibold">
+									<span aria-hidden className="invisible col-start-1 row-start-1">
+										{allOpen ? "Abrir todos" : "Cerrar todos"}
+									</span>
+									<span className="col-start-1 row-start-1">
+										{allOpen ? "Cerrar todos" : "Abrir todos"}
+									</span>
+								</span>
+							</Button>
+						) : null}
+					</div>
 				) : null}
-			</p>
 
-			{canOpenAll || isLong ? (
-				<div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
-					{canOpenAll ? (
-						<p
-							className={cn(
-								"text-ink-muted min-w-0 flex-1 basis-32 text-sm",
-								isLong && "max-sm:basis-full",
-							)}
-						>
-							{isLong
-								? `Abre una línea para ver cada parte, o las ${lines.length} a la vez.`
-								: "Abre una línea para ver cada parte."}
-						</p>
-					) : null}
-					{isLong ? (
-						<JumpLink href="#total-compra" icon={ArrowDown}>
-							Ir al total
-						</JumpLink>
-					) : null}
-					{canOpenAll ? (
-						<Button
-							className="-mr-3 shrink-0 px-3 max-[299px]:-ml-3"
-							onClick={() => {
-								if (!allOpen) setExpanded(true);
-								setOpenIds(allOpen ? new Set() : new Set(lines.map((line) => line.id)));
-							}}
-							variant="ghost"
-						>
-							{/* Both labels share one cell, so switching them never reflows the row. */}
-							<span className="grid text-sm font-semibold">
-								<span aria-hidden className="invisible col-start-1 row-start-1">
-									{allOpen ? "Abrir todos" : "Cerrar todos"}
-								</span>
-								<span className="col-start-1 row-start-1">
-									{allOpen ? "Cerrar todos" : "Abrir todos"}
-								</span>
-							</span>
-						</Button>
-					) : null}
-				</div>
-			) : null}
+				{columns ? (
+					<div
+						aria-hidden
+						className={cn(
+							rowGrid,
+							priceColumns,
+							"border-line text-ink-muted mt-2 hidden border-b pb-2 text-right text-sm md:grid",
+						)}
+					>
+						<span className="col-span-2 text-left">Producto</span>
+						<span>Antes</span>
+						<span>Descuento global</span>
+						<span>Final</span>
+					</div>
+				) : null}
 
-			{columns ? (
-				<div
-					aria-hidden
-					className={cn(
-						rowGrid,
-						priceColumns,
-						"border-line text-ink-muted mt-2 hidden border-b pb-2 text-right text-xs md:grid",
+				<ShortenedList expanded={expanded} lines={lines} setExpanded={setExpanded}>
+					{(line) => (
+						<LineDetails
+							columns={columns}
+							currency={currency}
+							hasDiscount={hasDiscount}
+							line={line}
+							onToggle={(open) => setOpen(line.id, open)}
+							open={openIds.has(line.id)}
+						/>
 					)}
-				>
-					<span className="col-span-2 text-left">Producto</span>
-					<span>Antes</span>
-					<span>Descuento global</span>
-					<span>Final</span>
-				</div>
-			) : null}
-
-			<ShortenedList expanded={expanded} lines={lines} setExpanded={setExpanded}>
-				{(line) => (
-					<LineDetails
-						columns={columns}
-						currency={currency}
-						hasDiscount={hasDiscount}
-						line={line}
-						onToggle={(open) => setOpen(line.id, open)}
-						open={openIds.has(line.id)}
-					/>
-				)}
-			</ShortenedList>
-
-			<div
-				className={cn(
-					"border-line-strong mt-4 grid gap-8 border-t pt-5 md:grid-cols-2 md:gap-12",
-					jumpTarget,
-				)}
-				id="total-compra"
-				tabIndex={-1}
-			>
-				<div className="min-w-0 md:order-2">
-					<dl className="grid gap-2 text-sm">
+				</ShortenedList>
+				<p className="text-ink-muted mt-4 max-w-[70ch] text-sm leading-5">
+					{hasDiscount
+						? `«Antes» ya incluye las ofertas de cada producto. El descuento global se reparte según ese precio. Al redondear, el descuento de dos productos del mismo precio puede variar en ${formatMoney(1, currency)}.`
+						: "Sin descuento global. Los precios guardados ya incluyen las ofertas propias de cada producto."}
+					{hasCharges ? " Los cargos se suman por separado y no reciben el descuento global." : ""}
+					{appliedDiscount !== breakdown.discountMinor ? (
+						<span className="text-danger mt-1 block">
+							Los descuentos de los productos suman {formatMoney(appliedDiscount, currency)}. El
+							descuento global registrado es {formatMoney(breakdown.discountMinor, currency)}.
+						</span>
+					) : null}
+				</p>
+			</div>
+			<Panel className={cn("grid gap-5", jumpTarget)} id="total-compra" tabIndex={-1}>
+				<div className="min-w-0">
+					<SectionHeading>Total</SectionHeading>
+					<dl className="divide-line border-line [&>div:last-child]:border-ink mt-2 divide-y border-t [&>div]:py-3 [&>div:last-child]:border-t-2">
 						{hasDiscount || hasCharges ? (
 							<AmountRow label="Suma de productos">
 								{formatMoney(breakdown.beforeMinor, currency)}
@@ -347,7 +337,7 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 					</dl>
 				</div>
 				<div className="min-w-0">
-					<h3 className="text-sm font-semibold">Por persona</h3>
+					<h3 className="font-bold">Por persona</h3>
 					<dl className="mt-2 grid gap-2 text-sm">
 						{breakdown.people.map((person) => (
 							<AmountRow
@@ -364,11 +354,10 @@ function WholePurchase({ breakdown, currency }: { breakdown: ReceiptBreakdown; c
 						))}
 					</dl>
 				</div>
-			</div>
-		</>
+			</Panel>
+		</div>
 	);
 }
-
 function LineDetails({
 	columns,
 	currency,
@@ -398,11 +387,11 @@ function LineDetails({
 				<>
 					{columns ? (
 						<>
-							<span className="text-ink-muted hidden text-right whitespace-nowrap md:block">
+							<span className="text-ink-muted hidden text-right [overflow-wrap:anywhere] md:block">
 								<span className="sr-only">Antes </span>
 								{before}
 							</span>
-							<span className="text-ink-muted hidden text-right whitespace-nowrap md:block">
+							<span className="text-ink-muted hidden text-right [overflow-wrap:anywhere] md:block">
 								<span className="sr-only">Descuento global </span>
 								{discount}
 							</span>
@@ -414,7 +403,7 @@ function LineDetails({
 						{hasDiscount ? (
 							<span
 								className={cn(
-									"text-ink-muted mt-0.5 block text-xs font-normal",
+									"text-ink-muted mt-0.5 block text-sm font-normal",
 									columns && "md:hidden",
 								)}
 							>
@@ -473,7 +462,7 @@ function ProductDisclosure({
 			<summary
 				className={cn(
 					rowGrid,
-					"hover:bg-ink/4 focus-visible:outline-accent -mx-2 min-h-14 cursor-pointer scroll-my-3 list-none items-start rounded-xl px-2 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden",
+					"hover:bg-blush focus-visible:outline-accent -mx-2 min-h-[60px] cursor-pointer scroll-my-3 list-none items-center rounded-xl px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden",
 					className,
 				)}
 				onClick={() => {
@@ -485,7 +474,7 @@ function ProductDisclosure({
 					className="text-ink-faint mt-0.5 transition-transform duration-200 group-open:rotate-90"
 					size={16}
 				/>
-				<ProductName currency={currency} line={line} note={note} />
+				<ProductName whole={onToggle !== undefined} currency={currency} line={line} note={note} />
 				{prices}
 			</summary>
 			<div className="pt-1 pb-4 pl-7 text-sm md:ml-auto md:w-[calc(50%-1.5rem)] md:pl-0">
@@ -497,6 +486,7 @@ function ProductDisclosure({
 }
 
 function ProductName({
+	whole = false,
 	currency,
 	line,
 	note,
@@ -504,25 +494,41 @@ function ProductName({
 	currency: string;
 	line: ReceiptLine;
 	note: string;
+	whole?: boolean;
 }) {
 	return (
-		<span className="min-w-0">
-			<span className="block font-semibold [overflow-wrap:anywhere]">
-				{line.isCharge ? "Cargo · " : ""}
-				{line.label}
+		<span className="flex min-w-0 flex-wrap items-center gap-x-4">
+			<span className="min-w-0 flex-[1_1_120px]">
+				<span className="block font-bold [overflow-wrap:anywhere]">
+					{line.isCharge ? "Cargo · " : ""}
+					{line.label}
+				</span>
+				{line.offer ? (
+					<span className="text-ink-muted mt-0.5 block text-sm [overflow-wrap:anywhere]">
+						Precio {formatMoney(line.offer.originalMinor, currency)}, oferta −
+						{formatMoney(line.offer.discountMinor, currency)}
+					</span>
+				) : null}
+				{summarizeProduct(line.product) ? (
+					<span className="text-ink-muted mt-0.5 block text-sm [overflow-wrap:anywhere]">
+						{summarizeProduct(line.product)}
+					</span>
+				) : null}
+				<span className="text-ink-muted mt-0.5 block text-sm [overflow-wrap:anywhere]">{note}</span>
 			</span>
-			{line.offer ? (
-				<span className="text-ink-muted mt-0.5 block text-xs [overflow-wrap:anywhere]">
-					Precio {formatMoney(line.offer.originalMinor, currency)}, oferta −
-					{formatMoney(line.offer.discountMinor, currency)}
+			{whole && line.shares.length > 0 && line.shares.length <= 5 && (
+				<span aria-hidden className="flex flex-wrap pl-2 max-[340px]:hidden">
+					{line.shares.map(({ person }) => (
+						<Avatar
+							key={person.id}
+							participantId={person.id}
+							name={person.name}
+							size={32}
+							className="border-paper -ml-2 border-2"
+						/>
+					))}
 				</span>
-			) : null}
-			{summarizeProduct(line.product) ? (
-				<span className="text-ink-muted mt-0.5 block text-xs [overflow-wrap:anywhere]">
-					{summarizeProduct(line.product)}
-				</span>
-			) : null}
-			<span className="text-ink-muted mt-0.5 block text-xs [overflow-wrap:anywhere]">{note}</span>
+			)}
 		</span>
 	);
 }
@@ -540,11 +546,11 @@ function PersonAmounts({ currency, line }: { currency: string; line: ReceiptLine
 				))}
 			</dl>
 			{line.hasMissingShares ? (
-				<p className="text-ink-muted mt-2 text-xs leading-5">
+				<p className="text-ink-muted mt-2 text-sm leading-5">
 					Faltan asignaciones. Consulta División y reembolsos para confirmar los montos.
 				</p>
 			) : null}
-			{rounding ? <p className="text-ink-muted mt-2 text-xs leading-5">{rounding}</p> : null}
+			{rounding ? <p className="text-ink-muted mt-2 text-sm leading-5">{rounding}</p> : null}
 		</>
 	);
 }
@@ -580,7 +586,7 @@ function ProductFacts({ currency, line }: { currency: string; line: ReceiptLine 
 				)}
 			</dl>
 			{derived ? (
-				<p className="text-ink-muted mt-2 text-xs leading-5">
+				<p className="text-ink-muted mt-2 text-sm leading-5">
 					«Sale a» lo calculamos con el precio de la línea, con su oferta y sin el descuento global.
 				</p>
 			) : null}
@@ -606,7 +612,7 @@ function OwnShare({
 	return (
 		<>
 			{breakdown.discountMinor > 0 ? (
-				<p className="text-ink-muted mt-4 max-w-[70ch] text-xs leading-5">
+				<p className="text-ink-muted mt-4 max-w-[70ch] text-sm leading-5">
 					Tus montos ya consideran las ofertas de cada producto y el descuento global de la compra.
 				</p>
 			) : null}
@@ -713,7 +719,7 @@ function ShortenedList({
 
 	return (
 		<>
-			<ul className="divide-line divide-y" ref={listRef}>
+			<ul className="divide-line border-line divide-y border-y" ref={listRef}>
 				{visible.map((line, index) => (
 					<li
 						className="focus-visible:outline-accent scroll-my-3 focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -784,12 +790,12 @@ function AmountRow({
 		<div className="flex items-baseline justify-between gap-4 max-[299px]:flex-col max-[299px]:gap-0">
 			<dt className={cn("min-w-0 [overflow-wrap:anywhere]", strong && "font-semibold")}>
 				{label}
-				{note ? <span className="text-ink-muted block text-xs">{note}</span> : null}
+				{note ? <span className="text-ink-muted block text-sm">{note}</span> : null}
 			</dt>
 			<dd
 				className={cn(
-					"shrink-0 text-right whitespace-nowrap",
-					strong && "font-display text-xl font-bold",
+					"min-w-0 text-right [overflow-wrap:anywhere]",
+					strong && "text-[1.1875rem] font-bold",
 				)}
 			>
 				{children}
