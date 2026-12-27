@@ -146,4 +146,26 @@ describe("expense filters", () => {
 		expect(replace).toHaveBeenLastCalledWith("/expenses?pending=all", { scroll: false });
 		expect(screen.queryByText("Filtros activos")).not.toBeInTheDocument();
 	});
+
+	it("keeps an explicit payer filter when switching between chips", () => {
+		render(
+			<ExpenseFilters
+				canFilterMyPending
+				viewer="participant-ana"
+				expenseKinds={expenseKinds}
+				participants={participants}
+				query={ExpenseQuerySchema.parse({ payer: "participant-camila" })}
+				counts={{ all: 12, mine: 2, owed: 0 }}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "Todos 12" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		expect(screen.getByRole("button", { name: "Te deben 0" })).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: "Debes 2" }));
+		expect(replace).toHaveBeenCalledWith("/expenses?payer=participant-camila&pending=mine", {
+			scroll: false,
+		});
+	});
 });

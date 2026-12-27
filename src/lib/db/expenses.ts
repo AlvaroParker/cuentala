@@ -731,10 +731,34 @@ export async function findExpenseById(
 	);
 }
 
-export async function listExpenses(
+const pendingExpense = `EXISTS (
+	SELECT 1 FROM expense_shares s
+	WHERE s.expense_id = e.id AND s.status = 'pending' AND s.share_amount_minor > 0
+)`;
+const personalPendingExpense = `EXISTS (
+	SELECT 1 FROM expense_shares s
+	WHERE s.expense_id = e.id AND s.status = 'pending' AND s.share_amount_minor > 0
+	  AND s.participant_id = ? AND s.paid_to_participant_id = e.paid_by_participant_id
+)`;
+
+export interface ExpenseChipCounts {
+	all: number;
+	mine: number;
+	owed: number;
+}
+
+export function listExpenses(
+	query: Partial<ExpenseQuery>,
+	context: ExpenseListContext & { currentParticipantId: string; includeChipCounts: true },
+): Promise<Result<ExpensePage & { counts: ExpenseChipCounts }, DbError>>;
+export function listExpenses(
 	query: Partial<ExpenseQuery>,
 	context: ExpenseListContext,
-): Promise<Result<ExpensePage, DbError>> {
+): Promise<Result<ExpensePage, DbError>>;
+export async function listExpenses(
+	query: Partial<ExpenseQuery>,
+	context: ExpenseListContext & { includeChipCounts?: boolean },
+) {
 	return safeDbCall(async () => {
 		const database = context.database ?? getDatabase();
 		const page = query.page ?? 1;
@@ -764,10 +788,6 @@ export async function listExpenses(
 				.replaceAll("_", "\\_");
 			bindings.push(`%${escaped}%`, `%${escaped}%`);
 		}
-		if (query.payer) {
-			where.push("e.paid_by_participant_id = ?");
-			bindings.push(query.payer);
-		}
 		if (query.kind) {
 			where.push("e.kind_id = ?");
 			bindings.push(query.kind);
@@ -782,42 +802,54 @@ export async function listExpenses(
 			);
 			bindings.push(context.participantScopeId, context.participantScopeId);
 		}
-		if (query.pending === "mine") {
-			if (!context.currentParticipantId) {
-				throw new Error("The personal pending filter requires a participant identity.");
-			}
-			where.push(
-				`EXISTS (
-				 SELECT 1 FROM expense_shares personal_share
-				 WHERE personal_share.expense_id = e.id
-				   AND personal_share.participant_id = ?
-				   AND personal_share.status = 'pending'
-				   AND personal_share.share_amount_minor > 0
-				   AND personal_share.paid_to_participant_id = e.paid_by_participant_id
-				)`,
-			);
-			bindings.push(context.currentParticipantId);
-		} else if (query.pending !== undefined) {
-			where.push(
-				`${query.pending ? "" : "NOT "}EXISTS (
-				 SELECT 1 FROM expense_shares pending_share
-				 WHERE pending_share.expense_id = e.id
-				   AND pending_share.status = 'pending'
-				   AND pending_share.share_amount_minor > 0
-				)`,
-			);
+		const viewer = context.currentParticipantId;
+		if ((query.pending === "mine" || context.includeChipCounts) && !viewer) {
+			throw new Error("The personal pending filter requires a participant identity.");
 		}
-		const whereSql = where.join(" AND ");
+		// "Te deben" uses the existing payer=<viewer>&pending=true URL. Its payer
+		// belongs to that chip, so switching to Todos or Debes removes it.
+		const owed = query.pending === true && query.payer === viewer && !!viewer;
+		const payerSql = "e.paid_by_participant_id = ?";
+		if (query.payer && !owed) {
+			where.push(payerSql);
+			bindings.push(query.payer);
+		}
+		const common = where.join(" AND ");
+		const owedExpense = `${payerSql} AND ${pendingExpense}`;
+		const chip = owed ? "owed" : query.pending === "mine" ? "mine" : "all";
+		const status =
+			chip === "all" && typeof query.pending === "boolean"
+				? `${query.pending ? "" : "NOT "}${pendingExpense}`
+				: null;
+		const active = { all: status, mine: personalPendingExpense, owed: owedExpense }[chip];
+		const whereSql = active ? `${common} AND ${active}` : common;
+		const pageFilters = chip === "all" ? bindings : [...bindings, viewer];
+		let totals: D1PreparedStatement;
+		if (context.includeChipCounts && viewer) {
+			// Count expenses, not individual shares. The selected list can also use
+			// the household-wide "Con pendientes" and "Todo reembolsado" filters.
+			totals = database
+				.prepare(
+					`SELECT COUNT(*) AS allCount,
+					        COUNT(*) FILTER (WHERE ${personalPendingExpense}) AS mine,
+					        COUNT(*) FILTER (WHERE ${owedExpense}) AS owed,
+					        ${status ? `COUNT(*) FILTER (WHERE ${status})` : "NULL"} AS total
+					 FROM expenses e WHERE ${common}`,
+				)
+				.bind(viewer, viewer, ...bindings);
+		} else {
+			totals = database
+				.prepare(`SELECT COUNT(*) AS total FROM expenses e WHERE ${whereSql}`)
+				.bind(...pageFilters);
+		}
 		// Resolve the same ordered page inside one snapshot. A payer correction can
 		// change both which expenses match the filter and every share on the page.
 		const pageSql = `WHERE ${whereSql}
 			ORDER BY ${context.latestDeletionFirst ? "e.deleted_at DESC, " : ""}e.expense_date DESC, e.created_at DESC, e.id DESC
 			LIMIT ? OFFSET ?`;
-		const pageBindings = [...bindings, pageSize, (page - 1) * pageSize];
+		const pageBindings = [...pageFilters, pageSize, (page - 1) * pageSize];
 		const [count, headers, parts] = await database.batch<unknown>([
-			database
-				.prepare(`SELECT COUNT(*) AS total FROM expenses e WHERE ${whereSql}`)
-				.bind(...bindings),
+			totals,
 			database.prepare(`${expenseSelect()} ${pageSql}`).bind(...pageBindings),
 			sharesStatement(database, context.householdId, {
 				sql: `SELECT e.id FROM expenses e ${pageSql}`,
@@ -825,14 +857,21 @@ export async function listExpenses(
 			}),
 		]);
 		const shares = await groupShares(parts.results as ShareRow[]);
-		const countRow = count.results[0] as { total: number } | undefined;
+		const countRow = count.results[0] as {
+			total: number | null;
+			allCount: number;
+			mine: number;
+			owed: number;
+		};
+		const counts = { all: countRow.allCount, mine: countRow.mine, owed: countRow.owed };
 		return {
+			...(context.includeChipCounts ? { counts } : {}),
 			expenses: (headers.results as ExpenseRow[]).map((expense) =>
 				mapSummary(expense, shares.get(expense.id) ?? []),
 			),
 			page,
 			pageSize,
-			total: countRow?.total ?? 0,
+			total: countRow.total ?? counts[chip],
 		};
 	});
 }

@@ -2,12 +2,20 @@
 
 import { LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import {
+	type CSSProperties,
+	type FormEvent,
+	useEffect,
+	useRef,
+	useState,
+	useTransition,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { Panel } from "@/components/ui/panel";
 import { useHydrated } from "@/components/ui/use-hydrated";
+import type { ExpenseChipCounts } from "@/lib/db/expenses";
 import type { ExpenseQuery } from "@/lib/types/expense";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { Participant } from "@/lib/types/participant";
@@ -41,12 +49,14 @@ function valuesFromQuery(query: ExpenseQuery): FilterValues {
 
 export function ExpenseFilters({
 	canFilterMyPending,
+	counts,
 	viewer,
 	expenseKinds,
 	participants,
 	query,
 }: {
 	canFilterMyPending: boolean;
+	counts?: ExpenseChipCounts;
 	viewer?: string;
 	expenseKinds: ExpenseKind[];
 	participants: Pick<Participant, "id" | "name">[];
@@ -58,6 +68,11 @@ export function ExpenseFilters({
 	const [values, setValues] = useState(initialValues);
 	const [appliedValues, setAppliedValues] = useState(initialValues);
 	const [pending, startTransition] = useTransition();
+	// All three counts can shrink during live search. Keep the widest result
+	// seen on this page so that the chip under the pointer stays in place.
+	const digits = Math.max(2, String(counts?.all ?? 0).length);
+	const [countWidth, setCountWidth] = useState(digits);
+	if (digits > countWidth) setCountWidth(digits);
 	const [expanded, setExpanded] = useState(
 		Boolean(
 			query.kind ||
@@ -177,6 +192,7 @@ export function ExpenseFilters({
 	return (
 		<form
 			method="get"
+			style={{ "--count-width": `${countWidth}ch` } as CSSProperties}
 			onSubmit={submitSearch}
 			aria-busy={!hydrated || pending}
 			className="-mt-0.5 mb-3.5 grid min-w-0 gap-3 md:-mt-1.5 md:mb-[22px]"
@@ -185,10 +201,16 @@ export function ExpenseFilters({
 				{canFilterMyPending && viewer && (
 					<FilterChips
 						label="Filtrar gastos"
+						className="max-[380px]:[&_button]:px-3 [&_span]:min-w-(--count-width)"
 						options={[
-							{ value: "all", label: "Todos", disabled: !hydrated },
-							{ value: "mine", label: "Debes", disabled: !hydrated },
-							{ value: "owed", label: "Te deben", disabled: !hydrated },
+							{ value: "all", label: "Todos", count: counts?.all, disabled: !hydrated },
+							{ value: "mine", label: "Debes", count: counts?.mine, disabled: !hydrated },
+							{
+								value: "owed",
+								label: "Te deben",
+								count: counts?.owed,
+								disabled: !hydrated || Boolean(values.payer && values.payer !== viewer),
+							},
 						]}
 						value={chip}
 						onChange={chooseChip}

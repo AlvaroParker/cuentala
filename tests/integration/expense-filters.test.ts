@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createExpense, listExpenses, softDeleteExpense } from "@/lib/db/expenses";
 import { updateShareStatus } from "@/lib/db/expense-shares";
 import { TEST_HOUSEHOLD_ID } from "../fixtures/constants";
-import { insertTestUser } from "../fixtures/households";
+import { insertTestHousehold, insertTestUser } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
 
 const NOW = new Date("2026-07-09T21:00:00.000Z");
@@ -25,6 +25,102 @@ describe("expense search and filters", () => {
 		});
 	});
 	afterEach(async () => bindings.dispose());
+
+	it("counts the full filtered lists for each chip in the viewer's household", async () => {
+		const { database } = bindings;
+		const viewer = "participant_alvaro";
+		const camila = "participant_camila";
+		const trinidad = "participant_trinidad";
+		const context = { database, householdId: TEST_HOUSEHOLD_ID, currentParticipantId: viewer };
+		const purchase = {
+			currency: "CLP" as const,
+			name: "Feria",
+			description: "Compra semanal",
+			amountMinor: 3000,
+			kindId: "kind-groceries",
+			expenseDate: "2026-07-09",
+			paidByParticipantId: viewer,
+			participantIds: [viewer, camila, trinidad],
+		};
+		for (const changes of [
+			{},
+			{ paidByParticipantId: camila },
+			{ paidByParticipantId: trinidad },
+			{ participantIds: [viewer] },
+			{ description: "Otra cosa" },
+			{ expenseDate: "2026-07-10" },
+			{ kindId: "kind-other" },
+		]) {
+			(
+				await createExpense(
+					TEST_HOUSEHOLD_ID,
+					{ ...purchase, ...changes },
+					"user_alvaro",
+					database,
+					NOW,
+				)
+			).unwrap();
+		}
+		const removed = (
+			await createExpense(TEST_HOUSEHOLD_ID, purchase, "user_alvaro", database, NOW)
+		).unwrap();
+		(await softDeleteExpense(TEST_HOUSEHOLD_ID, removed.id, "user_alvaro", database, NOW)).unwrap();
+		await insertTestHousehold(database, "other", "Otra casa", "other-");
+		await insertTestUser(database, {
+			id: "other_user",
+			participantId: "other_member",
+			householdId: "other",
+		});
+		(
+			await createExpense(
+				"other",
+				{
+					...purchase,
+					kindId: "other-kind-groceries",
+					paidByParticipantId: "other_member",
+					participantIds: ["other_member"],
+				},
+				"other_user",
+				database,
+				NOW,
+			)
+		).unwrap();
+
+		const filters = {
+			q: " semanal ",
+			dateFrom: "2026-07-09",
+			dateTo: "2026-07-09",
+			kind: "kind-groceries",
+			pageSize: 1,
+		};
+		const all = (await listExpenses(filters, context)).unwrap();
+		const mine = (await listExpenses({ ...filters, pending: "mine" }, context)).unwrap();
+		const owed = (
+			await listExpenses({ ...filters, payer: viewer, pending: true }, context)
+		).unwrap();
+		const expected = { all: all.total, mine: mine.total, owed: owed.total };
+		expect(expected).toEqual({ all: 4, mine: 2, owed: 1 });
+		expect(all).not.toHaveProperty("counts");
+		const web = { ...context, includeChipCounts: true } as const;
+		expect((await listExpenses({}, web)).unwrap().counts.all).toBe(7);
+		for (const state of [
+			{},
+			{ pending: "mine" },
+			{ pending: true, payer: viewer },
+			{ pending: true },
+			{ pending: false },
+		] as const) {
+			const page = (await listExpenses({ ...filters, ...state }, web)).unwrap();
+			expect(page.counts).toEqual(expected);
+			expect(page.total).toBe(
+				(await listExpenses({ ...filters, ...state }, context)).unwrap().total,
+			);
+		}
+		const byPayer = (
+			await listExpenses({ ...filters, payer: camila, pending: "mine" }, web)
+		).unwrap();
+		expect(byPayer.counts).toEqual({ all: 1, mine: 1, owed: 0 });
+	});
 
 	it("combines search, payer, pending, stable sorting, pagination, and deletion exclusion", async () => {
 		const fixtures = [

@@ -5,18 +5,18 @@ test("filters and settles the signed-in user's pending expense shares", async ({
 	const expenseName = uniqueName("Pago personal");
 	await signIn(page, "alvaro");
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(expenseName);
-	await page.getByLabel("Monto (CLP)").fill("12000");
+	await page.getByLabel("¿Qué pagaron?").fill(expenseName);
+	await page.getByLabel("Monto en pesos").fill("12000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 	await saveNewExpense(page);
 
 	await page.goto("/expenses");
-	await expect(page.getByRole("button", { name: "Todos", exact: true })).toHaveAttribute(
+	await expect(page.getByRole("button", { name: /^Todos [1-9]\d*$/ })).toHaveAttribute(
 		"aria-pressed",
 		"true",
 	);
-	await page.getByRole("button", { name: "Debes", exact: true }).click();
+	await page.getByRole("button", { name: /^Debes [1-9]\d*$/ }).click();
 	await expect(page).toHaveURL(/pending=mine/);
 	await expect(page.getByText("Estado: Mis pagos pendientes", { exact: true })).toBeVisible();
 	const expenseCard = page.getByRole("link", { name: new RegExp(expenseName) });

@@ -43,6 +43,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 	const [result, roster, expenseKinds, draftCount] = await Promise.all([
 		listExpenses(query, {
 			currentParticipantId: actor.participantId,
+			includeChipCounts: true,
 			householdId: actor.householdId,
 		}),
 		readParticipantNames(getDatabase(), actor.householdId),
@@ -77,6 +78,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 			>
 				<ExpenseFilters
 					canFilterMyPending
+					counts={result.val.counts}
 					viewer={actor.participantId}
 					expenseKinds={expenseKinds.val}
 					participants={participants}
