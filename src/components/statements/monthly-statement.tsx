@@ -524,7 +524,9 @@ export function StatementBalances({ statement }: Props) {
 	});
 	return (
 		<section aria-label="Saldos del mes" className="border-line min-w-0 border-b">
-			<BalanceTable statement={statement} />
+			<div className="overflow-x-auto wrap-break-word">
+				<BalanceTable statement={statement} />
+			</div>
 			{(explained.length > 0 || counterparties.length > 0) && (
 				<Disclosure
 					data-statement="by-expense"

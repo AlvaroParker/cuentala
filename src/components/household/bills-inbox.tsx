@@ -133,15 +133,15 @@ function BillRow({
 	}
 	return (
 		<li>
-			<Panel className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 p-[18px] [overflow-wrap:anywhere] max-[360px]:grid-cols-1 md:p-[18px]">
+			<Panel className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-[18px] [overflow-wrap:anywhere] md:p-[18px]">
 				<button
 					type="button"
-					className="col-span-full grid min-w-0 gap-3 text-left hover:underline"
+					className="grid w-full min-w-0 gap-3 text-left hover:underline"
 					onClick={() => open()}
 				>
 					<span className="flex flex-wrap items-start gap-3 leading-[1.4]">
 						<BillIcon iconKey={iconKey} tone="peach" />
-						<span className="min-w-0 flex-1 max-[360px]:basis-1/2">
+						<span className="min-w-0 flex-[1_1_4rem] max-[360px]:basis-1/2">
 							<strong>{bill.label}</strong>
 							<span
 								className={
@@ -156,8 +156,8 @@ function BillRow({
 								<span className="text-ink-muted block text-sm">{responsibility}</span>
 							)}
 						</span>
-						<span className="ml-auto max-w-[45%] text-right max-[360px]:max-w-full">
-							<strong className="text-[1.1875rem] tabular-nums">{money}</strong>
+						<span className="ml-auto max-w-[45%] min-w-min text-right wrap-break-word max-[360px]:max-w-full">
+							<strong className="text-[1.1875rem] whitespace-nowrap tabular-nums">{money}</strong>
 							<span className="text-pending block text-sm font-semibold">
 								{file}{" "}
 								{estimated ? (amount === null ? "Por recibir" : "Estimado") : "Boleta recibida"}
@@ -171,7 +171,7 @@ function BillRow({
 						Por pagar al proveedor. {status === "Sin gasto vinculado" && status}
 					</span>
 				</button>
-				<Button variant="text" className="justify-self-start text-left" onClick={() => open()}>
+				<Button variant="text" className="text-left wrap-break-word" onClick={() => open()}>
 					Ver detalle <ArrowRight aria-hidden size={17} />
 				</Button>
 				<Button
@@ -288,8 +288,10 @@ export function BillsInbox({
 						{outstanding.length ? (
 							<>
 								{unknown ? "Al menos " : ""}
-								<strong className="text-[1.1875rem] tabular-nums">{formatMoney(total)}</strong> por
-								pagar{unknown ? " · Faltan montos por confirmar" : ""}
+								<strong className="text-[1.1875rem] whitespace-nowrap tabular-nums">
+									{formatMoney(total)}
+								</strong>{" "}
+								por pagar{unknown ? " · Faltan montos por confirmar" : ""}
 							</>
 						) : (
 							"Todo pagado a proveedores"

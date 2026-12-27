@@ -336,8 +336,8 @@ export function MonthlyBudgets({
 													<h2 className="font-bold">{c.name}</h2>
 													<LimitStatus category={c} />
 												</div>
-												<div className="ml-auto max-w-[40%] min-w-0 text-right tabular-nums max-[360px]:max-w-[70%]">
-													<strong>{money(c.actualMinor)}</strong>
+												<div className="ml-auto max-w-[40%] min-w-min text-right wrap-break-word tabular-nums max-[360px]:max-w-[70%]">
+													<strong className="whitespace-nowrap">{money(c.actualMinor)}</strong>
 													{c.limitMinor !== null && (
 														<p className="text-ink-muted text-sm">de {money(c.limitMinor)}</p>
 													)}
