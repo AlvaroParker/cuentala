@@ -103,6 +103,7 @@ test("keeps the house menu and navigation reachable with 200% text", async ({ pa
 		const navigation = page.getByRole("navigation", { name: "Principal" });
 		await expect(navigation).toBeVisible();
 		await expectNoHorizontalOverflowWithin(navigation, `Navigation with enlarged text at ${width}`);
+		await expectNoHorizontalOverflow(page, `Dashboard with enlarged text at ${width}`);
 		await expect
 			.poll(() =>
 				navigation.evaluate((bar) => {

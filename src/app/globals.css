@@ -102,6 +102,10 @@
 		overflow-wrap: anywhere;
 	}
 
+	p {
+		overflow-wrap: anywhere;
+	}
+
 	button,
 	a {
 		cursor: pointer;

@@ -133,7 +133,7 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 
 	return (
 		<Panel
-			description="Tu cuenta administrará la casa y participará en sus gastos. Después podrás invitar a las demás personas desde Ajustes."
+			description="Tu cuenta la administra y participa en sus gastos. Después invitas a los demás desde Ajustes."
 			title="Crea tu casa"
 		>
 			{invitation?.val && (
