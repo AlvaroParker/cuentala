@@ -9,6 +9,7 @@ interface PageLink {
 }
 
 interface PageProps {
+	/** Use null when the detail itself provides the page heading. */
 	title: ReactNode;
 	children: ReactNode;
 	actions?: ReactNode;
@@ -75,24 +76,26 @@ export function Page({
 				)}
 			>
 				<div className={cn("min-w-0", className)} style={{ maxWidth: width }}>
-					<div
-						className={cn(
-							"mb-[18px] flex flex-wrap items-center justify-between gap-3",
-							task ? "md:mb-7" : "md:mb-8",
-						)}
-					>
-						<div className="min-w-0">
-							<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
-								{title}
-							</h1>
-							{description && (
-								<p className="text-ink-muted mt-2.5 max-w-prose text-[.9375rem] md:text-base">
-									{description}
-								</p>
+					{title !== null && (
+						<div
+							className={cn(
+								"mb-[18px] flex flex-wrap items-center justify-between gap-3",
+								task ? "md:mb-7" : "md:mb-8",
 							)}
+						>
+							<div className="min-w-0">
+								<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+									{title}
+								</h1>
+								{description && (
+									<p className="text-ink-muted mt-2.5 max-w-prose text-[.9375rem] md:text-base">
+										{description}
+									</p>
+								)}
+							</div>
+							{actions}
 						</div>
-						{actions}
-					</div>
+					)}
 					{children}
 				</div>
 			</div>

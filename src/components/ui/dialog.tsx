@@ -43,6 +43,8 @@ function focusFallback(preferred?: RefObject<HTMLElement | null>): void {
 }
 
 interface DialogProps {
+	/** Start a review at its title, before any warnings or decisions. */
+	focusTitle?: boolean;
 	/** Put the primary action first. On desktop it appears at the right. */
 	actions?: ReactNode;
 	size?: "default" | "lg" | "wide";
@@ -59,6 +61,7 @@ interface DialogProps {
 
 export function Dialog({
 	actions,
+	focusTitle = false,
 	size = "default",
 	children,
 	description,
@@ -207,6 +210,8 @@ export function Dialog({
 							className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-4 px-5 pt-[22px] pb-4 md:px-[26px] md:pt-[26px]"
 						>
 							<h2
+								data-dialog-initial-focus={focusTitle || undefined}
+								tabIndex={focusTitle ? -1 : undefined}
 								className="font-display text-ink pt-1.5 text-[1.75rem] leading-[1.08]"
 								id={titleId}
 							>
