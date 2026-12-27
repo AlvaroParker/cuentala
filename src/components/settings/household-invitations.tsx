@@ -27,7 +27,7 @@ export function HouseholdInvitations({
 }: HouseholdInvitationsProps) {
 	const [invitations, setInvitations] = useState(initialInvitations);
 	const [role, setRole] = useState<HouseholdRole>("member");
-	const [link, setLink] = useState<{ id: string; url: string } | null>(null);
+	const [link, setLink] = useState<string | null>(null);
 	const [message, setMessage] = useState("");
 	const [error, setError] = useState("");
 	const [pending, startTransition] = useTransition();
@@ -37,6 +37,7 @@ export function HouseholdInvitations({
 	function close() {
 		if (!pending) {
 			setOpen(false);
+			setLink(null);
 			setError("");
 			setMessage("");
 		}
@@ -52,7 +53,7 @@ export function HouseholdInvitations({
 			}
 			const { token, ...summary } = result.val.invitation;
 			setInvitations((current) => [summary, ...current]);
-			setLink({ id: summary.id, url: `${window.location.origin}/invitations/${token}` });
+			setLink(`${window.location.origin}/invitations/${token}`);
 		});
 	}
 
@@ -66,7 +67,7 @@ export function HouseholdInvitations({
 				return;
 			}
 			setInvitations((current) => current.filter((invitation) => invitation.id !== id));
-			setLink((current) => (current?.id === id ? null : current));
+
 			setMessage("La invitación fue anulada.");
 			feedback.current?.focus();
 		});
@@ -74,7 +75,7 @@ export function HouseholdInvitations({
 
 	async function copy() {
 		try {
-			if (link) await navigator.clipboard.writeText(link.url);
+			if (link) await navigator.clipboard.writeText(link);
 			setMessage("Enlace copiado.");
 		} catch {
 			setMessage("Copia el enlace manualmente.");
@@ -96,7 +97,6 @@ export function HouseholdInvitations({
 						setOpen(true);
 						setError("");
 						setMessage("");
-						setLink(null);
 						setRole("member");
 					}}
 				>
@@ -185,7 +185,7 @@ export function HouseholdInvitations({
 					<Panel tone="blush" className="mt-3.5 px-[18px] py-4 md:px-[18px] md:py-4">
 						<strong role="status">Enlace listo</strong>
 						<code className="mt-1 mb-2.5 block font-sans text-[.9375rem] [overflow-wrap:anywhere]">
-							{link.url}
+							{link}
 						</code>
 						<Button size="sm" onClick={copy}>
 							<Copy size={17} aria-hidden />

@@ -26,14 +26,14 @@ interface ExpenseKindManagementProps {
 
 interface IconPickerProps {
 	error?: string;
-	idPrefix: string;
+	disabled: boolean;
 	onChange: (iconKey: ExpenseKindIconKey) => void;
 	value: ExpenseKindIconKey;
 }
 
-function IconPicker({ error, idPrefix, onChange, value }: IconPickerProps) {
+function IconPicker({ error, disabled, onChange, value }: IconPickerProps) {
 	return (
-		<fieldset className="min-w-0">
+		<fieldset className="min-w-0" disabled={disabled}>
 			<legend className="mb-2 text-[.9375rem] font-bold">Icono</legend>
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-2">
 				{EXPENSE_KIND_ICON_OPTIONS.map((option) => {
@@ -48,11 +48,11 @@ function IconPicker({ error, idPrefix, onChange, value }: IconPickerProps) {
 						>
 							<input
 								checked={selected}
-								aria-invalid={Boolean(error)}
 								aria-describedby={error ? "icon-error" : undefined}
+								title={option.label}
 								className="absolute inset-0 cursor-pointer opacity-0"
-								id={`${idPrefix}-${option.iconKey}`}
-								name={`${idPrefix}-iconKey`}
+								id={`kind-${option.iconKey}`}
+								name="iconKey"
 								onChange={() => onChange(option.iconKey)}
 								type="radio"
 								value={option.iconKey}
@@ -67,7 +67,7 @@ function IconPicker({ error, idPrefix, onChange, value }: IconPickerProps) {
 				Elegido: {EXPENSE_KIND_ICON_OPTIONS.find((option) => option.iconKey === value)?.label}
 			</p>
 			{error ? (
-				<span id="icon-error" className="text-danger text-sm">
+				<span id="icon-error" role="alert" className="text-danger text-sm">
 					{error}
 				</span>
 			) : null}
@@ -205,7 +205,7 @@ export function ExpenseKindManagement({ initialKinds }: ExpenseKindManagementPro
 						/>
 						<IconPicker
 							error={fields.iconKey?.[0]}
-							idPrefix="kind"
+							disabled={pending}
 							onChange={(iconKey) => setEditor({ ...editor, iconKey })}
 							value={editor.iconKey}
 						/>

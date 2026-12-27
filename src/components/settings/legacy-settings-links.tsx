@@ -5,10 +5,17 @@ import { useEffect } from "react";
 const sections = new Map([
 	["datos", "account#datos"],
 	["profile-settings-title", "account#datos"],
+	["profile-displayName", "account#datos"],
+	["profile-username", "account#datos"],
 	["correo", "account#correo"],
 	["email-settings-title", "account#correo"],
+	["email-settings-email", "account#correo"],
+	["email-settings-password", "account#correo"],
 	["contrasena", "account#contrasena"],
 	["password-settings-title", "account#contrasena"],
+	["current-password", "account#contrasena"],
+	["new-password", "account#contrasena"],
+	["new-password-confirmation", "account#contrasena"],
 	["sesiones", "account#sesiones"],
 	["session-settings-title", "account#sesiones"],
 	["connected-apps-title", "data#connected-apps-title"],
@@ -21,7 +28,7 @@ const sections = new Map([
 export function LegacySettingsLinks() {
 	useEffect(() => {
 		function forward() {
-			const target = sections.get(location.hash.slice(1));
+			const target = sections.get(document.querySelector(":target")?.id ?? location.hash.slice(1));
 			if (!target) return;
 			const url = new URL("/settings/" + target, location.origin);
 			url.search = location.search;

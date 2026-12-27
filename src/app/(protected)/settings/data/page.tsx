@@ -15,7 +15,11 @@ export default async function DataPage() {
 	return (
 		<HouseholdMain accountId={context.account.id} householdId={membership?.householdId ?? null}>
 			<Page
-				title={<span id="connected-apps-title">Asistentes de IA</span>}
+				title={
+					<span tabIndex={-1} id="connected-apps-title">
+						Asistentes de IA
+					</span>
+				}
 				lead="Estas aplicaciones pueden ver o anotar cosas por ti, según lo que aprobaste."
 				back={{ href: "/settings", label: "Volver" }}
 				width={680}

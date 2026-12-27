@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { ParticipantBankAccountDialog } from "@/components/settings/participant-bank-account-dialog";
 import { deleteUser, updateUserRole } from "@/lib/api/users";
 import { HOUSEHOLD_ROLE_LABELS, type HouseholdRole } from "@/lib/const/roles";
+import { formatCount } from "@/lib/util/format";
 import type { ManagedUser } from "@/lib/types/user";
 import type { ParticipantBankAccount } from "@/lib/types/bank-account";
 
@@ -133,7 +134,7 @@ export function UserManagement({
 				{notice}
 			</p>
 			<RowList
-				aria-label={`${users.length} personas, ${users.filter((user) => user.role === "admin").length} con administración`}
+				aria-label={`${formatCount(users.length, "persona", "personas")}, ${users.filter((user) => user.role === "admin").length} con administración`}
 			>
 				{users.map((user) => {
 					const isCurrent = user.id === currentUserId;

@@ -139,11 +139,9 @@ export function SessionSettings({ policy, sessions }: SessionSettingsProps) {
 												<span className="text-positive font-semibold">Este dispositivo · </span>
 											)}
 											{session.remembered && "Recordado · "}
-											<span className="sr-only">
-												{session.remembered
-													? "Dispositivo recordado. "
-													: "Dispositivo sin recordar. "}
-											</span>
+											{!session.remembered && (
+												<span className="sr-only">Dispositivo sin recordar. </span>
+											)}
 											{session.current ? null : (
 												<>
 													Última actividad: <LocalDateTime value={session.lastSeenAt} />

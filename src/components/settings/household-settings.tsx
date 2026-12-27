@@ -2,7 +2,7 @@
 
 import { Check, House } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconDisc, ListRow } from "@/components/ui/list-row";
@@ -23,6 +23,19 @@ export function HouseholdSettings({ initialName }: HouseholdSettingsProps) {
 
 	const [open, setOpen] = useState(false);
 	const formRef = useInvalidFieldFocus(pending, error);
+	const trigger = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		function follow() {
+			if (location.hash === "#household-settings-title" || location.hash === "#household-name") {
+				const button = trigger.current?.closest("button");
+				button?.focus();
+				button?.click();
+			}
+		}
+		follow();
+		window.addEventListener("hashchange", follow);
+		return () => window.removeEventListener("hashchange", follow);
+	}, []);
 	function close() {
 		if (!pending) setOpen(false);
 	}
@@ -44,65 +57,72 @@ export function HouseholdSettings({ initialName }: HouseholdSettingsProps) {
 	}
 
 	return (
-		<>
-			<ListRow
-				chevron
-				leading={<IconDisc icon={House} tone="blush" />}
-				title={<span id="household-settings-title">Nombre de la casa</span>}
-				description={initialName}
-				onClick={() => {
-					setName(initialName);
-					setNotice("");
-					setError("");
-					setOpen(true);
-				}}
-				actions={
+		<ListRow
+			chevron
+			leading={<IconDisc icon={House} tone="blush" />}
+			title={
+				<span ref={trigger} id="household-settings-title">
+					Nombre de la casa
+				</span>
+			}
+			description={initialName}
+			onClick={() => {
+				setName(initialName);
+				setNotice("");
+				setError("");
+				setOpen(true);
+			}}
+			actions={
+				open ? (
+					<div className="-mb-2">
+						<Dialog
+							open={open}
+							onClose={close}
+							title="Nombre de la casa"
+							description="Así verán la casa sus integrantes y las aplicaciones conectadas."
+							actions={
+								<>
+									<Button
+										type="submit"
+										form="rename-household"
+										loading={pending}
+										loadingLabel="Guardando…"
+									>
+										<Check aria-hidden size={18} />
+										Guardar nombre
+									</Button>
+									<Button variant="secondary" disabled={pending} onClick={close}>
+										Cancelar
+									</Button>
+								</>
+							}
+						>
+							<form id="rename-household" noValidate onSubmit={submit} ref={formRef}>
+								<Field
+									data-dialog-initial-focus
+									disabled={pending}
+									error={error || undefined}
+									id="household-name"
+									label="Nombre de la casa"
+									maxLength={80}
+									onChange={(event) => {
+										setName(event.target.value);
+										setError("");
+									}}
+									required
+									value={name}
+								/>
+							</form>
+						</Dialog>
+					</div>
+				) : (
 					notice && (
 						<p className="text-positive text-sm" role="status">
 							{notice}
 						</p>
 					)
-				}
-			/>
-			<Dialog
-				open={open}
-				onClose={close}
-				title="Nombre de la casa"
-				description="Así verán la casa sus integrantes y las aplicaciones conectadas."
-				actions={
-					<>
-						<Button
-							type="submit"
-							form="rename-household"
-							loading={pending}
-							loadingLabel="Guardando…"
-						>
-							<Check aria-hidden size={18} />
-							Guardar nombre
-						</Button>
-						<Button variant="secondary" disabled={pending} onClick={close}>
-							Cancelar
-						</Button>
-					</>
-				}
-			>
-				<form id="rename-household" noValidate onSubmit={submit} ref={formRef}>
-					<Field
-						data-dialog-initial-focus
-						disabled={pending}
-						error={error || undefined}
-						id="household-name"
-						label="Nombre de la casa"
-						maxLength={80}
-						onChange={(event) => {
-							setName(event.target.value);
-							setError("");
-						}}
-						required
-						value={name}
-					/>
-				</form>
-			</Dialog>
-		</>
+				)
+			}
+		/>
 	);
 }

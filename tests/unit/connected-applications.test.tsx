@@ -102,6 +102,28 @@ describe("disconnecting an application grant", () => {
 		vi.unstubAllGlobals();
 	});
 
+	it("requires an explicit household for ambiguous consent and lets the person decline without choosing", async () => {
+		const user = userEvent.setup();
+		render(
+			<ConsentForm
+				clientName="Asistente"
+				fields={{ client_id: registration }}
+				households={[
+					{ id: "a", name: "Casa Norte" },
+					{ id: "b", name: "Casa Sur" },
+				]}
+				scopes={["expenses:read", "offline_access"]}
+				selectedHouseholdId={null}
+			/>,
+		);
+		const household = screen.getByRole("combobox", { name: "Casa que podrá usar" });
+		expect(household).toBeInvalid();
+		expect(screen.getByRole("button", { name: "Cancelar" })).toHaveAttribute("formnovalidate");
+		await user.selectOptions(household, "b");
+		expect(household).toBeValid();
+		expect(new FormData(household.closest("form")!).get("household_id")).toBe("b");
+	});
+
 	it("tells apart identical connections by the public registration shown at consent", async () => {
 		const other = grant("other", earlier.scopes, namesake);
 		const consent = render(
