@@ -10,14 +10,14 @@ test("a member opts in by keyboard, keeps their own choices, and a stale tab can
 	await page.goto("/settings");
 	await page.getByRole("link", { name: /Avisos por correo/ }).click();
 	const card = page.getByRole("region", { name: "Tu resumen" });
-	const receive = card.getByRole("checkbox", { name: "Recibir el resumen por correo" });
-	await expect(card.getByText("Sin verificar")).toBeVisible();
-	await expect(page.getByRole("region", { name: "Preferencias de la casa" })).toHaveCount(0);
+	const receive = card.getByRole("switch", { name: "Recibir el resumen" });
+	await expect(card.getByText("Falta verificar tu correo")).toBeVisible();
+	await expect(page.getByRole("region", { name: "Para la casa" })).toHaveCount(0);
 
 	// The mobile and desktop projects share this account, so start from the same choice.
 	const save = card.getByRole("button", { name: "Guardar mis avisos" });
 	if (await receive.isChecked()) {
-		await card.getByRole("radio", { name: "Usar las de la casa" }).check();
+		await card.getByRole("radio", { name: "Los de la casa" }).check();
 		await receive.uncheck();
 		await save.click();
 		await expect(card.getByRole("status")).toContainText("No recibirás avisos");
@@ -31,7 +31,7 @@ test("a member opts in by keyboard, keeps their own choices, and a stale tab can
 	await page.keyboard.press("Space");
 	await card.getByRole("radio", { checked: true }).focus();
 	await page.keyboard.press("ArrowDown");
-	await expect(card.getByRole("radio", { name: "Elegir las mías" })).toBeChecked();
+	await expect(card.getByRole("radio", { name: "Elegir los míos" })).toBeChecked();
 	const refunds = card.getByRole("checkbox", { exact: true, name: "Reembolsos pendientes" });
 	await refunds.focus();
 	await page.keyboard.press("Space");
@@ -53,9 +53,7 @@ test("a member opts in by keyboard, keeps their own choices, and a stale tab can
 	await staleCard.getByRole("button", { name: "Guardar mis avisos" }).click();
 	await expect(staleCard.getByRole("alert")).toContainText("cambiaron en otra pestaña");
 	await staleCard.getByRole("button", { name: "Cargar versión actual" }).click();
-	await expect(
-		staleCard.getByRole("checkbox", { name: "Recibir el resumen por correo" }),
-	).toBeChecked();
+	await expect(staleCard.getByRole("switch", { name: "Recibir el resumen" })).toBeChecked();
 });
 
 test("an admin sets the household preferences without turning on mail for anyone", async ({
@@ -64,16 +62,14 @@ test("an admin sets the household preferences without turning on mail for anyone
 	await signIn(page);
 	await page.goto("/settings/notifications");
 	const own = page.getByRole("region", { name: "Tu resumen" });
-	const household = page.getByRole("region", { name: "Preferencias de la casa" });
+	const household = page.getByRole("region", { name: "Para la casa" });
 	await household.getByLabel("Enviar desde las").selectOption("8");
 	await household.getByRole("button", { name: "Guardar para la casa" }).click();
 	await expect(household.getByRole("status")).toContainText("guardadas");
 	await expect(own.getByLabel("Enviar desde las")).toHaveValue("8");
 	await page.reload();
 	await expect(own.getByLabel("Enviar desde las")).toHaveValue("8");
-	await expect(
-		own.getByRole("checkbox", { name: "Recibir el resumen por correo" }),
-	).not.toBeChecked();
+	await expect(own.getByRole("switch", { name: "Recibir el resumen" })).not.toBeChecked();
 });
 
 test("saving one card in an older tab does not refresh the other card's choices", async ({
@@ -83,8 +79,8 @@ test("saving one card in an older tab does not refresh the other card's choices"
 	await signIn(page);
 	await page.goto("/settings/notifications");
 	const own = page.getByRole("region", { name: "Tu resumen" });
-	const household = page.getByRole("region", { name: "Preferencias de la casa" });
-	const receive = own.getByRole("checkbox", { name: "Recibir el resumen por correo" });
+	const household = page.getByRole("region", { name: "Para la casa" });
+	const receive = own.getByRole("switch", { name: "Recibir el resumen" });
 	const saveOwn = own.getByRole("button", { name: "Guardar mis avisos" });
 	if (!(await receive.isChecked())) {
 		await receive.check();
@@ -94,7 +90,7 @@ test("saving one card in an older tab does not refresh the other card's choices"
 	const stale = await context.newPage();
 	await stale.goto("/settings/notifications");
 	const staleOwn = stale.getByRole("region", { name: "Tu resumen" });
-	const staleHousehold = stale.getByRole("region", { name: "Preferencias de la casa" });
+	const staleHousehold = stale.getByRole("region", { name: "Para la casa" });
 
 	// Mail goes off here. The older tab still shows it on, and saves the household first.
 	await receive.uncheck();
@@ -106,9 +102,7 @@ test("saving one card in an older tab does not refresh the other card's choices"
 	await staleOwn.getByRole("button", { name: "Guardar mis avisos" }).click();
 	await expect(staleOwn.getByRole("alert")).toContainText("cambiaron en otra pestaña");
 	await staleOwn.getByRole("button", { name: "Cargar versión actual" }).click();
-	await expect(
-		staleOwn.getByRole("checkbox", { name: "Recibir el resumen por correo" }),
-	).not.toBeChecked();
+	await expect(staleOwn.getByRole("switch", { name: "Recibir el resumen" })).not.toBeChecked();
 
 	// The reverse order: this tab saves its own card, then its older household choices.
 	await saveOwn.click();

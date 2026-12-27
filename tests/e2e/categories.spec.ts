@@ -16,8 +16,10 @@ test("lets an admin create and edit an icon category, then use and filter it", a
 
 	await signIn(page, "alvaro");
 	await page.goto("/settings/categories");
+	await page.getByRole("button", { name: "Nueva categoría" }).click();
 	await page.getByLabel("Nombre", { exact: true }).fill(initialName);
 	await page.getByLabel("Viajes", { exact: true }).check();
+	await expect(page.getByText("Elegido: Viajes")).toBeVisible();
 	await page.getByRole("button", { name: "Crear categoría" }).click();
 	await expect(page.getByRole("heading", { name: initialName })).toBeVisible();
 

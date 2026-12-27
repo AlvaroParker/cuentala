@@ -1,10 +1,11 @@
 "use client";
 
-import { Building2, LoaderCircle, Mail, RefreshCw, Save, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import { Check, LoaderCircle, RefreshCw } from "lucide-react";
+import { SectionHeading } from "@/components/layout/page";
 import { type FormEvent, type ReactNode, useState, useTransition } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ChoiceField } from "@/components/ui/choice-field";
+import { Notice } from "@/components/ui/notice";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import type { ApiResult } from "@/lib/api/client";
 import { saveNotificationDefaults, saveNotificationPreferences } from "@/lib/api/notifications";
@@ -88,8 +89,7 @@ function useSave() {
 
 interface CardProps {
 	children: ReactNode;
-	description: string;
-	icon: LucideIcon;
+	description?: string;
 	id: string;
 	/** True while either card is saving, so one tab sends one change at a time. */
 	locked: boolean;
@@ -102,7 +102,6 @@ interface CardProps {
 function NotificationCard({
 	children,
 	description,
-	icon: Icon,
 	id,
 	locked,
 	onSubmit,
@@ -112,29 +111,20 @@ function NotificationCard({
 }: CardProps) {
 	const { error, notice, pending } = state;
 	return (
-		<section
-			aria-labelledby={`${id}-title`}
-			className="border-line bg-paper/85 shadow-card mt-8 max-w-full min-w-0 rounded-3xl border p-4 sm:p-7"
-		>
-			<div className="flex min-w-0 flex-wrap items-start gap-4">
-				<span className="bg-accent/10 text-accent-strong grid size-11 shrink-0 place-items-center rounded-2xl">
-					<Icon aria-hidden size={21} />
-				</span>
-				<div className="min-w-0 flex-1 basis-32">
-					<h2
-						className="font-display text-2xl font-semibold [overflow-wrap:anywhere]"
-						id={`${id}-title`}
-					>
-						{title}
-					</h2>
-					<p className="text-ink-muted mt-1 text-sm leading-6 [overflow-wrap:anywhere]">
-						{description}
-					</p>
-				</div>
-			</div>
+		<section aria-labelledby={`${id}-title`} className="min-w-0">
+			{description ? (
+				<>
+					<SectionHeading id={`${id}-title`}>{title}</SectionHeading>
+					<p className="text-ink-muted my-4">{description}</p>
+				</>
+			) : (
+				<h2 className="sr-only" id={`${id}-title`}>
+					{title}
+				</h2>
+			)}
 			<form
 				// The scroll margin keeps a focused control clear of the fixed bars on small screens.
-				className="mt-6 grid min-w-0 gap-6 [&_:is(input,select,button)]:scroll-my-28"
+				className="grid min-w-0 gap-4 [&_:is(input,select,button)]:scroll-my-28"
 				onSubmit={(event: FormEvent<HTMLFormElement>) => {
 					event.preventDefault();
 					if (locked) return;
@@ -143,9 +133,9 @@ function NotificationCard({
 				}}
 			>
 				{children}
-				<div className="flex flex-col gap-3 sm:min-h-11 sm:flex-row sm:items-center sm:justify-between">
+				<div className="flex flex-col-reverse items-start gap-2">
 					{/* Both regions stay mounted, so screen readers announce each new result. */}
-					<div className="min-h-10 min-w-0 text-sm leading-5 sm:flex sm:min-h-11 sm:items-center">
+					<div className="min-h-10 min-w-0 text-sm leading-5">
 						<p className="text-danger" role="alert">
 							{error?.message}
 						</p>
@@ -156,16 +146,16 @@ function NotificationCard({
 					{/* One button throughout: disabling or replacing it would drop keyboard focus. */}
 					<Button
 						aria-disabled={locked}
-						className="w-full shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 sm:w-auto"
+						className="shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-55"
 						type="submit"
-						variant={error?.stale ? "secondary" : "primary"}
+						variant={error?.stale || description ? "secondary" : "primary"}
 					>
 						{pending ? (
 							<LoaderCircle aria-hidden className="animate-spin" size={16} />
 						) : error?.stale ? (
 							<RefreshCw aria-hidden size={16} />
 						) : (
-							<Save aria-hidden size={16} />
+							<Check aria-hidden size={16} />
 						)}
 						{pending ? "Guardando…" : error?.stale ? "Cargar versión actual" : saveLabel}
 					</Button>
@@ -187,43 +177,25 @@ function ChoiceFields({ disabled, id, onChange, value }: ChoiceFieldsProps) {
 	return (
 		<>
 			<fieldset className="min-w-0" disabled={disabled}>
-				<legend className="text-sm font-semibold">Qué incluye el resumen</legend>
-				<div className="mt-2 grid gap-x-5 sm:grid-cols-2">
-					{NOTIFICATION_KINDS.map(({ description, key, label }) => (
-						<label
-							className="flex min-h-11 items-start gap-3 py-2.5 text-sm has-enabled:cursor-pointer"
-							key={key}
-						>
-							<input
-								aria-describedby={`${id}-${key}-description`}
-								aria-labelledby={`${id}-${key}-label`}
-								checked={value.kinds[key]}
-								className="accent-accent mt-0.5 size-5 shrink-0"
-								onChange={(event) =>
-									onChange({ ...value, kinds: { ...value.kinds, [key]: event.target.checked } })
-								}
-								type="checkbox"
-							/>
-							<span className="min-w-0">
-								<span className="block font-medium" id={`${id}-${key}-label`}>
-									{label}
-								</span>
-								<span
-									className="text-ink-muted mt-0.5 block text-xs leading-5"
-									id={`${id}-${key}-description`}
-								>
-									{description}
-								</span>
-							</span>
-						</label>
-					))}
-				</div>
+				<legend className="sr-only">Qué incluye el resumen</legend>
+				{NOTIFICATION_KINDS.map(({ description, key, label }) => (
+					<ChoiceField
+						key={key}
+						label={label}
+						hint={description}
+						id={`${id}-${key}`}
+						checked={value.kinds[key]}
+						onChange={(event) =>
+							onChange({ ...value, kinds: { ...value.kinds, [key]: event.target.checked } })
+						}
+					/>
+				))}
 			</fieldset>
-			<div className="grid min-w-0 gap-5 sm:grid-cols-2 sm:items-start">
+			<div className="grid min-w-0 gap-3 min-[341px]:grid-cols-2">
 				<SelectField
 					className={DISABLED_SELECT}
 					disabled={disabled}
-					hint="Hora de Santiago. Puede llegar un poco después."
+
 					id={`${id}-hour`}
 					label="Enviar desde las"
 					onChange={(event) => onChange({ ...value, hour: Number(event.target.value) })}
@@ -238,9 +210,9 @@ function ChoiceFields({ disabled, id, onChange, value }: ChoiceFieldsProps) {
 				<SelectField
 					className={DISABLED_SELECT}
 					disabled={disabled || !value.kinds.bill_due}
-					hint="Cuánto antes de la fecha de pago avisamos."
+
 					id={`${id}-lead`}
-					label="Anticipación de los vencimientos"
+					label="Vencimientos"
 					onChange={(event) => onChange({ ...value, leadDays: Number(event.target.value) })}
 					value={value.leadDays}
 				>
@@ -256,56 +228,37 @@ function ChoiceFields({ disabled, id, onChange, value }: ChoiceFieldsProps) {
 }
 
 function Destination({ email, emailVerified, lastSentAt }: NotificationSettingsView) {
+	if (emailVerified)
+		return (
+			<p className="text-ink-muted text-sm">
+				Correo verificado.{" "}
+				{lastSentAt
+					? `Último resumen: ${formatExpenseDate(santiagoDate(new Date(lastSentAt)))}.`
+					: "Todavía no te hemos enviado ninguno."}
+			</p>
+		);
 	return (
-		<div className="border-line grid min-w-0 gap-2 border-y py-4 text-sm">
-			<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-				<span className="min-w-0 [overflow-wrap:anywhere]">
-					{email ? (
-						<>
-							Se envía a <strong className="font-semibold">{email}</strong>
-						</>
-					) : (
-						"Tu cuenta no tiene un correo."
-					)}
-				</span>
-				{email ? (
-					<Badge tone={emailVerified ? "paid" : "pending"}>
-						{emailVerified ? "Verificado" : "Sin verificar"}
-					</Badge>
-				) : null}
-			</div>
-			{emailVerified ? (
-				<p className="text-ink-muted text-xs leading-5">
-					{lastSentAt
-						? `Último resumen: ${formatExpenseDate(santiagoDate(new Date(lastSentAt)))}.`
-						: "Todavía no te hemos enviado ninguno."}
-				</p>
-			) : (
-				<p className="text-ink-muted leading-6">
-					Puedes guardar tus preferencias, pero no te enviaremos nada hasta que{" "}
-					<Link
-						className="text-accent-strong font-semibold underline underline-offset-4"
-						href="/settings#correo"
-					>
-						{email ? "verifiques este correo" : "agregues y verifiques un correo"}
-					</Link>
-					.
-				</p>
-			)}
-		</div>
+		<Notice
+			tone="pending"
+			title={email ? "Falta verificar tu correo." : "Tu cuenta no tiene un correo."}
+			action={
+				<ButtonLink variant="text" arrow href="/settings/account#correo">
+					{email ? "Verificar correo" : "Agregar y verificar un correo"}
+				</ButtonLink>
+			}
+		>
+			Puedes guardar tus preferencias. Empezaremos cuando verifiques tu correo.
+		</Notice>
 	);
 }
-
 interface NotificationSettingsProps {
 	canManage: boolean;
-	householdName: string;
 	initialSettings: NotificationSettingsView;
 	mailAvailable: boolean;
 }
 
 export function NotificationSettings({
 	canManage,
-	householdName,
 	initialSettings,
 	mailAvailable,
 }: NotificationSettingsProps) {
@@ -375,99 +328,97 @@ export function NotificationSettings({
 	return (
 		<>
 			{mailAvailable ? null : (
-				<p className="border-pending/20 bg-pending/10 text-ink mt-6 rounded-2xl border px-4 py-3 text-sm leading-6">
+				<Notice tone="pending" className="mb-4">
 					El envío de correos no está disponible por ahora. Puedes guardar tus preferencias y se
 					aplicarán cuando se active.
-				</p>
+				</Notice>
 			)}
-			<NotificationCard
-				description={`Un correo con las novedades de ${householdName} que te corresponden. Como máximo uno al día, y ninguno si no hay novedades.`}
-				icon={Mail}
-				id="own-notifications"
-				locked={locked}
-				onSubmit={savePersonal}
-				saveLabel="Guardar mis avisos"
-				state={personal}
-				title="Tu resumen"
-			>
-				<Destination {...settings} />
-				<label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-semibold">
-					<input
+			<div className="grid items-start gap-8 md:grid-cols-2 md:gap-9 lg:gap-14">
+				<NotificationCard
+					id="own-notifications"
+					locked={locked}
+					onSubmit={savePersonal}
+					saveLabel="Guardar mis avisos"
+					state={personal}
+					title="Tu resumen"
+				>
+					<ChoiceField
+						type="switch"
+						className="border-line border-y py-4"
+						id="summary-enabled"
+						label="Recibir el resumen"
+						hint={settings.email ? `Llega a ${settings.email}` : undefined}
 						checked={enabled}
-						className="accent-accent size-5 shrink-0"
 						disabled={personal.pending}
 						onChange={(event) => {
 							setEnabled(event.target.checked);
 							personal.clear();
 						}}
-						type="checkbox"
 					/>
-					Recibir el resumen por correo
-				</label>
-				<fieldset className="min-w-0" disabled={!enabled || personal.pending}>
-					<legend className="text-sm font-semibold">Preferencias</legend>
-					<div className="mt-3 grid gap-x-5 gap-y-3 sm:grid-cols-2">
-						{[
-							{ label: "Usar las de la casa", value: true },
-							{ label: "Elegir las mías", value: false },
-						].map(({ label, value }) => (
-							<label
-								className="border-line has-checked:border-accent has-checked:bg-accent/5 flex min-h-11 items-center gap-3 rounded-xl border px-4 py-3 text-sm has-enabled:cursor-pointer"
-								key={label}
-							>
-								<input
-									checked={follows === value}
-									className="accent-accent size-4 shrink-0"
-									name="notification-source"
-									onChange={() => {
-										// Start from what the household uses instead of an unrelated earlier draft.
-										if (!value) setOwn(pickChoices(settings.defaults));
-										setFollows(value);
-										personal.clear();
-									}}
-									type="radio"
-								/>
-								{label}
-							</label>
-						))}
-					</div>
-				</fieldset>
-				<ChoiceFields
-					disabled={!enabled || follows || personal.pending}
-					id="own-notifications"
-					onChange={(next) => {
-						setOwn(next);
-						personal.clear();
-					}}
-					value={choices}
-				/>
-				<p className="text-ink-muted text-xs leading-5">
-					El correo no incluye enlaces de pago, números de cliente ni datos bancarios. Los detalles
-					se ven en la app.
-				</p>
-			</NotificationCard>
-			{canManage ? (
-				<NotificationCard
-					description="Se aplican a quienes usan las preferencias de la casa. No activan el correo de nadie: cada persona decide si quiere recibirlo."
-					icon={Building2}
-					id="household-notifications"
-					locked={locked}
-					onSubmit={saveDefaults}
-					saveLabel="Guardar para la casa"
-					state={household}
-					title="Preferencias de la casa"
-				>
+					<Destination {...settings} />
+					<fieldset className="min-w-0" disabled={!enabled || personal.pending}>
+						<legend className="mb-2 text-[.9375rem] font-bold">¿Qué avisos?</legend>
+						<div className="bg-paper-strong grid grid-cols-2 gap-1 rounded-[26px] p-1">
+							{[
+								{ label: "Los de la casa", value: true },
+								{ label: "Elegir los míos", value: false },
+							].map(({ label, value }) => (
+								<label
+									key={label}
+									className="has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-danger hover:bg-blush relative grid min-h-11 cursor-pointer place-items-center rounded-full px-2 py-1.5 text-center text-[.9375rem] font-bold [overflow-wrap:anywhere] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-65"
+								>
+									<input
+										type="radio"
+										className="absolute inset-0 size-full cursor-pointer opacity-0"
+										checked={follows === value}
+										name="notification-source"
+										onChange={() => {
+											if (!value) setOwn(pickChoices(settings.defaults));
+											setFollows(value);
+											personal.clear();
+										}}
+									/>
+									{label}
+								</label>
+							))}
+						</div>
+					</fieldset>
 					<ChoiceFields
-						disabled={household.pending}
-						id="household-notifications"
+						disabled={!enabled || follows || personal.pending}
+						id="own-notifications"
 						onChange={(next) => {
-							setDefaults(next);
-							household.clear();
+							setOwn(next);
+							personal.clear();
 						}}
-						value={defaults}
+						value={choices}
 					/>
+					<p className="text-ink-muted text-xs leading-5">
+						Hora de Santiago. Puede llegar un poco después. El correo no incluye enlaces de pago,
+						números de cliente ni datos bancarios. Los detalles se ven en la app.
+					</p>
 				</NotificationCard>
-			) : null}
+				{canManage ? (
+					<NotificationCard
+						description="Los usa quien elige “Los de la casa”. No activan el correo de nadie. Cada persona decide si quiere recibirlo."
+						id="household-notifications"
+						locked={locked}
+						onSubmit={saveDefaults}
+						saveLabel="Guardar para la casa"
+						state={household}
+						title="Para la casa"
+					>
+						<ChoiceFields
+							disabled={household.pending}
+							id="household-notifications"
+							onChange={(next) => {
+								setDefaults(next);
+								household.clear();
+							}}
+							value={defaults}
+						/>
+					</NotificationCard>
+				) : null}
+			</div>
 		</>
 	);
 }

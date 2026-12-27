@@ -1,7 +1,8 @@
 "use client";
 
-import { Landmark, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, SelectField } from "@/components/ui/field";
@@ -27,6 +28,7 @@ export function ParticipantBankAccountDialog({
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string[] | undefined>>({});
 	const [pending, startTransition] = useTransition();
 	const account = user.bankAccount;
+	const form = useInvalidFieldFocus(pending, fieldErrors);
 
 	function close() {
 		if (pending) return;
@@ -76,54 +78,79 @@ export function ParticipantBankAccountDialog({
 			description={
 				confirmingRemoval
 					? `Los pagos a ${user.displayName} dejarán de ofrecer la copia rápida hasta que agregues nuevos datos.`
-					: `Estos son los datos que el hogar podrá copiar al registrar pagos a ${user.displayName}.`
+					: `La casa podrá copiarlos al registrar un pago a ${user.displayName}.`
 			}
+			size="lg"
 			onClose={close}
 			open
-			title={confirmingRemoval ? "Eliminar datos bancarios" : "Datos bancarios"}
-		>
-			{confirmingRemoval ? (
-				<div className="grid gap-5">
-					<div className="border-danger/15 bg-danger/6 text-ink-muted rounded-2xl border px-4 py-4 text-sm leading-6">
-						<p className="text-ink font-semibold">{account?.bankName}</p>
-						<p>
-							{account?.accountType} · {account?.accountNumber}
-						</p>
-					</div>
-					{error ? (
-						<p className="text-danger text-sm" role="alert">
-							{error}
-						</p>
-					) : null}
-					<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+			title={
+				confirmingRemoval ? "Eliminar datos bancarios" : `Datos bancarios de ${user.displayName}`
+			}
+			actions={
+				confirmingRemoval ? (
+					<>
+						<Button loading={pending} loadingLabel="Eliminando…" variant="danger" onClick={remove}>
+							<Trash2 aria-hidden size={18} />
+							Eliminar datos bancarios
+						</Button>
 						<Button
-							disabled={pending}
-							onClick={() => setConfirmingRemoval(false)}
 							variant="secondary"
+							disabled={pending}
+							onClick={() => {
+								setError("");
+								setConfirmingRemoval(false);
+							}}
 						>
 							Volver
 						</Button>
-						<Button disabled={pending} onClick={remove} variant="danger">
-							{pending ? (
-								<LoaderCircle aria-hidden className="animate-spin" size={16} />
-							) : (
-								<Trash2 aria-hidden size={16} />
-							)}
-							{pending ? "Eliminando datos bancarios…" : "Eliminar datos bancarios"}
+					</>
+				) : (
+					<>
+						<Button
+							form="bank-form"
+							type="submit"
+							aria-label="Guardar datos bancarios"
+							loading={pending}
+							loadingLabel="Guardando…"
+						>
+							<Check size={18} aria-hidden />
+							Guardar
 						</Button>
-					</div>
+						{account && (
+							<Button
+								aria-label="Eliminar datos bancarios"
+								disabled={pending}
+								className="text-danger-strong md:mr-auto"
+								variant="text"
+								onClick={() => {
+									setError("");
+									setConfirmingRemoval(true);
+								}}
+							>
+								Eliminar datos
+							</Button>
+						)}
+					</>
+				)
+			}
+		>
+			{confirmingRemoval ? (
+				<div>
+					<p className="font-bold">{account?.bankName}</p>
+					<p>
+						{account?.accountType} · {account?.accountNumber}
+					</p>
 				</div>
 			) : (
-				<form action={submit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-					<div className="border-line bg-paper-strong flex min-w-0 items-center gap-3 rounded-2xl border px-4 py-3">
-						<span className="bg-accent/10 text-accent-strong grid size-10 shrink-0 place-items-center rounded-xl">
-							<Landmark aria-hidden size={19} />
-						</span>
-						<div className="min-w-0">
-							<p className="text-sm font-semibold [overflow-wrap:anywhere]">{user.displayName}</p>
-							<p className="text-ink-muted text-xs [overflow-wrap:anywhere]">{user.email}</p>
-						</div>
-					</div>
+				<form
+					id="bank-form"
+					ref={form}
+					onSubmit={(event) => {
+						event.preventDefault();
+						submit(new FormData(event.currentTarget));
+					}}
+					className="grid min-w-0 gap-3"
+				>
 					<Field
 						autoCapitalize="characters"
 						autoComplete="off"
@@ -137,31 +164,6 @@ export function ParticipantBankAccountDialog({
 						placeholder="12.345.678-5"
 						required
 					/>
-					<SelectField
-						defaultValue={account?.accountType ?? BANK_ACCOUNT_TYPES[0]}
-						error={fieldErrors.accountType?.[0]}
-						id="bank-account-type"
-						label="Tipo de cuenta"
-						name="accountType"
-						required
-					>
-						{BANK_ACCOUNT_TYPES.map((type) => (
-							<option key={type} value={type}>
-								{type}
-							</option>
-						))}
-					</SelectField>
-					<Field
-						autoComplete="off"
-						defaultValue={account?.accountNumber ?? ""}
-						error={fieldErrors.accountNumber?.[0]}
-						hint="Se conserva como texto, incluidos los ceros iniciales."
-						id="bank-account-number"
-						label="Número de cuenta"
-						maxLength={64}
-						name="accountNumber"
-						required
-					/>
 					<Field
 						autoComplete="organization"
 						defaultValue={account?.bankName ?? ""}
@@ -172,34 +174,39 @@ export function ParticipantBankAccountDialog({
 						name="bankName"
 						required
 					/>
-					{error ? (
-						<p className="text-danger text-sm" role="alert">
-							{error}
-						</p>
-					) : null}
-					<div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between">
-						{account ? (
-							<Button disabled={pending} onClick={() => setConfirmingRemoval(true)} variant="ghost">
-								<Trash2 aria-hidden size={16} /> Eliminar datos bancarios
-							</Button>
-						) : (
-							<span />
-						)}
-						<div className="flex flex-col-reverse gap-2 sm:flex-row">
-							<Button disabled={pending} onClick={close} variant="secondary">
-								Cancelar
-							</Button>
-							<Button disabled={pending} type="submit">
-								{pending ? (
-									<LoaderCircle aria-hidden className="animate-spin" size={16} />
-								) : (
-									<Save aria-hidden size={16} />
-								)}
-								{pending ? "Guardando datos bancarios…" : "Guardar datos bancarios"}
-							</Button>
-						</div>
+					<div className="grid gap-3 min-[341px]:grid-cols-2">
+						<SelectField
+							defaultValue={account?.accountType ?? BANK_ACCOUNT_TYPES[0]}
+							error={fieldErrors.accountType?.[0]}
+							id="bank-account-type"
+							label="Tipo de cuenta"
+							name="accountType"
+							required
+						>
+							{BANK_ACCOUNT_TYPES.map((type) => (
+								<option key={type} value={type}>
+									{type}
+								</option>
+							))}
+						</SelectField>
+						<Field
+							autoComplete="off"
+							defaultValue={account?.accountNumber ?? ""}
+							error={fieldErrors.accountNumber?.[0]}
+							hint="Se conserva como texto, incluidos los ceros iniciales."
+							id="bank-account-number"
+							label="Número de cuenta"
+							maxLength={64}
+							name="accountNumber"
+							required
+						/>
 					</div>
 				</form>
+			)}
+			{error && (
+				<p className="text-danger mt-3 text-sm" role="alert">
+					{error}
+				</p>
 			)}
 		</Dialog>
 	);

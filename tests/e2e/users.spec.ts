@@ -17,7 +17,8 @@ async function inviteAccount(
 	browser: Browser,
 	input: { displayName: string; role: "admin" | "member"; username: string },
 ) {
-	await page.getByLabel("Rol de la persona invitada").selectOption(input.role);
+	await page.getByRole("button", { name: "Invitar personas" }).click();
+	await page.getByLabel("Rol").selectOption(input.role);
 	await page.getByRole("button", { name: "Crear enlace" }).click();
 	const link = await page.locator("code").filter({ hasText: "/invitations/" }).innerText();
 	const context = await browser.newContext();
@@ -76,7 +77,7 @@ test("lets admins add, edit, and remove member bank details", async ({ browser, 
 	await page.goto("/settings/users");
 	await inviteAccount(page, browser, { displayName, role: "member", username: `bank-${id}` });
 	const userCard = page
-		.locator("article")
+		.getByRole("listitem")
 		.filter({ has: page.getByRole("heading", { exact: true, name: displayName }) });
 	await userCard
 		.getByRole("button", { name: `Administrar datos bancarios de ${displayName}` })
@@ -111,7 +112,7 @@ test("lets admins add, edit, and remove member bank details", async ({ browser, 
 	await page.getByRole("button", { name: "Eliminar datos bancarios", exact: true }).click();
 	const removal = page.getByRole("dialog", { name: "Eliminar datos bancarios" });
 	await removal.getByRole("button", { name: "Eliminar datos bancarios" }).click();
-	await expect(userCard.getByText("Datos bancarios pendientes", { exact: true })).toBeVisible();
+	await expect(userCard.getByText("Sin datos bancarios", { exact: true })).toBeVisible();
 });
 
 test("lets admins change roles and remove members, and owners edit their own profile", async ({
@@ -238,6 +239,7 @@ test("lets one account work in two households with different roles", async ({ br
 	expect(demotion).toBe(409);
 
 	await page.goto("/settings/users");
+	await page.getByRole("button", { name: "Invitar personas" }).click();
 	await page.getByRole("button", { name: "Crear enlace" }).click();
 	const invitationLink = await page
 		.locator("code")
