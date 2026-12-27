@@ -154,6 +154,7 @@ test("asks for a new review when the expense is edited while its payment is open
 	await confirm.click();
 	await expect(dialog.getByRole("alert")).toContainText("No registramos ningún pago");
 	await expect(dialog).toContainText("Camila debe $4.000 a Alvaro.");
-	await confirm.click();
+	// An immediate second tap in the same place is ignored, so the new amount is not taken by accident.
+	await confirm.press("Enter");
 	await expect(page.getByRole("button", { name: "Marcar pendiente: Camila" })).toBeVisible();
 });

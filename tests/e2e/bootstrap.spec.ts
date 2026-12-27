@@ -39,7 +39,7 @@ test("creates the first household and its participating admin on a first deploym
 
 	// The first account is an ordinary participant as well as the household's admin.
 	await page.waitForURL("/");
-	await expect(page.getByText("Tu resumen", { exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Casa nueva, cuentas claras." })).toBeVisible();
 	await expectHouseholdAdmin(page, true);
 	const retry = other.waitForResponse("**/api/bootstrap");
 	const submit = other.getByRole("button", { name: "Crear la casa" });
