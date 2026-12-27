@@ -224,9 +224,8 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 										<div className="min-w-0">
 											<h2 className="text-lg font-bold">{preset.name}</h2>
 											<p className="text-ink-muted text-sm">
-												{suggestions.length
-													? `Sugerida para ${suggestions.join(" · ")}`
-													: splitMethods[preset.method]}
+												{splitMethods[preset.method]}
+												{suggestions.length ? ` · Sugerida para ${suggestions.join(" · ")}` : null}
 											</p>
 											{missing.length ? (
 												<p className="text-danger mt-1 text-sm">
