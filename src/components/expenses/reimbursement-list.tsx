@@ -385,7 +385,7 @@ export function ReimbursementList({
 												)}
 												{share.paidAt && (
 													<span className="text-ink-faint mt-1 block text-sm">
-														Saldado el {formatDateTime(share.paidAt)}
+														Saldado · anotado el {formatDateTime(share.paidAt)}
 													</span>
 												)}
 											</p>

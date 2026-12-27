@@ -299,13 +299,13 @@ function DraftForm({
 		setRoster(
 			draftRoster(page, participants, referenced, content, people, fields.extras.unusedReceipt),
 		);
-	const unsavedFields =
+	const dirty =
 		Boolean(conflict) ||
 		Boolean(unanswered) ||
 		fields.hasAmountErrors ||
+		// Reconfirming a payment can matter to a concurrent save even if the values match again.
+		fields.extras.reviewedPayments.length > 0 ||
 		Object.keys(changedFields(content, stored)).length > 0;
-	// Reconfirming a payment can matter to a concurrent save even if the values match again.
-	const dirty = unsavedFields || fields.extras.reviewedPayments.length > 0;
 	/** Pasted text, and lines behind another split, are never saved, but leaving would lose them. */
 	const hasUnsent = hasUnsentReceipt(fields.extras);
 
@@ -343,7 +343,7 @@ function DraftForm({
 	useLeaveGuard({
 		draftId: base.id,
 		saving: locked,
-		unsaved: unsavedFields || hasUnsent || receiptPending || Boolean(confirmingReceipt?.file),
+		unsaved: dirty || hasUnsent || receiptPending || Boolean(confirmingReceipt?.file),
 	});
 
 	useEffect(() => {

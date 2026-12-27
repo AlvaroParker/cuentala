@@ -171,7 +171,7 @@ export function ExpensePreview({
 				<strong className="text-lg tabular-nums">{formatMoney(amountMinor)}</strong>
 			</div>
 			{/* Reserve the same slot for a debt or a difference, including when enlarged text wraps. */}
-			<div className="@container grid min-w-0 content-center gap-2 md:min-h-[72px] md:gap-5 max-md:[&>p]:h-6 max-md:[&>p]:min-h-min max-md:@max-[14rem]:[&>p]:h-12">
+			<div className="@container grid min-w-0 content-center gap-2 md:min-h-[72px] md:gap-5 max-md:[&>p]:h-6 max-md:[&>p]:min-h-min max-md:@max-[16rem]:[&>p]:h-12">
 				{(!problem || partial) && !open && (
 					<SplitBar
 						parts={parts}

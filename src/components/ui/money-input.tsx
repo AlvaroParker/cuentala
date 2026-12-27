@@ -84,12 +84,21 @@ export function MoneyInput({
 		onValueChange(pesos, pesos === null ? text : undefined);
 	}
 
-	// The server-rendered field can already have been edited before React attaches.
+	function startEditing() {
+		// Select on focus after formatting changes, never on the first keystroke.
+		caret.current = "all";
+		setTyped(unreadable ?? (value === null ? "" : String(value)));
+	}
+
+	// The server-rendered field can already be focused or edited before React attaches.
 	const adoptInput = useEffectEvent(() => {
 		const field = input.current;
-		if (!field || field.value === field.defaultValue) return;
-		if (field.ownerDocument.activeElement === field) setTyped(field.value);
-		readAmount(field.value);
+		if (!field) return;
+		const focused = field.ownerDocument.activeElement === field;
+		if (field.value !== field.defaultValue) {
+			if (focused) setTyped(field.value);
+			readAmount(field.value);
+		} else if (focused) startEditing();
 	});
 	useLayoutEffect(() => {
 		adoptInput();
@@ -188,9 +197,7 @@ export function MoneyInput({
 				}}
 				onFocus={(event) => {
 					if (editing) return;
-					// Select on focus after formatting changes, never on the first keystroke.
-					caret.current = "all";
-					setTyped(unreadable ?? (value === null ? "" : String(value)));
+					startEditing();
 					onFocus?.(event);
 				}}
 				ref={input}
