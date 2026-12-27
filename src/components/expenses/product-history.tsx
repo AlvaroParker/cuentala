@@ -58,12 +58,23 @@ function MerchantPrices({
 		prices.every((price) => price && !price.approximate && price.unit === prices[0]?.unit);
 	const lowest = compare ? Math.min(...prices.map((price) => price!.minor)) : null;
 	return (
-		<section aria-labelledby="shops">
-			<h2 className="text-[1.0625rem] font-bold" id="shops">
-				Último precio por comercio
-			</h2>
-			{report.merchants.length > 0 && (
-				<>
+		<>
+			<section aria-labelledby="shops">
+				<div className="flex flex-wrap items-center justify-between gap-x-2">
+					<h2 className="text-[1.0625rem] font-bold" id="shops">
+						Último precio por comercio
+					</h2>
+					<Link
+						aria-describedby="names-warning"
+						className="text-accent-strong inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline"
+						href={toggleNamesHref}
+						prefetch={false}
+						scroll={false}
+					>
+						{report.matchNames ? "Dejar de comparar por nombre" : "Comparar también por nombre"}
+					</Link>
+				</div>
+				{report.merchants.length > 0 && (
 					<ul className="divide-line border-line mt-1 divide-y border-t">
 						{report.merchants.map(({ latest, purchaseCount, match }) => (
 							<li
@@ -94,8 +105,19 @@ function MerchantPrices({
 							</li>
 						))}
 					</ul>
-				</>
-			)}
+				)}
+				{report.merchantCount > report.merchants.length && (
+					<p className="text-ink-muted mt-2 text-sm">
+						Se muestran los 10 comercios más recientes de {report.merchantCount}.
+					</p>
+				)}
+				{report.unassignedPurchases > 0 && (
+					<p className="text-ink-muted mt-2 text-sm">
+						{formatCount(report.unassignedPurchases, "compra fuera", "compras fuera")} de la
+						comparación por falta de precio o de datos del comercio.
+					</p>
+				)}
+			</section>
 			{report.lines.length > 0 && (
 				<Disclosure
 					open={report.page > 1 || undefined}
@@ -109,40 +131,19 @@ function MerchantPrices({
 					<LineHistory lines={report.lines} />
 				</Disclosure>
 			)}
-			{/* This search option changes both product groups and merchants. Keep it available in both states. */}
+
 			<div className="mt-3 text-sm">
 				<p className="text-ink-muted text-pretty" id="names-warning">
 					La comparación por nombre se aplica a toda la búsqueda. Productos sin código o comercios
 					sin RUT podrían coincidir por error.
 				</p>
-				<Link
-					aria-describedby="names-warning"
-					className="text-accent-strong inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline"
-					href={toggleNamesHref}
-					prefetch={false}
-					scroll={false}
-				>
-					{report.matchNames ? "Dejar de comparar por nombre" : "Comparar también por nombre"}
-				</Link>
+				{report.merchants.length > 0 && (
+					<p className="text-ink-muted text-sm">
+						Las fechas pueden variar. Un RUT puede incluir varias sucursales.
+					</p>
+				)}
 			</div>
-
-			{report.merchants.length > 0 && (
-				<p className="text-ink-muted text-sm">
-					Las fechas pueden variar. Un RUT puede incluir varias sucursales.
-				</p>
-			)}
-			{report.merchantCount > report.merchants.length && (
-				<p className="text-ink-muted mt-2 text-sm">
-					Se muestran los 10 comercios más recientes de {report.merchantCount}.
-				</p>
-			)}
-			{report.unassignedPurchases > 0 && (
-				<p className="text-ink-muted mt-2 text-sm">
-					{formatCount(report.unassignedPurchases, "compra fuera", "compras fuera")} de la
-					comparación por falta de precio o de datos del comercio.
-				</p>
-			)}
-		</section>
+		</>
 	);
 }
 
@@ -242,19 +243,17 @@ export function ProductDetail({
 				<div className="min-w-0 md:text-right">
 					<p className="text-2xl font-bold tabular-nums">{priceText(latest.price)}</p>
 					{change && previous ? (
-						<>
-							<strong
-								className={
-									change.direction === "down"
-										? "text-positive"
-										: change.direction === "up"
-											? "text-danger-strong"
-											: "text-ink"
-								}
-							>
-								{priceChange(change)} desde el {shortExpenseDate(previous.expenseDate)}
-							</strong>
-						</>
+						<strong
+							className={
+								change.direction === "down"
+									? "text-positive"
+									: change.direction === "up"
+										? "text-danger-strong"
+										: "text-ink"
+							}
+						>
+							{priceChange(change)} desde el {shortExpenseDate(previous.expenseDate)}
+						</strong>
 					) : (
 						<p className="text-ink-muted text-sm">
 							{!latest.price

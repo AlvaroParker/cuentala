@@ -63,7 +63,7 @@ test("compares matching purchases only on request and opens the original expense
 	await expect(include).toBeFocused();
 	await include.press("Enter");
 	await expect(shops.getByRole("listitem")).toHaveCount(2);
-	await shops.getByText("Ver las 2 compras", { exact: true }).click();
+	await page.getByText("Ver las 2 compras", { exact: true }).click();
 	const lines = page.getByRole("region", { name: "Líneas de las boletas" });
 	await expect(lines).toContainText("Total final $1.900");
 	await page.locator("summary", { hasText: "Cómo se calculan" }).press("Enter");
