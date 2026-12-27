@@ -253,6 +253,24 @@ export function DraftActions({ draft, householdName, ready, sendEmail }: DraftAc
 				/>
 			</ReviewTaps>
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending}
+							onPointerDown={trigger.onPointerDown}
+							onClick={(event) => {
+								if (trigger.accept(event)) discard();
+							}}
+							variant="danger"
+						>
+							{pending && action === "discard" ? "Descartando…" : "Descartar"}
+						</Button>
+						<Button disabled={pending} onClick={() => setDiscarding(null)} variant="secondary">
+							Conservar borrador
+						</Button>
+					</>
+				}
 				description={
 					shared
 						? "Se borrarán sus datos y su comprobante para todas las personas de la casa. No se puede deshacer."
@@ -264,21 +282,7 @@ export function DraftActions({ draft, householdName, ready, sendEmail }: DraftAc
 				open={discarding === revision}
 				title="¿Descartar este borrador?"
 			>
-				<div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
-					<Button disabled={pending} onClick={() => setDiscarding(null)} variant="secondary">
-						Conservar borrador
-					</Button>
-					<Button
-						disabled={pending}
-						onPointerDown={trigger.onPointerDown}
-						onClick={(event) => {
-							if (trigger.accept(event)) discard();
-						}}
-						variant="danger"
-					>
-						{pending && action === "discard" ? "Descartando…" : "Descartar"}
-					</Button>
-				</div>
+				{null}
 			</Dialog>
 		</>
 	);

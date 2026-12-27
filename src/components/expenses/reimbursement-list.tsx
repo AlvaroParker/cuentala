@@ -524,6 +524,24 @@ export function ReimbursementList({
 				</aside>
 			)}
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending || !amountValue.trim()}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (gesture.accept(event)) submitAmount();
+							}}
+						>
+							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
+							Guardar monto
+						</Button>
+						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 				description={
 					amountShare
 						? `El saldo que no asigne ${amountShare.participant.name} quedará en la parte de ${payeeName}. Total: ${formatMoney(amountMinor, currency)}.`
@@ -553,25 +571,28 @@ export function ReimbursementList({
 							{error}
 						</p>
 					) : null}
-					<div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
-							Cancelar
-						</Button>
-						<Button
-							disabled={pending || !amountValue.trim()}
-							onPointerDown={gesture.onPointerDown}
-							onClick={(event) => {
-								if (gesture.accept(event)) submitAmount();
-							}}
-						>
-							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
-							Guardar monto
-						</Button>
-					</div>
 				</div>
 			</Dialog>
 
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending || readingProof || (paymentShare?.status === "paid" && !file)}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (gesture.accept(event)) submitPayment();
+							}}
+						>
+							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
+							{paymentButtonLabel}
+						</Button>
+						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 				description={
 					paymentShare
 						? paymentShare.status === "paid"
@@ -632,25 +653,29 @@ export function ReimbursementList({
 							{error}
 						</p>
 					) : null}
-					<div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
-							Cancelar
-						</Button>
-						<Button
-							disabled={pending || readingProof || (paymentShare?.status === "paid" && !file)}
-							onPointerDown={gesture.onPointerDown}
-							onClick={(event) => {
-								if (gesture.accept(event)) submitPayment();
-							}}
-						>
-							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
-							{paymentButtonLabel}
-						</Button>
-					</div>
 				</div>
 			</Dialog>
 
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (revertShare && gesture.accept(event)) markPending(revertShare);
+							}}
+							variant="danger"
+						>
+							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
+							Dejar pendiente
+						</Button>
+						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 				description={
 					revertShare
 						? `Volverás a deber ${formatMoney(revertShare.paymentEffect?.amountMinor ?? revertShare.shareAmountMinor, currency)} a ${payeeName}. El pago y sus comprobantes se conservan en el historial.`
@@ -665,22 +690,6 @@ export function ReimbursementList({
 						{error}
 					</p>
 				) : null}
-				<div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-					<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
-						Cancelar
-					</Button>
-					<Button
-						disabled={pending}
-						onPointerDown={gesture.onPointerDown}
-						onClick={(event) => {
-							if (revertShare && gesture.accept(event)) markPending(revertShare);
-						}}
-						variant="danger"
-					>
-						{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
-						Dejar pendiente
-					</Button>
-				</div>
 			</Dialog>
 		</div>
 	);

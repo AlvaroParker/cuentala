@@ -49,13 +49,10 @@ function MissingData({ draftId, errors }: { draftId: string; errors: DraftErrors
 				<li key={`${field}-${message}`}>
 					<Link
 						className="group hover:bg-blush flex min-h-[68px] flex-wrap items-center gap-3 rounded-[14px] px-1 py-3 font-bold md:min-h-[70px] md:px-2.5"
-						aria-label={message}
 						href={`${expenseDraftPath(draftId)}/edit${editorAnchors[field] ? `#${editorAnchors[field]}` : ""}`}
 					>
 						<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>
-						<span aria-hidden className="text-[.9375rem]">
-							Completar
-						</span>
+						<span className="text-[.9375rem]">Completar</span>
 						<ArrowRight
 							aria-hidden
 							className="text-ink-faint group-hover:text-accent-strong shrink-0 transition"
