@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Check, ChevronDown, Pencil, Plus } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
 import { Page } from "@/components/layout/page";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -12,7 +12,7 @@ import { RowList } from "@/components/ui/list-row";
 import { formatMoney } from "@/lib/util/format";
 import { BillIcon } from "./bill-display";
 import { useSubview } from "./use-subview";
-import { Field, FieldShell } from "@/components/ui/field";
+import { Field, SelectField } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { parseClpAmount, CLP_INPUT_ERROR } from "@/lib/util/clp-input";
 import { apiRequest } from "@/lib/api/client";
@@ -25,13 +25,10 @@ export interface RuleSettings {
 	kinds: ExpenseKind[];
 }
 
-/** Keep the native picker and let its selected label wrap at narrow widths. */
 function RuleSelect({
-	id,
-	name,
-	label,
 	options,
 	initial = "",
+	...props
 }: {
 	id: string;
 	name: string;
@@ -39,31 +36,14 @@ function RuleSelect({
 	options: { value: string; label: string }[];
 	initial?: string;
 }) {
-	const [chosen, setChosen] = useState(initial);
-	const current = options.find((option) => option.value === chosen) ?? options[0];
 	return (
-		<FieldShell id={id} label={label}>
-			<span
-				aria-hidden
-				className="flex min-h-[26px] min-w-0 items-center justify-between gap-2 text-base leading-[1.3] font-[650]"
-			>
-				<span className="min-w-0">{current.label}</span>
-				<ChevronDown size={17} className="shrink-0" />
-			</span>
-			<select
-				id={id}
-				name={name}
-				value={current.value}
-				onChange={(event) => setChosen(event.target.value)}
-				className="absolute inset-0 size-full cursor-pointer text-base opacity-0"
-			>
-				{options.map((option) => (
-					<option key={option.value} value={option.value}>
-						{option.label}
-					</option>
-				))}
-			</select>
-		</FieldShell>
+		<SelectField {...props} defaultValue={initial}>
+			{options.map((option) => (
+				<option key={option.value} value={option.value}>
+					{option.label}
+				</option>
+			))}
+		</SelectField>
 	);
 }
 
