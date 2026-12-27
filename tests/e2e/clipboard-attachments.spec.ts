@@ -19,10 +19,10 @@ async function copyImage(page: Page) {
 
 async function prepareExpense(page: Page) {
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Imagen pegada"));
-	await page.getByLabel("Monto (CLP)").fill("6000");
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Imagen pegada"));
+	await page.getByLabel("Monto en pesos").fill("6000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 }
 
 async function expectStoredImage(page: Page, href: string | null) {

@@ -69,8 +69,7 @@ test("adds product details to a receipt without slowing down or changing its lin
 		await page.keyboard.press("Enter");
 	}
 	await expect(page.getByLabel("Nombre del producto 3")).toBeFocused();
-	const lines = page.getByRole("region", { name: "Líneas de la boleta" });
-	await lines.getByRole("button", { name: "Usar $3.663 como total" }).click();
+	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("3.663");
 
 	const tomatoes = page.getByRole("button", { name: /^Detalles del producto 1/ });
 	await tomatoes.press("Enter");
