@@ -62,8 +62,8 @@ test("lets a visitor create a household, correcting a rejected form on the way",
 	await page.keyboard.press("Enter");
 	await page.waitForURL("/");
 	await expect(currentHouseholdLink(page, householdName)).toBeVisible();
-	await page.getByRole("link", { name: "Invitar personas a la casa" }).click();
-	await expect(page.getByRole("heading", { name: "Invitar con enlace" })).toBeInViewport();
+	await page.getByRole("link", { name: "Invitar a quienes viven contigo" }).click();
+	await expect(page.getByRole("button", { name: "Invitar personas" })).toBeFocused();
 	await expectHouseholdAdmin(page, true);
 
 	await page.goto("/register");
