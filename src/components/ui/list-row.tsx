@@ -54,7 +54,13 @@ type RowProps = {
 	chevron?: boolean;
 	selected?: boolean;
 	className?: string;
-} & ({ href: string; onClick?: never } | { onClick?: () => void; href?: never });
+} & (
+	| ({ href: string; onClick?: never } & Pick<
+			ComponentProps<typeof Link>,
+			"onNavigate" | "prefetch"
+	  >)
+	| { onClick?: () => void; href?: never; onNavigate?: never; prefetch?: never }
+);
 
 export function ListRow({
 	title,
@@ -66,6 +72,8 @@ export function ListRow({
 	chevron = false,
 	selected,
 	href,
+	onNavigate,
+	prefetch,
 	onClick,
 	className,
 }: RowProps) {
@@ -96,7 +104,13 @@ export function ListRow({
 	return (
 		<li>
 			{href ? (
-				<Link href={href} aria-current={selected} className={classes}>
+				<Link
+					href={href}
+					onNavigate={onNavigate}
+					prefetch={prefetch}
+					aria-current={selected}
+					className={classes}
+				>
 					{content}
 				</Link>
 			) : onClick ? (
