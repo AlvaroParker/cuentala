@@ -212,21 +212,21 @@ export function PersonShare({
 			"Reembolsado"
 		);
 	return (
-		<div className="flex items-center gap-3 py-3 [overflow-wrap:anywhere]">
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 [overflow-wrap:anywhere] [contain:inline-size]">
 			<Avatar participantId={participant.id} name={participant.name} size={compact ? 38 : 40} />
-			<div className="min-w-0 flex-1">
-				<strong className="block leading-[1.35]">
+			<div className="max-w-full flex-[1_1_6rem]">
+				<strong className="block leading-[1.35] [overflow-wrap:break-word]">
 					{participant.name}
 					{viewer === participant.id ? " (tú)" : ""}
 				</strong>
 				<p
-					className={`text-sm leading-[1.45] font-semibold ${compact ? "mt-0.5" : ""} ${statusColor}`}
+					className={`text-sm leading-[1.45] font-semibold [overflow-wrap:break-word] ${compact ? "mt-0.5" : ""} ${statusColor}`}
 				>
 					{state}
 				</p>
 				{children}
 			</div>
-			<strong className="max-w-[45%] text-right text-[1.0625rem] tabular-nums">
+			<strong className="ml-auto max-w-full text-right text-[1.0625rem] tabular-nums">
 				{formatMoney(shareAmountMinor, currency)}
 				{status === "pending" && !!share.reimbursedMinor && (
 					<span className="text-pending block text-sm">
