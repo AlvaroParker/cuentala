@@ -96,6 +96,9 @@ export function useDuplicateReview() {
 function DuplicateItem({ duplicate, single }: { duplicate: PossibleDuplicate; single: boolean }) {
 	const { label, tone } = CONFIDENCE[duplicate.confidence];
 	const reason = explainDuplicate(duplicate);
+	const sameTotal =
+		duplicate.matched.includes("amount") &&
+		duplicate.matched.every((field) => field === "date" || field === "amount");
 	const { merchantName, name, payerName, registeredByName } = duplicate;
 	return (
 		<li className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 py-3 max-[340px]:grid-cols-1">
@@ -112,11 +115,7 @@ function DuplicateItem({ duplicate, single }: { duplicate: PossibleDuplicate; si
 					merchantName && merchantName !== name ? merchantName : null,
 					`Pagó ${payerName}`,
 					registeredByName ? `Lo registró ${registeredByName}` : null,
-					single
-						? duplicate.matched.length === 1 && duplicate.matched.includes("amount")
-							? "Mismo monto"
-							: reason.matched
-						: null,
+					single ? (sameTotal ? "Mismo monto" : reason.matched) : null,
 					single ? reason.different : null,
 				]
 					.filter(Boolean)
@@ -194,7 +193,8 @@ export function DuplicateDialog({
 				>
 					{duplicates.some((duplicate) => duplicate.confidence === "high")
 						? "Un mismo folio suele ser la misma boleta. Continúa solo si repartieron esa boleta en varios gastos."
-						: `Si es la misma compra, vuelve sin ${action === "publish" ? "publicar" : "guardar"}. Si la repitieron a propósito, puedes registrarla igual.`}
+						: !one &&
+							`Si es la misma compra, vuelve sin ${action === "publish" ? "publicar" : "guardar"}. Si la repitieron a propósito, puedes registrarla igual.`}
 				</ReviewActions>
 			}
 			description={
@@ -219,7 +219,7 @@ export function DuplicateDialog({
 							? "Gastos parecidos que aparecieron ahora"
 							: "Gastos parecidos"
 				}
-				className="divide-line border-line focus-visible:outline-ink mb-4 divide-y border-y focus-visible:outline-2"
+				className="divide-line border-line focus-visible:outline-ink divide-y border-t focus-visible:outline-2"
 				ref={list}
 				tabIndex={-1}
 			>

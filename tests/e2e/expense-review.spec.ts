@@ -49,7 +49,6 @@ test("keeps a concurrent rename under review even after dismissal", async ({ pag
 		await page.keyboard.press("Escape");
 		await expect(dialog).not.toBeVisible();
 	}
-	await expect(page.getByRole("heading", { name: "Editar gasto" })).toBeVisible();
 	await page.getByRole("button", { name: "Eliminar gasto" }).click();
 	await expect(dialog.getByRole("alert")).toContainText(renamed);
 	await expect(dialog).toHaveAccessibleDescription(new RegExp(renamed));
@@ -238,6 +237,7 @@ test("reviews who a correction and a deletion affect, again if the expense chang
 	await expect(page.getByText("$4.000").first()).toBeVisible();
 
 	await page.getByRole("link", { name: "Editar" }).click();
+	await expect(page.getByRole("heading", { name: "Editar gasto" })).toBeVisible();
 	await page.route(
 		"**/api/expenses/*/review",
 		(route) => route.fulfill({ status: 503, json: { message: "No se pudo calcular." } }),

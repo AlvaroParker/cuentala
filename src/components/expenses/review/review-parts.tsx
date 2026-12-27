@@ -303,10 +303,19 @@ export function ReviewActions({
 			</div>
 			<div
 				className={cn(
-					"flex flex-col gap-2.5 md:flex-row-reverse md:justify-start",
+					"flex flex-col gap-2.5 md:flex-row md:justify-end",
 					!inFooter && "mt-4 md:flex-wrap",
 				)}
 			>
+				{/* Tab reaches the safe way out first, including after a stale review. */}
+				<Button
+					className="order-last md:order-none md:px-4"
+					disabled={pending}
+					onClick={onCancel}
+					variant="secondary"
+				>
+					{cancelLabel}
+				</Button>
 				{/* Keep focus during a write. A preview still loading has no action to confirm. */}
 				{confirmLabel ? (
 					<Button
@@ -341,9 +350,6 @@ export function ReviewActions({
 						</span>
 					</Button>
 				) : null}
-				<Button className="md:px-4" disabled={pending} onClick={onCancel} variant="secondary">
-					{cancelLabel}
-				</Button>
 			</div>
 		</div>
 	);
