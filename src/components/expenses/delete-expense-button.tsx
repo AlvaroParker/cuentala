@@ -157,6 +157,29 @@ export function DeleteExpenseButton({
 				<Trash2 aria-hidden size={17} /> Eliminar
 			</Button>
 			<Dialog
+				actions={
+					<div className="-mt-4 w-full md:[&_.flex-col-reverse]:flex-row!">
+						<ReviewActions
+							cancelLabel={final ? "Cerrar" : "Cancelar"}
+							confirmLabel={final ? null : review || loading ? "Eliminar gasto" : "Reintentar"}
+							disabled={loading || Boolean(review && payments > 0 && !decision)}
+							error={error}
+							onCancel={() => setOpen(false)}
+							onConfirm={() => {
+								if (review) remove(review);
+								else {
+									retrying.current = true;
+									// The retry button becomes disabled while the next preview loads.
+									panel.current?.focus();
+									void load();
+								}
+							}}
+							pending={pending}
+							pendingLabel="Eliminando gasto…"
+							variant={review || loading ? "danger" : "primary"}
+						/>
+					</div>
+				}
 				description={purchaseDescription(current, householdName)}
 				onClose={() => {
 					if (!pending) setOpen(false);
@@ -167,7 +190,7 @@ export function DeleteExpenseButton({
 				title="¿Eliminar este gasto?"
 			>
 				<div
-					className="focus-visible:outline-accent grid min-w-0 gap-5 focus-visible:outline-2"
+					className="focus-visible:outline-accent grid min-w-0 gap-3 focus-visible:outline-2"
 					ref={panel}
 					tabIndex={-1}
 				>
@@ -176,6 +199,13 @@ export function DeleteExpenseButton({
 							Todavía no se elimina. Revisa el gasto actual antes de confirmar.
 						</StaleNotice>
 					) : null}
+					<p className="text-ink-muted text-sm empty:hidden">
+						{final
+							? null
+							: payments > 0
+								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y los comprobantes. Cuentala no devuelve dinero."
+								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su comprobante y su historial."}
+					</p>
 					{review ? (
 						review.people.length > 0 ? (
 							<ImpactList
@@ -202,7 +232,7 @@ export function DeleteExpenseButton({
 									[
 										"credit",
 										"Guardar como saldo a favor",
-										"Cada persona usará su saldo automáticamente en próximos gastos con quien recibió el pago. Si restauras este gasto, solo se descontará el saldo que quede.",
+										"Se usará automáticamente en próximos gastos con quien recibió el pago. Al restaurar, solo se descuenta lo que quede.",
 									],
 									[
 										"cancel",
@@ -225,31 +255,6 @@ export function DeleteExpenseButton({
 							))}
 						</fieldset>
 					) : null}
-					<ReviewActions
-						cancelLabel={final ? "Cerrar" : "Cancelar"}
-						confirmLabel={final ? null : review || loading ? "Eliminar gasto" : "Reintentar"}
-						disabled={loading || Boolean(review && payments > 0 && !decision)}
-						error={error}
-						onCancel={() => setOpen(false)}
-						onConfirm={() => {
-							if (review) remove(review);
-							else {
-								retrying.current = true;
-								// The retry button becomes disabled while the next preview loads.
-								panel.current?.focus();
-								void load();
-							}
-						}}
-						pending={pending}
-						pendingLabel="Eliminando gasto…"
-						variant={review || loading ? "danger" : "primary"}
-					>
-						{final
-							? null
-							: payments > 0
-								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y los comprobantes. Cuentala no devuelve dinero."
-								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su comprobante y su historial."}
-					</ReviewActions>
 				</div>
 			</Dialog>
 		</ReviewTaps>

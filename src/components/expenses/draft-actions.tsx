@@ -151,12 +151,12 @@ export function DraftActions({ draft, householdName, ready, sendEmail }: DraftAc
 					</h2>
 					<p className="text-ink-muted mt-4 text-[.9375rem] leading-[1.45]">
 						{ready
-							? `Si hay una compra parecida, te preguntaremos antes de publicar. Al publicar, el gasto se sumará a los saldos de la casa. ${
+							? `Al publicar se suma a los saldos. Si hay una compra parecida, te preguntaremos antes. ${
 									sendEmail
 										? "Avisaremos a quienes participan y tienen el correo verificado."
 										: "No enviaremos avisos por correo."
 								}`
-							: "Completa lo que falta y vuelve a revisarlo. Nada se suma a los saldos hasta entonces."}
+							: "Completa lo que falta y vuelve a revisarlo."}
 					</p>
 					{error ? (
 						<Notice tone="danger" className="mt-4" role="alert">
@@ -209,8 +209,8 @@ export function DraftActions({ draft, householdName, ready, sendEmail }: DraftAc
 							onChange={toggleShared}
 							hint={
 								shared
-									? `Todas las personas de ${householdName} pueden verlo, editarlo y publicarlo.`
-									: `Ahora solo tú lo ves. Si lo compartes, todas las personas de ${householdName} podrán verlo, editarlo y publicarlo.`
+									? `En ${householdName} todos pueden verlo, editarlo y publicarlo.`
+									: `Solo tú lo ves. Al compartirlo, todos en ${householdName} podrán verlo, editarlo y publicarlo.`
 							}
 						/>
 					) : (

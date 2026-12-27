@@ -40,8 +40,9 @@ export function ReceiptField({
 	}
 
 	return (
-		<div className="min-w-0 [&_legend]:sr-only">
+		<div className="min-w-0">
 			<AttachmentInput
+				compact
 				accept={RECEIPT_CONTENT_TYPES}
 				chooseLabel={
 					progress !== null ? `Subiendo ${progress}%` : receipt ? "Cambiar" : "Subir comprobante"
