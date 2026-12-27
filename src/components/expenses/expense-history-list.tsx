@@ -13,17 +13,7 @@ import {
 import { IconDisc } from "@/components/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
 import type { HistoryChange, HistoryEntry, HistoryEntryKind } from "@/lib/types/expense-history";
-
-const timestamp = new Intl.DateTimeFormat("es-CL", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	second: "2-digit",
-	hourCycle: "h23",
-	timeZone: "America/Santiago",
-});
+import { formatDateTime } from "@/lib/util/format";
 
 const KIND_ICONS: Record<HistoryEntryKind, LucideIcon> = {
 	corrected: Pencil,
@@ -100,10 +90,18 @@ export function ExpenseHistoryList({
 	nested?: boolean;
 }) {
 	const Heading = nested ? "h3" : "h2";
+	const minutes = entries.map((entry) => formatDateTime(entry.at));
+	const seen = new Set<string>();
+	const repeated = new Set<string>();
+	for (const minute of minutes) {
+		if (seen.has(minute)) repeated.add(minute);
+		seen.add(minute);
+	}
 	return (
 		<ol className="border-line divide-line divide-y border-y">
-			{entries.map((entry) => {
+			{entries.map((entry, index) => {
 				const Icon = KIND_ICONS[entry.kind];
+				const minute = minutes[index];
 				return (
 					<li
 						className="grid min-w-0 grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 py-[18px]"
@@ -118,7 +116,7 @@ export function ExpenseHistoryList({
 										: entry.title}
 								</Heading>
 								<time className="text-ink-muted text-sm" dateTime={entry.at}>
-									{timestamp.format(new Date(entry.at))}
+									{repeated.has(minute) ? formatDateTime(entry.at, "medium") : minute}
 								</time>
 							</div>
 							<p className="text-ink-muted text-sm">
