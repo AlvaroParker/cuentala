@@ -1,7 +1,10 @@
 "use client";
 
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, Plus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef } from "react";
+import { Dialog } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/disclosure";
+import { TextareaField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import type { DraftItem } from "@/lib/types/expense-draft";
 import type { Participant } from "@/lib/types/participant";
@@ -137,18 +140,43 @@ export function ReceiptPaste({
 		textarea.current?.scrollIntoView?.({ block: "nearest" });
 	}, [text]);
 
+	const sum =
+		lines.reduce((value, line) => value + BigInt(line.netAmountMinor ?? 0), 0n) -
+		BigInt(discountMinor);
 	return (
-		<section
-			aria-labelledby={`${id}-title`}
-			className="bg-paper-strong/55 my-3 grid min-w-0 gap-4 rounded-2xl p-4"
+		<Dialog
+			open
+			size="wide"
+			onClose={onClose}
+			title="Pegar lista de productos"
+			actions={
+				<>
+					<Button disabled={cannotAdd} onClick={add}>
+						<Plus size={17} aria-hidden />
+						{valid.length > lines.length && lines.length === 0
+							? "Aplicar"
+							: lines.length === 1
+								? "Agregar 1 línea"
+								: `Agregar ${lines.length || ""} líneas`.replace("  ", " ")}
+					</Button>
+					<Button
+						onClick={() => {
+							onTextChange("");
+							onClose();
+						}}
+						variant="secondary"
+					>
+						{text.trim() ? "Descartar" : "Cancelar"}
+					</Button>
+				</>
+			}
 		>
-			<div className="grid min-w-0 gap-2">
-				<label className="text-sm font-semibold" htmlFor={`${id}-text`} id={`${id}-title`}>
-					Pega o escribe una línea por producto
-				</label>
-				<textarea
+			<div className="grid min-w-0">
+				<TextareaField
+					label="Una línea por producto"
+					data-dialog-initial-focus
 					aria-describedby={`${id}-format`}
-					className="border-line-strong bg-paper text-ink placeholder:text-ink-muted focus:border-accent focus:ring-accent/15 min-h-40 w-full min-w-0 resize-y scroll-mt-32 scroll-mb-40 rounded-xl border px-3 py-2.5 font-mono! text-base leading-6 outline-none focus:ring-3 @xl:text-sm!"
+					className="min-h-32 text-base leading-[1.7] font-medium"
 					data-paste-text
 					id={`${id}-text`}
 					onChange={(event) => onTextChange(event.target.value)}
@@ -164,19 +192,27 @@ export function ReceiptPaste({
 					value={text}
 					wrap="off"
 				/>
-				<dl
-					className="text-ink-muted grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 text-xs leading-5 @max-[20rem]:grid-cols-1"
-					id={`${id}-format`}
-				>
-					{formatGuide.map(([example, meaning]) => (
-						<div className="contents" key={example}>
-							<dt className="text-ink font-mono">{example}</dt>
-							<dd>{meaning}</dd>
-						</div>
-					))}
-				</dl>
+				<Disclosure summary="Cómo escribirlo">
+					<dl
+						className="text-ink-muted grid min-w-0 grid-cols-2 gap-x-4 gap-y-1 pb-3 text-sm leading-5 max-[340px]:grid-cols-1"
+						id={`${id}-format`}
+					>
+						{formatGuide.map(([example, meaning]) => (
+							<div className="contents" key={example}>
+								<dt className="text-ink font-semibold">{example}</dt>
+								<dd>{meaning}</dd>
+							</div>
+						))}
+					</dl>
+				</Disclosure>
 			</div>
 
+			{lines.length > 0 && (
+				<div className="border-line flex flex-wrap items-center justify-between gap-2 border-t py-3 font-bold">
+					<span>{lines.length === 1 ? "1 línea lista" : `${lines.length} líneas listas`}</span>
+					<span className="tabular-nums">{formatMoney(sum)}</span>
+				</div>
+			)}
 			{entries.length > 0 ? (
 				<ul
 					aria-label="Vista previa de lo pegado"
@@ -206,7 +242,7 @@ export function ReceiptPaste({
 									{shown.note ? (
 										<span
 											className={cn(
-												"block text-xs [overflow-wrap:anywhere]",
+												"block text-sm [overflow-wrap:anywhere]",
 												failed ? "text-danger" : "text-ink-muted",
 											)}
 										>
@@ -224,7 +260,7 @@ export function ReceiptPaste({
 			<div className="flex flex-col gap-3 @xl:flex-row @xl:items-center">
 				<p
 					className={cn(
-						"min-h-5 flex-1 text-xs leading-5",
+						"mt-2 flex-1 text-sm leading-5",
 						tooMany || discountError || errorCount ? "text-danger" : "text-ink-muted",
 					)}
 					role="status"
@@ -238,25 +274,7 @@ export function ReceiptPaste({
 									? `${errorCount === 1 ? "Hay algo por corregir" : `Hay ${errorCount} cosas por corregir`}. ${valid.length ? "Si agregas el resto, quedará aquí lo que falte corregir." : ""}`
 									: ""))}
 				</p>
-				<div className="flex flex-col-reverse gap-2 @xl:flex-row">
-					<Button
-						onClick={() => {
-							onTextChange("");
-							onClose();
-						}}
-						variant="ghost"
-					>
-						{text.trim() ? "Descartar" : "Cerrar"}
-					</Button>
-					<Button disabled={cannotAdd} onClick={add}>
-						{valid.length > lines.length && lines.length === 0
-							? "Aplicar"
-							: lines.length === 1
-								? "Agregar 1 línea"
-								: `Agregar ${lines.length || ""} líneas`.replace("  ", " ")}
-					</Button>
-				</div>
 			</div>
-		</section>
+		</Dialog>
 	);
 }
