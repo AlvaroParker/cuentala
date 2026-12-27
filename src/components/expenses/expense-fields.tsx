@@ -26,11 +26,7 @@ import { type AppliedPreset, SplitPresetPicker } from "@/components/expenses/spl
 import { Field, SelectField, TextareaField } from "@/components/ui/field";
 import type { PresetAllocation, PresetCatalog, SplitPreset } from "@/lib/split-presets";
 import type { ExpenseDetail, ExpenseShareAllocation, ExpenseSplitMode } from "@/lib/types/expense";
-import type {
-	DraftItemization,
-	ExpenseDraftContent,
-	ExpenseDraftPatch,
-} from "@/lib/types/expense-draft";
+import type { DraftItemization, ExpenseDraftContent } from "@/lib/types/expense-draft";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { Participant } from "@/lib/types/participant";
 import { compactProduct } from "@/lib/types/product";
@@ -772,7 +768,7 @@ function hasDraftAmount(fields: ExpenseFieldState, id: string) {
 }
 
 /** The fields as a draft stores them, finished or not. */
-export function draftContentFromFields(fields: ExpenseFieldState): ExpenseDraftPatch {
+export function draftContentFromFields(fields: ExpenseFieldState): Partial<ExpenseDraftContent> {
 	return {
 		amountMinor: fields.amountMinor || null,
 		description: fields.description.trim() || null,

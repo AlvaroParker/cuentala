@@ -20,6 +20,8 @@ export function firstControl(container: Element): HTMLElement | null {
 
 interface DraftReceiptProps {
 	attachRef: Ref<(file: File) => void>;
+	confirming: { file: File | null } | null;
+	setConfirming: (next: { file: File | null } | null) => void;
 	onReadingChange: (reading: boolean) => void;
 	/** Something else is being saved, or the draft must be reconciled first. */
 	disabled: boolean;
@@ -37,6 +39,8 @@ interface DraftReceiptProps {
 /** The file is saved on its own, right away, so it reports its own progress and result. */
 export function DraftReceipt({
 	attachRef,
+	confirming,
+	setConfirming,
 	onReadingChange,
 	disabled,
 	draftId,
@@ -47,7 +51,6 @@ export function DraftReceipt({
 }: DraftReceiptProps) {
 	const section = useRef<HTMLDivElement>(null);
 	const hadFocus = useRef(false);
-	const [confirming, setConfirming] = useState<{ file: File | null } | null>(null);
 	const gesture = useConfirmationGesture();
 	const [saving, setSaving] = useState<{ file: File | null; percent: number } | null>(null);
 	const [error, setError] = useState("");

@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { saveNewExpense, selectExpenseParticipants, signIn, uniqueName } from "./helpers";
+import { PNG_BYTES } from "../fixtures/files";
+import {
+	pressHistoryButton,
+	saveNewExpense,
+	selectExpenseParticipants,
+	signIn,
+	uniqueName,
+} from "./helpers";
 
 for (const early of ["", "6900", "690000"]) {
 	test(`saves the typed amount with ${early.length} digits entered before hydration`, async ({
@@ -29,6 +36,38 @@ for (const early of ["", "6900", "690000"]) {
 		expect(await saved.json()).toMatchObject({ amountMinor: 690000 });
 	});
 }
+
+test("guards ordinary edits and a chosen file until the opening values are restored", async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.goto("/expenses");
+	await page.locator('a[href="/expenses/new"]:visible').first().click();
+	const name = page.getByLabel("¿Qué pagaron?");
+	await name.fill("Arriendo");
+	const back = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+	await pressHistoryButton(page, -1);
+	await back;
+	await expect(name).toHaveValue("Arriendo");
+	await name.clear();
+	const camila = page.getByRole("checkbox", { name: "Camila", exact: true });
+	await camila.uncheck();
+	await camila.check();
+	const file = page.getByLabel("Boleta (opcional)");
+	await file.setInputFiles({
+		name: "boleta.png",
+		mimeType: "image/png",
+		buffer: Buffer.from(PNG_BYTES),
+	});
+	const leave = page.getByRole("button", { name: "Volver", exact: true });
+	const question = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+	await leave.click();
+	await question;
+	await expect(page.getByText("Archivo seleccionado: boleta.png")).toBeVisible();
+	await page.getByRole("button", { name: "Quitar archivo seleccionado" }).click();
+	await leave.click();
+	await expect(page).toHaveURL("/expenses");
+});
 
 test("creates an exact expense and shows it in detail and history", async ({ page }) => {
 	await signIn(page);

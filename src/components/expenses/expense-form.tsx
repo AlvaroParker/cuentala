@@ -4,6 +4,7 @@ import { Check, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import { changedFields, hasUnsentReceipt } from "@/components/expenses/draft-content";
 import {
 	draftContentFromFields,
 	ExpenseFields,
@@ -35,7 +36,7 @@ import { RECEIPT_CONTENT_TYPES } from "@/lib/const/receipts";
 import { useUnsavedChanges } from "@/lib/hooks/use-unsaved-changes";
 import type { PresetCatalog } from "@/lib/split-presets";
 import type { ExpenseCreateInput, ExpenseDetail, ExpenseInput } from "@/lib/types/expense";
-import { expenseDraftPath } from "@/lib/types/expense-draft";
+import { EMPTY_DRAFT_CONTENT, expenseDraftPath } from "@/lib/types/expense-draft";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { ExpenseSelectionError, UnavailableSelection } from "@/lib/types/expense-review";
 import type { Participant } from "@/lib/types/participant";
@@ -242,16 +243,22 @@ export function ExpenseForm({
 	const [fieldsSaved, setFieldsSaved] = useState(false);
 	const receiptEditor = useRef<ReceiptEditorHandle>(null);
 	const content = draftContentFromFields(fields);
-	const [initialContent] = useState(content);
+	const [initialContent] = useState(() => ({ ...EMPTY_DRAFT_CONTENT, ...content }));
 	const receiptLines = ({ amountMinor, itemization, participantIds }: typeof content) =>
 		JSON.stringify([amountMinor, itemization, [...(participantIds ?? [])].sort()]);
 	const linesChanged =
 		Boolean(fields.itemization) &&
 		(fields.hasAmountErrors || receiptLines(content) !== receiptLines(initialContent));
-	const hasReceiptWork =
-		linesChanged || fields.extras.unusedReceipt !== undefined || fields.extras.pastedText !== "";
+	// Compare what would be saved, so restoring a choice (even in a different order) is clean.
+	const unsaved =
+		draftUnconfirmed ||
+		receipt !== null ||
+		hasUnsentReceipt(fields.extras) ||
+		fields.hasAmountErrors ||
+		fields.amountValue === "0" ||
+		Object.keys(changedFields({ ...EMPTY_DRAFT_CONTENT, ...content }, initialContent)).length > 0;
 	const confirmLeaving = useUnsavedChanges(
-		!leaving && (saved ? Boolean(saved.another) : hasReceiptWork || draftUnconfirmed),
+		!leaving && (saved ? Boolean(saved.another) : unsaved),
 		pending,
 	);
 

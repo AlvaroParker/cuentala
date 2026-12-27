@@ -299,12 +299,13 @@ function DraftForm({
 		setRoster(
 			draftRoster(page, participants, referenced, content, people, fields.extras.unusedReceipt),
 		);
-	const dirty =
+	const unsavedFields =
 		Boolean(conflict) ||
 		Boolean(unanswered) ||
-		fields.extras.reviewedPayments.length > 0 ||
 		fields.hasAmountErrors ||
 		Object.keys(changedFields(content, stored)).length > 0;
+	// Reconfirming a payment can matter to a concurrent save even if the values match again.
+	const dirty = unsavedFields || fields.extras.reviewedPayments.length > 0;
 	/** Pasted text, and lines behind another split, are never saved, but leaving would lose them. */
 	const hasUnsent = hasUnsentReceipt(fields.extras);
 
@@ -323,6 +324,7 @@ function DraftForm({
 	const [pending, startTransition] = useTransition();
 	const merging = pending && typeof busy === "object" ? busy : null;
 	const [receiptPending, setReceiptPending] = useState(false);
+	const [confirmingReceipt, setConfirmingReceipt] = useState<{ file: File | null } | null>(null);
 	const locked = pending || receiptPending;
 
 	const statusRef = useRef<HTMLParagraphElement>(null);
@@ -341,7 +343,7 @@ function DraftForm({
 	useLeaveGuard({
 		draftId: base.id,
 		saving: locked,
-		unsaved: dirty || hasUnsent,
+		unsaved: unsavedFields || hasUnsent || receiptPending || Boolean(confirmingReceipt?.file),
 	});
 
 	useEffect(() => {
@@ -905,6 +907,8 @@ function DraftForm({
 				receipt={
 					<DraftReceipt
 						attachRef={attachToDraft}
+						confirming={confirmingReceipt}
+						setConfirming={setConfirmingReceipt}
 						disabled={locked || conflict !== null}
 						draftId={base.id}
 						onChange={changeReceipt}
