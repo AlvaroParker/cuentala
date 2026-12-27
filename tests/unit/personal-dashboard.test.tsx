@@ -49,8 +49,17 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("/expenses?payer=participant_alvaro&amp;pending=true");
 	});
 
+	it("uses monthly purchases and consumption for Tu mes", () => {
+		const markup = renderToStaticMarkup(
+			<PersonalSummaryCards statement={{ paidUpfrontMinor: 8100, consumptionMinor: 4500 }} />,
+		);
+		expect(markup).toContain("$8.100");
+		expect(markup).toContain("$4.500");
+		expect(markup).toContain("/statements");
+	});
+
 	it("explains current cash spent and the participant's final share", () => {
-		const markup = renderToStaticMarkup(<PersonalSummaryCards summary={summary} />);
+		const markup = renderToStaticMarkup(<PersonalObligations summary={summary} />);
 
 		expect(markup).toContain("Gastado hasta hoy");
 		expect(markup).toContain("$6.000");
@@ -58,9 +67,10 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("$5.000");
 	});
 
-	it("lists participant debts in the supplied descending order without netting directions", () => {
+	it("keeps the two directions separate, with debtors and creditors in the supplied order", () => {
 		const markup = renderToStaticMarkup(
 			<PersonalDebtOverview
+				viewerId={summary.participantId}
 				debts={[
 					...summary.debtsByParticipant,
 					{
@@ -74,15 +84,15 @@ describe("personal dashboard", () => {
 			/>,
 		);
 
-		expect(markup).toContain("Deudas por persona");
-		expect(markup.indexOf("Trinidad")).toBeLessThan(markup.indexOf("Camila"));
-		expect(markup).toContain("Debes $2.000");
-		expect(markup).toContain("2 gastos pendientes");
-		expect(markup).toContain("Registrar pago total");
-		expect(markup).toContain("Te debe $3.000");
-		expect(markup).toContain("Debes $500");
-		expect(markup).toContain("Te debe $1.000");
-		expect(markup).toContain("overflow-y-auto");
+		expect(markup.indexOf("Camila")).toBeLessThan(markup.indexOf("Dual"));
+		expect(markup.indexOf("Trinidad")).toBeLessThan(markup.lastIndexOf("Dual"));
+		expect(markup).toContain("Le debes a Camila");
+		expect(markup).toContain("$2.000");
+		expect(markup).toContain("2 gastos");
+		expect(markup).toContain("Registrar pago a Camila");
+		expect(markup).toContain("$3.000");
+		expect(markup).toContain("$500");
+		expect(markup).toContain("$1.000");
 	});
 
 	it("offers transfers only for pairs whose pending balances are all in pesos", () => {
@@ -91,18 +101,22 @@ describe("personal dashboard", () => {
 			{ ...trinidad, amountOwedMinor: 500, amountOwedExpenseCount: 1 },
 			{ ...camila, unsupportedCurrency: true },
 		];
-		const markup = renderToStaticMarkup(<PersonalDebtOverview debts={debts} />);
+		const markup = renderToStaticMarkup(
+			<PersonalDebtOverview viewerId={summary.participantId} debts={debts} />,
+		);
 		expect(markup).toContain("/transfers/new?to=participant_trinidad");
 		expect(markup).not.toContain("/transfers/new?to=participant_camila");
 		expect(markup).not.toContain("Registrar pago total a Camila");
-		expect(markup).toContain("Debes $2.000");
+		expect(markup).toContain("$2.000");
 		expect(markup).toContain("Hay deudas en otra moneda");
 	});
 
 	it("shows an all-clear state when no participant relationships are active", () => {
-		const markup = renderToStaticMarkup(<PersonalDebtOverview debts={[]} />);
+		const markup = renderToStaticMarkup(
+			<PersonalDebtOverview viewerId={summary.participantId} debts={[]} />,
+		);
 
-		expect(markup).toContain("No hay deudas activas con otras personas");
+		expect(markup).toContain("Estás al día.");
 	});
 
 	it("renders a clear state without hiding zero amounts", () => {
@@ -119,7 +133,7 @@ describe("personal dashboard", () => {
 		);
 
 		expect(markup).toContain("No debes nada");
-		expect(markup).toContain("Todo está al día por ahora");
+		expect(markup).toContain("Te deben");
 		expect(markup).toContain("No tienes reembolsos por cobrar");
 		expect(markup).toContain("$0");
 	});

@@ -1,6 +1,8 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { Mail, X } from "lucide-react";
 import { useState } from "react";
 
 export function EmailReminder({ accountId }: { accountId: string }) {
@@ -14,24 +16,27 @@ export function EmailReminder({ accountId }: { accountId: string }) {
 	}
 
 	return (
-		<div className="border-line mt-3 flex max-w-xl items-center gap-3 border-y text-sm leading-5">
-			<p className="min-w-0 flex-1 py-2">
-				<a
-					className="text-accent-strong font-semibold underline underline-offset-4"
-					href="/settings#correo"
+		<Notice
+			icon={<Mail aria-hidden size={20} />}
+			title="Verifica tu correo"
+			action={
+				<ButtonLink href="/settings/account#correo" arrow variant="text">
+					Ir a Ajustes
+				</ButtonLink>
+			}
+			trailing={
+				<Button
+					aria-label="Ocultar recordatorio por una semana"
+					className="size-11 shrink-0 p-0"
+					size="sm"
+					variant="ghost"
+					onClick={dismiss}
 				>
-					Verifica tu correo
-				</a>{" "}
-				para recibir avisos de gastos y recuperar tu cuenta si olvidas la contraseña.
-			</p>
-			<button
-				aria-label="Ocultar recordatorio por una semana"
-				className="text-ink-muted focus-visible:outline-accent grid size-11 shrink-0 place-items-center rounded-full"
-				onClick={dismiss}
-				type="button"
-			>
-				<X aria-hidden size={18} />
-			</button>
-		</div>
+					<X aria-hidden size={18} />
+				</Button>
+			}
+		>
+			Para recibir avisos de gastos y recuperar tu cuenta si olvidas la contraseña.
+		</Notice>
 	);
 }

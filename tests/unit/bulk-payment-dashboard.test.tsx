@@ -18,7 +18,7 @@ vi.mock("@/lib/api/bulk-payments", () => ({
 	payAllDebt: mocks.payAllDebt,
 }));
 
-import { PersonalDebtOverview } from "@/components/dashboard/personal-debt-overview";
+import { UndatedPayments } from "@/components/dashboard/personal-debt-overview";
 import type { UnappliedMoney } from "@/lib/types/transfer";
 
 const debt = {
@@ -75,7 +75,7 @@ describe("bulk payment dashboard", () => {
 
 	it("only enables the payment review when the button can open it", () => {
 		const container = document.createElement("div");
-		const overview = <PersonalDebtOverview debts={[debt]} />;
+		const overview = <UndatedPayments debts={[debt]} />;
 		container.innerHTML = renderToString(overview);
 		const payment = within(container).getByRole("button", {
 			name: /^Registrar pago total a Camila/,
@@ -90,7 +90,7 @@ describe("bulk payment dashboard", () => {
 		const user = userEvent.setup();
 		const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
 		render(
-			<PersonalDebtOverview
+			<UndatedPayments
 				bankTransferDetailsByParticipantId={{ participant_camila: bankTransferDetails }}
 				debts={[debt]}
 			/>,
@@ -107,7 +107,7 @@ describe("bulk payment dashboard", () => {
 
 	it("explains the directional aggregate before confirming", async () => {
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 
 		await user.click(
 			screen.getByRole("button", { name: "Registrar pago total a Camila: $100.000" }),
@@ -127,7 +127,7 @@ describe("bulk payment dashboard", () => {
 				getType: () => image.promise,
 			} as unknown as ClipboardItem,
 		]);
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		await user.click(await screen.findByRole("button", { name: "Pegar imagen" }));
 		const confirm = screen.getByRole("button", { name: "Registrar pago de $100.000" });
@@ -150,7 +150,7 @@ describe("bulk payment dashboard", () => {
 			}),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		expect(await screen.findByText("Arriendo")).toBeVisible();
@@ -188,7 +188,7 @@ describe("bulk payment dashboard", () => {
 			}),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		(await screen.findByRole("button", { name: "Registrar pago de $100.000" })).focus();
@@ -218,7 +218,7 @@ describe("bulk payment dashboard", () => {
 			}),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		(await screen.findByRole("button", { name: "Registrar pago de $100.000" })).focus();
@@ -244,7 +244,7 @@ describe("bulk payment dashboard", () => {
 			}),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 
 		const pay = await screen.findByRole("button", { name: "Registrar pago de $100.000" });
@@ -276,7 +276,7 @@ describe("bulk payment dashboard", () => {
 			Err({ code: "BULK_PAYMENT_CHANGED", message: "Revisa de nuevo.", preview: previousVersion }),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		(await screen.findByRole("button", { name: "Registrar pago de $100.000" })).focus();
 		await user.keyboard("{Enter}");
@@ -294,7 +294,7 @@ describe("bulk payment dashboard", () => {
 			Err({ code: "UNSUPPORTED_CURRENCY", message: "Hay gastos en otra moneda." }),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		const input = await screen.findByLabelText("Comprobante de pago (opcional)");
 		await user.upload(input, new File(["proof"], "original.png", { type: "image/png" }));
@@ -324,7 +324,7 @@ describe("bulk payment dashboard", () => {
 			}),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		await screen.findByText("Arriendo");
 		const input = screen.getByLabelText("Comprobante de pago (opcional)");
@@ -380,7 +380,7 @@ describe("bulk payment dashboard", () => {
 			}),
 		);
 		const user = userEvent.setup();
-		render(<PersonalDebtOverview debts={[debt]} />);
+		render(<UndatedPayments debts={[debt]} />);
 		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
 		await screen.findByText("Arriendo");
 		screen.getByRole("button", { name: "Registrar pago de $100.000" }).focus();

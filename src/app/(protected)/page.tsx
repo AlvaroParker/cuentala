@@ -1,207 +1,284 @@
-import Link from "next/link";
-import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { CalendarDays, DoorOpen, Plus } from "lucide-react";
-import { ButtonLink } from "@/components/ui/button";
+import Image from "next/image";
+import { Plus } from "lucide-react";
 import { cookies } from "next/headers";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { Page, SectionHeading } from "@/components/layout/page";
+import { Avatar } from "@/components/ui/avatar";
+import { ButtonLink } from "@/components/ui/button";
+import { ListRow, RowList } from "@/components/ui/list-row";
+import { Notice } from "@/components/ui/notice";
 import { EmailReminder } from "@/components/dashboard/email-reminder";
+import { debtLabels, simplification } from "@/components/dashboard/debt-labels";
+import {
+	PersonalDebtOverview,
+	UndatedPayments,
+} from "@/components/dashboard/personal-debt-overview";
+import { PersonalObligations } from "@/components/dashboard/personal-obligations";
+import {
+	PersonalSummaryCards,
+	RecentExpenses,
+	UpcomingBills,
+} from "@/components/dashboard/personal-summary-cards";
+import { UnsupportedCurrencyNotice } from "@/components/transfers/notice";
 import { isAccountMailAvailable } from "@/lib/services/account-email";
 import { requireHouseholdPage } from "@/lib/auth/page";
-import { PersonalDebtOverview } from "@/components/dashboard/personal-debt-overview";
-import { PersonalObligations } from "@/components/dashboard/personal-obligations";
-import { PersonalSummaryCards } from "@/components/dashboard/personal-summary-cards";
-import { ExpenseList } from "@/components/expenses/expense-list";
-import { UnsupportedCurrencyNotice } from "@/components/transfers/notice";
 import { getDashboardSummary } from "@/lib/db/dashboard";
 import { pendingRedirect } from "@/lib/db/settlements";
+import { getSettlementSimulation } from "@/lib/db/settlement-simulation";
+import { getMonthlyStatement } from "@/lib/db/monthly-statement";
 import { canManageHousehold } from "@/lib/const/roles";
 import { listWaitingDepartures } from "@/lib/db/departures";
-import { findActiveParticipants } from "@/lib/db/participants";
+import { listHouseholdBills } from "@/lib/db/household-bills";
+import { listExpenseKinds } from "@/lib/db/expense-kinds";
+import { listExpenses } from "@/lib/db/expenses";
 import { findBankTransferDetailsByParticipantIds } from "@/lib/db/bank-accounts";
 import { findUnappliedMoney, paymentCredits } from "@/lib/db/transfer-history";
 import { formatMoney } from "@/lib/util/format";
-import type { ExpenseSummary } from "@/lib/types/expense";
+import { santiagoDate } from "@/lib/util/calendar";
 
-function RecentExpenses({
-	expenses,
-	participantId,
-}: {
-	expenses: ExpenseSummary[];
-	participantId: string;
-}) {
+function FirstVisit({ canInvite }: { canInvite: boolean }) {
 	return (
-		<section className="mt-10">
-			<div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-				<div className="min-w-0">
-					<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
-						Últimos movimientos
-					</p>
-					<h2 className="font-display mt-1 text-3xl font-semibold">Tus gastos recientes</h2>
-				</div>
-				<Link
-					className="text-accent-strong inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap"
-					href="/expenses"
-				>
-					Ver todos
-				</Link>
-			</div>
-			<ExpenseList
-				expenses={expenses}
-				personalParticipantId={participantId}
-				showPersonalEmptyState={false}
+		<div className="flex flex-wrap items-center justify-center gap-6 md:gap-14">
+			<Image
+				src="/mudanza.webp"
+				width={560}
+				height={388}
+				alt="Una llave, una boleta y una ampolleta llevan un sofá a la casa nueva."
+				className="h-auto max-w-full mix-blend-multiply"
 			/>
-		</section>
+			<div className="grid w-full max-w-[430px] min-w-0 gap-4 md:justify-items-start">
+				<h1 className="font-display text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+					Casa nueva, cuentas claras.
+				</h1>
+				<p className="text-ink-muted text-[1.0625rem] leading-normal">
+					Anota lo primero que pagaste y elige con quién dividirlo. Desde ahí llevamos la cuenta de
+					quién le debe a quién.
+				</p>
+				<ButtonLink href="/expenses/new">
+					<Plus aria-hidden size={18} />
+					Agregar el primer gasto
+				</ButtonLink>
+				{canInvite && (
+					<ButtonLink variant="text" arrow href="/settings/users#household-invitations-title">
+						Invitar a quienes viven contigo
+					</ButtonLink>
+				)}
+			</div>
+		</div>
 	);
 }
 
 export default async function DashboardPage() {
 	const { account, actor, recoveryEmailVerified } = await requireHouseholdPage();
+	const { householdId, participantId } = actor;
+	const today = santiagoDate();
+	const month = today.slice(0, 7);
+	const summary = getDashboardSummary({ currentParticipantId: participantId, householdId });
+	const [
+		result,
+		waiting,
+		review,
+		settlement,
+		unapplied,
+		bills,
+		kinds,
+		statement,
+		preferences,
+		bank,
+		house,
+	] = await Promise.all([
+		summary,
+		listWaitingDepartures(participantId),
+		pendingRedirect(actor),
+		getSettlementSimulation(actor),
+		findUnappliedMoney(actor),
+		listHouseholdBills(householdId, month),
+		listExpenseKinds(householdId),
+		getMonthlyStatement(actor, month),
+		cookies(),
+		summary.then((s) =>
+			s.ok
+				? findBankTransferDetailsByParticipantIds(
+						householdId,
+						s.val.debtsByParticipant
+							.filter((d) => d.amountOwedMinor > 0 && !d.unsupportedCurrency)
+							.map((d) => d.participant.id),
+					)
+				: null,
+		),
+		// A new member may have no personal purchases in a house with active expenses.
+		summary.then((s) =>
+			s.ok && !s.val.recentExpenses.length ? listExpenses({ pageSize: 1 }, { householdId }) : null,
+		),
+	]);
+	if (waiting.err || result.err || unapplied.err || !bank?.ok)
+		throw new Error("Could not load dashboard.");
+	const dashboard = result.val;
+	const debts = dashboard.debtsByParticipant;
+	const simulation = settlement.ok ? settlement.val : null;
+	const credits = simulation
+		? simulation.credits.map(({ creditorId, amountMinor }) => ({
+				id: creditorId,
+				name: simulation.names.get(creditorId) ?? "Exintegrante",
+				amountMinor,
+			}))
+		: await paymentCredits(actor);
 	const remindAboutEmail =
 		!recoveryEmailVerified &&
 		isAccountMailAvailable() &&
-		(await cookies()).get("depto-email-reminder")?.value !== account.id;
-	const [result, waiting] = await Promise.all([
-		getDashboardSummary({
-			currentParticipantId: actor.participantId,
-			householdId: actor.householdId,
-		}),
-		listWaitingDepartures(actor.participantId),
-	]);
-	if (waiting.err) throw new Error("Could not load pending agreements.");
-	if (result.err) throw new Error("Could not load dashboard.");
-	const dashboard = result.val;
-	const [bankTransferDetails, unapplied, credits, firstMembers, review] = await Promise.all([
-		findBankTransferDetailsByParticipantIds(
-			actor.householdId,
-			dashboard.debtsByParticipant
-				.filter(
-					({ amountOwedMinor, unsupportedCurrency }) => amountOwedMinor > 0 && !unsupportedCurrency,
-				)
-				.map(({ participant }) => participant.id),
-		),
-		findUnappliedMoney(actor),
-		paymentCredits(actor),
-		!dashboard.recentExpenses.length && canManageHousehold(actor.householdRole)
-			? findActiveParticipants(actor.householdId)
-			: null,
-		pendingRedirect(actor),
-	]);
-	if (bankTransferDetails.err) throw new Error("Could not load bank transfer details.");
-	if (unapplied.err) throw new Error("Could not load payments.");
-	return (
-		<HouseholdMain
-			accountId={actor.userId}
-			householdId={actor.householdId}
-			className="px-4 py-7 sm:px-7 lg:px-12 lg:py-11"
-		>
-			<div className="mx-auto max-w-6xl">
-				<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">
-					Tu resumen
-				</p>
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h1 className="font-display mt-2 max-w-full text-4xl font-semibold tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-5xl">
-						Hola, {account.displayName}.
-					</h1>
-					<ButtonLink href="/expenses/new" className="hidden md:inline-flex">
-						<Plus aria-hidden size={19} />
-						Agregar gasto
-					</ButtonLink>
-				</div>
-				<div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-					<p className="text-ink-muted max-w-xl text-sm leading-6">
-						Lo que debes, lo que te deben y cuánto has gastado hasta ahora.
-					</p>
-					<div className="flex flex-wrap items-center gap-x-4">
-						<Link
-							href="/statements"
-							prefetch={false}
-							className="border-line-strong bg-paper text-accent-strong hover:border-accent focus-visible:outline-accent inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold"
-						>
-							<CalendarDays aria-hidden size={17} /> Estado de cuenta
-						</Link>
-						<Link
-							href="/settlements"
-							prefetch={false}
-							className="text-accent-strong decoration-line-strong hover:decoration-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-						>
-							Simplificar deudas
-						</Link>
-					</div>
-				</div>
-				{firstMembers?.ok && firstMembers.val.length === 1 ? (
-					<Link
-						className="text-accent-strong mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-						href="/settings/users#household-invitations-title"
-					>
-						Invitar personas a la casa
-					</Link>
-				) : null}
-				{remindAboutEmail ? <EmailReminder accountId={account.id} /> : null}
-				{review && (
-					<p className="border-pending/30 bg-pending/10 text-pending-strong mt-5 rounded-2xl border px-4 py-3 text-sm leading-6">
-						Antes de volver a pagar, comprueba si ya hiciste la transferencia acordada.{" "}
-						<Link
-							href={`/settlements/${encodeURIComponent(review.id)}`}
-							prefetch={false}
-							className="font-semibold underline underline-offset-4"
-						>
+		preferences.get("depto-email-reminder")?.value !== account.id;
+	const agreement = simulation?.agreements.find((a) => a.id === review?.id);
+	const recipient = agreement?.recipientId && simulation?.names.get(agreement.recipientId);
+	const mixed = debts.some((d) => d.unsupportedCurrency);
+	const notices = (
+		<div className="mb-7 grid gap-3 empty:hidden">
+			{review && (
+				<Notice
+					tone="pending"
+					title="Antes de volver a pagar, revisa si ya hiciste la transferencia acordada."
+					action={
+						<ButtonLink variant="text" arrow href={`/settlements/${encodeURIComponent(review.id)}`}>
 							Revisar pago acordado
-						</Link>
-					</p>
-				)}
-				{dashboard.debtsByParticipant.some((debt) => debt.unsupportedCurrency) ? (
-					<div className="mt-5">
-						<UnsupportedCurrencyNotice />
+						</ButtonLink>
+					}
+				>
+					{agreement && recipient && (
+						<>
+							Son {formatMoney(agreement.amountMinor)} para {recipient}.
+						</>
+					)}
+				</Notice>
+			)}
+			{mixed && <UnsupportedCurrencyNotice />}
+			{waiting.val.map(({ id, name, participantId: leaving }) => (
+				<Notice
+					key={id}
+					action={
+						<ButtonLink variant="text" arrow href={`/departures/${encodeURIComponent(id)}`}>
+							Ver la propuesta
+						</ButtonLink>
+					}
+				>
+					<strong>
+						{leaving === participantId
+							? "Hay una propuesta de tu salida por responder."
+							: `Hay una propuesta de la salida de ${name} por responder.`}
+					</strong>
+				</Notice>
+			))}
+			{remindAboutEmail && <EmailReminder accountId={account.id} />}
+		</div>
+	);
+	const first =
+		house?.ok &&
+		!house.val.expenses.length &&
+		!debts.length &&
+		!credits.length &&
+		!Object.keys(unapplied.val).length &&
+		bills.ok &&
+		!bills.val.bills.length &&
+		!review &&
+		!waiting.val.length &&
+		statement.ok &&
+		!statement.val?.changes.length &&
+		!statement.val?.cash.length &&
+		!statement.val?.undated.length;
+	return (
+		<HouseholdMain accountId={actor.userId} householdId={householdId}>
+			{first ? (
+				<div className="mx-auto w-[calc(100%-40px)] max-w-[1080px] pt-[22px] pb-8 max-[340px]:w-[calc(100%-28px)] md:pt-10">
+					{notices}
+					<FirstVisit canInvite={canManageHousehold(actor.householdRole)} />
+				</div>
+			) : (
+				<Page
+					title={`Hola, ${account.displayName}.`}
+					actions={
+						<ButtonLink href="/expenses/new" className="hidden md:inline-flex">
+							<Plus aria-hidden size={18} />
+							Agregar gasto
+						</ButtonLink>
+					}
+				>
+					{notices}
+					<div className="grid grid-cols-1 gap-9 [overflow-wrap:anywhere] md:grid-cols-2 md:gap-x-14">
+						<div className="grid min-w-0 content-start gap-9">
+							<PersonalDebtOverview
+								debts={debts}
+								viewerId={participantId}
+								labels={simulation ? debtLabels(simulation, participantId, debts) : undefined}
+								hint={
+									simulation && !review
+										? simplification(
+												simulation,
+												participantId,
+												debts.find((d) => d.amountOwedMinor),
+											)
+										: undefined
+								}
+							/>
+							{credits.length > 0 && (
+								<section aria-labelledby="credit-title">
+									<SectionHeading id="credit-title">Saldo a favor</SectionHeading>
+									<p className="text-ink-muted my-2 text-[.9375rem]">
+										Se descuenta solo de tus próximos gastos con cada persona.
+									</p>
+									<RowList>
+										{credits.map(({ id, name, amountMinor }) => (
+											<ListRow
+												key={id}
+												leading={<Avatar participantId={id} name={name} size={40} />}
+												title={"Con " + name}
+												amount={formatMoney(amountMinor)}
+											/>
+										))}
+									</RowList>
+								</section>
+							)}
+						</div>
+						<div className="grid min-w-0 content-start gap-9 md:row-span-2">
+							<RecentExpenses expenses={dashboard.recentExpenses} viewerId={participantId} />
+							<PersonalSummaryCards statement={statement.ok ? statement.val : null} />
+							{bills.ok ? (
+								<UpcomingBills
+									bills={bills.val.bills}
+									kinds={kinds.ok ? kinds.val : []}
+									today={today}
+								/>
+							) : (
+								<Notice
+									tone="pending"
+									action={
+										<ButtonLink href="/household/bills" variant="text" arrow>
+											Ver cuentas
+										</ButtonLink>
+									}
+								>
+									No pudimos cargar los vencimientos.
+								</Notice>
+							)}
+						</div>
+						<div className="min-w-0 self-start">
+							<PersonalObligations summary={dashboard} />
+							<div className="flex flex-wrap gap-x-5">
+								{!dashboard.amountDueToMeMinor && (
+									<ButtonLink variant="text" href="/transfers" arrow>
+										Ver pagos
+									</ButtonLink>
+								)}
+								<ButtonLink variant="text" arrow href="/settlements">
+									Simplificar deudas
+								</ButtonLink>
+								<UndatedPayments
+									bankTransferDetailsByParticipantId={bank.val}
+									debts={debts}
+									unappliedByParticipantId={unapplied.val}
+								/>
+							</div>
+						</div>
 					</div>
-				) : null}
-				{waiting.val.map(({ id, name, participantId }) => (
-					<Link
-						className="border-pending/25 bg-pending/10 text-pending-strong hover:border-pending focus-visible:outline-pending mt-5 flex min-h-12 min-w-0 items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold"
-						href={`/departures/${encodeURIComponent(id)}`}
-						key={id}
-					>
-						<DoorOpen aria-hidden className="shrink-0" size={18} />
-						<span className="min-w-0 [overflow-wrap:anywhere]">
-							{participantId === actor.participantId
-								? "Hay una propuesta de tu salida por responder"
-								: `Hay una propuesta de la salida de ${name} por responder`}
-						</span>
-					</Link>
-				))}
-				<PersonalObligations summary={dashboard} />
-				{credits.length > 0 && (
-					<section
-						className="border-positive/20 bg-positive/5 mt-4 rounded-3xl border px-5 py-4 sm:px-6"
-						aria-labelledby="credit-title"
-					>
-						<h2 id="credit-title" className="font-display text-2xl font-semibold">
-							Saldo a favor
-						</h2>
-						<dl className="divide-positive/15 mt-1 divide-y">
-							{credits.map(({ id, name, amountMinor }) => (
-								<div key={id} className="flex flex-wrap justify-between gap-x-4 py-2">
-									<dt className="min-w-0 [overflow-wrap:anywhere]">Con {name}</dt>
-									<dd className="text-positive-strong font-semibold tabular-nums">
-										{formatMoney(amountMinor)}
-									</dd>
-								</div>
-							))}
-						</dl>
-						<p className="text-ink-muted text-sm">
-							Se descontará automáticamente de tus próximos gastos con cada persona.
-						</p>
-					</section>
-				)}
-				<PersonalDebtOverview
-					bankTransferDetailsByParticipantId={bankTransferDetails.val}
-					debts={dashboard.debtsByParticipant}
-					unappliedByParticipantId={unapplied.val}
-				/>
-				<PersonalSummaryCards summary={dashboard} />
-				<RecentExpenses
-					expenses={dashboard.recentExpenses}
-					participantId={dashboard.participantId}
-				/>
-			</div>
+				</Page>
+			)}
 		</HouseholdMain>
 	);
 }

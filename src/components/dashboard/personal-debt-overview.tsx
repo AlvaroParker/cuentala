@@ -1,11 +1,17 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { HeroAmount, Panel } from "@/components/ui/panel";
+import { RowList, ListRow } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/layout/page";
+import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BulkPaymentDialog } from "@/components/dashboard/bulk-payment-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import type { BulkPaymentResponse } from "@/lib/types/bulk-payment";
@@ -14,43 +20,204 @@ import type { BankTransferDetails } from "@/lib/types/bank-account";
 import type { UnappliedMoney } from "@/lib/types/transfer";
 import { expenseCountLabel, formatMoney } from "@/lib/util/format";
 
-function DebtAmounts({ debt }: { debt: PersonalDebtByParticipant }) {
-	return (
-		<div className="grid max-w-full min-w-0 gap-1.5 text-left sm:shrink-0 sm:text-right">
-			{debt.amountOwedMinor ? (
-				<div>
-					<p className="text-pending-strong flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold [overflow-wrap:anywhere] sm:justify-end">
-						<ArrowUpRight aria-hidden className="shrink-0" size={13} /> Debes{" "}
-						{formatMoney(debt.amountOwedMinor)}
-					</p>
-					<p className="text-ink-faint mt-0.5 text-[0.7rem]">
-						{expenseCountLabel(debt.amountOwedExpenseCount)} pendiente
-						{debt.amountOwedExpenseCount === 1 ? "" : "s"}
-					</p>
-				</div>
-			) : null}
-			{debt.amountDueToMeMinor ? (
-				<p className="text-positive-strong flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold [overflow-wrap:anywhere] sm:justify-end">
-					<ArrowDownLeft aria-hidden className="shrink-0" size={13} /> Te debe{" "}
-					{formatMoney(debt.amountDueToMeMinor)}
-				</p>
-			) : null}
-		</div>
-	);
+interface DebtLabels {
+	owed?: string;
+	due?: string;
+}
+
+export interface Simplification {
+	from: string;
+	remainingMinor: number;
 }
 
 interface PersonalDebtOverviewProps {
+	debts: PersonalDebtByParticipant[];
+	labels?: Record<string, DebtLabels>;
+	hint?: Simplification;
+	viewerId: string;
+}
+
+function Creditor({
+	debt,
+	description,
+	compact,
+	hint,
+}: {
+	debt: PersonalDebtByParticipant;
+	description?: string;
+	compact: boolean;
+	hint?: Simplification;
+}) {
+	const { participant, amountOwedMinor, unsupportedCurrency, amountOwedExpenseCount } = debt;
+	const amount = formatMoney(amountOwedMinor);
+	const person = (
+		<div className="flex min-w-0 items-center gap-3.5">
+			<Avatar participantId={participant.id} name={participant.name} size={compact ? 44 : 48} />
+			<div className="min-w-0 leading-[1.3]">
+				<h2
+					className={
+						compact ? "text-surface font-bold" : "text-surface text-lg leading-[1.3] font-bold"
+					}
+				>
+					Le debes a {participant.name}
+				</h2>
+				<p className={compact ? "text-sm" : "text-[.9375rem]"}>
+					{description ?? expenseCountLabel(amountOwedExpenseCount)}
+				</p>
+			</div>
+		</div>
+	);
+	const action = !unsupportedCurrency && (
+		<ButtonLink
+			variant="secondary"
+			size={compact ? "sm" : "md"}
+			arrow={!compact}
+			className={compact ? "" : "max-md:w-full"}
+			href={`/transfers/new?to=${encodeURIComponent(participant.id)}`}
+			aria-label={`Registrar pago a ${participant.name}`}
+		>
+			Registrar pago
+		</ButtonLink>
+	);
+	return (
+		<Panel
+			tone="plum"
+			className={
+				compact
+					? "flex flex-wrap items-center justify-between gap-3 px-6 py-5 md:px-6 md:py-5"
+					: "md:px-8 md:py-[30px]"
+			}
+		>
+			{person}
+			{compact ? (
+				<div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
+					<p className="text-surface text-2xl font-bold">{amount}</p>
+					{action}
+				</div>
+			) : (
+				<>
+					<HeroAmount
+						size="home"
+						className="text-surface my-4 leading-none max-[340px]:text-[2.625rem] md:my-5"
+					>
+						{amount}
+					</HeroAmount>
+					{action}
+				</>
+			)}
+			{hint && !unsupportedCurrency && (
+				<Link
+					href="/settlements"
+					className="border-blush/25 mt-5 flex min-h-11 items-center justify-between gap-3 border-t pt-4 text-[.9375rem] leading-[1.4] hover:underline"
+				>
+					<span>
+						{hint.remainingMinor ? (
+							<>
+								Podrías pagar{" "}
+								<strong className="text-surface">{formatMoney(hint.remainingMinor)}</strong> en vez
+								de {amount}
+							</>
+						) : (
+							<strong className="text-surface">No tendrías que pagar nada</strong>
+						)}{" "}
+						si {hint.from} le transfiere directo a {participant.name}.
+					</span>
+					<ArrowRight aria-hidden size={18} />
+				</Link>
+			)}
+		</Panel>
+	);
+}
+
+export function PersonalDebtOverview({ debts, labels, hint, viewerId }: PersonalDebtOverviewProps) {
+	const owed = debts.filter((d) => d.amountOwedMinor);
+	const due = debts.filter((d) => d.amountDueToMeMinor);
+	const mixed = debts.filter((d) => d.unsupportedCurrency);
+	return (
+		<>
+			{mixed.map(({ participant }) => (
+				<Notice tone="pending" key={participant.id}>
+					Hay deudas en otra moneda con {participant.name}. No se incluyen en los montos en pesos.
+				</Notice>
+			))}
+			{owed.length ? (
+				<section aria-label="Lo que debes" className="grid min-w-0 gap-4">
+					{owed.map((debt, i) => (
+						<Creditor
+							key={debt.participant.id}
+							debt={debt}
+							description={labels?.[debt.participant.id]?.owed}
+							compact={i > 0}
+							hint={i === 0 ? hint : undefined}
+						/>
+					))}
+				</section>
+			) : (
+				!mixed.length && (
+					<Panel
+						tone="plum"
+						className="flex items-center gap-[18px] max-[340px]:flex-wrap md:px-8 md:py-[30px]"
+					>
+						<Image
+							src="/boleta.webp"
+							alt=""
+							width={104}
+							height={104}
+							className="size-[84px] shrink-0 rounded-full md:size-[104px]"
+						/>
+						<div>
+							<h2 className="font-display text-surface text-[1.75rem] leading-[1.08] md:text-[2.125rem]">
+								Estás al día.
+							</h2>
+							<p className="mt-1.5 leading-[1.4]">No le debes plata a nadie de la casa.</p>
+						</div>
+					</Panel>
+				)
+			)}
+			{due.length > 0 && (
+				<section>
+					<SectionHeading action={{ href: "/transfers", label: "Ver pagos" }}>
+						Te deben
+					</SectionHeading>
+					<RowList aria-label="Resumen de deudas por persona" className="mt-1">
+						{due.map(({ participant, amountDueToMeMinor, amountDueToMeExpenseCount }) => (
+							<ListRow
+								key={participant.id}
+								href={`/expenses?payer=${encodeURIComponent(viewerId)}&pending=true`}
+								leading={
+									<Avatar participantId={participant.id} name={participant.name} size={46} />
+								}
+								title={participant.name}
+								description={
+									labels?.[participant.id]?.due ?? expenseCountLabel(amountDueToMeExpenseCount)
+								}
+								amount={
+									<span className="text-positive text-[1.375rem]">
+										<span className="sr-only">Te debe </span>
+										{formatMoney(amountDueToMeMinor)}
+									</span>
+								}
+							/>
+						))}
+					</RowList>
+				</section>
+			)}
+		</>
+	);
+}
+
+interface UndatedPaymentProps {
 	bankTransferDetailsByParticipantId?: Record<string, BankTransferDetails>;
 	debts: PersonalDebtByParticipant[];
-	/** Money already sent that pays nothing, by recipient. */
 	unappliedByParticipantId?: Record<string, UnappliedMoney>;
 }
 
-export function PersonalDebtOverview({
+/** Legacy payments have no bank date and their proofs are shared with the whole household. */
+export function UndatedPayments({
 	bankTransferDetailsByParticipantId = {},
 	debts,
 	unappliedByParticipantId = {},
-}: PersonalDebtOverviewProps) {
+}: UndatedPaymentProps) {
 	const router = useRouter();
 	const [selectedDebt, setSelectedDebt] = useState<PersonalDebtByParticipant | null>(null);
 	const hydrated = useHydrated();
@@ -82,92 +249,29 @@ export function PersonalDebtOverview({
 	}
 
 	return (
-		<section className="border-line bg-paper mt-4 max-w-full min-w-0 overflow-hidden rounded-3xl border">
-			<header className="border-line flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-5 py-4 sm:px-6">
-				<div className="min-w-0">
-					<h2 className="font-display text-2xl font-semibold">Deudas por persona</h2>
-					<p className="text-ink-muted mt-1 text-sm">Tus saldos activos, de mayor a menor.</p>
-				</div>
-				<Link
-					className="text-accent-strong inline-flex min-h-11 items-center text-sm font-semibold"
-					href="/transfers"
-				>
-					Ver pagos
-				</Link>
-			</header>
-			{success ? (
-				<p
-					className="border-positive/15 bg-positive/8 text-positive-strong flex min-w-0 items-center gap-2 border-b px-5 py-3 text-sm [overflow-wrap:anywhere] sm:px-6"
-					role="status"
-				>
-					<CheckCircle2 aria-hidden className="shrink-0" size={16} /> {success}
-				</p>
-			) : null}
-			{debts.length ? (
-				<ul
-					aria-label="Resumen de deudas por persona"
-					className="divide-line max-h-[32rem] [scrollbar-gutter:stable] divide-y overflow-y-auto overscroll-contain"
-				>
-					{debts.map((debt) => (
-						<li className="grid min-w-0 gap-3 px-5 py-4 sm:px-6" key={debt.participant.id}>
-							<div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-								<div className="flex min-w-0 items-center gap-3">
-									<span
-										aria-hidden
-										className="bg-paper-strong text-ink-muted grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold uppercase"
-									>
-										{debt.participant.name.slice(0, 1)}
-									</span>
-									<p className="min-w-0 font-semibold [overflow-wrap:anywhere]">
-										{debt.participant.name}
-									</p>
-								</div>
-								{debt.unsupportedCurrency ? (
-									<div className="grid gap-1 sm:justify-items-end">
-										{debt.amountOwedMinor || debt.amountDueToMeMinor ? (
-											<DebtAmounts debt={debt} />
-										) : null}
-										<p className="text-warning-strong text-sm">
-											Hay deudas en otra moneda. No se incluyen en los montos en pesos.
-										</p>
-									</div>
-								) : (
-									<DebtAmounts debt={debt} />
-								)}
-							</div>
-							{!debt.unsupportedCurrency && debt.amountOwedMinor ? (
-								<div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-									<Link
-										aria-label={`Registrar otro monto a ${debt.participant.name}`}
-										className="border-line-strong hover:border-ink/40 hover:bg-paper-strong focus-visible:outline-ink inline-flex min-h-11 items-center justify-center rounded-3xl border px-3 py-1 text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-5"
-										href={`/transfers/new?to=${encodeURIComponent(debt.participant.id)}`}
-									>
-										Registrar otro monto
-									</Link>
-									<Button
-										aria-label={`Registrar pago total a ${debt.participant.name}: ${formatMoney(debt.amountOwedMinor)}`}
-										disabled={!hydrated}
-										className="rounded-3xl px-3 py-1 sm:px-5"
-										onClick={(event) => {
-											trigger.remember(event);
-											setSelectedDebt(debt);
-										}}
-										variant="secondary"
-									>
-										Registrar pago total
-									</Button>
-								</div>
-							) : null}
-						</li>
-					))}
-				</ul>
-			) : (
-				<div className="text-ink-muted flex items-center gap-3 px-5 py-6 text-sm sm:px-6">
-					<span className="bg-positive/10 text-positive-strong grid size-9 place-items-center rounded-full">
-						<CheckCircle2 aria-hidden size={17} />
-					</span>
-					No hay deudas activas con otras personas.
-				</div>
+		<>
+			{success && (
+				<Notice tone="success" role="status">
+					{success}
+				</Notice>
+			)}
+			{debts.map(
+				(debt) =>
+					!debt.unsupportedCurrency &&
+					debt.amountOwedMinor > 0 && (
+						<Button
+							key={debt.participant.id}
+							aria-label={`Registrar pago total a ${debt.participant.name}: ${formatMoney(debt.amountOwedMinor)}`}
+							disabled={!hydrated}
+							onClick={(event) => {
+								trigger.remember(event);
+								setSelectedDebt(debt);
+							}}
+							variant="text"
+						>
+							Pago total sin fecha a {debt.participant.name}
+						</Button>
+					),
 			)}
 
 			{selectedDebt ? (
@@ -183,6 +287,6 @@ export function PersonalDebtOverview({
 					/>
 				</ReviewTaps>
 			) : null}
-		</section>
+		</>
 	);
 }

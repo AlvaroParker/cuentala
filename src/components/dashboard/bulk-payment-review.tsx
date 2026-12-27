@@ -6,9 +6,9 @@ import type { BulkPaymentObligation } from "@/lib/types/bulk-payment";
 import { formatExpenseDate, formatMoney } from "@/lib/util/format";
 
 /** Tall enough to show that a longer list continues below the edge. */
-const LIST_CLASS = "border-line divide-line max-h-52 divide-y overflow-y-auto rounded-2xl border";
+const LIST_CLASS = "border-line divide-line max-h-52 divide-y overflow-y-auto border-y";
 const ROW_CLASS =
-	"grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 px-4 py-2.5 @max-[16rem]:grid-cols-1 @max-[16rem]:gap-1";
+	"grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 px-1 py-2.5 @max-[16rem]:grid-cols-1 @max-[16rem]:gap-1";
 const MAX_PLACEHOLDER_ROWS = 4;
 
 function changeLabel(
@@ -88,13 +88,13 @@ export function BulkPaymentReview({
 					Gastos incluidos
 				</h3>
 				{moreBelow ? (
-					<span aria-hidden className="text-ink-muted inline-flex items-center gap-1 text-xs">
+					<span aria-hidden className="text-ink-muted inline-flex items-center gap-1 text-sm">
 						Más abajo <ChevronDown size={14} />
 					</span>
 				) : null}
 			</div>
 			{error ? (
-				<div className="border-line grid justify-items-start gap-3 rounded-2xl border p-4">
+				<div className="border-line grid justify-items-start gap-3 border-y py-4">
 					<p
 						className="text-danger focus-visible:outline-accent text-sm focus-visible:outline-2 focus-visible:outline-offset-4"
 						ref={failure}
@@ -115,12 +115,12 @@ export function BulkPaymentReview({
 								<p className="text-sm leading-5 font-medium [overflow-wrap:anywhere]">
 									{obligation.name}
 								</p>
-								<p className="text-ink-muted text-xs leading-4">
+								<p className="text-ink-muted text-sm leading-4">
 									{formatExpenseDate(obligation.expenseDate)}
 								</p>
 								{prior &&
 								(prior.name !== obligation.name || prior.expenseDate !== obligation.expenseDate) ? (
-									<p className="text-warning-strong text-xs leading-4 [overflow-wrap:anywhere]">
+									<p className="text-warning-strong text-sm leading-4 [overflow-wrap:anywhere]">
 										Antes, {prior.name} · {formatExpenseDate(prior.expenseDate)}
 									</p>
 								) : null}
@@ -130,7 +130,7 @@ export function BulkPaymentReview({
 									{formatMoney(obligation.remainingMinor)}
 								</p>
 								{change ? (
-									<p className="text-warning-strong text-xs leading-4 font-semibold">{change}</p>
+									<p className="text-warning-strong text-sm leading-4 font-semibold">{change}</p>
 								) : null}
 							</div>
 						</li>

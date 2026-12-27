@@ -1,39 +1,179 @@
-import { Scale, WalletCards } from "lucide-react";
-import type { PersonalDashboardSummary } from "@/lib/types/dashboard";
+import { Paperclip } from "lucide-react";
+import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
+import { SectionHeading } from "@/components/layout/page";
+import { shortDate } from "@/components/payments/short-date";
+import { ListRow, RowList } from "@/components/ui/list-row";
+import { Notice } from "@/components/ui/notice";
+import type { ExpenseSummary } from "@/lib/types/expense";
+import type { ExpenseKind } from "@/lib/types/expense-kind";
+import type { MonthlyBill } from "@/lib/types/household-bills";
+import type { MonthlyStatement } from "@/lib/util/monthly-statement";
 import { formatMoney } from "@/lib/util/format";
 
-export function PersonalSummaryCards({ summary }: { summary: PersonalDashboardSummary }) {
-	const items = [
-		{
-			description:
-				"Lo que pagaste por los gastos vigentes, más los reembolsos enviados y menos los recibidos. El saldo a favor cuenta cuando cubre un gasto.",
-			icon: WalletCards,
-			label: "Gastado hasta hoy",
-			value: formatMoney(summary.spentSoFarMinor),
-		},
-		{
-			description: "La suma de tus partes en los gastos vigentes, estén pagadas o pendientes.",
-			icon: Scale,
-			label: "Tu gasto total",
-			value: formatMoney(summary.expectedSpendMinor),
-		},
-	];
+function Category({ iconKey, bill = false }: { iconKey: string; bill?: boolean }) {
 	return (
-		<div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-			{items.map(({ description, icon: Icon, label, value }) => (
-				<div className="border-line bg-paper/80 min-w-0 rounded-3xl border p-5 sm:p-6" key={label}>
-					<div className="text-ink-muted flex items-center justify-between">
-						<span className="text-xs font-semibold tracking-wide uppercase">{label}</span>
-						<span className="bg-paper-strong grid size-9 place-items-center rounded-full">
-							<Icon aria-hidden size={17} />
-						</span>
+		<span
+			className={
+				bill
+					? "bg-peach grid size-[42px] shrink-0 place-items-center rounded-full"
+					: "bg-paper-strong grid size-11 shrink-0 place-items-center rounded-full"
+			}
+		>
+			<ExpenseKindIcon aria-hidden iconKey={iconKey} size={20} />
+		</span>
+	);
+}
+
+function status(expense: ExpenseSummary, viewerId: string) {
+	const own = expense.shares.find((s) => s.participant.id === viewerId);
+	const { currency } = expense;
+	if (expense.payer.id === viewerId) {
+		const due = expense.shares.reduce(
+			(sum, s) =>
+				s.status === "pending" && s.paidToParticipantId === viewerId
+					? sum + (s.remainingMinor ?? s.shareAmountMinor)
+					: sum,
+			0,
+		);
+		if (due) return <span className="text-positive">Te deben {formatMoney(due, currency)}</span>;
+	} else if (own?.shareAmountMinor === 0) return "Sin monto asignado";
+	else if (own?.status === "pending")
+		return (
+			<span className="text-danger">
+				Debes {formatMoney(own.remainingMinor ?? own.shareAmountMinor, currency)}
+			</span>
+		);
+	else if (own?.settledMinor) return "Tu parte saldada";
+	return "Al día";
+}
+
+export function RecentExpenses({
+	expenses,
+	viewerId,
+}: {
+	expenses: ExpenseSummary[];
+	viewerId: string;
+}) {
+	if (!expenses.length) return null;
+	return (
+		<section>
+			<SectionHeading action={{ href: "/expenses?pending=all", label: "Ver todos" }}>
+				Últimos gastos
+			</SectionHeading>
+			<RowList className="mt-1" aria-label="Últimos gastos">
+				{expenses.map((e) => (
+					<ListRow
+						key={e.id}
+						href={`/expenses/${encodeURIComponent(e.id)}`}
+						leading={<Category iconKey={e.kind.iconKey} />}
+						title={
+							<>
+								{e.name}
+								{e.hasReceipt && (
+									<Paperclip className="ml-1 inline" aria-label="Con comprobante" size={15} />
+								)}
+							</>
+						}
+						description={
+							<>
+								{shortDate(e.expenseDate)} ·{" "}
+								{e.payer.id === viewerId ? "Pagaste tú" : "Pagó " + e.payer.name}
+								{e.splitMode === "open"
+									? " · Cuenta abierta"
+									: e.splitMode === "custom"
+										? " · División específica"
+										: ""}
+							</>
+						}
+						amount={formatMoney(e.amountMinor, e.currency)}
+						status={<span className="text-ink-muted">{status(e, viewerId)}</span>}
+					/>
+				))}
+			</RowList>
+		</section>
+	);
+}
+
+export function UpcomingBills({
+	bills,
+	kinds,
+	today,
+}: {
+	bills: MonthlyBill[];
+	kinds: ExpenseKind[];
+	today: string;
+}) {
+	const due = bills
+		.filter((b) => !b.paidOn && b.dueDate)
+		.sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
+		.slice(0, 2);
+	if (!due.length) return null;
+	return (
+		<section>
+			<SectionHeading action={{ href: "/household/bills", label: "Ver cuentas" }}>
+				Por vencer
+			</SectionHeading>
+			<RowList className="mt-1">
+				{due.map((b) => {
+					const amount = b.actualAmountMinor ?? b.expectedAmountMinor;
+					const overdue = b.dueDate! < today;
+					return (
+						<ListRow
+							key={b.ruleId}
+							title={b.label}
+							leading={
+								<Category
+									iconKey={kinds.find((k) => k.id === b.criteria.kindId)?.iconKey ?? "other"}
+									bill
+								/>
+							}
+							description={
+								<span className={overdue ? "text-danger" : undefined}>
+									{overdue ? "Venció" : "Vence"} el {shortDate(b.dueDate!, today)}
+								</span>
+							}
+							amount={amount === null ? "Sin monto" : formatMoney(amount)}
+							status={
+								<span className="text-pending">
+									{b.actualAmountMinor !== null
+										? "Boleta recibida"
+										: amount !== null
+											? "Estimado"
+											: "Sin boleta"}
+								</span>
+							}
+						/>
+					);
+				})}
+			</RowList>
+		</section>
+	);
+}
+
+export function PersonalSummaryCards({
+	statement,
+}: {
+	statement: Pick<MonthlyStatement, "paidUpfrontMinor" | "consumptionMinor"> | null;
+}) {
+	return (
+		<section>
+			<SectionHeading action={{ href: "/statements", label: "Estado de cuenta" }}>
+				Tu mes
+			</SectionHeading>
+			{statement ? (
+				<dl className="divide-line divide-y">
+					<div className="flex flex-wrap justify-between gap-x-3 py-3">
+						<dt>Tu parte de los gastos</dt>
+						<dd className="font-bold">{formatMoney(statement.consumptionMinor)}</dd>
 					</div>
-					<p className="font-display mt-5 max-w-full text-3xl leading-tight font-semibold [overflow-wrap:anywhere]">
-						{value}
-					</p>
-					<p className="text-ink-muted mt-2 max-w-md text-xs leading-5">{description}</p>
-				</div>
-			))}
-		</div>
+					<div className="flex flex-wrap justify-between gap-x-3 py-3">
+						<dt>Pagaste en compras</dt>
+						<dd className="font-bold">{formatMoney(statement.paidUpfrontMinor)}</dd>
+					</div>
+				</dl>
+			) : (
+				<Notice tone="pending">No pudimos calcular tu mes. Revisa el estado de cuenta.</Notice>
+			)}
+		</section>
 	);
 }

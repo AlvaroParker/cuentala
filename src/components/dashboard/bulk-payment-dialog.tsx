@@ -1,22 +1,20 @@
 "use client";
 
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { BulkPaymentReview } from "@/components/dashboard/bulk-payment-review";
 import { BankAccountCopyAction } from "@/components/payments/bank-account-copy-action";
 import { UnappliedMoneyNotice } from "@/components/transfers/notice";
 import { AttachmentInput } from "@/components/ui/attachment-input";
+import { BRAND } from "@/lib/const/brand";
+import { paymentProofFileError } from "@/lib/util/attachment-file";
 import { Button } from "@/components/ui/button";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { Dialog } from "@/components/ui/dialog";
 import { fetchBulkPaymentPreview, payAllDebt } from "@/lib/api/bulk-payments";
 import { UNSUPPORTED_PAYMENT_CURRENCY } from "@/lib/const/currencies";
-import {
-	MAX_PAYMENT_PROOF_SIZE_BYTES,
-	PAYMENT_PROOF_CONTENT_TYPES,
-	SHARED_PAYMENT_PROOF_HINT,
-} from "@/lib/const/payment-proofs";
+import { PAYMENT_PROOF_CONTENT_TYPES, SHARED_PAYMENT_PROOF_HINT } from "@/lib/const/payment-proofs";
 import type { BankTransferDetails } from "@/lib/types/bank-account";
 import type { BulkPaymentPreview, BulkPaymentResponse } from "@/lib/types/bulk-payment";
 import type { PersonalDebtByParticipant } from "@/lib/types/dashboard";
@@ -41,17 +39,6 @@ interface RejectedReview {
 
 const missingBalance =
 	"No pudimos verificar los pagos anteriores. Espera a que termine la actualización y vuelve a revisar el pago.";
-
-function validateFile(candidate: File): string | null {
-	if (!PAYMENT_PROOF_CONTENT_TYPES.includes(candidate.type as never)) {
-		return "Usa un archivo JPG, PNG o WebP.";
-	}
-	if (candidate.size > MAX_PAYMENT_PROOF_SIZE_BYTES) {
-		return "El comprobante no puede superar 10 MB.";
-	}
-	if (candidate.size < 1) return "El comprobante está vacío.";
-	return null;
-}
 
 export function BulkPaymentDialog({
 	bankTransferDetails,
@@ -104,10 +91,10 @@ export function BulkPaymentDialog({
 	const unusedBefore = rejected?.previous.unapplied?.amountMinor ?? 0;
 	const unusedNow = unapplied?.amountMinor ?? 0;
 	const summary = preview
-		? `${expenseCountLabel(preview.expenseCount)} por un total de ${total}. Confirma solo si ya pagaste. Cuentala no transfiere dinero.`
+		? `${expenseCountLabel(preview.expenseCount)} por un total de ${total}. Confirma solo si ya pagaste. ${BRAND.name} no transfiere dinero.`
 		: loadError
 			? "Falta verificar el monto y los gastos incluidos. No se ha registrado ningún pago."
-			: "Estamos verificando los gastos y el monto pendiente. Cuentala no transfiere dinero.";
+			: `Estamos verificando los gastos y el monto pendiente. ${BRAND.name} no transfiere dinero.`;
 	const nothingPendingMessage = rejected
 		? undefined // The notice already says so.
 		: `Ya no tienes gastos pendientes con ${recipientName}.`;
@@ -136,7 +123,7 @@ export function BulkPaymentDialog({
 	function submitPayment() {
 		if (readingProof || !preview?.confirmationToken) return;
 		const { confirmationToken } = preview;
-		const validationError = file ? validateFile(file) : null;
+		const validationError = file ? paymentProofFileError(file) : null;
 		setError(validationError ?? "");
 		if (validationError) return;
 		attempted.current = true;
@@ -176,6 +163,39 @@ export function BulkPaymentDialog({
 
 	return (
 		<Dialog
+			size="lg"
+			scrollableReview
+			actions={
+				<>
+					{nothingPending ? null : (
+						<Button
+							loading={pending}
+							className="min-w-0 py-1 max-sm:px-3"
+							disabled={
+								pending ||
+								readingProof ||
+								!preview ||
+								(rejected !== null && !changesReviewed) ||
+								(Boolean(unapplied) && !separateTransfer)
+							}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (gesture.accept(event)) submitPayment();
+							}}
+						>
+							{!preview
+								? "Registrar pago"
+								: file
+									? `Registrar ${total} con comprobante`
+									: `Registrar pago de ${total}`}
+						</Button>
+					)}
+
+					<Button disabled={pending} onClick={close} variant="secondary">
+						{nothingPending ? "Cerrar" : "Cancelar"}
+					</Button>
+				</>
+			}
 			description={nothingPending ? nothingPendingMessage : summary}
 			onClose={close}
 			open
@@ -185,7 +205,7 @@ export function BulkPaymentDialog({
 				{rejected ? (
 					<div
 						aria-labelledby={noticeId}
-						className="border-warning/25 bg-warning/8 focus-visible:outline-warning-strong grid grid-cols-[auto_1fr] gap-3 rounded-2xl border p-4 text-sm leading-5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2"
+						className="bg-peach focus-visible:outline-warning-strong grid grid-cols-[auto_1fr] gap-3 rounded-2xl p-4 text-sm leading-5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2"
 						ref={noticeRef}
 						role="alert"
 						tabIndex={-1}
@@ -230,7 +250,7 @@ export function BulkPaymentDialog({
 						/>
 						<BankAccountCopyAction details={bankTransferDetails} disabled={!preview || pending} />
 						{preview?.amountDueToMeMinor ? (
-							<p className="border-line bg-paper-strong text-ink-muted rounded-2xl border px-4 py-3 text-sm leading-5 [overflow-wrap:anywhere]">
+							<p className="text-ink-muted text-sm leading-5 [overflow-wrap:anywhere]">
 								{recipientName} todavía te deberá{" "}
 								<strong className="text-ink">{formatMoney(preview.amountDueToMeMinor)}</strong>.
 								Este pago no compensa esa deuda.
@@ -270,10 +290,10 @@ export function BulkPaymentDialog({
 					</p>
 				) : null}
 				{rejected && !nothingPending ? (
-					<label className="border-warning/25 bg-warning/8 grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]">
+					<label className="bg-peach grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-2xl p-4 text-sm [overflow-wrap:anywhere]">
 						<input
 							checked={changesReviewed}
-							className="accent-accent mt-0.5 size-4"
+							className="accent-accent mt-0.5 size-6"
 							disabled={pending}
 							onChange={(event) => {
 								// Checking the revised obligations ends the previous payment gesture.
@@ -290,10 +310,10 @@ export function BulkPaymentDialog({
 					</label>
 				) : null}
 				{unapplied && !nothingPending ? (
-					<label className="border-warning/25 bg-warning/8 grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]">
+					<label className="bg-peach grid cursor-pointer grid-cols-[auto_1fr] gap-3 rounded-2xl p-4 text-sm [overflow-wrap:anywhere]">
 						<input
 							checked={separateTransfer}
-							className="accent-accent mt-0.5 size-4"
+							className="accent-accent mt-0.5 size-6"
 							disabled={!preview || pending}
 							onChange={(event) => {
 								gesture.reset();
@@ -310,40 +330,6 @@ export function BulkPaymentDialog({
 						</span>
 					</label>
 				) : null}
-				<div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-end">
-					<Button
-						disabled={pending}
-						onClick={close}
-						variant={nothingPending ? "secondary" : "ghost"}
-					>
-						{nothingPending ? "Cerrar" : "Cancelar"}
-					</Button>
-					{nothingPending ? null : (
-						<Button
-							className="min-w-0 py-1 max-sm:px-3"
-							disabled={
-								pending ||
-								readingProof ||
-								!preview ||
-								(rejected !== null && !changesReviewed) ||
-								(Boolean(unapplied) && !separateTransfer)
-							}
-							onPointerDown={gesture.onPointerDown}
-							onClick={(event) => {
-								if (gesture.accept(event)) submitPayment();
-							}}
-						>
-							{pending ? (
-								<LoaderCircle aria-hidden className="motion-safe:animate-spin" size={16} />
-							) : null}
-							{!preview
-								? "Registrar pago"
-								: file
-									? `Registrar ${total} con comprobante`
-									: `Registrar pago de ${total}`}
-						</Button>
-					)}
-				</div>
 			</div>
 		</Dialog>
 	);
