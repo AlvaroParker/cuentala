@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeLocalPath } from "@/lib/util/request";
+import { householdDestination, safeLocalPath } from "@/lib/util/request";
 
 describe("safeLocalPath", () => {
 	it("keeps same-site paths", () => {
@@ -15,5 +15,23 @@ describe("safeLocalPath", () => {
 		"x",
 	])("sends %j home instead of off-site", (value) => {
 		expect(safeLocalPath(value)).toBe("/");
+	});
+});
+
+describe("household destination", () => {
+	it("preserves a local path, its query and a fragment from a household link", () => {
+		const path = "/household/bills?month=2026-12&name=gas%20natural#avisos";
+		expect(householdDestination(path)).toBe(path);
+	});
+
+	it.each([
+		"/households",
+		"/expenses/../households/?next=/expenses",
+		"/households#here",
+		"/households/open?next=/households",
+		"/expenses/%zz",
+		"//evil.example",
+	])("falls back to home for %j", (value) => {
+		expect(householdDestination(value)).toBe("/");
 	});
 });

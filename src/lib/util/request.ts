@@ -1,4 +1,5 @@
 const MAX_ADDRESS_LENGTH = 120;
+export const REQUEST_PATH_HEADER = "x-depto-request-path";
 
 /** Accepts only same-site paths for post-action redirects, so links cannot send people elsewhere. */
 export function safeLocalPath(value: string | string[] | null | undefined): string {
@@ -10,6 +11,18 @@ export function safeLocalPath(value: string | string[] | null | undefined): stri
 		// Normalizing "/.//evil.com" yields "//evil.com", which would leave the site once reparsed.
 		if (resolved.origin !== base || resolved.pathname.startsWith("//")) return "/";
 		return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+	} catch {
+		return "/";
+	}
+}
+
+/** A household choice must never send the visitor straight back to the chooser. */
+export function householdDestination(value: string | string[] | null | undefined): string {
+	const path = safeLocalPath(value);
+	if (/^\/households(?:[/?#]|$)/.test(path)) return "/";
+	try {
+		decodeURI(path);
+		return path;
 	} catch {
 		return "/";
 	}

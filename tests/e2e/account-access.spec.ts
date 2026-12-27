@@ -81,6 +81,41 @@ async function requestRecovery(page: Page, identifier: string) {
 	await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
 }
 
+test("keeps the requested page and filters through sign-in and a required household choice", async ({
+	browser,
+	page,
+}) => {
+	const username = await createAccount(browser, "enlace");
+	const path = "/household/budgets?month=2026-12&scope=household";
+	await page.setExtraHTTPHeaders({ "x-depto-request-path": "/settings" });
+	async function openLink() {
+		await page.goto(path);
+		await page.getByLabel("Usuario").fill(username);
+		await page.getByLabel("Contraseña").fill(password());
+		await page.getByRole("button", { name: "Ingresar" }).click();
+	}
+
+	await openLink();
+	await expect(page).toHaveURL(path);
+	await expect(page.getByRole("button", { name: "Toda la casa" })).toBeVisible();
+	const second = await page.request.post("/api/households", { data: { name: "Otra casa" } });
+	expect(second.ok()).toBe(true);
+	await page.context().clearCookies();
+
+	await openLink();
+	await expect(page).toHaveURL("/households?" + new URLSearchParams({ next: path }));
+	await page
+		.getByRole("listitem")
+		.filter({ hasText: "Casa propia" })
+		.getByRole("button", { name: "Abrir" })
+		.click();
+	await expect(page).toHaveURL(path);
+	await expect(page.getByRole("button", { name: "Toda la casa" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+});
+
 test("verifies an email and recovers the account with it", async ({ browser, page }) => {
 	const username = await createAccount(browser, "recupera");
 	const email = `${username}@example.com`;

@@ -8,7 +8,7 @@ import { soleMemberships } from "@/lib/db/settings-counts";
 import { HouseholdChooser } from "@/components/households/household-chooser";
 import { requireAccountPage } from "@/lib/auth/page";
 import { listFormerHouseholds } from "@/lib/db/departures";
-import { safeLocalPath } from "@/lib/util/request";
+import { householdDestination } from "@/lib/util/request";
 
 export const metadata: Metadata = { title: "Tus casas" };
 
@@ -18,7 +18,7 @@ interface HouseholdsPageProps {
 
 export default async function HouseholdsPage({ searchParams }: HouseholdsPageProps) {
 	const context = await requireAccountPage();
-	const next = safeLocalPath((await searchParams).next);
+	const next = householdDestination((await searchParams).next);
 	const memberships = context.kind === "no_household" ? [] : context.memberships;
 	const [former, solo, debts] = await Promise.all([
 		listFormerHouseholds(context.account.id),
