@@ -199,7 +199,7 @@ export function PersonShare({
 			"Al día"
 		) : paidAt ? (
 			<>
-				<span>Reembolsado</span> el{" "}
+				<span>Reembolsado</span> · anotado el{" "}
 				<time dateTime={paidAt} title={formatDateTime(paidAt)}>
 					{shortDate(santiagoDate(paidAt))}
 				</time>
