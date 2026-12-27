@@ -24,7 +24,7 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	await page.getByLabel("Mes del presupuesto").fill(month);
 	await page.getByRole("button", { name: "Ver presupuesto" }).click();
 	await expect(page).toHaveURL(new RegExp(month));
-	const open = page.getByRole("button", { name: "Fijar otro límite" });
+	const open = page.getByRole("button", { name: /Fijar (un|otro) límite/ });
 	const dialog = page.getByRole("dialog");
 	const amount = dialog.getByLabel(/límite mensual/i);
 	const submit = dialog.getByRole("button", { name: "Guardar límite" });
@@ -69,9 +69,9 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	await signIn(page, "camila");
 	await page.goto("/household/budgets?month=" + month + "&scope=household");
 	await expect(page.getByText("Quedan $50.000")).toBeVisible();
-	await expect(page.getByRole("button", { name: /Editar límite|Fijar otro límite/ })).toHaveCount(
-		0,
-	);
+	await expect(
+		page.getByRole("button", { name: /Editar límite|Fijar (un|otro) límite/ }),
+	).toHaveCount(0);
 	expect((await page.request.put(endpoint, { data })).status()).toBe(403);
 	await expectNoAccessibilityViolations(page, "shared monthly budgets");
 	await page.getByRole("button", { name: "Mi parte" }).click();

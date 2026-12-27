@@ -93,13 +93,15 @@ export function ListRow({
 				)}
 			</span>
 			{(amount != null || status != null || chevron) && (
-				// Amounts never break. With large text they move below the title.
-				<span className="ml-auto flex max-w-[calc(45%+2rem)] min-w-min items-center gap-3 wrap-break-word">
+				// Amounts move below the title before they shrink, and break only when wider than the row.
+				<span className="ml-auto flex max-w-full shrink-0 items-center gap-3">
 					{(amount != null || status != null) && (
-						<span className="text-right tabular-nums">
-							{amount != null && <strong className="block whitespace-nowrap">{amount}</strong>}
+						<span className="min-w-0 text-right tabular-nums">
+							{amount != null && <strong className="block">{amount}</strong>}
 							{status != null && (
-								<span className="mt-0.5 block text-sm font-semibold">{status}</span>
+								<span className="mt-0.5 ml-auto block max-w-[9.5rem] text-sm font-semibold md:max-w-[18rem]">
+									{status}
+								</span>
 							)}
 						</span>
 					)}
