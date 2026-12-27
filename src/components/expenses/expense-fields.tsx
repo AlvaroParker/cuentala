@@ -885,6 +885,10 @@ export function ExpenseFields({
 		unusedLineCount,
 	} = fields;
 	const allocationDifference = amountMinor - allocatedTotal;
+	// Reserve the full total even for small shares. Only an oversized entry needs more room.
+	const widestShare = formatMoney(Math.max(amountMinor, ...Object.values(resolvedShareAmounts)));
+	// FieldShell's padding and border, plus the currency sign, digits and narrower period.
+	const shareWidth = `calc(1.75rem + 2px + ${Math.max(6.5, widestShare.length - 0.5)}ch)`;
 	const shareError =
 		errors.shareAllocations?.[0] ?? (manualAllocationInvalid && errors.manualTotal?.[0]);
 	const { sharesUnknown } = fields;
@@ -1115,14 +1119,10 @@ export function ExpenseFields({
 									) : null}
 
 									<div
-										className={cn(
-											"grid min-w-0 gap-2",
-											selectedParticipants.length === 1
-												? "grid-cols-1"
-												: selectedParticipants.length === 2
-													? "grid-cols-2"
-													: "grid-cols-3 max-[360px]:grid-cols-2",
-										)}
+										className="grid min-w-0 gap-2 text-[1.0625rem] font-[650] tabular-nums"
+										style={{
+											gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${shareWidth}), 1fr))`,
+										}}
 									>
 										{selectedParticipants.map(({ id, name }) => {
 											const raw = fields.shareValues[id] ?? (draft ? "" : 0);

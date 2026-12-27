@@ -64,9 +64,18 @@ export function MoneyInput({
 	const caret = useRef<number | "all" | null>(null);
 	const grouped =
 		groupDigits && typed !== null && /^[1-9]\d*$/.test(typed) && parseClpAmount(typed) !== null;
-	const display = grouped ? thousands.format(Number(typed)) : typed;
+	const display = grouped
+		? thousands.format(Number(typed))
+		: (typed ?? unreadable ?? (value === null ? "" : thousands.format(value)));
 	const inline = !large && !!label;
 	const prefix = discount ? (value || unreadable ? "−" : null) : "$";
+	// Keep the normal line box. Fit the prefix and digits together inside it, counting
+	// the narrower thousands separators as half a digit.
+	const length = display.length - (display.match(/\./g)?.length ?? 0) / 2 + (prefix ? 1 : 0);
+	const fit =
+		label && display && value !== null
+			? { fontSize: `min(1em, ${(150 / length).toFixed(2)}cqi)` }
+			: undefined;
 
 	function readAmount(text: string) {
 		if (!text.trim()) return onValueChange(null);
@@ -97,14 +106,16 @@ export function MoneyInput({
 		<span
 			className={cn(
 				"relative block min-w-0",
-				inline && "text-ink flex items-baseline text-[1.0625rem] font-[650] tabular-nums",
+				inline &&
+					"text-ink @container flex min-h-[calc(1.3em+0.25rem)] items-center text-[1.0625rem] font-[650] tabular-nums",
 				large &&
-					"font-display flex items-baseline text-[2.625rem] leading-[1.15] md:text-[3.125rem]",
+					"font-display @container flex min-h-[calc(1.15em+0.25rem)] items-center text-[2.625rem] leading-[1.15] md:text-[3.125rem]",
 			)}
 		>
 			{prefix ? (
 				<span
 					aria-hidden
+					style={fit}
 					className={cn(
 						"pointer-events-none",
 						inline
@@ -183,8 +194,9 @@ export function MoneyInput({
 					onFocus?.(event);
 				}}
 				ref={input}
+				style={fit}
 				type="text"
-				value={display ?? unreadable ?? (value === null ? "" : thousands.format(value))}
+				value={display}
 				{...props}
 			/>
 		</span>

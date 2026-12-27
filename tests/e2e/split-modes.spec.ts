@@ -1,6 +1,43 @@
 import { expect, test } from "@playwright/test";
 import { saveNewExpense, selectExpenseParticipants, signIn, uniqueName } from "./helpers";
 
+test("keeps the total and editable shares readable as the amounts and text size grow", async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/expenses/new");
+	const total = page.getByLabel("Monto en pesos");
+	await total.fill("36000");
+	await page.getByLabel("Montos distintos").check();
+	const shares = page.getByLabel(/^Monto de /);
+	await expect(shares).toHaveCount(3);
+	const rows = () =>
+		shares.evaluateAll(
+			(inputs) => new Set(inputs.map((input) => input.getBoundingClientRect().top)).size,
+		);
+	await expect.poll(rows).toBe(1);
+	await page.setViewportSize({ width: 360, height: 740 });
+	await total.fill("690000");
+	await page.getByLabel("Monto de Camila").fill("230001");
+	await page.keyboard.press("Tab");
+	await expect(page.getByLabel("Monto de Camila")).toHaveValue("230.001");
+	const clipped = () =>
+		total
+			.or(shares)
+			.evaluateAll((inputs) => inputs.some((input) => input.scrollWidth > input.clientWidth));
+	await expect.poll(clipped).toBe(false);
+	await page.locator("html").evaluate((root) => (root.style.fontSize = "200%"));
+	await expect.poll(clipped).toBe(false);
+	const next = page.getByLabel("¿Qué pagaron?");
+	const top = () => next.evaluate((input) => input.getBoundingClientRect().top + scrollY);
+	const before = await top();
+	await total.fill("1234567890");
+	await expect(total).toHaveValue("1.234.567.890");
+	await expect.poll(clipped).toBe(false);
+	expect(await top()).toBeCloseTo(before, 0);
+});
+
 test("creates an expense with exact participant-specific amounts", async ({ page }) => {
 	await signIn(page);
 	await page.goto("/expenses/new");
