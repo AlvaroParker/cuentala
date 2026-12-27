@@ -162,6 +162,13 @@ test("explains report permissions and opens each report in the connected house",
 			await expect(currentHouseholdLink(page, "Otra casa")).toBeVisible();
 			expect(await openOnThisOrigin(page, url)).toBe(path);
 			await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+			// A narrow report shows Volver instead of the menu. Verify the switched
+			// membership before navigating and the visible menu after returning home.
+			await expect(page.locator('[data-app-header] [aria-haspopup="menu"]')).toHaveAttribute(
+				"aria-label",
+				/Casa actual: Casa E2E/,
+			);
+			await page.getByRole("link", { name: "Cerrar y volver al resumen" }).click();
 			await expect(currentHouseholdLink(page, "Casa E2E")).toBeVisible();
 		}
 	} finally {

@@ -268,7 +268,12 @@ test("an agreement is undone after someone left only when the same people accept
 	await leaver.page.getByRole("button", { name: "Proponer acuerdo" }).click();
 	await expect(leaver.page.getByRole("dialog")).toContainText(last.displayName);
 	await leaver.page.getByRole("button", { name: "Proponer y aceptar" }).click();
-	await expect(leaver.page.getByRole("heading", { level: 1 })).toContainText("Faltan respuestas");
+	await expect(
+		leaver.page.getByRole("heading", { level: 1, name: "Acuerdo de pago" }),
+	).toBeVisible();
+	await expect(
+		leaver.page.getByRole("heading", { level: 2, name: "Faltan respuestas" }),
+	).toBeVisible();
 	const path = new URL(leaver.page.url()).pathname;
 	for (const person of [middle, last]) await accept(person, path);
 	await leaver.page.reload();
@@ -303,7 +308,12 @@ test("an agreement is undone after someone left only when the same people accept
 	);
 	await middle.page.goto(path);
 	await middle.page.getByRole("link", { name: "Ver solicitud de reversa" }).click();
-	await expect(middle.page.getByRole("heading", { level: 1 })).toContainText("Falta tu respuesta");
+	await expect(
+		middle.page.getByRole("heading", { level: 1, name: "Deshacer el acuerdo" }),
+	).toBeVisible();
+	await expect(
+		middle.page.getByRole("heading", { level: 2, name: "Falta tu respuesta" }),
+	).toBeVisible();
 	const undoPath = new URL(middle.page.url()).pathname;
 	for (const person of [middle, last]) await accept(person, undoPath);
 
