@@ -78,7 +78,8 @@ export function ListRow({
 	className,
 }: RowProps) {
 	const classes = cn(
-		"flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] px-1 py-[13px] text-left leading-[1.3] [overflow-wrap:anywhere] md:px-3",
+		// The longest word can move the amount down, but must never widen a parent grid.
+		"flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] px-1 py-[13px] text-left leading-[1.3] [overflow-wrap:anywhere] [contain:inline-size] md:px-3",
 		(href || onClick) && "hover:bg-blush active:bg-blush-strong",
 		selected && "bg-blush",
 		className,
@@ -86,8 +87,8 @@ export function ListRow({
 	const content = (
 		<>
 			{leading}
-			<span className="min-w-0 flex-[1_1_3rem]">
-				<strong className="block">{title}</strong>
+			<span className="max-w-full flex-[1_1_6rem]">
+				<strong className="block [overflow-wrap:break-word]">{title}</strong>
 				{description != null && (
 					<span className="text-ink-muted mt-0.5 block text-sm">{description}</span>
 				)}
