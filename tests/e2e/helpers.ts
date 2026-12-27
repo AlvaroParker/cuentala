@@ -86,7 +86,12 @@ export async function selectExpenseParticipants(page: Page, names: string[]): Pr
  */
 async function recordPurchase(page: Page, submit: string, confirm: string): Promise<void> {
 	const repeat = page.getByRole("button", { name: confirm });
-	const saved = page.waitForURL(/\/expenses\/(?!new$|drafts)[^/]+$/);
+	// Several flows append "/edit" to this URL. Wait for the single-use notice to be
+	// consumed so the suffix becomes part of the path, not the notice parameter.
+	const saved = page.waitForURL(
+		(url) =>
+			/^\/expenses\/(?!new$|drafts)[^/]+$/.test(url.pathname) && !url.searchParams.has("aviso"),
+	);
 	await page.getByRole("button", { name: submit }).click();
 	const similar = await Promise.race([
 		saved.then(() => false),
