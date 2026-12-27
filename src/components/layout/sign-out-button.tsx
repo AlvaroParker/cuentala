@@ -22,14 +22,14 @@ export function SignOutButton({ className, showLabel = false, menuItem }: SignOu
 			disabled={!hydrated}
 			role={menuItem ? "menuitem" : undefined}
 			tabIndex={menuItem ? -1 : undefined}
-			size="sm"
+			size={menuItem ? undefined : "sm"}
 			onClick={async () => {
 				await signOut({ redirectTo: "/login" });
 				announceSessionChange("signed-out");
 			}}
 			variant="ghost"
 		>
-			<LogOut aria-hidden size={19} />
+			<LogOut aria-hidden size={menuItem ? 20 : 19} />
 			{showLabel ? "Cerrar sesión" : null}
 		</Button>
 	);

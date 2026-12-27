@@ -1,6 +1,6 @@
 "use client";
 
-import { MailCheck } from "lucide-react";
+import { ArrowRight, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AuthCard, authPrimaryLinkClassName, AuthText } from "@/components/auth/auth-card";
@@ -39,8 +39,9 @@ function VerifyWithToken({ token }: { token: string | null }) {
 					Usaremos <strong className="text-ink">{outcome.email}</strong> para recuperar la cuenta{" "}
 					<strong>{outcome.username}</strong> si olvidas la contraseña.
 				</AuthText>
-				<Link className={authPrimaryLinkClassName} href="/settings">
-					Ir a Ajustes
+				<Link className={authPrimaryLinkClassName} href="/">
+					Ir al resumen
+					<ArrowRight aria-hidden size={19} />
 				</Link>
 			</AuthCard>
 		);

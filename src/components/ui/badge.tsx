@@ -12,9 +12,9 @@ export function Badge({ children, className, tone = "neutral" }: BadgeProps) {
 		<span
 			className={cn(
 				"inline-flex max-w-full items-center rounded-full px-2.5 py-[3px] text-sm leading-[1.4] font-semibold [overflow-wrap:anywhere]",
-				tone === "neutral" && "bg-paper-strong text-ink-muted",
-				tone === "pending" && "bg-peach text-pending-strong",
-				tone === "paid" && "bg-mint text-positive-strong",
+				tone === "neutral" && "bg-paper-strong text-ink",
+				tone === "pending" && "bg-peach text-ink",
+				tone === "paid" && "bg-mint text-ink",
 				tone === "settled" && "bg-blush text-ink",
 				className,
 			)}

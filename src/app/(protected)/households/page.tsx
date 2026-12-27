@@ -24,12 +24,12 @@ export default async function HouseholdsPage({ searchParams }: HouseholdsPagePro
 			<main className="mx-auto max-w-[660px] px-5 pt-[22px] pb-8 md:pt-10 md:pb-16">
 				<div className="flex flex-col items-center gap-3.5 text-center">
 					<Image
-						src="/casa.webp"
+						src="/mudanza.webp"
 						unoptimized
-						width={260}
-						height={260}
+						width={420}
+						height={291}
 						alt=""
-						className="h-auto mix-blend-multiply"
+						className="h-auto max-w-full mix-blend-multiply"
 					/>
 					<h1 className="font-display text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
 						Todavía no tienes una casa.

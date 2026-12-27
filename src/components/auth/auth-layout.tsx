@@ -53,7 +53,7 @@ export function AuthLayout({ children, artwork }: { children: ReactNode; artwork
 				/>
 				<p
 					className={cn(
-						"font-display hidden leading-[1.05] [overflow-wrap:anywhere] md:block",
+						"font-display hidden leading-[1.05] [overflow-wrap:anywhere] md:[@media(height>=36rem)]:block",
 						login ? "text-[2.375rem]" : "text-4xl",
 					)}
 				>

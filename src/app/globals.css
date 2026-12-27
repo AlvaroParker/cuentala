@@ -132,6 +132,7 @@
 	input::placeholder,
 	textarea::placeholder {
 		color: var(--ink-muted);
+		font-weight: 500;
 		opacity: 1;
 	}
 
@@ -239,7 +240,7 @@ dialog [role="region"]:focus-visible {
 @keyframes rise {
 	from {
 		opacity: 0.25;
-		transform: translateY(8px);
+		transform: translateY(var(--rise, 8px));
 	}
 }
 
@@ -247,10 +248,26 @@ dialog [role="region"]:focus-visible {
 	animation: rise 240ms var(--ease-ui);
 }
 
+dialog .animate-rise {
+	--rise: 40px;
+	animation-duration: 280ms;
+}
+
+dialog[open]::backdrop {
+	animation: fade 200ms var(--ease-ui);
+}
+
+@keyframes fade {
+	from {
+		opacity: 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
-	*::after {
+	*::after,
+	*::backdrop {
 		scroll-behavior: auto !important;
 		animation: none !important;
 		transition: none !important;

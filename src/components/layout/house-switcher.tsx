@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, House } from "lucide-react";
+import { Check, ChevronDown, House, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,7 +25,7 @@ interface HouseSwitcherProps {
 }
 
 const itemClass =
-	"flex min-h-13 w-full items-center gap-3 rounded-[13px] px-3 py-[9px] text-left font-bold leading-[1.4] [overflow-wrap:anywhere] hover:bg-paper-strong focus-visible:bg-paper-strong active:bg-blush";
+	"flex min-h-13 w-full items-center gap-3 rounded-[13px] px-3 py-[9px] text-left font-bold leading-[1.4] [overflow-wrap:anywhere] hover:bg-paper-strong focus-visible:bg-paper-strong active:bg-blush aria-disabled:cursor-not-allowed";
 const divider = "mx-3 my-[7px] border-line";
 const detail = "block text-sm font-medium text-ink-muted";
 
@@ -33,9 +33,10 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 	const router = useRouter();
 	const id = useId();
 	const button = useRef<HTMLButtonElement>(null);
-	const menu = useRef<HTMLDivElement>(null);
+	const panel = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState<"first" | "last" | null>(null);
 	const [pending, startTransition] = useTransition();
+	const [chosen, setChosen] = useState<HouseholdMembership | null>(null);
 	const [error, setError] = useState("");
 
 	function close() {
@@ -44,7 +45,7 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 	}
 
 	function items() {
-		return Array.from(menu.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
+		return Array.from(panel.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
 	}
 
 	useLayoutEffect(() => {
@@ -60,7 +61,7 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 			if (
 				event.target instanceof Node &&
 				!button.current?.contains(event.target) &&
-				!menu.current?.contains(event.target)
+				!panel.current?.contains(event.target)
 			)
 				setOpen(null);
 		}
@@ -98,12 +99,13 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 		entries.at(next)?.focus();
 	}
 
-	function choose(householdId: string) {
+	function choose(house: HouseholdMembership) {
 		if (pending) return;
-		if (householdId === membership.householdId) return close();
+		if (house.householdId === membership.householdId) return close();
+		setChosen(house);
 		setError("");
 		startTransition(async () => {
-			const result = await selectHousehold(householdId);
+			const result = await selectHousehold(house.householdId);
 			if (result.err) {
 				setError(result.val.message);
 				return;
@@ -139,67 +141,75 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 			</button>
 			{open && (
 				<div
-					id={id}
-					role="menu"
-					aria-label="Tus casas y tu cuenta"
-					ref={menu}
-					onKeyDown={navigate}
+					ref={panel}
 					className="house-menu bg-surface shadow-menu absolute top-[calc(100%-1px)] right-2 max-h-[calc(100dvh-86px-var(--mobile-navigation-offset,0px))] w-[336px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-[20px] p-2 md:top-[calc(100%-8px)] md:right-6 lg:right-[max(32px,calc(50%-592px))]"
 				>
-					{memberships.map((house) => {
-						const current = house.householdId === membership.householdId;
-						return (
-							<button
-								key={house.householdId}
-								className={itemClass}
-								type="button"
-								role="menuitemradio"
-								aria-checked={current}
-								aria-disabled={pending}
-								tabIndex={-1}
-								onClick={() => choose(house.householdId)}
-							>
-								<span className="min-w-0 flex-1">
-									{house.householdName}
-									<span className={detail}>
-										{house.role === "admin" ? "Administras esta casa" : "Participas"}
+					<div id={id} role="menu" aria-label="Tus casas y tu cuenta" onKeyDown={navigate}>
+						{memberships.map((house) => {
+							const current = house.householdId === membership.householdId;
+							return (
+								<button
+									key={house.householdId}
+									className={itemClass}
+									type="button"
+									role="menuitemradio"
+									aria-checked={current}
+									aria-disabled={pending}
+									tabIndex={-1}
+									onClick={() => choose(house)}
+								>
+									<span className="min-w-0 flex-1">
+										{house.householdName}
+										<span className={detail}>
+											{house.role === "admin" ? "Administras esta casa" : "Participas"}
+										</span>
 									</span>
-								</span>
-								{current && <Check aria-hidden size={20} />}
-							</button>
-						);
-					})}
+									{pending && chosen?.householdId === house.householdId ? (
+										<LoaderCircle aria-hidden size={20} className="animate-spin" />
+									) : (
+										current && <Check aria-hidden size={20} />
+									)}
+								</button>
+							);
+						})}
+						<hr className={divider} />
+						<Link
+							role="menuitem"
+							tabIndex={-1}
+							className={itemClass}
+							href="/households"
+							onClick={close}
+						>
+							<House aria-hidden size={20} />
+							Administrar tus casas
+						</Link>
+						<hr className={divider} />
+						<Link
+							role="menuitem"
+							tabIndex={-1}
+							className={itemClass}
+							href="/settings"
+							onClick={close}
+						>
+							<Avatar name={user.displayName} participantId={membership.participantId} size={40} />
+							<span className="min-w-0 flex-1">
+								{user.displayName}
+								<span className={detail}>@{user.username}</span>
+							</span>
+						</Link>
+						<SignOutButton showLabel menuItem className={`${itemClass} justify-start`} />
+					</div>
+					<p role="status" className="sr-only">
+						{pending && `Cambiando a ${chosen?.householdName}…`}
+					</p>
 					{error && (
-						<p role="alert" className="text-danger-strong px-3 py-2 text-sm">
+						<p
+							role="alert"
+							className="bg-surface text-danger-strong sticky -bottom-2 px-3 py-2 text-sm"
+						>
 							{error}
 						</p>
 					)}
-					<hr className={divider} />
-					<Link
-						role="menuitem"
-						tabIndex={-1}
-						className={itemClass}
-						href="/households"
-						onClick={close}
-					>
-						<House aria-hidden size={20} />
-						Administrar tus casas
-					</Link>
-					<hr className={divider} />
-					<Link
-						role="menuitem"
-						tabIndex={-1}
-						className={itemClass}
-						href="/settings"
-						onClick={close}
-					>
-						<Avatar name={user.displayName} participantId={membership.participantId} size={40} />
-						<span className="min-w-0 flex-1">
-							{user.displayName}
-							<span className={detail}>@{user.username}</span>
-						</span>
-					</Link>
-					<SignOutButton showLabel menuItem className={`${itemClass} justify-start`} />
 				</div>
 			)}
 		</>

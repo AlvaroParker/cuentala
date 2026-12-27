@@ -74,12 +74,7 @@ export function AppShell({ children, membership, memberships, user }: AppShellPr
 			<meta content={membership.householdId} name={HOUSEHOLD_META_NAME} />
 			<Header>
 				<DesktopNavigation />
-				<HouseSwitcher
-					key={membership.householdId}
-					membership={membership}
-					memberships={memberships}
-					user={user}
-				/>
+				<HouseSwitcher membership={membership} memberships={memberships} user={user} />
 			</Header>
 			{/* Remount on household change so drafts and open dialogs cannot carry over. */}
 			<div

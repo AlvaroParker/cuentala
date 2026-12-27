@@ -50,7 +50,7 @@ export function InvitationResponse({ loginHref, signedInAs, token }: InvitationR
 						<p className="text-ink-muted text-sm">
 							¿No eres tú?{" "}
 							<Button
-								className="text-sm underline"
+								className="text-sm font-medium underline"
 								variant="text"
 								disabled={pending || switching}
 								onClick={() =>

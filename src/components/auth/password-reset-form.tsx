@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState, useTransition } from "react";
 import {
@@ -106,8 +106,10 @@ function ResetWithToken({ token }: { token: string }) {
 				</AuthText>
 				<Link className={authPrimaryLinkClassName} href="/recover">
 					Pedir otro enlace
+					<ArrowRight aria-hidden size={19} />
 				</Link>
 				<Link className={`${authLinkClassName} mt-3`} href="/login">
+					<ArrowLeft aria-hidden size={18} />
 					Volver a ingresar
 				</Link>
 			</AuthCard>
@@ -127,6 +129,7 @@ function ResetWithToken({ token }: { token: string }) {
 					Reintentar
 				</Button>
 				<Link className={`${authLinkClassName} mt-3`} href="/login">
+					<ArrowLeft aria-hidden size={18} />
 					Volver a ingresar
 				</Link>
 			</AuthCard>
