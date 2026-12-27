@@ -5,7 +5,7 @@ import { Page, SectionHeading } from "@/components/layout/page";
 import { MonthStepper } from "@/components/ui/month-stepper";
 import { ListRow, RowList } from "@/components/ui/list-row";
 import { Panel } from "@/components/ui/panel";
-import { BillIcon, shortDate } from "./bill-display";
+import { BillIcon, monthLabel, shortDate } from "./bill-display";
 import { useSubview } from "./use-subview";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -267,7 +267,7 @@ export function BillsInbox({
 			actions={
 				<div className="flex min-w-0 flex-wrap items-center gap-3 max-md:w-full">
 					<MonthStepper
-						label={monthName[0].toUpperCase() + monthName.slice(1)}
+						label={monthLabel(month)}
 						previous={month === "1000-01" ? null : () => navigate(offsetMonth(month, -1))}
 						next={month === "9999-12" ? null : () => navigate(offsetMonth(month, 1))}
 						onChoose={() => setView({ type: "month" })}

@@ -11,14 +11,15 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { MonthStepper } from "@/components/ui/month-stepper";
 import { BRAND } from "@/lib/const/brand";
 import { parseClpAmount } from "@/lib/util/clp-input";
-import { shortDate } from "./bill-display";
+import { Skeleton } from "@/components/ui/skeleton";
+import { monthLabel, shortDate } from "./bill-display";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api/client";
 import type { AppliedNotice } from "@/lib/types/bill-observations";
 import { RECEIPT_CONTENT_TYPES } from "@/lib/const/receipts";
 import type { BillCandidates, BillChange, MonthlyBill } from "@/lib/types/household-bills";
-import { formatExpenseDate, formatMoney, formatMonth } from "@/lib/util/format";
+import { formatExpenseDate, formatMoney } from "@/lib/util/format";
 import { santiagoDate } from "@/lib/types/household-bills";
 import { expenseDraftPath } from "@/lib/types/expense-draft";
 import {
@@ -105,7 +106,8 @@ function Candidates({
 				Elige el gasto que corresponde a {bill.label}. Puede ser de otro mes.
 			</p>
 			<MonthStepper
-				label={formatMonth(month)}
+				className="justify-self-start md:w-fit"
+				label={monthLabel(month)}
 				previous={month === "1000-01" ? null : () => step(-1)}
 				next={month === "9999-12" ? null : () => step(1)}
 				onChoose={() => setChoosing((v) => !v)}
@@ -122,7 +124,7 @@ function Candidates({
 				/>
 			)}
 			<div aria-busy={loading} className="grid min-w-0 gap-3">
-				<p className="min-h-5" role="status" ref={status} tabIndex={-1}>
+				<p className="min-h-5 scroll-mb-36" role="status" ref={status} tabIndex={-1}>
 					{loading
 						? "Buscando gastos…"
 						: ready && !ready.expenses.length
@@ -133,6 +135,19 @@ function Candidates({
 								? "Página " + page
 								: ""}
 				</p>
+				{loading && !shown?.expenses.length && (
+					<div aria-hidden className="divide-line border-line divide-y border-y">
+						{[0, 1, 2].map((i) => (
+							<div key={i} className="flex min-h-[72px] items-center gap-3">
+								<Skeleton className="size-6 shrink-0 rounded-full" />
+								<div className="grid flex-1 gap-2">
+									<Skeleton className="h-4 w-3/5" />
+									<Skeleton className="h-3.5 w-4/5" />
+								</div>
+							</div>
+						))}
+					</div>
+				)}
 				{error && (
 					<div className="grid gap-2">
 						<p className="text-danger" role="alert">
@@ -217,7 +232,7 @@ function Candidates({
 						</Button>
 					</div>
 				)}
-				<div className="bg-surface sticky bottom-0 -mb-6 flex flex-col gap-3 pt-3 pb-6 md:flex-row-reverse">
+				<div className="bg-surface sticky bottom-0 flex flex-col gap-3 pt-3 md:flex-row-reverse">
 					{ready && ready.expenses.length > 0 && (
 						<Button
 							type="submit"
@@ -477,7 +492,7 @@ export function BillDetail({
 				{showPayment && (
 					<div>
 						<p className="text-ink-muted first-letter:uppercase">
-							{formatMonth(month)}
+							{monthLabel(month)}
 							{bill.providerName && (
 								<>
 									{" "}

@@ -1,3 +1,4 @@
+import { formatMonth } from "@/lib/util/format";
 import { ReceiptText } from "lucide-react";
 import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import { IconDisc } from "@/components/ui/list-row";
@@ -14,6 +15,11 @@ export function BillIcon({
 			{iconKey ? <ExpenseKindIcon iconKey={iconKey} size={20} /> : <ReceiptText size={20} />}
 		</IconDisc>
 	);
+}
+
+export function monthLabel(month: string) {
+	const text = formatMonth(month);
+	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function shortDate(value: string, today: string) {
