@@ -166,6 +166,17 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await page.waitForURL(/\/households$/);
 	await expect(page.getByRole("heading", { name: "Todavía no tienes una casa." })).toBeVisible();
 
+	// Losing the last membership must not remove account controls or grant management.
+	await page.goto("/settings");
+	await expect(
+		page.getByRole("link", { name: /Exportar datos|Avisos por correo|Personas y accesos/ }),
+	).toHaveCount(0);
+	await page.getByRole("link", { name: /Correo y recuperación/ }).click();
+	await expect(page.getByRole("region", { name: "Correo" })).toBeFocused();
+	await page.goto("/settings/data");
+	await expect(page.getByRole("heading", { level: 1, name: "Asistentes de IA" })).toBeVisible();
+	await expect(page.getByRole("region", { name: "Exportar datos" })).toHaveCount(0);
+
 	await page.context().clearCookies();
 	await signIn(page, memberUsername);
 	await expectHouseholdAdmin(page, true);
