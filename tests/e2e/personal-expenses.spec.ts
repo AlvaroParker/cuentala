@@ -140,8 +140,20 @@ test("desktop selection keeps the list, filters and history while narrow rows op
 		"href",
 		href!,
 	);
+	await page.evaluate(() => {
+		document.documentElement.style.fontSize = "200%";
+	});
+	await preview.evaluate((panel) => panel.scrollIntoView({ block: "center", behavior: "instant" }));
+	await preview.focus();
+	await expect(preview).toBeFocused();
+	await page.keyboard.press("End");
+	await expect.poll(() => preview.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
+	await expect(preview.getByRole("link", { name: "Ver gasto completo" })).toBeInViewport({
+		ratio: 1,
+	});
 	await page.goBack();
 	await expect(first).toHaveAttribute("aria-current", "true");
+	await expect.poll(() => preview.evaluate((panel) => panel.scrollTop)).toBe(0);
 	await page.goForward();
 	await page.reload();
 	await expect(second).toHaveAttribute("aria-current", "true");

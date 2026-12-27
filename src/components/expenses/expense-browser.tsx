@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { SplitBar } from "@/components/ui/split-bar";
@@ -46,6 +46,10 @@ export function ExpenseBrowser({
 		() => true,
 	);
 	const selected = expenses.find((expense) => expense.id === id) ?? expenses[0];
+	const preview = useRef<HTMLElement>(null);
+	useLayoutEffect(() => {
+		if (preview.current) preview.current.scrollTop = 0;
+	}, [selected?.id]);
 
 	// All the preview data is on this page. Native history preserves the search field,
 	// the expanded filters, keyboard focus and the list's scroll position.
@@ -74,7 +78,9 @@ export function ExpenseBrowser({
 			{selected && (
 				<aside
 					aria-label="Detalle del gasto"
-					className="sticky top-5 hidden min-w-0 min-[1024px]:block"
+					ref={preview}
+					tabIndex={0}
+					className="sticky top-5 hidden max-h-[calc(100dvh-2.5rem)] min-w-0 scroll-py-2 overflow-y-auto rounded-[20px] min-[1024px]:block"
 				>
 					<Panel>
 						<div aria-live="polite">
