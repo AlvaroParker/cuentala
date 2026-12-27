@@ -7,9 +7,9 @@ export default function HouseholdError({ retry }: { retry: () => void }) {
 		<main>
 			<LoadError
 				retry={retry}
-				title="No pudimos abrir la libreta de la casa"
-				description="Vuelve a cargar la libreta. Si el problema continúa, inténtalo más tarde."
-				label="Volver a cargar la libreta"
+				title="No pudimos abrir la casa"
+				description="Vuelve a cargar la página. Si el problema continúa, inténtalo más tarde."
+				label="Volver a cargar la página"
 			/>
 		</main>
 	);

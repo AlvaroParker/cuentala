@@ -1,49 +1,111 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, CalendarDays, Wallet } from "lucide-react";
-import { HouseholdInformationDirectory } from "@/components/household/household-information-directory";
+import { BookOpen, Handshake, ReceiptText, UserPlus, Wallet } from "lucide-react";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { Page, SectionHeading } from "@/components/layout/page";
+import { Avatar } from "@/components/ui/avatar";
+import { ButtonLink } from "@/components/ui/button";
+import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";
 import { listHouseholdInformation } from "@/lib/db/household-information";
+import { listHouseholdMembers } from "@/lib/db/households";
+import { findActiveParticipants } from "@/lib/db/participants";
+import { pendingRedirect } from "@/lib/db/settlements";
+import { participantNames } from "@/lib/util/participant-names";
 
 export const metadata: Metadata = { title: "Casa" };
 
 export default async function HouseholdPage() {
-	const { actor } = await requireHouseholdPage();
-	const result = await listHouseholdInformation(actor.householdId);
-	if (result.err) throw new Error("Could not load household information.");
-
+	const { actor, membership } = await requireHouseholdPage();
+	const { householdId, participantId } = actor;
+	const [people, members, items, transfer] = await Promise.all([
+		findActiveParticipants(householdId),
+		listHouseholdMembers(householdId),
+		listHouseholdInformation(householdId),
+		pendingRedirect(actor),
+	]);
+	if (people.err || members.err) throw new Error("Could not load household members.");
+	const names = participantNames(people.val);
+	const admins = new Set(
+		members.val.filter((m) => canManageHousehold(m.role)).map((m) => m.participantId),
+	);
+	const titles = items.ok ? items.val.map((item) => item.title) : [];
+	const links = [
+		{ title: "Cuentas del mes", href: "/household/bills", icon: ReceiptText },
+		{ title: "Presupuesto", href: "/household/budgets", icon: Wallet },
+		{
+			title: "Simplificar deudas",
+			href: "/settlements",
+			icon: Handshake,
+			description: transfer ? "Hay una transferencia por confirmar" : undefined,
+		},
+		{
+			title: "Datos de la casa",
+			href: "/household/information",
+			icon: BookOpen,
+			description:
+				titles.length > 3
+					? titles.length + " datos"
+					: new Intl.ListFormat("es-CL").format(titles) || undefined,
+		},
+	];
 	return (
-		<main className="px-4 py-7 sm:px-7 lg:px-12 lg:py-11">
-			<div className="mx-auto max-w-6xl">
-				<p className="text-accent-strong text-xs font-bold tracking-[0.18em] uppercase">Casa</p>
-				<h1 className="font-display mt-2 max-w-3xl text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
-					Cuentas, presupuestos y servicios
-				</h1>
-				<p className="text-ink-muted mt-3 max-w-2xl text-sm leading-6">
-					Revisa los vencimientos y el gasto del mes. Más abajo encontrarás los datos de cada
-					proveedor y sus enlaces de pago.
-				</p>
-				<div className="mt-3 flex flex-wrap gap-x-7">
-					<Link
-						href="/household/bills"
-						className="text-accent-strong inline-flex min-h-11 items-center gap-2 font-semibold hover:underline focus-visible:outline-offset-4"
-					>
-						<CalendarDays aria-hidden size={19} /> Cuentas del mes{" "}
-						<ArrowRight aria-hidden size={17} />
-					</Link>
-					<Link
-						href="/household/budgets"
-						className="text-accent-strong inline-flex min-h-11 items-center gap-2 font-semibold hover:underline focus-visible:outline-offset-4"
-					>
-						<Wallet aria-hidden size={19} /> Presupuestos <ArrowRight aria-hidden size={17} />
-					</Link>
+		<HouseholdMain accountId={actor.userId} householdId={householdId}>
+			<Page title={membership.householdName}>
+				<div className="grid gap-8 md:grid-cols-2 md:gap-9 lg:gap-14">
+					<section>
+						<SectionHeading>Este mes</SectionHeading>
+						<RowList className="mt-2 border-b-0">
+							{links.map(({ title, href, icon, description }) => (
+								<ListRow
+									key={href}
+									href={href}
+									title={title}
+									description={
+										description && <span className="text-[.9375rem]">{description}</span>
+									}
+									leading={<IconDisc size={46} icon={icon} tone="blush" />}
+									chevron
+									className="gap-3.5 py-[17px] text-[1.0625rem]"
+								/>
+							))}
+						</RowList>
+					</section>
+					<section>
+						<SectionHeading>Quienes viven aquí</SectionHeading>
+						<RowList className="mt-2 border-b-0">
+							{people.val
+								.toSorted((a, b) => Number(b.id === participantId) - Number(a.id === participantId))
+								.map(({ id }) => {
+									const name = names.get(id)!;
+									return (
+										<ListRow
+											key={id}
+											title={name + (id === participantId ? " (tú)" : "")}
+											leading={<Avatar participantId={id} name={name} />}
+											className="py-3"
+											status={
+												<span className="text-ink-muted font-normal">
+													{admins.has(id) ? "Administra" : "Integrante"}
+												</span>
+											}
+										/>
+									);
+								})}
+						</RowList>
+						{canManageHousehold(actor.householdRole) && (
+							<ButtonLink
+								variant="secondary"
+								className="mt-4"
+								href="/settings/users#household-invitations-title"
+							>
+								<UserPlus size={18} aria-hidden />
+								Invitar personas
+							</ButtonLink>
+						)}
+					</section>
 				</div>
-				<HouseholdInformationDirectory
-					canManage={canManageHousehold(actor.householdRole)}
-					initialItems={result.val}
-				/>
-			</div>
-		</main>
+			</Page>
+		</HouseholdMain>
 	);
 }

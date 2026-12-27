@@ -13,6 +13,7 @@ const coreRoutes = [
 	"/expenses",
 	"/expenses/new",
 	"/household",
+	"/household/information",
 	"/settings",
 	"/transfers",
 	"/transfers/new",
@@ -280,9 +281,10 @@ test("bounds long dialogs and keeps their controls reachable on narrow phones", 
 
 	await page.goto("/household");
 	await expectNoHorizontalOverflow(page, "/household at 200x700");
+	await page.goto("/household/information");
 	await page.getByRole("button", { name: "Agregar dato", exact: true }).click();
-	const householdDialog = page.getByRole("dialog", { name: "Agregar dato de la casa" });
-	await expectNoHorizontalOverflowWithin(householdDialog, "household editor dialog at 200x700");
+	const householdEditor = page.getByRole("form", { name: "Agregar dato" });
+	await expectNoHorizontalOverflowWithin(householdEditor, "household editor at 200x700");
 });
 
 test("has no automated accessibility violations on representative responsive routes", async ({

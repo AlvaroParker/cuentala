@@ -186,7 +186,7 @@ export function BillRules({
 							))}
 						</SelectField>
 						<Link
-							href="/household"
+							href="/household/information"
 							className="text-accent-strong inline-flex min-h-9 items-center text-sm underline underline-offset-4"
 							target="_blank"
 							rel="noopener"

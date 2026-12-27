@@ -1,23 +1,19 @@
 "use client";
 
-import {
-	Archive,
-	Copy,
-	ExternalLink,
-	Link2,
-	Pencil,
-	Plus,
-	Save,
-	Shapes,
-	Trash2,
-} from "lucide-react";
+import { Archive, Copy, ExternalLink, Check, Pencil, Plus, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { FormEvent } from "react";
 import {
 	ExpenseKindIcon,
 	EXPENSE_KIND_ICON_OPTIONS,
 } from "@/components/expenses/expense-kind-icon";
-import { Button } from "@/components/ui/button";
+import { Page } from "@/components/layout/page";
+import { Button, buttonClassName } from "@/components/ui/button";
+import { FilterChips } from "@/components/ui/filter-chips";
+import { Notice } from "@/components/ui/notice";
+import { FormAlert } from "@/components/ui/form-alert";
+import { IconDisc, RowList } from "@/components/ui/list-row";
+import { useSubview } from "./use-subview";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, SelectField, TextareaField } from "@/components/ui/field";
@@ -57,6 +53,7 @@ const presets: readonly { iconKey: ExpenseKindIconKey; label: string; title: str
 	{ iconKey: "water", label: "Agua", title: "Agua" },
 	{ iconKey: "electricity", label: "Luz", title: "Luz" },
 	{ iconKey: "gas", label: "Gas", title: "Gas" },
+	{ iconKey: "internet", label: "Internet", title: "Internet" },
 	{ iconKey: "building", label: "Gastos comunes", title: "Gastos comunes" },
 	{ iconKey: "other", label: "Otro dato", title: "" },
 ];
@@ -122,25 +119,19 @@ function HouseholdInformationForm({
 
 	return (
 		<div className="grid gap-5">
-			<fieldset className="grid gap-3">
-				<legend className="text-sm font-medium">Comenzar con</legend>
-				<div className="grid grid-cols-1 gap-2 min-[240px]:grid-cols-2 sm:grid-cols-5">
-					{presets.map((preset) => (
-						<button
-							className="border-line bg-paper hover:border-accent/40 focus-visible:outline-accent grid min-h-20 min-w-0 place-items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold [overflow-wrap:anywhere] transition focus-visible:outline-2 focus-visible:outline-offset-2"
-							key={preset.label}
-							onClick={() =>
-								onChange({ ...draft, iconKey: preset.iconKey, title: preset.title || draft.title })
-							}
-							type="button"
-						>
-							<ExpenseKindIcon aria-hidden iconKey={preset.iconKey} size={20} />
-							{preset.label}
-						</button>
-					))}
-				</div>
-			</fieldset>
-			<div className="grid gap-5 sm:grid-cols-2">
+			<div>
+				<p className="mb-2 text-[.9375rem] font-bold">Comenzar con</p>
+				<FilterChips
+					label="Comenzar con"
+					value={draft.iconKey}
+					options={presets.map(({ iconKey, label }) => ({ value: iconKey, label }))}
+					onChange={(key) => {
+						const preset = presets.find((p) => p.iconKey === key)!;
+						onChange({ ...draft, iconKey: preset.iconKey, title: preset.title || draft.title });
+					}}
+				/>
+			</div>
+			<div className="grid min-w-0 gap-3">
 				<Field
 					error={errors.title?.[0]}
 					id={`${idPrefix}-title`}
@@ -149,6 +140,46 @@ function HouseholdInformationForm({
 					onChange={(event) => onChange({ ...draft, title: event.target.value })}
 					required
 					value={draft.title}
+				/>
+
+				<Field
+					error={errors.providerName?.[0]}
+					id={`${idPrefix}-provider`}
+					label="Empresa o proveedor"
+					maxLength={120}
+					onChange={(event) => onChange({ ...draft, providerName: event.target.value })}
+
+					value={draft.providerName}
+				/>
+				<Field
+					error={errors.customerReference?.[0]}
+					id={`${idPrefix}-reference`}
+					label="Nº de cliente o referencia"
+					maxLength={120}
+					onChange={(event) => onChange({ ...draft, customerReference: event.target.value })}
+					value={draft.customerReference}
+				/>
+				<Field
+					autoCapitalize="none"
+					error={errors.paymentUrl?.[0]}
+					id={`${idPrefix}-payment-url`}
+					label="Sitio de pago"
+					onChange={(event) => onChange({ ...draft, paymentUrl: event.target.value })}
+
+					type="url"
+					value={draft.paymentUrl}
+				/>
+				<TextareaField
+					error={errors.notes?.[0]}
+					id={`${idPrefix}-notes`}
+					label="Notas"
+					maxLength={2000}
+					onChange={(event) => onChange({ ...draft, notes: event.target.value })}
+					rows={1}
+					className="min-h-[26px]"
+					placeholder="Horarios, instrucciones o información útil"
+					hint="No guardes contraseñas aquí."
+					value={draft.notes}
 				/>
 				<SelectField
 					error={errors.iconKey?.[0]}
@@ -166,50 +197,10 @@ function HouseholdInformationForm({
 					))}
 				</SelectField>
 			</div>
-			<div className="grid gap-5 sm:grid-cols-2">
-				<Field
-					error={errors.providerName?.[0]}
-					id={`${idPrefix}-provider`}
-					label="Empresa o proveedor"
-					maxLength={120}
-					onChange={(event) => onChange({ ...draft, providerName: event.target.value })}
-					placeholder="Ej. Aguas Andinas"
-					value={draft.providerName}
-				/>
-				<Field
-					error={errors.customerReference?.[0]}
-					hint="Se guarda como texto para conservar ceros iniciales."
-					id={`${idPrefix}-reference`}
-					label="Nº de cliente o referencia"
-					maxLength={120}
-					onChange={(event) => onChange({ ...draft, customerReference: event.target.value })}
-					value={draft.customerReference}
-				/>
-			</div>
-			<Field
-				autoCapitalize="none"
-				error={errors.paymentUrl?.[0]}
-				id={`${idPrefix}-payment-url`}
-				label="Sitio de pago"
-				onChange={(event) => onChange({ ...draft, paymentUrl: event.target.value })}
-				placeholder="https://..."
-				type="url"
-				value={draft.paymentUrl}
-			/>
-			<TextareaField
-				error={errors.notes?.[0]}
-				id={`${idPrefix}-notes`}
-				label="Notas"
-				maxLength={2000}
-				onChange={(event) => onChange({ ...draft, notes: event.target.value })}
-				placeholder="Horarios, instrucciones o información útil. No guardes contraseñas."
-				value={draft.notes}
-			/>
-			<fieldset className="grid gap-3">
-				<div className="flex items-center justify-between gap-3">
-					<legend className="text-sm font-medium">Campos adicionales</legend>
+			<section className="grid min-w-0 gap-1.5">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h2 className="font-bold">Más campos</h2>
 					<Button
-						className="min-h-9 px-3 text-xs"
 						disabled={draft.fields.length >= 12}
 						onClick={() =>
 							onChange({
@@ -221,23 +212,24 @@ function HouseholdInformationForm({
 							})
 						}
 						type="button"
-						variant="secondary"
+						variant="text"
 					>
 						<Plus aria-hidden size={15} /> Agregar campo
 					</Button>
 				</div>
-				{errors.fields?.[0] ? <p className="text-danger text-xs">{errors.fields[0]}</p> : null}
+				{errors.fields?.[0] ? <p className="text-danger text-sm">{errors.fields[0]}</p> : null}
 				{draft.fields.length ? (
 					<div className="grid gap-3">
 						{draft.fields.map((field, index) => (
 							<div
-								className="border-line bg-paper-strong/45 grid gap-3 rounded-2xl border p-4 sm:grid-cols-[0.75fr_0.55fr_1fr_auto] sm:items-end"
+								className="grid min-w-0 grid-cols-2 items-center gap-3 max-[320px]:grid-cols-1 sm:grid-cols-[1fr_0.8fr_1fr_auto]"
 								key={field.key}
 							>
 								<Field
 									id={`${idPrefix}-field-label-${field.key}`}
 									label={`Etiqueta ${index + 1}`}
 									maxLength={60}
+									required
 									onChange={(event) => updateField(field.key, { label: event.target.value })}
 									value={field.label}
 								/>
@@ -258,13 +250,15 @@ function HouseholdInformationForm({
 									id={`${idPrefix}-field-value-${field.key}`}
 									label="Valor"
 									maxLength={500}
+									required
 									onChange={(event) => updateField(field.key, { value: event.target.value })}
 									type={field.displayType === "link" ? "url" : "text"}
 									value={field.value}
 								/>
 								<Button
 									aria-label={`Eliminar campo ${index + 1}`}
-									className="size-11 p-0"
+									className="size-11 justify-self-end p-0"
+									size="sm"
 									onClick={() =>
 										onChange({
 											...draft,
@@ -274,17 +268,13 @@ function HouseholdInformationForm({
 									type="button"
 									variant="ghost"
 								>
-									<Trash2 aria-hidden size={17} />
+									<X aria-hidden size={17} />
 								</Button>
 							</div>
 						))}
 					</div>
-				) : (
-					<p className="text-ink-muted text-xs">
-						Úsalos solo cuando los datos principales no alcancen.
-					</p>
-				)}
-			</fieldset>
+				) : null}
+			</section>
 		</div>
 	);
 }
@@ -303,7 +293,11 @@ export function HouseholdInformationDirectory({
 	const [notice, setNotice] = useState("");
 	const [pending, startTransition] = useTransition();
 
+	const remember = useSubview(editorOpen, () => {
+		if (!pending) closeEditor();
+	});
 	function openCreator() {
+		remember("add-data");
 		setEditingItem(null);
 		setDraft(emptyDraft());
 		setFormError("");
@@ -312,6 +306,7 @@ export function HouseholdInformationDirectory({
 	}
 
 	function openEditor(item: HouseholdInformationItem) {
+		remember("edit-" + item.id);
 		setEditingItem(item);
 		setDraft(draftFromItem(item));
 		setFormError("");
@@ -339,6 +334,11 @@ export function HouseholdInformationDirectory({
 			if (result.err) {
 				setFormError(result.val.message);
 				setFieldErrors(result.val.errors ?? {});
+				requestAnimationFrame(() =>
+					document
+						.querySelector<HTMLElement>('form [aria-invalid="true"],form [role="alert"]')
+						?.focus(),
+				);
 				return;
 			}
 			setItems((current) =>
@@ -382,211 +382,199 @@ export function HouseholdInformationDirectory({
 		}
 	}
 
+	if (editorOpen && canManage)
+		return (
+			<Page
+				width={680}
+				title={editingItem ? "Editar dato" : "Agregar dato"}
+				back={{
+					label: "Volver",
+					onClick: () => {
+						if (!pending) closeEditor();
+					},
+				}}
+			>
+				<form aria-label={editingItem ? "Editar dato" : "Agregar dato"} onSubmit={submit}>
+					<fieldset disabled={pending} className="min-w-0">
+						<HouseholdInformationForm
+							draft={draft}
+							errors={fieldErrors}
+							idPrefix={editingItem ? "edit-household" : "create-household"}
+							onChange={setDraft}
+						/>
+						<p className="text-ink-muted mt-3 text-sm">
+							Todas las personas de la casa podrán ver estos datos.
+						</p>
+						{formError && (
+							<p role="alert" tabIndex={-1} className="text-danger mt-3">
+								{formError}
+							</p>
+						)}
+						<div className="mt-5 flex flex-wrap gap-3">
+							<Button type="submit" loading={pending} loadingLabel="Guardando…">
+								<Check aria-hidden size={18} /> Guardar dato
+							</Button>
+							<Button onClick={closeEditor} variant="secondary">
+								Cancelar
+							</Button>
+						</div>
+					</fieldset>
+				</form>
+			</Page>
+		);
+	const add = canManage && (
+		<Button id="add-data" className="max-md:w-full" onClick={openCreator}>
+			<Plus aria-hidden size={18} />
+			Agregar dato
+		</Button>
+	);
 	return (
-		<div className="mt-8">
-			<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-				<div>
-					<h2 className="font-display text-2xl font-semibold">Datos disponibles</h2>
-					<p className="text-ink-muted mt-1 text-sm">
-						Referencias y accesos que usamos en la casa.
-					</p>
-				</div>
-				{canManage ? (
-					<Button onClick={openCreator}>
-						<Plus aria-hidden size={17} /> Agregar dato
-					</Button>
-				) : null}
-			</div>
-			{formError ? (
-				<p
-					className="border-danger/20 bg-danger/8 text-danger mb-4 rounded-xl border px-4 py-3 text-sm"
-					role="alert"
-				>
-					{formError}
-				</p>
-			) : null}
-			{notice ? (
-				<p
-					className="border-positive/20 bg-positive/8 text-positive-strong mb-4 rounded-xl border px-4 py-3 text-sm"
-					role="status"
-				>
+		<Page
+			title="Datos de la casa"
+			back={{ label: "Volver", href: "/household" }}
+			description="Referencias y enlaces de pago que usan todos."
+			actions={items.length ? add : null}
+		>
+			{formError && <FormAlert>{formError}</FormAlert>}
+			{notice && (
+				<Notice className="mb-4" tone="success" role="status">
 					{notice}
-				</p>
-			) : null}
+				</Notice>
+			)}
 			{items.length ? (
-				<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-					{items.map((item, index) => (
-						<article
-							className="animate-rise border-line bg-paper/88 shadow-card group relative flex min-w-0 flex-col overflow-hidden rounded-3xl border p-5 sm:p-6"
+				<RowList>
+					{items.map((item) => (
+						<li
 							key={item.id}
-							style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
+							className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 py-4 [overflow-wrap:anywhere] md:grid-cols-[auto_minmax(0,1fr)_auto]"
 						>
-							<div className="flex items-start gap-4">
-								<span className="bg-accent/10 text-accent-strong grid size-12 shrink-0 place-items-center rounded-2xl">
-									<ExpenseKindIcon aria-hidden iconKey={item.iconKey} size={23} />
-								</span>
-								<div className="min-w-0 flex-1">
-									<h3 className="font-display truncate text-2xl font-semibold">{item.title}</h3>
-									<p className="text-ink-muted mt-1 truncate text-sm">
-										{item.providerName ?? "Proveedor no informado"}
-									</p>
-								</div>
-								{canManage ? (
-									<div className="flex shrink-0 gap-1">
-										<Button
-											aria-label={`Editar ${item.title}`}
-											className="size-10 p-0"
-											onClick={() => openEditor(item)}
-											variant="ghost"
-										>
-											<Pencil aria-hidden size={16} />
-										</Button>
-										<Button
-											aria-label={`Archivar ${item.title}`}
-											className="size-10 p-0"
-											onClick={() => setArchivingItem(item)}
-											variant="ghost"
-										>
-											<Archive aria-hidden size={16} />
-										</Button>
-									</div>
-								) : null}
-							</div>
-							<div className="border-line mt-5 grid gap-4 border-t pt-5">
-								{item.customerReference ? (
-									<div>
-										<p className="text-ink-faint text-[0.68rem] font-bold tracking-[0.13em] uppercase">
-											Nº de cliente o referencia
-										</p>
-										<div className="mt-1 flex items-center justify-between gap-3">
-											<code className="text-ink font-mono text-sm font-semibold break-all">
-												{item.customerReference}
-											</code>
-											<Button
-												aria-label={`Copiar referencia de ${item.title}`}
-												className="size-9 shrink-0 p-0"
-												onClick={() => copyReference(item)}
-												variant="ghost"
-											>
-												<Copy aria-hidden size={15} />
-											</Button>
+							<IconDisc size={46}>
+								<ExpenseKindIcon iconKey={item.iconKey} size={22} />
+							</IconDisc>
+							<div>
+								<h2 className="text-[1.0625rem] font-bold">{item.title}</h2>
+								{item.providerName && <p className="text-ink-muted">{item.providerName}</p>}
+								<dl className="[&_dt]:text-ink-muted mt-2.5 grid max-w-[440px] grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-5 gap-y-[9px] text-[.9375rem] max-[340px]:grid-cols-1 [&_dd]:font-semibold [&_dd]:tabular-nums">
+									{item.customerReference && (
+										<>
+											<dt>N.º de cliente</dt>
+											<dd>{item.customerReference}</dd>
+										</>
+									)}
+									{item.fields.map((field) => (
+										<div className="contents" key={field.id}>
+											<dt>{field.label}</dt>
+											<dd>
+												{field.displayType === "link" ? (
+													<a
+														className="hover:text-accent-strong inline-flex min-h-11 items-center gap-2 underline"
+														href={field.value}
+														target="_blank"
+														rel="noreferrer"
+													>
+														{field.value}
+														<ExternalLink aria-hidden size={16} />
+													</a>
+												) : (
+													field.value
+												)}
+											</dd>
 										</div>
-									</div>
-								) : null}
-								{item.fields.map((field) => (
-									<div key={field.id}>
-										<p className="text-ink-faint text-[0.68rem] font-bold tracking-[0.13em] uppercase">
-											{field.label}
-										</p>
-										{field.displayType === "link" ? (
-											<a
-												className="text-accent-strong decoration-accent/30 mt-1 inline-flex items-center gap-1.5 text-sm font-semibold break-all underline underline-offset-4"
-												href={field.value}
-												rel="noreferrer"
-												target="_blank"
-											>
-												{field.value} <ExternalLink aria-hidden className="shrink-0" size={14} />
-											</a>
-										) : (
-											<p className="mt-1 text-sm font-medium break-words">{field.value}</p>
-										)}
-									</div>
-								))}
-								{item.notes ? (
-									<p className="text-ink-muted text-sm leading-6 whitespace-pre-wrap">
-										{item.notes}
-									</p>
-								) : null}
-							</div>
-							<div className="mt-auto pt-5">
-								{item.paymentUrl ? (
+									))}
+								</dl>
+								{item.notes && <p className="mt-2 whitespace-pre-wrap">{item.notes}</p>}
+								{item.paymentUrl && (
 									<a
-										className="bg-accent text-accent-foreground hover:bg-accent-strong flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:-translate-y-0.5"
 										href={item.paymentUrl}
-										rel="noreferrer"
 										target="_blank"
+										rel="noreferrer"
+										className={buttonClassName({ variant: "text", className: "mt-1.5" })}
 									>
-										<Link2 aria-hidden size={16} /> Ir al sitio de pago{" "}
-										<ExternalLink aria-hidden size={14} />
+										<ExternalLink size={17} aria-hidden />
+										Ir a pagar
 									</a>
-								) : null}
-								<p className="text-ink-faint mt-4 text-center text-[0.68rem]">
+								)}
+								<p className="text-ink-muted mt-2 text-sm">
 									Actualizado {formatDateTime(item.updatedAt)} por {item.updatedByName}
 								</p>
 							</div>
-						</article>
+							<div className="col-start-2 flex flex-wrap md:col-start-3">
+								{item.customerReference && (
+									<Button
+										size="sm"
+										variant="ghost"
+										className="size-11 p-0"
+										aria-label={`Copiar referencia de ${item.title}`}
+										onClick={() => copyReference(item)}
+									>
+										<Copy aria-hidden size={19} />
+									</Button>
+								)}
+								{canManage && (
+									<>
+										<Button
+											id={"edit-" + item.id}
+											variant="ghost"
+											size="sm"
+											className="size-11 p-0"
+											aria-label={`Editar ${item.title}`}
+											onClick={() => openEditor(item)}
+										>
+											<Pencil aria-hidden size={19} />
+										</Button>
+										<Button
+											variant="ghost"
+											size="sm"
+											className="size-11 p-0"
+											aria-label={`Archivar ${item.title}`}
+											onClick={() => setArchivingItem(item)}
+										>
+											<Archive aria-hidden size={19} />
+										</Button>
+									</>
+								)}
+							</div>
+						</li>
 					))}
-				</div>
+				</RowList>
 			) : (
 				<EmptyState
-					action={
-						canManage ? (
-							<Button onClick={openCreator}>
-								<Plus aria-hidden size={17} /> Agregar el primer dato
-							</Button>
-						) : undefined
-					}
+					illustration="casa"
+					title="Aún no hay datos de la casa"
 					description={
 						canManage
-							? "Agrega referencias de servicios y enlaces de pago para que todos puedan encontrarlos."
-							: "Un administrador todavía no ha agregado referencias o enlaces para la casa."
+							? "Agrega referencias y enlaces de pago para que todos puedan encontrarlos."
+							: "Quienes administran la casa pueden agregar referencias y enlaces."
 					}
-					icon={Shapes}
-					title="La libreta de la casa está vacía"
+					action={add}
 				/>
 			)}
-
 			<Dialog
-				description="La información será visible para todas las personas con acceso a la plataforma."
-				onClose={closeEditor}
-				open={editorOpen}
-				title={editingItem ? "Editar dato de la casa" : "Agregar dato de la casa"}
-			>
-				<form className="max-h-[72vh] overflow-y-auto pr-1" onSubmit={submit}>
-					<HouseholdInformationForm
-						draft={draft}
-						errors={fieldErrors}
-						idPrefix={editingItem ? "edit-household" : "create-household"}
-						onChange={setDraft}
-					/>
-					{formError ? (
-						<p
-							className="border-danger/20 bg-danger/8 text-danger mt-5 rounded-xl border px-4 py-3 text-sm"
-							role="alert"
+				title="Archivar dato"
+				open={Boolean(archivingItem)}
+				onClose={() => {
+					if (!pending) setArchivingItem(null);
+				}}
+				actions={
+					<>
+						<Button
+							variant="danger"
+							loading={pending}
+							loadingLabel="Archivando…"
+							onClick={confirmArchive}
 						>
-							{formError}
-						</p>
-					) : null}
-					<div className="bg-paper border-line sticky bottom-0 mt-6 flex flex-col-reverse items-stretch gap-3 border-t py-4 sm:flex-row sm:justify-end">
-						<Button disabled={pending} onClick={closeEditor} variant="secondary">
+							<Archive aria-hidden size={17} />
+							Archivar dato
+						</Button>
+						<Button variant="secondary" disabled={pending} onClick={() => setArchivingItem(null)}>
 							Cancelar
 						</Button>
-						<Button disabled={pending} type="submit">
-							<Save aria-hidden size={17} /> {pending ? "Guardando dato…" : "Guardar dato"}
-						</Button>
-					</div>
-				</form>
-			</Dialog>
-
-			<Dialog
-				description={
-					archivingItem
-						? `“${archivingItem.title}” dejará de aparecer para todos los usuarios. Su información se conservará.`
-						: undefined
+					</>
 				}
-				onClose={() => setArchivingItem(null)}
-				open={Boolean(archivingItem)}
-				title="Archivar dato"
 			>
-				<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-					<Button disabled={pending} onClick={() => setArchivingItem(null)} variant="secondary">
-						Cancelar
-					</Button>
-					<Button disabled={pending} onClick={confirmArchive} variant="danger">
-						<Archive aria-hidden size={17} /> {pending ? "Archivando dato…" : "Archivar dato"}
-					</Button>
-				</div>
+				“{archivingItem?.title}” dejará de aparecer para todos los integrantes. Su información se
+				conservará.
 			</Dialog>
-		</div>
+		</Page>
 	);
 }
