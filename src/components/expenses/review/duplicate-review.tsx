@@ -1,8 +1,9 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, ShoppingCart } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { ReviewActions } from "@/components/expenses/review/review-parts";
+import { IconDisc } from "@/components/ui/list-row";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import type {
@@ -96,10 +97,11 @@ function DuplicateItem({ duplicate }: { duplicate: PossibleDuplicate }) {
 	const reason = explainDuplicate(duplicate);
 	const { merchantName, name, payerName, registeredByName } = duplicate;
 	return (
-		<li className="min-w-0 py-4">
-			<div className="flex min-w-0 items-start justify-between gap-4">
+		<li className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 py-3 max-[340px]:grid-cols-1">
+			<IconDisc icon={ShoppingCart} className="row-span-2 max-[340px]:hidden" />
+			<div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4">
 				<p className="min-w-0 leading-6 font-semibold [overflow-wrap:anywhere]">{name}</p>
-				<p className="shrink-0 leading-6 font-semibold tabular-nums">
+				<p className="ml-auto min-w-0 leading-6 font-bold [overflow-wrap:anywhere] tabular-nums">
 					{formatMoney(duplicate.amountMinor, duplicate.currency)}
 				</p>
 			</div>
@@ -113,7 +115,7 @@ function DuplicateItem({ duplicate }: { duplicate: PossibleDuplicate }) {
 					.filter(Boolean)
 					.join(" · ")}
 			</p>
-			<div className="mt-2 text-sm leading-6">
+			<div className="col-span-full mt-2 text-sm leading-6">
 				<Badge className="py-0.5" tone={tone}>
 					{label}
 				</Badge>
@@ -123,7 +125,7 @@ function DuplicateItem({ duplicate }: { duplicate: PossibleDuplicate }) {
 				</p>
 			</div>
 			<a
-				className="text-accent-strong focus-visible:outline-accent -mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
+				className="text-accent-strong focus-visible:outline-accent col-span-full -mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
 				href={`/expenses/${duplicate.expenseId}`}
 				rel="noreferrer"
 				target="_blank"
@@ -165,6 +167,7 @@ export function DuplicateDialog({
 	}, [duplicates, late]);
 	return (
 		<Dialog
+			size="lg"
 			description={
 				late === "changed"
 					? `Mientras revisabas cambió algún gasto que ya habías visto. Revisa la coincidencia otra vez.${unsaved}`
@@ -196,7 +199,8 @@ export function DuplicateDialog({
 				))}
 			</ul>
 			<ReviewActions
-				cancelLabel="Volver"
+				pinActions
+				cancelLabel={action === "publish" ? "Es la misma, no publicar" : "Es la misma, no guardar"}
 				confirmLabel={action === "publish" ? "Es otra compra, publicar" : "Es otra compra, guardar"}
 				error={error}
 				onCancel={onClose}

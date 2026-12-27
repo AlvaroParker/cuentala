@@ -93,7 +93,7 @@ export function DraftReceipt({
 
 	const replacement = confirming?.file;
 	return (
-		<div className="scroll-mt-4" id="receipt" ref={section}>
+		<div className="min-w-0 scroll-mt-4" id="receipt" ref={section}>
 			<AttachmentInput
 				accept={RECEIPT_CONTENT_TYPES}
 				chooseLabel={receipt ? "Reemplazar archivo" : "Elegir archivo"}
@@ -116,13 +116,13 @@ export function DraftReceipt({
 						<ExternalLink aria-hidden className="shrink-0" size={14} />
 					</a>
 					<Button
-						className="-mr-3 px-3"
+						className="text-danger"
 						disabled={disabled || saving !== null}
 						onClick={(event) => {
 							gesture.remember(event);
 							start(null);
 						}}
-						variant="ghost"
+						variant="text"
 					>
 						<Trash2 aria-hidden size={16} /> Quitar comprobante
 					</Button>
@@ -152,6 +152,7 @@ export function DraftReceipt({
 			</div>
 
 			<Dialog
+				size="lg"
 				description={`${
 					shared
 						? "Cambiará de inmediato para todas las personas de la casa"
@@ -173,7 +174,7 @@ export function DraftReceipt({
 						</div>
 					) : null}
 				</dl>
-				<div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+				<div className="flex flex-col-reverse gap-2.5 md:flex-row md:justify-end">
 					<Button onClick={() => setConfirming(null)} variant="secondary">
 						{replacement ? "Conservar el actual" : "Conservar comprobante"}
 					</Button>

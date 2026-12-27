@@ -299,10 +299,25 @@ function ReviewedCorrection({
 			) : null}
 			{fields.length > 0 ? (
 				<section aria-labelledby="correction-title" className="min-w-0">
-					<h3 className="mb-1 font-semibold" id="correction-title">
+					<h3 className="mb-1 font-bold" id="correction-title">
 						Lo que corriges
 					</h3>
-					<FieldChanges changes={fields} />
+					{fields.some((field) => field.key === "amount") && (
+						<div className="bg-blush mb-3 grid min-w-0 gap-1 rounded-[20px] px-5 py-4 [overflow-wrap:anywhere]">
+							<p className="text-[.9375rem]">{review.after.name}</p>
+							<p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+								<span className="sr-only">Total anterior</span>
+								<s className="text-ink-muted">
+									{formatMoney(review.before.amountMinor, review.before.currency)}
+								</s>
+								<span className="sr-only">Nuevo total</span>
+								<strong className="text-xl">
+									{formatMoney(review.after.amountMinor, review.after.currency)}
+								</strong>
+							</p>
+						</div>
+					)}
+					<FieldChanges changes={fields.filter((field) => field.key !== "amount")} />
 				</section>
 			) : null}
 			{file ? (
@@ -325,6 +340,7 @@ function ReviewedCorrection({
 				<p className="text-sm leading-6">Las partes, los pagos y los saldos quedan igual.</p>
 			)}
 			<ReviewActions
+				pinActions
 				cancelLabel="Seguir editando"
 				confirmLabel={
 					recheck ? "Volver a revisar" : confirmLabel(released, competing.length > 0, replaces)
@@ -367,6 +383,7 @@ export function CorrectionDialog({
 	const before = view?.kind === "review" ? view.review.before : view?.before;
 	return (
 		<Dialog
+			size="lg"
 			description={before ? purchaseDescription(before, householdName) : undefined}
 			onClose={() => {
 				if (!pending) onClose();
@@ -391,6 +408,7 @@ export function CorrectionDialog({
 							{view.message}
 						</StaleNotice>
 						<ReviewActions
+							pinActions
 							cancelLabel="Seguir editando"
 							confirmLabel="Cargar la versión actual"
 							error=""

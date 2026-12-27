@@ -176,6 +176,7 @@ export function ReceiptReplacementDialog({
 	}, [changedUpload]);
 	return (
 		<Dialog
+			size="lg"
 			description={
 				attaching
 					? "Cuando revisamos el gasto, no tenía comprobante. Decide si quieres adjuntar tu archivo."
@@ -229,6 +230,7 @@ export function ReceiptReplacementDialog({
 						)}
 					</div>
 					<ReviewActions
+						pinActions
 						// After a failure, which file is the current one may not be known.
 						cancelLabel={error ? "Cerrar" : attaching ? "No adjuntar" : "Conservar el actual"}
 						confirmLabel={attaching ? "Adjuntar comprobante" : "Reemplazar comprobante"}

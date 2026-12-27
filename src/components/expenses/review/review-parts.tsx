@@ -1,5 +1,6 @@
-import { ArrowRight, ExternalLink, LoaderCircle, TriangleAlert, Undo2 } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, LoaderCircle, TriangleAlert, Undo2 } from "lucide-react";
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
@@ -114,7 +115,7 @@ function PaymentConsequence({
 	const amount = formatMoney(person.paymentMinor, currency);
 	const proof = person.proofFilename ? ` «${person.proofFilename}»` : "";
 	return (
-		<p className="text-warning-strong mt-2 flex gap-2 text-sm leading-5">
+		<p className="text-pending-strong mt-2 flex gap-2 text-sm leading-5">
 			<Undo2 aria-hidden className="mt-0.5 shrink-0" size={16} />
 			<span className="min-w-0 [overflow-wrap:anywhere]">
 				{action === "delete"
@@ -152,8 +153,17 @@ export function ImpactList({
 			</p>
 			<ul className="divide-line border-line mt-3 divide-y border-y">
 				{people.map((person) => (
-					<li className="min-w-0 py-3" key={person.id}>
-						<p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 leading-6 font-semibold">
+					<li
+						className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 py-3 max-[340px]:grid-cols-1"
+						key={person.id}
+					>
+						<Avatar
+							participantId={person.id}
+							name={person.name}
+							size={40}
+							className="row-span-3 max-[340px]:hidden"
+						/>
+						<p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 leading-6 font-bold">
 							<span className="min-w-0 [overflow-wrap:anywhere]">
 								{person.active ? person.name : withoutDepartureNote(person.name)}
 							</span>
@@ -210,26 +220,26 @@ export function StaleNotice({
 	}, [changes]);
 	return (
 		<div
-			className="border-warning/25 bg-warning/8 focus-visible:outline-ink min-w-0 rounded-2xl border p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-2"
+			className="bg-peach [&_.text-ink-muted]:text-ink [&_.text-ink-faint]:text-ink focus-visible:outline-ink min-w-0 rounded-2xl p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-2"
 			data-dialog-initial-focus
 			ref={ref}
 			role="alert"
 			tabIndex={-1}
 		>
-			<p className="text-warning-strong flex gap-2 font-semibold">
+			<p className="text-pending-strong flex gap-2 font-semibold">
 				<TriangleAlert aria-hidden className="mt-1 shrink-0" size={16} />
 				El gasto cambió mientras lo revisabas
 			</p>
 			<p className="mt-1">{children}</p>
 			{changes.length > 0 ? (
-				<div className="border-warning/25 mt-3 border-t pt-3">
+				<div className="border-pending/30 mt-3 border-t pt-3">
 					<FieldChanges changes={changes} />
 				</div>
 			) : (
 				<p className="mt-1">Cambió un detalle que no aparece aquí, como el folio.</p>
 			)}
 			<a
-				className="text-warning-strong focus-visible:outline-ink -mb-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
+				className="text-pending-strong focus-visible:outline-ink -mb-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
 				href={`/expenses/${expenseId}`}
 				rel="noreferrer"
 				target="_blank"
@@ -249,6 +259,7 @@ export function ReviewActions({
 	cancelLabel,
 	children,
 	confirmLabel,
+	pinActions = false,
 	disabled = false,
 	error,
 	onCancel,
@@ -260,6 +271,7 @@ export function ReviewActions({
 	cancelLabel: string;
 	children?: ReactNode;
 	confirmLabel: string | null;
+	pinActions?: boolean;
 	disabled?: boolean;
 	error: string;
 	onCancel: () => void;
@@ -276,8 +288,8 @@ export function ReviewActions({
 		if (error && document.activeElement === document.body) alert.current?.focus();
 	}, [confirmLabel, error]);
 	return (
-		<div className="min-w-0">
-			<div className="grid gap-2 text-sm leading-5">
+		<div className={pinActions ? "contents" : "min-w-0"}>
+			<div className="grid gap-2 text-sm leading-5 empty:hidden">
 				{children ? <p className="text-ink-muted">{children}</p> : null}
 				{error ? (
 					<p className="text-danger outline-none" ref={alert} role="alert" tabIndex={-1}>
@@ -285,7 +297,12 @@ export function ReviewActions({
 					</p>
 				) : null}
 			</div>
-			<div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
+			<div
+				className={cn(
+					"flex flex-col-reverse gap-2.5 md:flex-row md:flex-wrap md:justify-end",
+					pinActions ? "bg-surface bottom-0 py-3 [@media(min-height:40rem)]:sticky" : "mt-4",
+				)}
+			>
 				<Button disabled={pending} onClick={onCancel} variant="secondary">
 					{cancelLabel}
 				</Button>
@@ -303,7 +320,14 @@ export function ReviewActions({
 						variant={variant}
 					>
 						<span className="grid min-w-0 items-center *:col-start-1 *:row-start-1">
-							<span aria-hidden={pending} className={cn(pending && "invisible")}>
+							<span
+								aria-hidden={pending}
+								className={cn(
+									"inline-flex items-center justify-center gap-2",
+									pending && "invisible",
+								)}
+							>
+								{confirmLabel === "Guardar cambios" && <Check aria-hidden size={18} />}
 								{confirmLabel}
 							</span>
 							<span
