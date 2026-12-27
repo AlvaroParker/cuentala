@@ -15,6 +15,9 @@ const parents = [
 	["/settlements", "/household"],
 	["/transfers", "/"],
 	["/statements", "/"],
+	["/households", "/settings"],
+	["/departures", "/settings"],
+	["/former", "/settings"],
 ];
 
 export function getActiveNavigationHref(

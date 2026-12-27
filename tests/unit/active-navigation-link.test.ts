@@ -16,6 +16,14 @@ describe("getActiveNavigationHref", () => {
 		expect(getActiveNavigationHref("/household", navigationHrefs)).toBe("/household");
 	});
 
+	it("keeps Ajustes active for household management, departures and former accounts", () => {
+		for (const path of ["/households", "/departures", "/departures/abc", "/former/abc"]) {
+			expect(getActiveNavigationHref(path, navigationHrefs)).toBe("/settings");
+		}
+		expect(getActiveNavigationHref("/households", [...navigationHrefs, "/households"])).toBe(
+			"/households",
+		);
+	});
 	it("prefers the most specific navigation entry", () => {
 		expect(getActiveNavigationHref("/settings/users", navigationHrefs)).toBe("/settings/users");
 	});
