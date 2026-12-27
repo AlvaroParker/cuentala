@@ -89,6 +89,17 @@ export async function expectMinimumTouchTarget(
 }
 
 export async function expectNoAccessibilityViolations(page: Page, context: string): Promise<void> {
+	// A color read halfway through a transition is not one that people have to read.
+	await page.evaluate(async () => {
+		const ending = document
+			.getAnimations()
+			.filter(
+				(animation) =>
+					animation.playState === "running" &&
+					Number.isFinite(animation.effect?.getComputedTiming().endTime),
+			);
+		await Promise.allSettled(ending.map((animation) => animation.finished));
+	});
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 		.analyze();

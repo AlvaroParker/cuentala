@@ -302,6 +302,8 @@ test("has no automated accessibility violations on representative responsive rou
 	] as const) {
 		await page.setViewportSize(scenario);
 		await page.goto(scenario.path);
+		if (scenario.path === "/expenses/new")
+			await expect(page.getByRole("button", { name: "Guardar gasto" })).toBeEnabled();
 		await expectNoAccessibilityViolations(
 			page,
 			`${scenario.path} at ${scenario.width}x${scenario.height}`,
