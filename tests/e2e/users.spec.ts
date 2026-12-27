@@ -18,7 +18,10 @@ async function inviteAccount(
 	input: { displayName: string; role: "admin" | "member"; username: string },
 ) {
 	await page.getByRole("button", { name: "Invitar personas" }).click();
-	await page.getByLabel("Rol").selectOption(input.role);
+	await page
+		.getByRole("dialog", { name: "Invitar con un enlace" })
+		.getByRole("combobox", { name: "Rol", exact: true })
+		.selectOption(input.role);
 	await page.getByRole("button", { name: "Crear enlace" }).click();
 	const link = await page.locator("code").filter({ hasText: "/invitations/" }).innerText();
 	const context = await browser.newContext();
@@ -33,7 +36,7 @@ async function inviteAccount(
 	await guest.waitForURL("/");
 	await context.close();
 	await page.reload();
-	await expect(page.getByText(`@${input.username}`, { exact: true })).toBeVisible();
+	await expect(page.getByText(` · @${input.username} · `)).toBeVisible();
 }
 
 test("blocks members from household administration", async ({ page }) => {
@@ -171,7 +174,9 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await page.getByRole("button", { name: "Guardar datos" }).click();
 	await expect(page.getByText("Tus datos fueron actualizados.")).toBeVisible();
 	await page.goto("/settings/users");
-	await expect(page.getByRole("heading", { exact: true, name: editedDisplayName })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { exact: true, name: `${editedDisplayName} (tú)` }),
+	).toBeVisible();
 
 	// A password change signs out every other session but keeps this one.
 	const otherContext = await browser.newContext();

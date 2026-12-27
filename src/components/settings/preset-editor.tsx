@@ -409,6 +409,7 @@ export function PresetEditor({
 												className="peer border-control checked:bg-ink checked:border-ink bg-surface size-6 shrink-0 cursor-pointer appearance-none rounded-[7px] border-[1.5px] forced-colors:appearance-auto"
 												checked={checked}
 												id={`member-${person.id}`}
+												aria-labelledby={`member-${person.id}-name`}
 												onChange={(event) =>
 													// The order of the house, so undoing a change leaves nothing to save.
 													change({
@@ -429,7 +430,9 @@ export function PresetEditor({
 											/>
 										</span>
 										<Avatar size={40} name={displayName ?? ""} participantId={person.id} />
-										<span className="min-w-0">{displayName}</span>
+										<span className="min-w-0" id={`member-${person.id}-name`}>
+											{displayName}
+										</span>
 									</label>
 									{method !== "equal" ? (
 										<div className="min-w-0">
