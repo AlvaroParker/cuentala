@@ -777,12 +777,13 @@ export function TransferForm({
 							type="date"
 							value={paidOn}
 						/>
-						<div className="flex flex-wrap gap-x-5">
+						<div className="flex flex-wrap gap-x-2">
 							{[
 								{ days: 0, label: "Hoy" },
 								{ days: -1, label: "Ayer" },
 							].map(({ days, label }) => (
 								<Button
+									className="min-w-[44px]"
 									disabled={pending}
 									key={label}
 									onClick={() => edit(() => setPaidOn(addDays(santiagoDate(), days)), "paidOn")}
