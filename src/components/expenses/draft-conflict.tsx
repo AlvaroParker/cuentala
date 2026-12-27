@@ -420,6 +420,7 @@ export function DraftConflict({
 }: DraftConflictProps) {
 	const id = useId();
 	const panel = useRef<HTMLElement>(null);
+	const reopen = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(true);
 	const [choices, setChoices] = useState<Record<string, "mine" | "theirs">>({});
 	const [unanswered, setUnanswered] = useState(false);
@@ -454,8 +455,10 @@ export function DraftConflict({
 	const other = latest.updatedByName;
 
 	useEffect(() => {
-		if (focusOnMount) panel.current?.focus();
-	}, [focusOnMount]);
+		// The original save action stays disabled until the comparison is resolved.
+		if (!open) reopen.current?.focus();
+		else if (focusOnMount) panel.current?.focus();
+	}, [focusOnMount, open]);
 
 	function save() {
 		const missing = questions.findIndex((key) => !choices[key]);
@@ -487,7 +490,12 @@ export function DraftConflict({
 	return (
 		<>
 			{!open && (
-				<Button id={DRAFT_CONFLICT_ID} variant="secondary" onClick={() => setOpen(true)}>
+				<Button
+					ref={reopen}
+					id={DRAFT_CONFLICT_ID}
+					variant="secondary"
+					onClick={() => setOpen(true)}
+				>
 					Elegir qué guardar
 				</Button>
 			)}

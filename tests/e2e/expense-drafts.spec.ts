@@ -147,6 +147,11 @@ test("asks which amount to keep when two people change it", async ({ browser, pa
 	await conflict.getByRole("button", { name: "Guardar lo elegido" }).click();
 	await expect(conflict.getByText("Elige una opción para guardar.")).toBeVisible();
 	await amount.getByRole("radio", { name: "Tu cambio $20.000" }).check();
+	await page.keyboard.press("Escape");
+	const reopen = page.getByRole("button", { name: "Elegir qué guardar" });
+	await expect(reopen).toBeFocused();
+	await reopen.press("Enter");
+	await expect(amount.getByRole("radio", { name: "Tu cambio $20.000" })).toBeChecked();
 	await conflict.getByRole("button", { name: "Guardar lo elegido" }).click();
 
 	await expect(page.getByText(/Borrador guardado\. También incluye/)).toBeVisible();
