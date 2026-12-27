@@ -24,6 +24,7 @@ test("members explicitly apply a reviewed split and keep corrections after the a
 	await page.getByLabel("Camila", { exact: true }).check();
 	await page.getByLabel("% de Alvaro").fill("33,33");
 	await page.getByLabel("% de Camila").fill("66,66");
+	await page.getByText("Más sugerencias").click();
 	await page.getByLabel("Comercio").fill(merchant);
 	await page.getByRole("button", { name: "Guardar división" }).click();
 	await expect(page.getByText(/^Falta 0,01\s%$/)).toBeVisible();

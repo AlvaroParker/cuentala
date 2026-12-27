@@ -4,7 +4,10 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { Check, TriangleAlert } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Dialog } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/disclosure";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { FilterChips } from "@/components/ui/filter-chips";
+import { Notice } from "@/components/ui/notice";
 import { PresetSplit } from "@/components/settings/preset-split";
 import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
@@ -170,6 +173,13 @@ function findClashes(form: EditorForm, others: SplitPreset[]) {
 	};
 }
 
+function focusProblem(id: string) {
+	const control = document.getElementById(id);
+	const suggestions = control?.closest("details");
+	if (suggestions) suggestions.open = true;
+	control?.focus();
+}
+
 export function PresetEditor({
 	catalog,
 	confirming,
@@ -231,7 +241,7 @@ export function PresetEditor({
 
 	// A refresh can invalidate the rule after the server refused the save.
 	useEffect(() => {
-		if (error && inactiveRule && !pending) document.getElementById("rule")?.focus();
+		if (error && inactiveRule && !pending) focusProblem("rule");
 	}, [error, inactiveRule, pending]);
 
 	useEffect(() => {
@@ -264,9 +274,10 @@ export function PresetEditor({
 		const broken = parts.findIndex((part) => part.error);
 		if (broken >= 0) return `part-${members[broken].id}`;
 		if (summary.problem) return `part-${members[0].id}`;
+		if (missingKind || clashes.kindId) return "kind";
 		if (inactiveRule || clashes.ruleKey) return "rule";
 		if (clashes.merchantName) return "merchant";
-		if (missingKind || clashes.kindId) return "kind";
+
 		if (clashes.household) return "household";
 	}
 
@@ -274,7 +285,7 @@ export function PresetEditor({
 		setAttempted(true);
 		const invalid = firstInvalid();
 		if (invalid) {
-			document.getElementById(invalid)?.focus();
+			focusProblem(invalid);
 			return;
 		}
 		const input = SplitPresetInputSchema.safeParse({
@@ -314,9 +325,7 @@ export function PresetEditor({
 			<div inert={confirming}>
 				<fieldset disabled={pending} className="grid min-w-0 gap-5">
 					{replaced && current ? (
-						<p className="border-warning/25 bg-warning/8 rounded-xl border p-3 text-sm leading-5 text-pretty [overflow-wrap:anywhere]">
-							{`Esta división cambió. Ahora dice «${current.name}», ${splitMethods[current.method].toLowerCase()} entre ${formatCount(current.members.length, "persona", "personas")}. Lo que escribiste sigue aquí y la reemplazará al guardar.`}
-						</p>
+						<Notice tone="pending">{`Esta división cambió. Ahora dice «${current.name}», ${splitMethods[current.method].toLowerCase()} entre ${formatCount(current.members.length, "persona", "personas")}. Lo que escribiste sigue aquí y la reemplazará al guardar.`}</Notice>
 					) : null}
 					<Field
 						autoComplete="off"
@@ -453,7 +462,8 @@ export function PresetEditor({
 											{/* One line is always there: the value read back in full, or what is wrong. */}
 											<p
 												className={cn(
-													"mt-1 text-right text-sm leading-4 [overflow-wrap:anywhere] tabular-nums empty:hidden",
+													"mt-1 min-h-4 text-right text-sm leading-4 [overflow-wrap:anywhere] tabular-nums",
+													method === "percentage" && !invalid && "sr-only",
 													invalid ? "text-danger" : "text-ink-muted",
 												)}
 												id={messageId}
@@ -504,93 +514,97 @@ export function PresetEditor({
 							<span className="text-ink-muted text-sm">{summary.text}</span>
 						</div>
 					</div>
-					<fieldset className="grid min-w-0 gap-3">
-						<legend className="pr-2 text-sm font-semibold">Sugerirla al agregar un gasto</legend>
-						<p className="text-ink-muted text-sm leading-5 text-pretty">
-							Es opcional. Si varias coinciden, gana la regla recurrente, luego el comercio, la
-							categoría y al final la casa.
-						</p>
-						{catalog.rules.length || form.ruleKey || visited.rule ? (
-							<SelectField
-								error={
-									inactiveRule
-										? "La regla está inactiva. Elige otra o selecciona Ninguna."
-										: clashes.ruleKey || undefined
-								}
-								id="rule"
-								label="Regla recurrente"
-								onChange={(event) => {
-									setVisited((previous) => ({ ...previous, rule: true }));
-									change({ ruleKey: event.target.value });
-								}}
-								value={form.ruleKey}
-							>
-								<option value="">Ninguna</option>
-								{inactiveRule ? (
-									<option disabled value={form.ruleKey}>
-										Regla inactiva
-									</option>
-								) : null}
-								{catalog.rules.map((r) => (
-									<option key={r.ruleKey} value={r.ruleKey}>
-										{presetRuleLabel(catalog.rules, r.ruleKey)}
-									</option>
-								))}
-							</SelectField>
+					<SelectField
+						error={
+							missingKind
+								? "La categoría ya no existe. Elige otra o selecciona Ninguna."
+								: clashes.kindId || undefined
+						}
+						id="kind"
+						label="Sugerirla al agregar gastos de"
+						onChange={(event) => change({ kindId: event.target.value })}
+						value={form.kindId}
+					>
+						<option value="">Ninguna</option>
+						{missingKind ? (
+							<option disabled value={form.kindId}>
+								Categoría no disponible
+							</option>
 						) : null}
-						<Field
-							error={attempted || visited.merchant ? clashes.merchantName || undefined : undefined}
-							id="merchant"
-							label="Comercio"
-							maxLength={150}
-							onBlur={() => setVisited((previous) => ({ ...previous, merchant: true }))}
-							onChange={(event) => change({ merchantName: event.target.value })}
-							placeholder="Nombre exacto"
-							value={form.merchantName}
-						/>
-						<SelectField
-							error={
-								missingKind
-									? "La categoría ya no existe. Elige otra o selecciona Ninguna."
-									: clashes.kindId || undefined
-							}
-							id="kind"
-							label="Categoría"
-							onChange={(event) => change({ kindId: event.target.value })}
-							value={form.kindId}
-						>
-							<option value="">Ninguna</option>
-							{missingKind ? (
-								<option disabled value={form.kindId}>
-									Categoría no disponible
-								</option>
+						{kinds.map((k) => (
+							<option key={k.id} value={k.id}>
+								{k.name}
+							</option>
+						))}
+					</SelectField>
+					<Disclosure
+						summary="Más sugerencias"
+						open={Boolean(initial.ruleKey || initial.merchantName || initial.household)}
+					>
+						<fieldset className="grid min-w-0 gap-3">
+							<legend className="sr-only">Sugerirla al agregar un gasto</legend>
+							<p className="text-ink-muted text-sm leading-5 text-pretty">
+								Es opcional. Si varias coinciden, gana la regla recurrente, luego el comercio, la
+								categoría y al final la casa.
+							</p>
+							{catalog.rules.length || form.ruleKey || visited.rule ? (
+								<SelectField
+									error={
+										inactiveRule
+											? "La regla está inactiva. Elige otra o selecciona Ninguna."
+											: clashes.ruleKey || undefined
+									}
+									id="rule"
+									label="Regla recurrente"
+									onChange={(event) => {
+										setVisited((previous) => ({ ...previous, rule: true }));
+										change({ ruleKey: event.target.value });
+									}}
+									value={form.ruleKey}
+								>
+									<option value="">Ninguna</option>
+									{inactiveRule ? (
+										<option disabled value={form.ruleKey}>
+											Regla inactiva
+										</option>
+									) : null}
+									{catalog.rules.map((r) => (
+										<option key={r.ruleKey} value={r.ruleKey}>
+											{presetRuleLabel(catalog.rules, r.ruleKey)}
+										</option>
+									))}
+								</SelectField>
 							) : null}
-							{kinds.map((k) => (
-								<option key={k.id} value={k.id}>
-									{k.name}
-								</option>
-							))}
-						</SelectField>
-						<div>
-							<label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-								<input
+							<Field
+								error={
+									attempted || visited.merchant ? clashes.merchantName || undefined : undefined
+								}
+								id="merchant"
+								label="Comercio"
+								maxLength={150}
+								onBlur={() => setVisited((previous) => ({ ...previous, merchant: true }))}
+								onChange={(event) => change({ merchantName: event.target.value })}
+								placeholder="Nombre exacto"
+								value={form.merchantName}
+							/>
+
+							<div>
+								<ChoiceField
 									aria-describedby={clashes.household ? "household-message" : undefined}
 									aria-invalid={Boolean(clashes.household)}
 									checked={form.household}
-									className="accent-accent size-5 shrink-0"
 									id="household"
 									onChange={(event) => change({ household: event.target.checked })}
-									type="checkbox"
+									label="Sugerir para toda la casa"
 								/>
-								Sugerir para toda la casa
-							</label>
-							{clashes.household ? (
-								<p className="text-danger text-xs" id="household-message">
-									{clashes.household}
-								</p>
-							) : null}
-						</div>
-					</fieldset>
+								{clashes.household ? (
+									<p className="text-danger text-xs" id="household-message">
+										{clashes.household}
+									</p>
+								) : null}
+							</div>
+						</fieldset>
+					</Disclosure>
 				</fieldset>
 			</div>
 

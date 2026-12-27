@@ -251,6 +251,7 @@ describe("saved division editor", () => {
 		await user.click(screen.getByRole("button", { name: "Nueva división" }));
 		await user.type(screen.getByLabelText("Nombre de la división"), "Casa");
 		await user.click(screen.getByRole("checkbox", { name: "Alvaro" }));
+		await user.click(screen.getByText("Más sugerencias"));
 		expect(screen.getByRole("option", { name: "Luz · Sur · luz-sur" })).toBeVisible();
 		await user.selectOptions(screen.getByLabelText("Regla recurrente"), "luz");
 		fetcher
