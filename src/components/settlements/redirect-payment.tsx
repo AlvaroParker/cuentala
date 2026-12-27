@@ -43,7 +43,9 @@ export function PaymentDestination({
 				<Avatar participantId={recipientId} name={recipient} size={48} />
 				<strong className="text-surface text-lg">Transfiérele a {recipient}</strong>
 			</div>
-			<HeroAmount className="text-surface md:text-[3.75rem]">{formatMoney(amountMinor)}</HeroAmount>
+			<HeroAmount size="home" className="text-surface md:text-[3.75rem]">
+				{formatMoney(amountMinor)}
+			</HeroAmount>
 			{details ? (
 				<>
 					<p>

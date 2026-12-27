@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { shortDate } from "@/components/household/bill-display";
 import { Page, SectionHeading } from "@/components/layout/page";
 import { Panel } from "@/components/ui/panel";
-import { RowList } from "@/components/ui/list-row";
+import { ListRow, RowList } from "@/components/ui/list-row";
 import { AgreementStep, PeoplePair } from "@/components/settlements/agreement-flow";
 import { findBankTransferDetails } from "@/lib/db/bank-accounts";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
@@ -256,32 +256,31 @@ export default async function AgreementPage({
 							)}
 							<RowList className="mt-2">
 								{lines.map((l) => (
-									<li key={l.shareId} className="relative flex flex-wrap items-center gap-3 py-3.5">
-										<PeoplePair compact from={l.debtorId} to={l.creditorId} names={names} />
-										<div className="min-w-0 flex-1 max-[350px]:basis-full">
-											<strong>
-												{open && !stale && !reversal
-													? relation(l)
-													: who(l.debtorId) + " le debía a " + who(l.creditorId)}
-											</strong>
-											<p className="text-ink-muted text-sm">
-												<Link
-													className="hover:text-accent-strong underline underline-offset-4 before:absolute before:inset-0"
-													prefetch={false}
-													href={
-														"/expenses/" +
-														encodeURIComponent(l.expenseId) +
-														(l.deletedAt ? "/history" : "")
-													}
-												>
-													{l.expenseName}
-												</Link>{" "}
-												· {shortDate(l.expenseDate, today)} · De {formatMoney(l.owedMinor)} a{" "}
-												{formatMoney(l.owedMinor - l.amountMinor)}
-											</p>
-										</div>
-										<strong className="ml-auto tabular-nums">−{formatMoney(l.amountMinor)}</strong>
-									</li>
+									<ListRow
+										key={l.shareId}
+										className="max-[350px]:flex-wrap max-[350px]:[&>span:first-child]:basis-full"
+										href={
+											"/expenses/" +
+											encodeURIComponent(l.expenseId) +
+											(l.deletedAt ? "/history" : "")
+										}
+										prefetch={false}
+										leading={
+											<PeoplePair compact from={l.debtorId} to={l.creditorId} names={names} />
+										}
+										title={
+											open && !stale && !reversal
+												? relation(l)
+												: who(l.debtorId) + " le debía a " + who(l.creditorId)
+										}
+										description={
+											<>
+												{l.expenseName} · {shortDate(l.expenseDate, today)} · De{" "}
+												{formatMoney(l.owedMinor)} a {formatMoney(l.owedMinor - l.amountMinor)}
+											</>
+										}
+										amount={"−" + formatMoney(l.amountMinor)}
+									/>
 								))}
 							</RowList>
 						</section>
