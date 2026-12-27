@@ -9,6 +9,8 @@ export interface SplitPart {
 	participantId: string;
 	name: string;
 	amountMinor: number;
+	/** For a preset the proportional value can be a percentage or a weight. */
+	valueLabel?: string;
 }
 
 interface SplitBarProps {
@@ -35,7 +37,7 @@ export function SplitBar({
 			aria-label={label}
 			className={cn("text-ink flex min-w-0 gap-[3px]", thin ? "h-[14px]" : "flex-wrap", className)}
 		>
-			{parts.map(({ participantId, name, amountMinor }) => (
+			{parts.map(({ participantId, name, amountMinor, valueLabel }) => (
 				<li
 					key={participantId}
 					className={cn(
@@ -58,7 +60,7 @@ export function SplitBar({
 					>
 						<span className="[overflow-wrap:anywhere]">{name}</span>
 						<strong className="text-[.9375rem] font-bold [overflow-wrap:break-word] tabular-nums md:text-[1.0625rem]">
-							{formatMoney(amountMinor, currency)}
+							{valueLabel ?? formatMoney(amountMinor, currency)}
 						</strong>
 					</span>
 				</li>

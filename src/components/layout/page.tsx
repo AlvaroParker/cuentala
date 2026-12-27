@@ -13,6 +13,8 @@ interface PageProps {
 	title: ReactNode;
 	children: ReactNode;
 	actions?: ReactNode;
+	/** Something beside the title, such as the person's avatar. */
+	leading?: ReactNode;
 	back?: PageLink | { label: string; onClick: () => void };
 	description?: ReactNode;
 	task?: boolean;
@@ -25,6 +27,7 @@ export function Page({
 	title,
 	children,
 	actions,
+	leading,
 	back,
 	description,
 	task = false,
@@ -80,18 +83,21 @@ export function Page({
 						<div
 							className={cn(
 								"mb-[18px] flex flex-wrap items-center justify-between gap-3",
-								task ? "md:mb-7" : "md:mb-8",
+								task ? "md:mb-7" : description ? "md:mb-[26px]" : "md:mb-8",
 							)}
 						>
-							<div className="min-w-0">
-								<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
-									{title}
-								</h1>
-								{description && (
-									<p className="text-ink-muted mt-2.5 max-w-prose text-[.9375rem] md:text-base">
-										{description}
-									</p>
-								)}
+							<div className="flex min-w-0 basis-full items-center gap-4 md:flex-1 md:basis-[380px]">
+								{leading}
+								<div className="min-w-0">
+									<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+										{title}
+									</h1>
+									{description && (
+										<p className="text-ink-muted mt-2 max-w-[62ch] text-[.9375rem] leading-normal md:text-base">
+											{description}
+										</p>
+									)}
+								</div>
 							</div>
 							{actions}
 						</div>
