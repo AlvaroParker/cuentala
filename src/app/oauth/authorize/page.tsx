@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { redirect } from "next/navigation";
 import { SessionUnavailable } from "@/components/auth/auth-card";
-import { ConsentForm } from "@/components/oauth/consent-form";
+import { ConsentForm, ConsentPanel } from "@/components/oauth/consent-form";
 import { getPageContext } from "@/lib/auth/page";
 import { findOAuthClient } from "@/lib/db/oauth";
 import { getOAuthOrigin } from "@/lib/oauth/metadata";
@@ -34,13 +34,14 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 	}
 	if (context.kind === "no_household") {
 		return (
-			<p className="text-ink-muted mx-auto max-w-xl p-8 text-sm leading-6">
-				Para conectar una aplicación, primero crea una casa o acepta una invitación desde{" "}
-				<Link className="text-accent-strong font-semibold underline" href="/households">
-					Tus casas
-				</Link>
-				.
-			</p>
+			<ConsentPanel title="Primero necesitas una casa">
+				<p className="text-ink-muted mt-2">
+					Para conectar una aplicación, crea una casa o acepta una invitación.
+				</p>
+				<ButtonLink className="mt-5 w-full" href="/households" arrow>
+					Ir a tus casas
+				</ButtonLink>
+			</ConsentPanel>
 		);
 	}
 	const households = context.memberships.map(({ householdId, householdName }) => ({
@@ -56,9 +57,9 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 		origin = getOAuthOrigin();
 	} catch {
 		return (
-			<p className="text-ink-muted mx-auto max-w-xl p-8 text-sm leading-6">
-				No pudimos iniciar la conexión. Vuelve a la aplicación e inténtalo nuevamente.
-			</p>
+			<ConsentPanel title="No pudimos iniciar la conexión">
+				<p className="text-ink-muted mt-2">Vuelve a la aplicación e inténtalo nuevamente.</p>
+			</ConsentPanel>
 		);
 	}
 	const valid =
@@ -75,20 +76,22 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 		(!scopes.includes("offline_access") || client.val.grantTypes.includes("refresh_token"));
 	if (!valid || !scopes || !client.val) {
 		return (
-			<p className="text-ink-muted mx-auto max-w-xl p-8 text-sm leading-6">
-				Esta solicitud de conexión no es válida o ya venció. Vuelve a la aplicación e inicia la
-				conexión nuevamente.
-			</p>
+			<ConsentPanel title="Esta solicitud no es válida o ya venció">
+				<p className="text-ink-muted mt-2">
+					Vuelve a la aplicación e inicia la conexión nuevamente.
+				</p>
+			</ConsentPanel>
 		);
 	}
 	if (!canRequestScopes(client.val, scopes)) {
 		return (
-			<p className="text-ink-muted mx-auto max-w-xl p-8 text-sm leading-6">
-				No se otorgaron permisos.{" "}
-				{draftScopeError(scopes)
-					? "Para editar borradores, la aplicación también debe pedir permiso para leerlos, incluidos los privados. Vuelve a la aplicación para corregir la solicitud."
-					: "La aplicación solicitó permisos que no figuran en su registro. Para pedirlos, debe registrarse de nuevo."}
-			</p>
+			<ConsentPanel title="No se otorgaron permisos">
+				<p className="text-ink-muted mt-2">
+					{draftScopeError(scopes)
+						? "Para editar borradores, la aplicación también debe pedir permiso para leerlos, incluidos los privados. Vuelve a la aplicación para corregir la solicitud."
+						: "La aplicación solicitó permisos que no figuran en su registro. Para pedirlos, debe registrarse de nuevo."}
+				</p>
+			</ConsentPanel>
 		);
 	}
 	return (
