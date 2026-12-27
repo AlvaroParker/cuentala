@@ -1,8 +1,16 @@
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { Page } from "@/components/layout/page";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { MonthStepper } from "@/components/ui/month-stepper";
+import { Notice } from "@/components/ui/notice";
+import { formatMonth } from "@/lib/util/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { StatementBalances, StatementMovements } from "@/components/statements/monthly-statement";
+import {
+	StatementBalances,
+	StatementMovements,
+	StatementAdjustments,
+} from "@/components/statements/monthly-statement";
 import { StatementContents } from "@/components/statements/statement-position";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import {
@@ -21,34 +29,17 @@ function MonthNavigation({ month }: { month: string }) {
 		next.setUTCMonth(date.getUTCMonth() + offset);
 		return "/statements?month=" + next.toISOString().slice(0, 7);
 	};
-	const arrow =
-		"grid size-11 place-items-center rounded-full text-accent-strong hover:bg-accent/10 focus-visible:outline-accent";
+	const label = formatMonth(month);
 	return (
-		<nav
-			aria-label="Mes del estado de cuenta"
-			className="border-line-strong bg-paper flex w-full max-w-xs items-center justify-between rounded-full border p-0.5"
-		>
-			{month === "1000-01" ? (
-				<span className="size-11" />
-			) : (
-				<Link aria-label="Mes anterior" className={arrow} href={adjacent(-1)} scroll={false}>
-					<ChevronLeft aria-hidden size={20} />
-				</Link>
-			)}
-			<time
-				dateTime={month}
-				aria-live="polite"
-				className="text-center font-semibold first-letter:uppercase"
-			>
-				{date.toLocaleDateString("es-CL", { month: "long", year: "numeric", timeZone: "UTC" })}
+		<nav aria-label="Mes del estado de cuenta" className="min-w-0 max-md:w-full">
+			<time className="sr-only" dateTime={month}>
+				{label}
 			</time>
-			{month === "9999-12" ? (
-				<span className="size-11" />
-			) : (
-				<Link aria-label="Mes siguiente" className={arrow} href={adjacent(1)} scroll={false}>
-					<ChevronRight aria-hidden size={20} />
-				</Link>
-			)}
+			<MonthStepper
+				label={label[0].toUpperCase() + label.slice(1)}
+				previous={month === "1000-01" ? null : adjacent(-1)}
+				next={month === "9999-12" ? null : adjacent(1)}
+			/>
 		</nav>
 	);
 }
@@ -70,44 +61,48 @@ export default async function StatementsPage({
 	if (result.ok && !result.val) redirect("/households");
 	const statement = result.ok ? result.val : null;
 	return (
-		<main className="mx-auto max-w-5xl px-4 pt-3 pb-10 text-sm leading-6 [overflow-wrap:anywhere] sm:px-7 sm:pt-6 lg:px-10 max-lg:[&_a]:scroll-mb-28 max-lg:[&_summary]:scroll-mb-28">
-			<div className="text-ink-muted flex items-center justify-between">
-				<Link className="hover:text-ink inline-flex min-h-11 items-center gap-2" href="/">
-					<ArrowLeft aria-hidden size={16} />
-					Resumen
-				</Link>
-				{/* It stays in place on the current month, so following it does not lose the focus. */}
-				<Link
-					aria-current={month === current ? "page" : undefined}
-					className="text-accent-strong aria-[current]:text-ink-muted inline-flex min-h-11 items-center font-semibold hover:underline aria-[current]:font-normal"
-					href="/statements"
-					scroll={false}
-				>
-					Mes actual
-				</Link>
-			</div>
-			<header className="mt-2 flex flex-wrap items-center justify-between gap-4">
-				<h1 className="font-display text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
-					Estado de cuenta
-				</h1>
-				<MonthNavigation month={month} />
-			</header>
-			{statement ? (
-				<StatementContents key={month}>
-					<p className="text-ink-muted mt-4">
-						Usamos los datos de hoy. Las correcciones cambian los meses anteriores.
-					</p>
-					<StatementBalances statement={statement} />
-					<StatementMovements statement={statement} />
-				</StatementContents>
-			) : (
-				<p className="text-ink-muted mt-4" role="alert">
-					{mismatch
-						? "Una parte indica que se le debe a otra persona distinta de quien pagó el gasto. No podemos calcular el saldo con certeza."
-						: "Hay gastos en otra moneda. Para no sumarlos como pesos chilenos, no mostramos este estado de cuenta."}{" "}
-					Revisa los registros originales con quien administra la casa.
-				</p>
-			)}
-		</main>
+		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+			<Page back={{ href: "/", label: "Volver" }} title={null} className="[overflow-wrap:anywhere]">
+				<header className="mb-5 flex flex-wrap items-center justify-between gap-3 md:mb-7">
+					<div>
+						<h1 className="font-display text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+							Estado de cuenta
+						</h1>
+						<p className="text-ink-muted mt-2 text-[.9375rem] md:text-base">
+							Con los datos de hoy. Las correcciones cambian los meses anteriores.
+						</p>
+					</div>
+					<div className="flex max-w-full flex-wrap items-center gap-x-4 max-md:w-full max-md:justify-end">
+						<MonthNavigation month={month} />
+						<Link
+							href="/statements"
+							scroll={false}
+							aria-current={month === current ? "page" : undefined}
+							className="aria-[current]:text-ink-muted inline-flex min-h-11 items-center text-[.9375rem] font-bold hover:underline"
+						>
+							Mes actual
+						</Link>
+					</div>
+				</header>
+				{statement ? (
+					<StatementContents key={month}>
+						<div className="grid grid-cols-1 items-start gap-8 text-[.9375rem] md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 md:text-base lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+							<div className="grid min-w-0 gap-12">
+								<StatementBalances statement={statement} />
+								<StatementAdjustments statement={statement} />
+							</div>
+							<StatementMovements statement={statement} />
+						</div>
+					</StatementContents>
+				) : (
+					<Notice tone="pending" role="alert">
+						{mismatch
+							? "Una parte indica que se le debe a otra persona distinta de quien pagó el gasto. No podemos calcular el saldo con certeza."
+							: "Hay gastos en otra moneda. Para no sumarlos como pesos chilenos, no mostramos este estado de cuenta."}{" "}
+						Revisa los registros originales con quien administra la casa.
+					</Notice>
+				)}
+			</Page>
+		</HouseholdMain>
 	);
 }

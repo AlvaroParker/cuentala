@@ -1,3 +1,8 @@
+import { Avatar } from "@/components/ui/avatar";
+import { RowList, ListRow } from "@/components/ui/list-row";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Panel, HeroAmount } from "@/components/ui/panel";
+import { BRAND } from "@/lib/const/brand";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { priorReleaseWarning } from "@/components/transfers/notice";
@@ -18,11 +23,10 @@ type Line = MonthlyStatement["counterparties"][number]["lines"][number];
 type Application = Line["applications"][number];
 type Offset = MonthlyStatement["offsetChanges"][number];
 
-const heading = "font-display text-2xl font-semibold leading-tight";
+const heading = "font-display text-[1.5625rem] md:text-[1.75rem] leading-[1.08]";
 const personHeading = "pt-3 font-semibold leading-5";
-const hint = "text-ink-muted leading-5";
-const disclosure =
-	"text-accent-strong scroll-mt-6 cursor-pointer py-3 font-semibold hover:underline focus-visible:outline-accent";
+const hint = "text-ink-muted text-sm leading-5";
+const disclosure = "scroll-mt-6 cursor-pointer py-3 font-bold hover:underline";
 const link =
 	"decoration-line-strong hover:decoration-accent scroll-mt-24 underline underline-offset-4";
 
@@ -74,7 +78,7 @@ function PaymentLink({
 		>
 			{paidOn ? (
 				<>
-					Pago del <span className="whitespace-nowrap">{date(paidOn)}</span>
+					Pago del <span className="[overflow-wrap:anywhere]">{date(paidOn)}</span>
 				</>
 			) : (
 				"Pago sin fecha"
@@ -121,7 +125,7 @@ function OffsetLink({ offset }: { offset: Offset }) {
 				href={"/settlements/" + encodeURIComponent(offset.settlementId)}
 				prefetch={false}
 			>
-				{label} <span className="whitespace-nowrap">{date(day)}</span>
+				{label} <span className="[overflow-wrap:anywhere]">{date(day)}</span>
 				<span className="sr-only">
 					{" "}
 					por {money(offset.amountMinor)} para {offset.expenseName}
@@ -139,7 +143,7 @@ function BalanceValue({ value }: { value: Balance }) {
 	return (
 		<span className="text-pending-strong">
 			Incierto
-			<span className="block text-xs font-medium">
+			<span className="block text-sm font-medium">
 				{money(value.minimumMinor)} a {money(value.beforeUndatedMinor)}
 			</span>
 		</span>
@@ -157,7 +161,7 @@ function Amount({
 	value: ReactNode;
 }) {
 	return (
-		<div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-1", className)}>
+		<div className={cn("flex flex-wrap justify-between gap-x-4 py-1", className)}>
 			<dt>{children}</dt>
 			<dd className="text-right font-semibold">{value}</dd>
 		</div>
@@ -167,7 +171,7 @@ function Amount({
 /** A short label and amount inside a sentence, which wrap together. */
 function Labeled({ children, value }: { children: ReactNode; value: number }) {
 	return (
-		<span className="whitespace-nowrap">
+		<span className="[overflow-wrap:anywhere]">
 			{children} {money(value)}
 		</span>
 	);
@@ -176,24 +180,24 @@ function Labeled({ children, value }: { children: ReactNode; value: number }) {
 function BalanceTable({ statement }: Props) {
 	const { owed, due } = statement;
 	return (
-		<table className="w-full table-fixed text-right tabular-nums [&_td]:py-1.5 [&_td]:pl-1 sm:[&_td]:py-2 [&_th]:py-1.5 sm:[&_th]:py-2">
+		<table className="w-full table-fixed text-right text-sm tabular-nums sm:text-[.9375rem] [&_td]:py-3 [&_td]:pr-1 md:[&_td]:pr-2.5 [&_th]:py-3">
 			<caption className="sr-only">Saldos del mes en pesos chilenos</caption>
 			<thead>
 				<tr className="border-line border-b">
-					<th scope="col" className="text-left">
-						Saldos
+					<th scope="col" className="w-[40%] text-left">
+						<span className="sr-only">Saldos</span>
 					</th>
-					<th scope="col" className="text-accent-strong">
+					<th scope="col" className="text-danger pr-1 md:pr-2.5">
 						Debes
 					</th>
-					<th scope="col" className="text-positive-strong">
+					<th scope="col" className="text-positive pr-1 md:pr-2.5">
 						Te deben
 					</th>
 				</tr>
 			</thead>
-			<tbody className="[&_th]:text-left [&_th]:font-normal">
+			<tbody className="divide-line divide-y [&_th]:text-left [&_th]:font-normal">
 				<tr>
-					<th scope="row">Saldo inicial</th>
+					<th scope="row">Al empezar el mes</th>
 					<td>
 						<BalanceValue value={owed.opening} />
 					</td>
@@ -251,9 +255,9 @@ function BalanceTable({ statement }: Props) {
 				)}
 			</tbody>
 			<tfoot>
-				<tr className="border-line-strong border-t font-bold sm:text-lg">
+				<tr className="border-ink border-t-2 text-lg font-bold md:text-xl">
 					<th scope="row" className="text-left">
-						Saldo final
+						Al cierre
 					</th>
 					<td>
 						<BalanceValue value={owed.closing} />
@@ -355,7 +359,7 @@ function Explanation({ direction, statement }: Props & { direction: "owed" | "du
 				)}
 			</dl>
 			{undated.length > 0 && (
-				<div className="text-pending-strong bg-pending/10 mt-1 rounded-lg px-3 py-2">
+				<div className="text-pending-strong bg-peach mt-1 rounded-lg px-3 py-2">
 					<dl>
 						<Amount value={money(closing.undatedMinor)}>Pagado sin fecha conocida</Amount>
 					</dl>
@@ -471,13 +475,13 @@ function ExpenseBalance({ line, statement }: Props & { line: Line }) {
 							.map((a) => (
 								<span key={a.allocationId + ":" + a.effectiveOn}>
 									<AppliedPayment application={a} expense={share.name} />{" "}
-									<span className="whitespace-nowrap">−{money(a.amountMinor)}</span>
+									<span className="[overflow-wrap:anywhere]">−{money(a.amountMinor)}</span>
 								</span>
 							))}
 						{offsets.map((offset) => (
 							<span key={offset.settlementId}>
 								<OffsetLink offset={offset} />{" "}
-								<span className="whitespace-nowrap">−{money(offset.amountMinor)}</span>
+								<span className="[overflow-wrap:anywhere]">−{money(offset.amountMinor)}</span>
 							</span>
 						))}
 						{closing.undatedMinor > 0 && (
@@ -519,32 +523,38 @@ export function StatementBalances({ statement }: Props) {
 		);
 	});
 	return (
-		<section
-			aria-label="Saldos del mes"
-			className="border-line bg-paper mt-5 rounded-2xl border px-4 py-3 sm:px-6 sm:py-4"
-		>
+		<section aria-label="Saldos del mes" className="border-line min-w-0 border-b">
 			<BalanceTable statement={statement} />
-			{explained.length > 0 && (
-				<div
-					className={cn(
-						"border-line mt-2 grid gap-x-10 gap-y-3 border-t pt-3",
-						explained.length > 1 && "md:grid-cols-2",
-					)}
+			{(explained.length > 0 || counterparties.length > 0) && (
+				<Disclosure
+					data-statement="by-expense"
+					summary="Ver por gasto"
+					open={
+						statement.owed.closing.amountMinor === null ||
+						statement.due.closing.amountMinor === null
+					}
 				>
-					{explained.map((direction) => (
-						<Explanation direction={direction} key={direction} statement={statement} />
-					))}
-				</div>
-			)}
-			{counterparties.length > 0 && (
-				<details className="border-line mt-1 border-t" data-statement="people">
-					<summary className={disclosure}>Ver saldo por persona</summary>
-					<p className={cn(hint, "mb-3 max-w-prose")}>
-						Lo que debes y lo que te deben se mantienen por separado.
-					</p>
+					{explained.length > 0 && (
+						<div
+							className={cn(
+								"border-line mt-2 grid gap-x-10 gap-y-3 border-t pt-3",
+								explained.length > 1 && "xl:grid-cols-2",
+							)}
+						>
+							{explained.map((direction) => (
+								<Explanation direction={direction} key={direction} statement={statement} />
+							))}
+						</div>
+					)}
+
 					{counterparties.map((other) => (
 						<section key={other.participantId} className="border-line border-t py-4">
-							<h2 className="font-display text-xl leading-tight font-semibold">
+							<h2 className="flex items-center gap-3 font-bold">
+								<Avatar
+									size={40}
+									name={person(statement, other.participantId)}
+									participantId={other.participantId}
+								/>
 								{person(statement, other.participantId)}
 							</h2>
 							<dl className="mt-1 font-semibold">
@@ -560,7 +570,31 @@ export function StatementBalances({ statement }: Props) {
 							</ul>
 						</section>
 					))}
-				</details>
+				</Disclosure>
+			)}
+			{counterparties.length > 0 && (
+				<Disclosure data-statement="people" summary="Ver por persona" open>
+					<RowList className="border-b-0">
+						{counterparties.flatMap((other) => {
+							const name = person(statement, other.participantId);
+							const sides = [
+								{ label: "Le debes al cierre", balance: other.owed.closing },
+								{ label: "Te debe al cierre", balance: other.due.closing },
+							].filter(({ balance }) => balance.amountMinor !== 0);
+							if (!sides.length)
+								sides.push({ label: "Al día al cierre", balance: other.owed.closing });
+							return sides.map(({ label, balance }) => (
+								<ListRow
+									key={other.participantId + label}
+									leading={<Avatar participantId={other.participantId} name={name} size={40} />}
+									title={name}
+									description={label}
+									amount={<BalanceValue value={balance} />}
+								/>
+							));
+						})}
+					</RowList>
+				</Disclosure>
 			)}
 		</section>
 	);
@@ -824,119 +858,120 @@ function atLeast(value: number, incomplete: boolean) {
 
 export function StatementMovements({ statement: s }: Props) {
 	const purchases = Map.groupBy(s.purchases, ({ payerId }) => payerId);
-	const offsets = Map.groupBy(s.offsetChanges, ({ settlementId }) => settlementId);
 	return (
-		<>
-			<div className="mt-8 grid gap-7 md:grid-cols-2 md:gap-10">
-				<section className="min-w-0">
-					<h2 className={heading}>Gastos del mes</h2>
-					<p className={hint}>Según la fecha del gasto.</p>
-					<dl className="mt-3">
-						<Amount value={money(s.consumptionMinor)}>Tu consumo</Amount>
-						<Amount value={money(s.paidUpfrontMinor)}>Pagaste en total</Amount>
-						<Amount value={money(s.due.incurredMinor)}>Adelantaste por otros</Amount>
-					</dl>
-					{!s.purchases.length ? (
-						<p className="text-ink-muted mt-3">No participaste en gastos este mes.</p>
-					) : (
-						<details className="border-line mt-2 border-t" data-statement="expenses">
-							<summary className={disclosure}>Ver gastos ({s.purchases.length})</summary>
-							{[...purchases].map(([payerId, paid]) => (
-								<div key={payerId}>
-									<h3 className={personHeading}>
-										{payerId === s.participantId ? "Pagaste tú" : "Pagó " + person(s, payerId)}
-									</h3>
-									<ul className="divide-line divide-y">
-										{paid.map((p) => (
-											<li key={p.expenseId} className="py-3">
-												<ExpenseLink id={p.expenseId} name={p.name} /> · {date(p.expenseDate)}
-												<p className="flex flex-wrap gap-x-4">
-													<Labeled value={p.totalMinor}>Total</Labeled>
-													<Labeled value={p.consumptionMinor}>Tu parte</Labeled>
-												</p>
-											</li>
-										))}
-									</ul>
-								</div>
-							))}
-						</details>
-					)}
-				</section>
-				<section className="min-w-0">
-					<h2 className={heading}>Pagos del mes</h2>
-					<p className={hint}>Según la fecha de pago informada.</p>
-					<dl className="mt-3">
-						<Amount value={atLeast(s.sent.datedMinor, s.sent.datedAmountIncomplete)}>
-							Enviaste
-						</Amount>
-						<Amount value={atLeast(s.received.datedMinor, s.received.datedAmountIncomplete)}>
-							Recibiste
-						</Amount>
-					</dl>
-					{(s.undated.length > 0 ||
-						s.owed.closing.undatedMinor > 0 ||
-						s.due.closing.undatedMinor > 0) && (
-						<p className="text-pending-strong py-1">Se excluyen los pagos sin fecha.</p>
-					)}
-					{!s.cash.length ? (
-						<p className="text-ink-muted mt-3">No hay pagos con fecha de este mes.</p>
-					) : (
-						<details className="border-line mt-2 border-t" data-statement="cash">
-							<summary className={disclosure}>Ver pagos ({s.cash.length})</summary>
-							<PaymentsByPerson payments={s.cash} statement={s}>
-								{(payment) => <Payment payment={payment} statement={s} />}
-							</PaymentsByPerson>
-						</details>
-					)}
-				</section>
-			</div>
-			<section className="border-line mt-7 border-t pt-6">
-				<h2 className={heading}>Ajustes y reversas</h2>
-				<p className="text-ink-muted mt-1 max-w-prose">
-					Corregir un gasto o usar saldo a favor cambia la deuda sin mover dinero otra vez.
-				</p>
-				{!s.adjustments.length && !s.changes.length && !offsets.size ? (
-					<p className="mt-2">Sin ajustes registrados este mes.</p>
+		<div className="grid min-w-0 gap-7">
+			<Panel tone="blush">
+				<div>
+					<h2 className={heading}>Tu consumo</h2>
+					<HeroAmount className="mt-2 text-[2.625rem] leading-none md:text-[2.75rem]">
+						{money(s.consumptionMinor)}
+					</HeroAmount>
+				</div>
+				<dl className="divide-line-strong mt-3 divide-y [&>div]:py-3">
+					<Amount value={money(s.paidUpfrontMinor)}>Pagaste en total</Amount>
+					<Amount value={money(s.due.incurredMinor)}>Adelantaste por otros</Amount>
+				</dl>
+				{!s.purchases.length ? (
+					<p className="text-ink-muted mt-3">No participaste en gastos este mes.</p>
 				) : (
-					<details data-statement="changes">
-						<summary className={disclosure}>Ver cambios registrados este mes</summary>
-						<ul className="divide-line divide-y">
-							{[...offsets].map(([id, lines]) => (
-								<OffsetChange key={id} lines={lines} statement={s} />
-							))}
-							{s.changes.map((c) => (
-								<Change key={c.eventId} statement={s} change={c} />
-							))}
-						</ul>
-						<PaymentsByPerson payments={s.adjustments} statement={s}>
-							{(payment) => <Payment adjustment payment={payment} statement={s} />}
-						</PaymentsByPerson>
-					</details>
+					<Disclosure data-statement="expenses" summary={`Ver gastos (${s.purchases.length})`}>
+						{[...purchases].map(([payerId, paid]) => (
+							<div key={payerId}>
+								<h3 className={personHeading}>
+									{payerId === s.participantId ? "Pagaste tú" : "Pagó " + person(s, payerId)}
+								</h3>
+								<ul className="divide-line divide-y">
+									{paid.map((p) => (
+										<li key={p.expenseId} className="py-3">
+											<ExpenseLink id={p.expenseId} name={p.name} /> · {date(p.expenseDate)}
+											<p className="flex flex-wrap gap-x-4">
+												<Labeled value={p.totalMinor}>Total</Labeled>
+												<Labeled value={p.consumptionMinor}>Tu parte</Labeled>
+											</p>
+										</li>
+									))}
+								</ul>
+							</div>
+						))}
+					</Disclosure>
 				)}
-				{s.undated.length > 0 && (
-					<details className="border-line mt-3 border-t" data-statement="undated">
-						<summary className={disclosure}>
-							Pagos sin fecha registrados este mes ({s.undated.length})
-						</summary>
-						<p className={hint}>
-							Estos montos corresponden a lo anotado en Cuentala. Como no conocemos la fecha de las
-							transferencias, quedan fuera del dinero enviado y recibido del mes.
-						</p>
-						<dl className="mt-3">
-							<Amount value={money(s.sent.undatedMinor)}>Registros de envío</Amount>
-							<Amount value={money(s.received.undatedMinor)}>Registros de recepción</Amount>
-						</dl>
-						{(s.sent.undatedAmountIncomplete || s.received.undatedAmountIncomplete) && (
-							<p className="text-pending-strong">
-								Hay registros incompletos. Solo sumamos los montos documentados.
-							</p>
-						)}
-						<PaymentsByPerson payments={s.undated} statement={s}>
+			</Panel>
+			<section className="min-w-0">
+				<h2 className={heading}>Pagos del mes</h2>
+				<dl className="divide-line border-line mt-1 divide-y border-t [&>div]:py-3">
+					<Amount value={atLeast(s.sent.datedMinor, s.sent.datedAmountIncomplete)}>Enviaste</Amount>
+					<Amount value={atLeast(s.received.datedMinor, s.received.datedAmountIncomplete)}>
+						Recibiste
+					</Amount>
+				</dl>
+				{(s.undated.length > 0 ||
+					s.owed.closing.undatedMinor > 0 ||
+					s.due.closing.undatedMinor > 0) && (
+					<p className="text-pending-strong py-1">Se excluyen los pagos sin fecha.</p>
+				)}
+				{!s.cash.length ? (
+					<p className="text-ink-muted mt-3">No hay pagos con fecha de este mes.</p>
+				) : (
+					<Disclosure data-statement="cash" summary={`Ver pagos (${s.cash.length})`}>
+						<PaymentsByPerson payments={s.cash} statement={s}>
 							{(payment) => <Payment payment={payment} statement={s} />}
 						</PaymentsByPerson>
-					</details>
+					</Disclosure>
 				)}
 			</section>
-		</>
+		</div>
+	);
+}
+
+export function StatementAdjustments({ statement: s }: Props) {
+	const offsets = Map.groupBy(s.offsetChanges, ({ settlementId }) => settlementId);
+	return (
+		<section className="min-w-0">
+			<h2 className={heading}>Ajustes y reversas</h2>
+			<p className="text-ink-muted mt-1 text-sm">
+				Corregir un gasto o usar saldo a favor cambia la deuda sin mover plata otra vez.
+			</p>
+			{!s.adjustments.length && !s.changes.length && !offsets.size ? (
+				<p className="mt-2">Sin ajustes registrados este mes.</p>
+			) : (
+				<details data-statement="changes">
+					<summary className={disclosure}>Ver cambios registrados este mes</summary>
+					<ul className="divide-line divide-y">
+						{[...offsets].map(([id, lines]) => (
+							<OffsetChange key={id} lines={lines} statement={s} />
+						))}
+						{s.changes.map((c) => (
+							<Change key={c.eventId} statement={s} change={c} />
+						))}
+					</ul>
+					<PaymentsByPerson payments={s.adjustments} statement={s}>
+						{(payment) => <Payment adjustment payment={payment} statement={s} />}
+					</PaymentsByPerson>
+				</details>
+			)}
+			{s.undated.length > 0 && (
+				<details className="border-line mt-3 border-t" data-statement="undated">
+					<summary className={disclosure}>
+						Pagos sin fecha registrados este mes ({s.undated.length})
+					</summary>
+					<p className={hint}>
+						Estos montos corresponden a lo anotado en {BRAND.name}. Como no conocemos la fecha de
+						las transferencias, quedan fuera del dinero enviado y recibido del mes.
+					</p>
+					<dl className="mt-3">
+						<Amount value={money(s.sent.undatedMinor)}>Registros de envío</Amount>
+						<Amount value={money(s.received.undatedMinor)}>Registros de recepción</Amount>
+					</dl>
+					{(s.sent.undatedAmountIncomplete || s.received.undatedAmountIncomplete) && (
+						<p className="text-pending-strong">
+							Hay registros incompletos. Solo sumamos los montos documentados.
+						</p>
+					)}
+					<PaymentsByPerson payments={s.undated} statement={s}>
+						{(payment) => <Payment payment={payment} statement={s} />}
+					</PaymentsByPerson>
+				</details>
+			)}
+		</section>
 	);
 }
