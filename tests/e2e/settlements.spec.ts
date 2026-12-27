@@ -43,6 +43,10 @@ async function createHousehold(page: Page, request: APIRequestContext, browser: 
 	await admin.close();
 	await page.getByRole("link", { name: "Simplificar deudas" }).click();
 	await expect(page.getByText(/No hay deudas pendientes en la casa/)).toBeVisible();
+	if ((page.viewportSize()?.width ?? 0) < 768) {
+		await page.getByRole("link", { name: "Volver", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "Casa del sur", level: 1 })).toBeVisible();
+	}
 	await expect(page.getByRole("button", { name: /Casa actual: Casa del sur/ })).toBeVisible();
 	const beto = await invite("Beto");
 	const caro = await invite("Carolina");
@@ -148,7 +152,7 @@ test("an offset needs every answer and losing the proposal response cannot repea
 		await other.goto(`${url}?aviso=guardado`);
 		await expect(other.getByText("Tu aceptación quedó registrada.")).toHaveCount(0);
 		await expect(other.getByRole("heading", { name: "Falta tu respuesta" })).toBeVisible();
-		await other.getByRole("button", { name: "Revisar y aceptar" }).click();
+		await other.getByRole("button", { name: "Aceptar acuerdo" }).click();
 		await other.getByRole("dialog").getByRole("button", { name: "Aceptar compensación" }).click();
 		await expect(other.getByRole("heading", { name: "Compensación aplicada" })).toBeVisible();
 		await expect(other.getByRole("status")).toBeFocused();
@@ -184,7 +188,7 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 	await breakdowns.first().press("Enter");
 	await breakdowns.last().press("Enter");
 	await expect(plan.getByText(/elige cuál proponer primero/)).toBeVisible();
-	const choices = plan.getByRole("button", { name: /Proponer pago/ });
+	const choices = plan.getByRole("button", { name: /Proponer acuerdo/ });
 	await expect(choices).toHaveCount(2);
 	await choices.first().click();
 	const dialog = page.getByRole("dialog");
@@ -192,6 +196,11 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 	await dialog.getByRole("button", { name: "Proponer y aceptar" }).click();
 	await expect(page.getByRole("heading", { name: "Faltan respuestas" })).toBeVisible();
 	const path = new URL(page.url()).pathname;
+	await expect(page.getByText("Aceptaste", { exact: true })).toBeVisible();
+	await expect(page.getByText("Falta que Beto responda")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Retirar propuesta" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Aceptar acuerdo" })).toHaveCount(0);
+	await expect(page.getByLabel("Fecha de la transferencia")).toHaveCount(0);
 	await page.goto("/settlements");
 	await breakdowns.last().press("Enter");
 	await expect(plan.getByText(/tiene una propuesta en curso/)).toBeVisible();
@@ -205,7 +214,13 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 		] as const) {
 			await signIn(other, actor.username);
 			await other.goto(path);
-			await other.getByRole("button", { name: "Revisar y aceptar" }).click();
+			await expect(other.getByRole("button", { name: "Retirar propuesta" })).toHaveCount(0);
+			await expect(
+				other.getByText("Esperen a que todos acepten antes de transferir dinero.", {
+					exact: false,
+				}),
+			).toBeVisible();
+			await other.getByRole("button", { name: "Aceptar acuerdo" }).click();
 			await other.getByRole("dialog").getByRole("button", { name: "Aceptar propuesta" }).click();
 			await expect(other.getByRole("status")).toBeFocused();
 			await expect(other.getByLabel("Fecha de la transferencia")).toHaveCount(0);
@@ -214,7 +229,7 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 		await page.getByRole("link", { name: "Revisar pago acordado" }).click();
 		await expect(page.getByRole("heading", { name: "Falta revisar el pago" })).toBeVisible();
 		await page.getByLabel("Fecha de la transferencia").fill("2026-07-12");
-		await page.getByRole("button", { name: "Revisar pago" }).click();
+		await page.getByRole("button", { name: "Ya transferí " + firstAmount }).click();
 		await expect(dialog).toContainText(`${firstAmount} a Carolina`);
 		await expectNoHorizontalOverflow(page, "redirect payment");
 		await expectNoAccessibilityViolations(page, "redirect payment");
@@ -247,7 +262,7 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 		await expect(breakdowns).toHaveCount(1);
 		await expect(breakdowns).toContainText(firstAmount === "$30.000" ? "$20.000" : "$30.000");
 		await breakdowns.press("Enter");
-		await expect(plan.getByRole("button", { name: /Proponer pago/ })).toBeVisible();
+		await expect(plan.getByRole("button", { name: /Proponer acuerdo/ })).toBeVisible();
 	} finally {
 		await Promise.all([middle.close(), last.close()]);
 	}

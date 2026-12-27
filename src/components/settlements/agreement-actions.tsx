@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { Err } from "ts-results";
@@ -120,8 +120,38 @@ export function ConfirmDialog({
 		if (refused && open) actions.current?.querySelector("button")?.focus();
 	}, [open, refused]);
 	return (
-		<Dialog description={description} onClose={onClose} open={open} scrollableReview title={title}>
-			<div className="grid gap-4 text-sm leading-6">
+		<Dialog
+			description={description}
+			onClose={onClose}
+			open={open}
+			scrollableReview
+			size="lg"
+			title={title}
+			actions={
+				<div
+					className="flex w-full flex-col gap-2.5 md:flex-row-reverse md:flex-wrap"
+					ref={actions}
+				>
+					{!refused && (
+						<Button
+							loading={pending}
+							loadingLabel="Guardando…"
+							onClick={(event) => {
+								if (gesture.accept(event)) onConfirm();
+							}}
+							onPointerDown={gesture.onPointerDown}
+							variant={variant}
+						>
+							{confirmLabel}
+						</Button>
+					)}
+					<Button disabled={pending} onClick={onClose} variant="secondary">
+						{refused ? "Cerrar" : "Cancelar"}
+					</Button>
+				</div>
+			}
+		>
+			<div className="grid gap-4 text-[.9375rem] leading-6">
 				{children}
 				<div aria-live="polite" className="empty:hidden">
 					{failure ? (
@@ -134,26 +164,6 @@ export function ConfirmDialog({
 							Esto cambió mientras lo revisabas. Cierra para ver la versión actual.
 						</p>
 					) : null}
-				</div>
-				<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" ref={actions}>
-					<Button disabled={pending} onClick={onClose} variant="ghost">
-						{refused ? "Cerrar" : "Cancelar"}
-					</Button>
-					{refused ? null : (
-						<Button
-							disabled={pending}
-							onClick={(event) => {
-								if (gesture.accept(event)) onConfirm();
-							}}
-							onPointerDown={gesture.onPointerDown}
-							variant={variant}
-						>
-							{pending ? (
-								<LoaderCircle aria-hidden className="motion-safe:animate-spin" size={16} />
-							) : null}
-							{confirmLabel}
-						</Button>
-					)}
 				</div>
 			</div>
 		</Dialog>
@@ -243,9 +253,15 @@ export function ProposeAgreement({
 					reset();
 					setReviewed({ ...review, token });
 				}}
-				variant="secondary"
+				variant={reversal ? "secondary" : "primary"}
 			>
-				{!reversal ? title : review.recipient ? "Proponer deshacerlo" : "Proponer deshacerla"}
+				{!reversal
+					? redirect
+						? "Proponer acuerdo"
+						: title
+					: review.recipient
+						? "Proponer deshacerlo"
+						: "Proponer deshacerla"}
 				{context ? <span className="sr-only"> {context}</span> : null}
 			</Button>
 			<ConfirmDialog
@@ -288,10 +304,10 @@ export function ProposeAgreement({
 	);
 }
 
-const triggers: Record<Decision, { label: string; variant: "primary" | "secondary" }> = {
-	agree: { label: "Revisar y aceptar", variant: "primary" },
-	decline: { label: "Rechazar", variant: "secondary" },
-	withdraw: { label: "Retirar propuesta", variant: "secondary" },
+const triggers: Record<Decision, { label: string; variant: "primary" | "secondary" | "text" }> = {
+	agree: { label: "Aceptar acuerdo", variant: "primary" },
+	decline: { label: "No acepto", variant: "secondary" },
+	withdraw: { label: "Retirar propuesta", variant: "text" },
 	close: { label: "Cerrar propuesta", variant: "secondary" },
 };
 
@@ -448,6 +464,7 @@ export function AgreementResponse({
 						}}
 						variant={triggers[decision].variant}
 					>
+						{decision === "agree" && <Check size={18} aria-hidden />}
 						{triggers[decision].label}
 					</Button>
 				))}
