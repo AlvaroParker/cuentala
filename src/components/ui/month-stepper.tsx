@@ -5,6 +5,8 @@ import { cn } from "@/lib/util/cn";
 type Step = string | (() => void) | null;
 interface MonthStepperProps {
 	label: string;
+	onChoose?: () => void;
+	disabled?: boolean;
 	previous: Step;
 	next: Step;
 	className?: string;
@@ -33,7 +35,14 @@ function StepControl({ step, forward = false }: { step: Step; forward?: boolean 
 	);
 }
 
-export function MonthStepper({ label, previous, next, className }: MonthStepperProps) {
+export function MonthStepper({
+	label,
+	previous,
+	next,
+	className,
+	onChoose,
+	disabled,
+}: MonthStepperProps) {
 	return (
 		<div
 			className={cn(
@@ -41,14 +50,26 @@ export function MonthStepper({ label, previous, next, className }: MonthStepperP
 				className,
 			)}
 		>
-			<StepControl step={previous} />
+			<StepControl step={disabled ? null : previous} />
 			<span
 				aria-live="polite"
 				className="min-w-0 text-center [overflow-wrap:anywhere] md:min-w-[142px]"
 			>
-				{label}
+				{onChoose ? (
+					<button
+						type="button"
+						aria-label={"Cambiar mes, " + label}
+						className="hover:bg-blush min-h-11 w-full rounded-full"
+						onClick={onChoose}
+						disabled={disabled}
+					>
+						{label}
+					</button>
+				) : (
+					label
+				)}
 			</span>
-			<StepControl step={next} forward />
+			<StepControl step={disabled ? null : next} forward />
 		</div>
 	);
 }

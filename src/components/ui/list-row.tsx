@@ -3,12 +3,11 @@ import Link from "next/link";
 import type { ReactNode, ComponentProps } from "react";
 import { cn } from "@/lib/util/cn";
 
-interface DiscProps {
-	icon: LucideIcon;
+type DiscProps = {
 	size?: number;
 	tone?: "paper" | "blush" | "peach" | "mint";
 	className?: string;
-}
+} & ({ icon: LucideIcon; children?: never } | { children: ReactNode; icon?: never });
 
 const backgrounds = {
 	paper: "bg-paper-strong",
@@ -17,7 +16,13 @@ const backgrounds = {
 	mint: "bg-mint",
 };
 
-export function IconDisc({ icon: Icon, size = 44, tone = "paper", className }: DiscProps) {
+export function IconDisc({
+	icon: Icon,
+	children,
+	size = 44,
+	tone = "paper",
+	className,
+}: DiscProps) {
 	return (
 		<span
 			aria-hidden
@@ -28,7 +33,7 @@ export function IconDisc({ icon: Icon, size = 44, tone = "paper", className }: D
 			)}
 			style={{ width: size, height: size }}
 		>
-			<Icon size={Math.round(size * 0.47)} />
+			{Icon ? <Icon size={Math.round(size * 0.47)} /> : children}
 		</span>
 	);
 }

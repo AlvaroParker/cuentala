@@ -1,6 +1,6 @@
 import { ArrowLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/util/cn";
 
 interface PageLink {
@@ -12,7 +12,8 @@ interface PageProps {
 	title: ReactNode;
 	children: ReactNode;
 	actions?: ReactNode;
-	back?: PageLink;
+	back?: PageLink | { label: string; onClick: () => void };
+	description?: ReactNode;
 	task?: boolean;
 	width?: number;
 	className?: string;
@@ -24,6 +25,7 @@ export function Page({
 	children,
 	actions,
 	back,
+	description,
 	task = false,
 	width = 1184,
 	className,
@@ -35,14 +37,25 @@ export function Page({
 					data-page-back=""
 					className="bg-blush flex min-h-[62px] items-center justify-between gap-3 pr-3 pl-3.5 md:mx-auto md:w-[calc(100%-48px)] md:max-w-[1184px] md:bg-transparent md:px-0 md:pt-[18px] lg:w-[calc(100%-64px)]"
 				>
-					<ButtonLink
-						variant="text"
-						className="px-2 text-base md:px-0 md:text-[.9375rem]"
-						href={back.href}
-					>
-						<ArrowLeft aria-hidden size={18} />
-						{back.label}
-					</ButtonLink>
+					{"onClick" in back ? (
+						<Button
+							variant="text"
+							className="px-2 text-base md:px-0 md:text-[.9375rem]"
+							onClick={back.onClick}
+						>
+							<ArrowLeft aria-hidden size={18} />
+							{back.label}
+						</Button>
+					) : (
+						<ButtonLink
+							variant="text"
+							className="px-2 text-base md:px-0 md:text-[.9375rem]"
+							href={back.href}
+						>
+							<ArrowLeft aria-hidden size={18} />
+							{back.label}
+						</ButtonLink>
+					)}
 					<ButtonLink
 						aria-label="Cerrar y volver al resumen"
 						href="/"
@@ -68,9 +81,16 @@ export function Page({
 							task ? "md:mb-7" : "md:mb-8",
 						)}
 					>
-						<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
-							{title}
-						</h1>
+						<div className="min-w-0">
+							<h1 className="font-display min-w-0 text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">
+								{title}
+							</h1>
+							{description && (
+								<p className="text-ink-muted mt-2.5 max-w-prose text-[.9375rem] md:text-base">
+									{description}
+								</p>
+							)}
+						</div>
 						{actions}
 					</div>
 					{children}
