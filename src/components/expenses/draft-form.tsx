@@ -974,7 +974,7 @@ function DraftForm({
 					</p>
 				) : null}
 
-				<div className="grid min-w-0 gap-2">
+				<div className="@container grid min-w-0 gap-2">
 					<p
 						className="text-ink-muted min-h-5 flex-1 text-sm outline-none"
 						ref={statusRef}
@@ -989,7 +989,7 @@ function DraftForm({
 									? "Tienes cambios sin guardar."
 									: status}
 					</p>
-					<div className="flex min-w-0 gap-3 md:flex-col-reverse md:gap-2 [&>button]:px-3 [&>button:last-child]:flex-1">
+					<div className="flex min-w-0 gap-3 md:flex-col-reverse md:gap-2 @max-[17rem]:flex-col-reverse [&>button]:px-3 [&>button:last-child]:flex-1">
 						{/* After a conflict these would fail again, so the choice above comes first. */}
 						<Button
 							disabled={locked || !dirty || conflict !== null || mustResolve || readingReceipt}

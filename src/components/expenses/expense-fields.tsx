@@ -43,7 +43,6 @@ import {
 } from "@/lib/util/expense-shares";
 import { formatMoney } from "@/lib/util/format";
 import { participantNames } from "@/lib/util/participant-names";
-import { cn } from "@/lib/util/cn";
 import {
 	blankLine,
 	divisionKey,
@@ -1166,11 +1165,7 @@ export function ExpenseFields({
 									</div>
 									<div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-[.9375rem] font-bold tabular-nums">
 										<p className={allocation ? "text-danger" : "text-positive"}>
-											{allocation && manualAllocationInvalid && !missingShare && !allocationNotice
-												? allocation
-												: allocation
-													? "Revisa la división"
-													: "Total completo"}
+											{allocation ? "Revisa la división" : "Total completo"}
 										</p>
 										{canDistribute && (
 											<Button variant="text" onClick={distribute}>
@@ -1388,8 +1383,9 @@ export function ExpenseFields({
 				</fieldset>
 				{notes}
 			</div>
+			{/* In its own column the preview can stay pinned even above the phone height limit. */}
 			<StickyActions
-				className="md:sticky md:top-6 md:bottom-auto md:z-10 md:max-h-[calc(100dvh-3rem)]! md:min-h-0 md:overflow-auto md:rounded-[20px] md:border md:p-5 lg:p-7"
+				className="md:sticky! md:top-6 md:bottom-auto md:z-10 md:max-h-[calc(100dvh-3rem)]! md:min-h-0 md:auto-rows-max md:overflow-auto! md:rounded-[20px] md:border md:p-5 lg:p-7"
 				summary={
 					<ExpensePreview fields={fields} message={problem} viewerId={viewerId} expense={expense} />
 				}

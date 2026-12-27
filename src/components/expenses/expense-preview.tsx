@@ -86,7 +86,7 @@ export function ExpensePreview({
 			(!payer && !message)) &&
 		!fields.hasAmountErrors &&
 		amountMinor > 0 &&
-		(fields.allocatedTotal > 0 || !!fields.receiptTotals?.sharesComplete) &&
+		(parts.length > 0 || !!fields.receiptTotals?.sharesComplete) &&
 		Number.isSafeInteger(fields.allocatedTotal);
 	// Existing payments can be reassigned on correction. Only the server review knows the new debt.
 	const priorPayments = expense?.shares.some(
@@ -104,6 +104,57 @@ export function ExpensePreview({
 					expense.shares.find((s) => s.participant.id === p.participantId)?.shareAmountMinor !==
 					p.amountMinor,
 			));
+	const debts = others.map(({ participantId: id, name, amountMinor: share }) => {
+		const me = viewerId === id;
+		const recorded = expense?.shares.find((s) => s.participant.id === id);
+		const paid =
+			initialPaidParticipantIds.includes(id) || (!revised && recorded?.status === "paid");
+		const covered = recorded?.reimbursedMinor || recorded?.settledMinor;
+		const amount =
+			!revised && !paid && covered
+				? (recorded.remainingMinor ?? Math.max(0, share - covered))
+				: share;
+		const label =
+			revised || !amount || recorded?.settledMinor
+				? `Parte de ${name}`
+				: paid
+					? mine
+						? `${name} ya te pagó`
+						: me
+							? `Ya le pagaste a ${payer}`
+							: `${name} ya le pagó a ${payer}`
+					: mine
+						? `${name} te debe`
+						: me
+							? `Le debes a ${payer}`
+							: `${name} le debe a ${payer}`;
+		return { id, name, me, paid, amount, label, share, recorded };
+	});
+
+	function phoneSummary() {
+		if (revised) return "Al revisar verás cómo quedan los pagos.";
+		const owing = debts.filter(({ paid, amount }) => !paid && amount > 0);
+		if (!owing.length) return "Nadie queda debiendo";
+		const own = owing.find(({ me }) => me);
+		const total = owing.reduce((sum, debt) => sum + debt.amount, 0);
+		const label = mine
+			? owing.length === 1
+				? `${owing[0].name} te debe`
+				: "Te deben"
+			: own
+				? `Le debes a ${payer}`
+				: `Le deben a ${payer}`;
+		return (
+			<>
+				<span>{label}</span>
+				<strong
+					className={cn("ml-auto tabular-nums", mine ? "text-positive" : own && "text-danger")}
+				>
+					{formatMoney(own?.amount ?? total)}
+				</strong>
+			</>
+		);
+	}
 	return (
 		<div
 			className="grid min-w-0 content-start gap-5 [overflow-wrap:anywhere] md:min-h-[var(--preview-min)]"
@@ -119,32 +170,34 @@ export function ExpensePreview({
 				<h2 className="font-display text-[1.75rem] leading-[1.08]">Así queda</h2>
 				<strong className="text-lg tabular-nums">{formatMoney(amountMinor)}</strong>
 			</div>
-			<div className="grid min-h-[58px] min-w-0 content-center gap-5 md:min-h-[72px]">
+			{/* Reserve the same slot for a debt or a difference, including when enlarged text wraps. */}
+			<div className="@container grid min-w-0 content-center gap-2 md:min-h-[72px] md:gap-5 max-md:[&>p]:h-6 max-md:[&>p]:min-h-min max-md:@max-[14rem]:[&>p]:h-12">
 				{(!problem || partial) && !open && (
 					<SplitBar
 						parts={parts}
 						label={problem ? "Reparto incompleto" : "Reparto"}
-						className={cn(
-							"[scrollbar-width:thin] flex-nowrap overflow-x-auto overscroll-x-contain [&>li]:min-w-min [&>li>span>span]:w-0 [&>li>span>span]:min-w-full [&>li>span>span]:truncate [&>li>span>strong]:whitespace-nowrap",
-							problem && (!itemization || !expense) && "hidden md:flex",
-						)}
+						className="[scrollbar-width:thin] flex-nowrap overflow-x-auto overscroll-x-contain [&>li]:min-w-min [&>li>span>span]:w-0 [&>li>span>span]:min-w-full [&>li>span>span]:truncate [&>li>span>strong]:whitespace-nowrap max-md:[@media(height<500px)]:hidden"
 					/>
 				)}
 				{problem ? (
 					<p
 						className={cn(
-							"flex items-start gap-2 text-[.9375rem] leading-[1.4]",
+							"flex items-center gap-2 text-[.9375rem] leading-6 md:items-start md:leading-[1.4]",
 							waiting ? "text-ink-muted" : "text-danger font-semibold",
 						)}
 					>
-						{!waiting && <TriangleAlert aria-hidden size={18} className="mt-0.5" />}
+						{!waiting && <TriangleAlert aria-hidden size={18} className="shrink-0 md:mt-0.5" />}
 						{problem}
 					</p>
 				) : open ? (
 					<p className="border-control font-semibold md:rounded-xl md:border md:border-dashed md:p-[18px]">
 						Por definir entre {new Intl.ListFormat("es-CL").format(parts.map((p) => p.name))}
 					</p>
-				) : null}
+				) : (
+					<p className="flex flex-wrap items-center justify-between gap-x-2 text-[.9375rem] leading-6 md:hidden">
+						{phoneSummary()}
+					</p>
+				)}
 			</div>
 			{!problem && (
 				<div className="divide-line hidden divide-y md:block">
@@ -154,50 +207,25 @@ export function ExpensePreview({
 							<strong>{formatMoney(amountMinor)}</strong>
 						</div>
 					) : (
-						others.map(({ participantId: id, name, amountMinor: share }) => {
-							const me = viewerId === id;
-							const recorded = expense?.shares.find((s) => s.participant.id === id);
-							const paid =
-								initialPaidParticipantIds.includes(id) || (!revised && recorded?.status === "paid");
-							const amount = revised
-								? share
-								: (recorded?.reimbursedMinor || recorded?.settledMinor) && !paid
-									? (recorded.remainingMinor ?? share)
-									: share;
-							const label =
-								revised || !amount || recorded?.settledMinor
-									? `Parte de ${name}`
-									: paid
-										? mine
-											? `${name} ya te pagó`
-											: me
-												? `Ya le pagaste a ${payer}`
-												: `${name} ya le pagó a ${payer}`
-										: mine
-											? `${name} te debe`
-											: me
-												? `Le debes a ${payer}`
-												: `${name} le debe a ${payer}`;
-							return (
-								<div
-									key={id}
-									className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-2"
+						debts.map(({ id, me, recorded, share, amount, label, paid }) => (
+							<div
+								key={id}
+								className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-2"
+							>
+								<span>{label}</span>
+								<strong
+									className={cn(
+										"ml-auto tabular-nums",
+										!revised &&
+											!paid &&
+											amount > 0 &&
+											(mine ? "text-positive" : me && "text-danger"),
+									)}
 								>
-									<span>{label}</span>
-									<strong
-										className={cn(
-											"ml-auto tabular-nums",
-											!revised &&
-												!paid &&
-												amount > 0 &&
-												(mine ? "text-positive" : me && "text-danger"),
-										)}
-									>
-										{formatMoney(recorded?.settledMinor ? share : amount)}
-									</strong>
-								</div>
-							);
-						})
+									{formatMoney(recorded?.settledMinor ? share : amount)}
+								</strong>
+							</div>
+						))
 					)}
 					{revised && (
 						<p className="text-ink-muted pt-3 text-sm">

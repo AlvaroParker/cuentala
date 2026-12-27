@@ -7,6 +7,7 @@ test("keeps the total and editable shares readable as the amounts and text size 
 	await signIn(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/expenses/new");
+	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
 	const total = page.getByLabel("Monto en pesos");
 	await total.fill("36000");
 	await page.getByLabel("Montos distintos").check();
@@ -36,6 +37,44 @@ test("keeps the total and editable shares readable as the amounts and text size 
 	await expect(total).toHaveValue("1.234.567.890");
 	await expect.poll(clipped).toBe(false);
 	expect(await top()).toBeCloseTo(before, 0);
+});
+
+test("keeps the split in place and explains the outstanding balance on a phone", async ({
+	page,
+	isMobile,
+}) => {
+	test.skip(!isMobile, "Desktop shows the individual debts.");
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/expenses/new");
+	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
+	await page.getByLabel("Monto en pesos").fill("36000");
+	await page.getByLabel("Montos distintos").check();
+	const preview = page.locator("[data-sticky-actions]");
+	const bar = preview.getByRole("list", { name: /^Reparto/ });
+	const top = () => bar.evaluate((list) => list.getBoundingClientRect().top);
+	await expect(preview.getByText("Te deben", { exact: true })).toBeVisible();
+	await expect(preview.getByText("$24.000", { exact: true })).toBeVisible();
+	const initial = await top();
+	await page.getByLabel("Monto de Alvaro").fill("5000");
+	await expect(page.getByText("Revisa la división")).toBeVisible();
+	await expect(page.getByText("Faltan $7.000 por repartir")).toHaveCount(1);
+	await expect(preview.getByText("Faltan $7.000 por repartir")).toBeVisible();
+	await expect(bar).toBeVisible();
+	expect(await top()).toBe(initial);
+	await page.getByLabel("Monto de Alvaro").fill("12000");
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
+	await expect(
+		preview.getByText("Le debes a Camila", { exact: true }).filter({ visible: true }),
+	).toBeVisible();
+	expect(await top()).toBe(initial);
+	await page.getByRole("checkbox", { name: "Alvaro", exact: true }).uncheck();
+	await page.getByLabel("Partes iguales").check();
+	await expect(preview.getByText("Le deben a Camila")).toBeVisible();
+	await page.setViewportSize({ width: 640, height: 390 });
+	await expect(bar).toBeHidden();
+	await expect(preview.getByText("Le deben a Camila")).toBeInViewport();
+	await expect(page.getByRole("button", { name: "Guardar gasto" })).toBeInViewport();
 });
 
 test("creates an expense with exact participant-specific amounts", async ({ page }) => {

@@ -1081,6 +1081,28 @@ describe("expense form with receipt lines", () => {
 		version: 4,
 	};
 
+	it("only counts the outstanding part and defers a revised debt to review", () => {
+		render(
+			<ExpenseForm
+				defaultDate={expense.expenseDate}
+				expense={{
+					...expense,
+					shares: [
+						expense.shares[0],
+						{ ...expense.shares[1], remainingMinor: 301, reimbursedMinor: 200, settledMinor: 100 },
+					],
+				}}
+				viewerId={participants[0].id}
+				expenseKinds={expenseKinds}
+				participants={participants}
+			/>,
+		);
+		expect(screen.getByText("Camila te debe").parentElement).toHaveTextContent("$301");
+		fireEvent.click(payerOption(CAMILA));
+		expect(screen.getByText("Al revisar verás cómo quedan los pagos.")).toBeInTheDocument();
+		expect(screen.queryByText("Camila te debe")).not.toBeInTheDocument();
+	});
+
 	function save() {
 		// An answer that never came would keep every later form in this file saving.
 		const request = vi.fn(() => Promise.reject(new TypeError("offline")));
