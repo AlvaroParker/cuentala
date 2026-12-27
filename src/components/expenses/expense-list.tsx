@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
 import { formatMoney } from "@/lib/util/format";
 import { expenseKindIcon } from "./expense-kind-icon";
-import { type ExpensePreview, expenseBalance, expenseMeta } from "./expense-summary";
+import { type ExpensePreview, expenseBalance, expenseMeta, splitLabel } from "./expense-summary";
 
 interface RowProps {
 	expense: ExpensePreview;
@@ -15,6 +15,7 @@ interface RowProps {
 
 export function ExpenseRow({ expense, viewerId, selected, onSelect }: RowProps) {
 	const status = expenseBalance(expense, viewerId);
+	const split = splitLabel(expense.splitMode, expense.itemized);
 	return (
 		<ListRow
 			className="max-md:py-3"
@@ -40,18 +41,14 @@ export function ExpenseRow({ expense, viewerId, selected, onSelect }: RowProps) 
 				<>
 					{expense.name}
 					{expense.hasReceipt && (
-						<Paperclip aria-label="Con comprobante" size={15} className="ml-1 inline" />
+						<Paperclip aria-label="Con boleta" size={15} className="ml-1 inline" />
 					)}
 				</>
 			}
 			description={
 				<>
 					{expenseMeta(expense, viewerId)}
-					{expense.splitMode === "open" && status.label !== "Cuenta abierta"
-						? " · Cuenta abierta"
-						: expense.splitMode === "custom"
-							? " · División específica"
-							: ""}
+					{expense.splitMode !== "equal" && status.label !== split ? ` · ${split}` : ""}
 				</>
 			}
 			amount={formatMoney(expense.amountMinor, expense.currency)}

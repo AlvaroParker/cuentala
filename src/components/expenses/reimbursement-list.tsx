@@ -337,9 +337,7 @@ export function ReimbursementList({
 						División y reembolsos
 					</h2>
 					{!itemized && <SplitBar currency={currency} variant="thin" parts={splitParts(shares)} />}
-					<p className="mt-2.5 text-[.9375rem] font-bold">
-						{itemized ? "Por producto" : splitLabel(splitMode)}
-					</p>
+					<p className="mt-2.5 text-[.9375rem] font-bold">{splitLabel(splitMode, itemized)}</p>
 					{!canPay && (
 						<Notice tone="pending" role="status" className="my-3">
 							Este gasto se registró en {currency}. Solo puedes modificar partes y registrar pagos
@@ -610,8 +608,8 @@ export function ReimbursementList({
 					{paymentShare?.status === "pending" ? (
 						<p className="text-ink-muted text-sm leading-6">
 							{paymentShare.paymentEffect?.kind === "reuse"
-								? `Volveremos a aplicar ${formatMoney(paymentShare.paymentEffect.amountMinor, currency)} del dinero que ya registraste. No se sumará otra transferencia.`
-								: `Registraremos una nueva transferencia por ${formatMoney(remainingMinor(paymentShare), currency)}. Cuentala no mueve dinero.`}
+								? `Volveremos a aplicar ${formatMoney(paymentShare.paymentEffect.amountMinor, currency)} de la plata que ya registraste. No se sumará otra transferencia.`
+								: `Registraremos una nueva transferencia por ${formatMoney(remainingMinor(paymentShare), currency)}. Cuentala no mueve plata.`}
 						</p>
 					) : null}
 					{unapplied &&

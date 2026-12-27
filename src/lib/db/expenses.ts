@@ -48,6 +48,7 @@ import { normalizeReceiptIdentity } from "@/lib/types/receipt-identity";
 import { expenseReimbursementsStatement, previousPaymentProofsStatement } from "./reimbursements";
 
 interface ExpenseRow {
+	has_itemization?: number;
 	deleted_at: string | null;
 	merchant_name: string | null;
 	merchant_rut: string | null;
@@ -111,6 +112,8 @@ interface ParticipantRow {
 }
 
 export interface ExpenseListContext {
+	/** Read a flag for the web row without loading the receipt JSON. */
+	includeItemized?: boolean;
 	currentParticipantId?: string | null;
 	database?: D1Database;
 	householdId: string;
@@ -178,11 +181,12 @@ async function assertPayerAvailable(
 	if (!payer) throw new UnavailableExpenseParticipant("The payer is not available.");
 }
 
-const expenseSelect = (detail = false) => `
+const expenseSelect = ({ detail = false, includeItemized = false }) => `
 	SELECT e.id, e.deleted_at, e.name, e.description, e.amount_minor, e.currency, e.expense_date,
 	       e.receipt_object_key, e.receipt_filename, e.receipt_content_type,
 	       e.receipt_size_bytes, e.created_by_user_id, e.created_at, e.updated_at,
 	       e.split_mode, ${detail ? "e.itemization, e.version, e.merchant_name, e.merchant_rut, e.receipt_type, e.receipt_folio," : ""}
+	       ${includeItemized ? "e.itemization IS NOT NULL AS has_itemization," : ""}
 	       k.id AS kind_id, k.name AS kind_name, k.icon_key AS kind_icon_key,
 	       k.sort_order AS kind_sort_order,
 	       p.id AS payer_id, p.name AS payer_name, p.slug AS payer_slug,
@@ -232,6 +236,7 @@ function mapShare(row: ShareRow): ExpenseShare {
 
 function mapSummary(row: ExpenseRow, shares: ExpenseShare[]): ExpenseSummary {
 	return {
+		...(row.has_itemization ? { itemized: true } : {}),
 		...(row.deleted_at ? { deletedAt: row.deleted_at } : {}),
 		amountMinor: row.amount_minor,
 		currency: row.currency,
@@ -363,7 +368,7 @@ async function findExpense(
 	const [header, parts, applications, previousProofs] = await database.batch<unknown>([
 		database
 			.prepare(
-				`${expenseSelect(true)} WHERE e.household_id = ? AND e.id = ? AND e.deleted_at IS NULL`,
+				`${expenseSelect({ detail: true })} WHERE e.household_id = ? AND e.id = ? AND e.deleted_at IS NULL`,
 			)
 			.bind(householdId, id),
 		sharesStatement(
@@ -850,7 +855,9 @@ export async function listExpenses(
 		const pageBindings = [...pageFilters, pageSize, (page - 1) * pageSize];
 		const [count, headers, parts] = await database.batch<unknown>([
 			totals,
-			database.prepare(`${expenseSelect()} ${pageSql}`).bind(...pageBindings),
+			database
+				.prepare(`${expenseSelect({ includeItemized: context.includeItemized })} ${pageSql}`)
+				.bind(...pageBindings),
 			sharesStatement(database, context.householdId, {
 				sql: `SELECT e.id FROM expenses e ${pageSql}`,
 				bindings: pageBindings,

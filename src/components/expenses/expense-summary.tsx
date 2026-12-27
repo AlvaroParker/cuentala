@@ -24,6 +24,7 @@ export type ExpensePreview = Pick<
 	| "name"
 	| "kind"
 	| "hasReceipt"
+	| "itemized"
 	| "amountMinor"
 	| "currency"
 	| "expenseDate"
@@ -46,6 +47,7 @@ export function expensePreview(
 		currency: expense.currency,
 		expenseDate: expense.expenseDate,
 		hasReceipt: expense.hasReceipt,
+		itemized: expense.itemized,
 		splitMode: expense.splitMode,
 		shares: expense.shares.map((share) => ({
 			id: share.id,
@@ -104,7 +106,8 @@ export function expenseMeta(expense: ExpensePreview, viewer?: string | null) {
 	return `${shortExpenseDate(expense.expenseDate)} · ${expense.payer.id === viewer ? "Pagaste tú" : "Pagó " + expense.payer.name}`;
 }
 
-export function splitLabel(mode: ExpenseSummary["splitMode"]) {
+export function splitLabel(mode: ExpenseSummary["splitMode"], itemized = false) {
+	if (itemized) return "Por productos";
 	return mode === "open"
 		? "Cuenta abierta"
 		: mode === "custom"

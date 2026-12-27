@@ -109,7 +109,7 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 	await page.getByRole("button", { name: "Dejar pendiente" }).click();
 	await expect(proofLink).not.toBeVisible();
 	await page.getByRole("button", { name: "Marcar pagado: Camila" }).click();
-	await expect(page.getByRole("dialog")).toContainText("del dinero que ya registraste");
+	await expect(page.getByRole("dialog")).toContainText("de la plata que ya registraste");
 	await page.keyboard.press("Escape");
 
 	await page.getByText("Comprobantes anteriores (2)").click();

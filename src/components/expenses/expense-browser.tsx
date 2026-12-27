@@ -80,7 +80,9 @@ export function ExpenseBrowser({
 						<div aria-live="polite">
 							<ExpenseHeading expense={selected} viewer={viewer} compact />
 						</div>
-						<p className="mb-2 text-[.9375rem] font-bold">{splitLabel(selected.splitMode)}</p>
+						<p className="mb-2 text-[.9375rem] font-bold">
+							{splitLabel(selected.splitMode, selected.itemized)}
+						</p>
 						<SplitBar
 							variant="thin"
 							parts={splitParts(selected.shares)}

@@ -76,7 +76,11 @@ export default async function DashboardPage() {
 	const { householdId, participantId } = actor;
 	const today = santiagoDate();
 	const month = today.slice(0, 7);
-	const summary = getDashboardSummary({ currentParticipantId: participantId, householdId });
+	const summary = getDashboardSummary({
+		currentParticipantId: participantId,
+		householdId,
+		includeItemized: true,
+	});
 	const [
 		result,
 		waiting,

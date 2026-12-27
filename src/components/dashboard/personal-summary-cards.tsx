@@ -1,38 +1,14 @@
-import { Paperclip } from "lucide-react";
+import { ExpenseRow } from "@/components/expenses/expense-list";
 import { BillIcon } from "@/components/household/bill-display";
-import { expenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import { SectionHeading } from "@/components/layout/page";
 import { shortDate } from "@/components/payments/short-date";
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { ListRow, RowList } from "@/components/ui/list-row";
 import { Notice } from "@/components/ui/notice";
 import type { ExpenseSummary } from "@/lib/types/expense";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { MonthlyBill } from "@/lib/types/household-bills";
 import type { MySpending } from "@/lib/types/spending-insights";
 import { formatMoney } from "@/lib/util/format";
-
-function status(expense: ExpenseSummary, viewerId: string) {
-	const own = expense.shares.find((s) => s.participant.id === viewerId);
-	const { currency } = expense;
-	if (expense.payer.id === viewerId) {
-		const due = expense.shares.reduce(
-			(sum, s) =>
-				s.status === "pending" && s.paidToParticipantId === viewerId
-					? sum + (s.remainingMinor ?? s.shareAmountMinor)
-					: sum,
-			0,
-		);
-		if (due) return <span className="text-positive">Te deben {formatMoney(due, currency)}</span>;
-	} else if (own?.shareAmountMinor === 0) return "Sin monto asignado";
-	else if (own?.status === "pending")
-		return (
-			<span className="text-danger">
-				Debes {formatMoney(own.remainingMinor ?? own.shareAmountMinor, currency)}
-			</span>
-		);
-	else if (own?.settledMinor) return "Tu parte saldada";
-	return "Al día";
-}
 
 export function RecentExpenses({
 	expenses,
@@ -48,33 +24,8 @@ export function RecentExpenses({
 				Últimos gastos
 			</SectionHeading>
 			<RowList className="mt-1" aria-label="Últimos gastos">
-				{expenses.map((e) => (
-					<ListRow
-						key={e.id}
-						href={`/expenses/${encodeURIComponent(e.id)}`}
-						leading={<IconDisc icon={expenseKindIcon(e.kind.iconKey)} />}
-						title={
-							<>
-								{e.name}
-								{e.hasReceipt && (
-									<Paperclip className="ml-1 inline" aria-label="Con comprobante" size={15} />
-								)}
-							</>
-						}
-						description={
-							<>
-								{shortDate(e.expenseDate)} ·{" "}
-								{e.payer.id === viewerId ? "Pagaste tú" : "Pagó " + e.payer.name}
-								{e.splitMode === "open"
-									? " · Cuenta abierta"
-									: e.splitMode === "custom"
-										? " · División específica"
-										: ""}
-							</>
-						}
-						amount={formatMoney(e.amountMinor, e.currency)}
-						status={<span className="text-ink-muted">{status(e, viewerId)}</span>}
-					/>
+				{expenses.map((expense) => (
+					<ExpenseRow expense={expense} viewerId={viewerId} key={expense.id} />
 				))}
 			</RowList>
 		</section>

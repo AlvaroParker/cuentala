@@ -44,6 +44,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 		listExpenses(query, {
 			currentParticipantId: actor.participantId,
 			includeChipCounts: true,
+			includeItemized: true,
 			householdId: actor.householdId,
 		}),
 		readParticipantNames(getDatabase(), actor.householdId),

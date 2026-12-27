@@ -271,6 +271,8 @@ export interface ExpenseShare {
 }
 
 export interface ExpenseSummary {
+	/** Web lists distinguish a receipt split from manually entered amounts. */
+	itemized?: boolean;
 	deletedAt?: string;
 	id: string;
 	name: string;
