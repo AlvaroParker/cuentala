@@ -144,7 +144,7 @@
 
 @media (width < 48rem) {
 	html:has([data-mobile-navigation]):not(:has([data-task])) {
-		--mobile-navigation-offset: calc(3.5rem + 21px + env(safe-area-inset-bottom));
+		--mobile-navigation-offset: var(--bar-height, calc(77px + env(safe-area-inset-bottom)));
 		scroll-padding-bottom: var(--mobile-navigation-offset);
 	}
 	html:has([data-page-back]) [data-app-header],
@@ -159,22 +159,26 @@
 }
 @media (width < 20rem) {
 	[data-mobile-navigation] {
-		grid-template-columns: 1.12fr 1fr 1fr 0.85fr 1fr;
 		gap: 2px;
+	}
+	[data-mobile-navigation] a:first-child {
+		flex-basis: 3.5rem;
 	}
 }
 @media (width < 17rem) {
-	[data-mobile-navigation] {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
 	html:has([data-mobile-navigation]):not(:has([data-task])) {
-		--mobile-navigation-offset: calc(7rem + 23px + env(safe-area-inset-bottom));
+		--mobile-navigation-offset: var(--bar-height, calc(135px + env(safe-area-inset-bottom)));
 	}
 }
 
 .house-menu {
 	transform-origin: top right;
 	animation: open-menu 160ms var(--ease-ui);
+}
+
+[data-app-header],
+[data-mobile-navigation] {
+	text-rendering: geometricPrecision;
 }
 @keyframes open-menu {
 	from {

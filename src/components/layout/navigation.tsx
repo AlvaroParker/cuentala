@@ -14,14 +14,17 @@ const hrefs = navigation.map(({ href }) => href);
 
 export function DesktopNavigation() {
 	return (
-		<nav aria-label="Principal" className="hidden gap-1 font-bold md:flex">
+		<nav
+			aria-label="Principal"
+			className="hidden min-w-0 flex-wrap justify-center gap-[4px] font-bold md:flex"
+		>
 			{navigation.map(({ href, label }) => (
 				<ActiveNavigationLink
 					key={href}
 					href={href}
 					navigationHrefs={hrefs}
 					activeClassName="bg-ink text-surface hover:bg-accent-strong"
-					className="hover:bg-blush-strong flex min-h-11 items-center rounded-full px-3.5 py-2 active:scale-[.98] lg:px-5"
+					className="hover:bg-blush-strong flex min-h-11 items-center rounded-full px-[14px] py-2 active:scale-[.98] lg:px-[20px]"
 				>
 					{label}
 				</ActiveNavigationLink>
@@ -31,7 +34,7 @@ export function DesktopNavigation() {
 }
 
 const mobileItem =
-	"flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] text-center text-[.8125rem] font-bold leading-[1.2] active:scale-[.98]";
+	"flex min-h-[56px] min-w-[44px] flex-[1_1_3rem] flex-col items-center justify-center gap-[4px] rounded-[14px] text-center text-[.8125rem] font-bold leading-[1.2] [overflow-wrap:anywhere] active:scale-[.98]";
 
 export function MobileNavigation() {
 	const links = navigation.map(({ href, icon: Icon, label }) => (
@@ -50,7 +53,7 @@ export function MobileNavigation() {
 		<nav
 			aria-label="Principal"
 			data-mobile-navigation=""
-			className="border-line bg-surface fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t px-2 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] md:hidden"
+			className="border-line bg-surface fixed inset-x-0 bottom-0 z-40 flex flex-wrap gap-[4px] border-t px-[8px] pt-[8px] pb-[calc(12px+env(safe-area-inset-bottom))] md:hidden"
 		>
 			{links.slice(0, 2)}
 			<Link

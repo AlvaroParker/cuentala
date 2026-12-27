@@ -78,8 +78,10 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 			close();
 			return;
 		}
-		if (event.key === "Tab") {
-			setOpen(null);
+		if (event.key === "Tab") return close();
+		if (event.key === " " && event.target instanceof HTMLAnchorElement) {
+			event.preventDefault();
+			event.target.click();
 			return;
 		}
 		const entries = items();
@@ -121,7 +123,7 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 				aria-expanded={!!open}
 				aria-controls={open ? id : undefined}
 				aria-label={`Casa actual: ${membership.householdName}. Ver tus casas`}
-				className="hover:bg-blush-strong aria-expanded:bg-blush-strong inline-flex min-h-11 max-w-[190px] min-w-0 items-center gap-2 rounded-full py-2 pl-2 font-bold md:max-w-[178px] md:px-3 lg:max-w-[260px]"
+				className="hover:bg-blush-strong aria-expanded:bg-blush-strong inline-flex min-h-11 max-w-[190px] min-w-0 items-center gap-[8px] rounded-full py-2 pl-[8px] font-bold md:max-w-[178px] md:shrink-0 md:px-[12px] lg:max-w-[260px]"
 				onClick={() => setOpen(open ? null : "first")}
 				onKeyDown={(event) => {
 					if (event.key === "Escape") close();

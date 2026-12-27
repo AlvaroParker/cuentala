@@ -21,16 +21,16 @@ function Header({ account = false, children }: { account?: boolean; children: Re
 	return (
 		<header
 			data-app-header=""
-			className="bg-blush relative z-50 flex min-h-[62px] items-center justify-between gap-2 px-5 max-[340px]:px-3 md:min-h-[82px] md:gap-2.5 md:px-6 lg:gap-5 lg:px-[max(32px,calc(50%-592px))]"
+			className="bg-blush relative z-50 flex min-h-[62px] items-center justify-between gap-[8px] px-[20px] max-[340px]:px-[12px] md:min-h-[82px] md:gap-[10px] md:px-[24px] lg:gap-[20px] lg:px-[max(32px,calc(50%-592px))]"
 		>
 			<Link
 				aria-label={`${BRAND.name}, ir a ${account ? "tus casas" : "resumen"}`}
-				className="flex min-h-11 min-w-11 shrink-0 items-center rounded-lg hover:opacity-80"
+				className="flex min-h-11 min-w-[44px] shrink-0 items-center rounded-lg hover:opacity-80"
 				href={account ? "/households" : "/"}
 			>
 				<Image
 					alt=""
-					className="h-auto w-32 max-[340px]:hidden md:w-[138px] lg:w-[168px]"
+					className="h-auto w-[128px] max-[340px]:hidden md:w-[138px] lg:w-[168px]"
 					height={104}
 					width={557}
 					src="/cuentala.svg"
@@ -56,7 +56,7 @@ export function AppShell({ children, membership, memberships, user }: AppShellPr
 		return (
 			<>
 				<Header account>
-					<div className="flex min-w-0 items-center gap-3">
+					<div className="flex min-w-0 flex-wrap items-center justify-end gap-x-[12px]">
 						<ButtonLink href="/settings" variant="text">
 							Tu cuenta
 						</ButtonLink>

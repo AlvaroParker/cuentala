@@ -96,6 +96,22 @@ export function HouseholdTabSync({
 	// A refresh can identify the new person before the other tab announces its account.
 	const destination = redirect ?? (originalAccount !== accountId ? "/" : null);
 
+	// Text enlargement can reflow the bar. CSS owns its visibility and initial offset.
+	useLayoutEffect(() => {
+		const bar = document.querySelector<HTMLElement>("[data-mobile-navigation]");
+		if (!bar || typeof ResizeObserver === "undefined") return;
+		const root = document.documentElement;
+		const observer = new ResizeObserver(() => {
+			if (bar.offsetHeight) root.style.setProperty("--bar-height", `${bar.offsetHeight}px`);
+			else root.style.removeProperty("--bar-height");
+		});
+		observer.observe(bar);
+		return () => {
+			observer.disconnect();
+			root.style.removeProperty("--bar-height");
+		};
+	}, [householdId, destination]);
+
 	useEffect(() => {
 		if (destination) {
 			// Unmount the previous account and its files before waiting for a new page.

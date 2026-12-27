@@ -48,7 +48,7 @@ export function AuthLayout({ children, artwork }: { children: ReactNode; artwork
 					height={round ? 320 : 710}
 					width={round ? 320 : 1024}
 					src={`/${artwork ?? "mudanza"}.webp`}
-					preload={login}
+					loading="eager"
 					unoptimized
 				/>
 				<p

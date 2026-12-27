@@ -33,16 +33,16 @@ export function SplitBar({
 	return (
 		<ul
 			aria-label={label}
-			className={cn("text-ink flex min-w-0 gap-[3px]", thin ? "h-3.5" : "flex-wrap", className)}
+			className={cn("text-ink flex min-w-0 gap-[3px]", thin ? "h-[14px]" : "flex-wrap", className)}
 		>
 			{parts.map(({ participantId, name, amountMinor }) => (
 				<li
 					key={participantId}
 					className={cn(
-						"min-w-0 basis-0 transition-[flex-grow,background-color] duration-200",
+						"basis-0 transition-[flex-grow,background-color] duration-200",
 						thin
-							? "rounded-[5px]"
-							: "min-h-[58px] min-w-[min(100%,4.625rem)] rounded-[10px] md:min-h-18",
+							? "min-w-0 rounded-[5px]"
+							: "min-h-[58px] max-w-full rounded-[10px] md:min-h-[72px]",
 					)}
 					style={{
 						backgroundColor: personColor(colors, participantId),
@@ -53,11 +53,11 @@ export function SplitBar({
 						className={
 							thin
 								? "sr-only"
-								: "flex h-full flex-col justify-center gap-px px-2.5 py-2 text-sm leading-[1.3] font-semibold [overflow-wrap:anywhere] md:px-3.5"
+								: "flex h-full min-w-[4.625rem] flex-col justify-center gap-px px-[10px] py-2 text-sm leading-[1.3] font-semibold max-[340px]:px-[6px] md:px-[14px]"
 						}
 					>
-						<span>{name}</span>
-						<strong className="text-[.9375rem] tabular-nums md:text-[1.0625rem]">
+						<span className="[overflow-wrap:anywhere]">{name}</span>
+						<strong className="text-[.9375rem] font-bold [overflow-wrap:break-word] tabular-nums md:text-[1.0625rem]">
 							{formatMoney(amountMinor, currency)}
 						</strong>
 					</span>

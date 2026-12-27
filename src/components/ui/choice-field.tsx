@@ -37,7 +37,7 @@ export function ChoiceField({
 						"peer cursor-pointer appearance-none transition-colors disabled:cursor-not-allowed disabled:opacity-60 forced-colors:appearance-auto",
 						toggle
 							? "bg-control checked:bg-positive h-[30px] w-[50px] rounded-full"
-							: "border-control bg-surface group-hover:border-ink checked:border-ink size-6 border-[1.5px]",
+							: "border-control bg-surface group-hover:border-ink checked:border-ink size-[24px] border-[1.5px]",
 						type === "checkbox" && "checked:bg-ink rounded-[7px]",
 						type === "radio" && "rounded-full checked:border-[7px]",
 					)}
@@ -47,13 +47,13 @@ export function ChoiceField({
 					<Check
 						aria-hidden
 						size={16}
-						className="text-surface pointer-events-none absolute top-1 left-1 hidden peer-checked:block forced-colors:invisible"
+						className="text-surface pointer-events-none absolute top-[4px] left-[4px] hidden peer-checked:block forced-colors:invisible"
 					/>
 				)}
 				{toggle && (
 					<span
 						aria-hidden
-						className="bg-surface pointer-events-none absolute top-[3px] left-[3px] size-6 rounded-full transition-transform peer-checked:translate-x-5 forced-colors:hidden"
+						className="bg-surface pointer-events-none absolute top-[3px] left-[3px] size-[24px] rounded-full transition-transform peer-checked:translate-x-[20px] forced-colors:hidden"
 					/>
 				)}
 			</span>
