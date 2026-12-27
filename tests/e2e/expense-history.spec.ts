@@ -115,6 +115,7 @@ test("reviews a deleted expense, rejects a stale confirmation and restores it", 
 	await expect(confirm).toBeFocused();
 	await page.keyboard.press("Enter");
 	const status = page.getByRole("status").filter({ hasText: "Gasto restaurado" });
+	await expect(status).toContainText("Gasto restaurado. Vuelve a contar en los saldos.");
 	await expect(status).toBeFocused();
 	await page.setViewportSize(viewport);
 	await expectNoHorizontalOverflow(page, "restored expense");

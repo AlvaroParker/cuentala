@@ -7,6 +7,7 @@ import { requireHouseholdPage } from "@/lib/auth/page";
 import { expensePreview } from "@/components/expenses/expense-summary";
 import { ExpenseFilters } from "@/components/expenses/expense-filters";
 import { ExpenseBrowser } from "@/components/expenses/expense-browser";
+import { ExpenseNotice } from "@/components/expenses/expense-notice";
 import { countExpenseDrafts } from "@/lib/db/expense-drafts";
 import { listExpenseKinds } from "@/lib/db/expense-kinds";
 import { listExpenses } from "@/lib/db/expenses";
@@ -77,6 +78,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
 					</ButtonLink>
 				}
 			>
+				{raw.aviso === "eliminado" && <ExpenseNotice kind="eliminado" />}
 				<ExpenseFilters
 					canFilterMyPending
 					counts={result.val.counts}

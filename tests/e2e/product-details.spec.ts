@@ -117,6 +117,13 @@ test("adds product details to a receipt without slowing down or changing its lin
 	await page.getByLabel("RUT del comercio").fill("76.543.210-3");
 	await page.getByRole("button", { name: "Guardar y revisar" }).click();
 	await publishCurrentDraft(page);
+	await expect(
+		page.getByRole("status").filter({ hasText: "Gasto anotado. Ya cuenta en los saldos." }),
+	).toBeVisible();
+	await expect(page).not.toHaveURL(/aviso=/);
+	await page.reload();
+	await expect(page.getByRole("heading", { name: /Verdulería/ })).toBeVisible();
+	await expect(page.getByText("Gasto anotado. Ya cuenta en los saldos.")).toHaveCount(0);
 
 	const receipt = page.getByRole("tabpanel", { name: /Toda la compra/ });
 	await receipt.locator("summary", { hasText: "Tomate" }).click();
@@ -124,7 +131,12 @@ test("adds product details to a receipt without slowing down or changing its lin
 	await expect(receipt.getByText("7801234567894")).toBeVisible();
 	await receipt.locator("summary", { hasText: "Leche" }).click();
 	await expect(receipt.getByText(/\$2\.180 por\s+L/).first()).toBeVisible();
-	await expect(page.getByText("Cuadra exacto: las partes de todos suman $3.663.")).toBeVisible();
+	await expect(
+		receipt
+			.getByRole("region", { name: "Total de la compra" })
+			.getByText("$3.663", { exact: true }),
+	).toBeVisible();
+	await expect(page.getByText(/no coincide con los montos/)).toHaveCount(0);
 	// Next puts the title back a moment after moving to another page.
 	await expect(page).toHaveTitle(/.+/);
 	await expectNoAccessibilityViolations(page, "recorded product details");

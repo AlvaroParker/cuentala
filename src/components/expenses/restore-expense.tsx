@@ -272,8 +272,8 @@ export function RestoreExpense({
 					) : null}
 					<p className="text-ink-muted text-sm">
 						{review.debts.length ? null : "Las deudas no cambian. "}
-						Se conservan los comprobantes y el historial. Los pagos revertidos siguen anulados.
-						Restaurar el gasto no transfiere dinero.
+						Se conservan la boleta, los comprobantes de pago y el historial. Los pagos revertidos
+						siguen anulados. Restaurar no mueve plata.
 					</p>
 				</div>
 			</Dialog>
@@ -296,15 +296,17 @@ function RestoredExpense({
 				className="focus-visible:outline-positive rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
 				role="status"
 			>
-				<h2 className="font-display text-positive-strong flex items-center gap-2.5 text-xl font-semibold">
+				<h2 className="flex items-center gap-2.5 text-[.9375rem] font-bold">
 					<CheckCircle2 aria-hidden className="shrink-0" size={18} />
-					{restored ? "Gasto restaurado" : "Este gasto ya estaba activo"}
-				</h2>
-				<p className="mt-2 text-sm leading-6">
 					{restored
-						? "Vuelve a contar en los saldos de la casa."
-						: "Ya cuenta en los saldos de la casa. Este intento no cambió nada."}
-				</p>
+						? "Gasto restaurado. Vuelve a contar en los saldos."
+						: "Este gasto ya estaba activo"}
+				</h2>
+				{!restored && (
+					<p className="mt-2 text-sm leading-6">
+						Ya cuenta en los saldos de la casa. Este intento no cambió nada.
+					</p>
+				)}
 			</div>
 			{outcome.debts.length ? (
 				<div className="min-w-0 text-sm">

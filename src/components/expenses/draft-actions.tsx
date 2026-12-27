@@ -90,7 +90,10 @@ export function DraftActions({ draft, householdName, ready, sendEmail }: DraftAc
 			}
 			duplicates.close();
 			// A closed draft can be replayed after deletion. Its page explains what happened.
-			if (result.val.expense) router.replace(`/expenses/${result.val.expenseId}`);
+			if (result.val.expense) {
+				const aviso = result.val.replayed ? "" : "?aviso=anotado";
+				router.replace(`/expenses/${encodeURIComponent(result.val.expenseId)}${aviso}`);
+			}
 			router.refresh();
 		});
 	}

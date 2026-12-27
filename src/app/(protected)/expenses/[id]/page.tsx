@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { SplitBar } from "@/components/ui/split-bar";
 import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
 import { ExpenseHeading, splitParts } from "@/components/expenses/expense-summary";
+import { ExpenseNotice } from "@/components/expenses/expense-notice";
 import { DEFAULT_CURRENCY } from "@/lib/const/currencies";
 import { expenseFacts } from "@/lib/util/expense-review";
 import { notFound } from "next/navigation";
@@ -29,6 +30,7 @@ import "../read-only.css";
 
 interface ExpenseDetailPageProps {
 	params: Promise<{ id: string }>;
+	searchParams: Promise<{ aviso?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: ExpenseDetailPageProps): Promise<Metadata> {
@@ -38,8 +40,9 @@ export async function generateMetadata({ params }: ExpenseDetailPageProps): Prom
 	return { title: result.ok && result.val ? result.val.name : "Gasto" };
 }
 
-export default async function ExpenseDetailPage({ params }: ExpenseDetailPageProps) {
+export default async function ExpenseDetailPage({ params, searchParams }: ExpenseDetailPageProps) {
 	const { actor, membership } = await requireHouseholdPage();
+	const { aviso } = await searchParams;
 	const result = await findExpenseForReview(
 		actor.householdId,
 		(await params).id,
@@ -95,7 +98,8 @@ export default async function ExpenseDetailPage({ params }: ExpenseDetailPagePro
 			accountId={actor.userId}
 			householdId={actor.householdId}
 		>
-			<Page title={null} back={{ href: "/expenses", label: "Volver" }} className="md:-mt-2.5">
+			<Page title={null} back={{ href: "/expenses", label: "Volver" }}>
+				{(aviso === "anotado" || aviso === "corregido") && <ExpenseNotice kind={aviso} />}
 				{breakdown && (
 					<div className="mb-9">
 						{heading}
@@ -162,7 +166,7 @@ export default async function ExpenseDetailPage({ params }: ExpenseDetailPagePro
 									{source && !breakdown && <span className="block">Comercio: {source}</span>}
 									{expense.hasReceipt
 										? "Todos en la casa pueden verla."
-										: "Este gasto todavía no tiene comprobante."}
+										: "Este gasto todavía no tiene boleta."}
 								</p>
 							</div>
 						</div>
