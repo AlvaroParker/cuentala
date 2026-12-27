@@ -17,6 +17,8 @@ import type {
 	RestorationReview,
 	RestoreExpenseResponse,
 } from "@/lib/types/expense-history";
+import { shortExpenseDate } from "./expense-summary";
+import { santiagoDate } from "@/lib/util/calendar";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";
 
@@ -140,8 +142,8 @@ export function RestoreExpense({
 					{deletedAt ? (
 						<>
 							{deletedBy ? `${deletedBy} lo eliminó` : "Se eliminó"} el{" "}
-							<time className="tabular-nums" dateTime={deletedAt}>
-								{formatDateTime(deletedAt)}
+							<time className="tabular-nums" dateTime={deletedAt} title={formatDateTime(deletedAt)}>
+								{shortExpenseDate(santiagoDate(deletedAt))}
 							</time>{" "}
 							y ya no cuenta en los saldos.{" "}
 						</>

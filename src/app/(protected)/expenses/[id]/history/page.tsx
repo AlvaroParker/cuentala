@@ -150,15 +150,19 @@ async function deletedParts(householdId: string, id: string) {
 		readRestorationParticipants(db, householdId, id),
 		readParticipantNames(db, householdId),
 	]);
-	return shares.flatMap(({ id, shareMinor }) =>
-		shareMinor === null
-			? []
-			: [
-					{
-						participantId: id,
-						name: roster.participants.get(id) ?? "Sin dato",
-						amountMinor: shareMinor,
-					},
-				],
-	);
+	// Match the household order used by the colour key, including former members.
+	const order = new Map([...roster.participants.keys()].map((id, index) => [id, index]));
+	return shares
+		.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size))
+		.flatMap(({ id, shareMinor }) =>
+			shareMinor === null
+				? []
+				: [
+						{
+							participantId: id,
+							name: roster.participants.get(id) ?? "Sin dato",
+							amountMinor: shareMinor,
+						},
+					],
+		);
 }

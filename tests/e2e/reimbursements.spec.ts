@@ -14,8 +14,14 @@ test("marks a reimbursement paid and updates the dashboard", async ({ page }) =>
 	await saveNewExpense(page);
 	const paidButton = page.getByRole("button", { name: "Marcar pagado: Camila" });
 	await expect(paidButton).toBeVisible();
+	await expect(
+		page.getByRole("complementary").getByRole("button", { name: "Copiar datos bancarios" }),
+	).toBeVisible();
 	await paidButton.click();
-	await page.getByRole("button", { name: "Copiar datos bancarios" }).click();
+	await page
+		.getByRole("dialog", { name: "Registrar pago" })
+		.getByRole("button", { name: "Copiar datos bancarios" })
+		.click();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
 		"Alvaro\n18.972.631-7\nCuenta Corriente\n001234567\nBanco de Chile\nalvaro@example.com",
 	);
