@@ -177,6 +177,30 @@ export function ReceiptReplacementDialog({
 	return (
 		<Dialog
 			size="lg"
+			actions={
+				question && (
+					<ReviewActions
+						inFooter
+						// After a failure, which file is the current one may not be known.
+						cancelLabel={error ? "Cerrar" : attaching ? "No adjuntar" : "Conservar el actual"}
+						confirmLabel={attaching ? "Adjuntar comprobante" : "Reemplazar comprobante"}
+						error={error}
+						onCancel={onClose}
+						onConfirm={onConfirm}
+						pending={pending}
+						pendingLabel={
+							progress === null
+								? attaching
+									? "Adjuntando…"
+									: "Reemplazando…"
+								: `Subiendo ${progress}%`
+						}
+						variant={attaching ? "primary" : "danger"}
+					>
+						{note}
+					</ReviewActions>
+				)
+			}
 			description={
 				attaching
 					? "Cuando revisamos el gasto, no tenía comprobante. Decide si quieres adjuntar tu archivo."
@@ -229,26 +253,6 @@ export function ReceiptReplacementDialog({
 							</dl>
 						)}
 					</div>
-					<ReviewActions
-						pinActions
-						// After a failure, which file is the current one may not be known.
-						cancelLabel={error ? "Cerrar" : attaching ? "No adjuntar" : "Conservar el actual"}
-						confirmLabel={attaching ? "Adjuntar comprobante" : "Reemplazar comprobante"}
-						error={error}
-						onCancel={onClose}
-						onConfirm={onConfirm}
-						pending={pending}
-						pendingLabel={
-							progress === null
-								? attaching
-									? "Adjuntando…"
-									: "Reemplazando…"
-								: `Subiendo ${progress}%`
-						}
-						variant={attaching ? "primary" : "danger"}
-					>
-						{note}
-					</ReviewActions>
 				</div>
 			) : null}
 		</Dialog>

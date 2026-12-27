@@ -238,27 +238,18 @@ function confirmLabel(released: number, competing: boolean, replaces: boolean): 
 }
 
 function ReviewedCorrection({
-	error,
 	expenseId,
-	onClose,
-	onConfirm,
-	pending,
+	competing,
 	view: { comparison, file, outside, recheck, rechecked, unconfirmed, review },
 }: {
-	error: string;
 	expenseId: string;
-	onClose: () => void;
-	onConfirm: () => void;
-	pending: boolean;
+	competing: FactChange[];
 	view: Extract<CorrectionView, { kind: "review" }>;
 }) {
-	const competing = outside ? competingChanges(outside, review, comparison) : [];
 	const named = new Set(competing.map((change) => change.key));
 	const fields = describeFieldChanges(review.before, review.after, comparison).filter(
 		(change) => !named.has(change.key),
 	);
-	const released = review.people.reduce((sum, person) => sum + person.paymentMinor, 0);
-	const replaces = Boolean(file && review.attachment);
 	const refreshed = useRef<HTMLParagraphElement>(null);
 	useLayoutEffect(() => {
 		if (rechecked && !outside) refreshed.current?.focus();
@@ -339,23 +330,6 @@ function ReviewedCorrection({
 			) : (
 				<p className="text-sm leading-6">Las partes, los pagos y los saldos quedan igual.</p>
 			)}
-			<ReviewActions
-				pinActions
-				cancelLabel="Seguir editando"
-				confirmLabel={
-					recheck ? "Volver a revisar" : confirmLabel(released, competing.length > 0, replaces)
-				}
-				error={error}
-				onCancel={onClose}
-				onConfirm={onConfirm}
-				pending={pending}
-				pendingLabel={recheck ? "Revisando…" : "Guardando cambios…"}
-				variant={released > 0 || replaces ? "danger" : "primary"}
-			>
-				{released > 0
-					? "El saldo a favor se descontará automáticamente de próximos gastos entre las mismas personas."
-					: null}
-			</ReviewActions>
 		</>
 	);
 }
@@ -380,10 +354,55 @@ export function CorrectionDialog({
 	pending: boolean;
 	view: CorrectionView | null;
 }) {
-	const before = view?.kind === "review" ? view.review.before : view?.before;
+	const review = view?.kind === "review" ? view.review : undefined;
+	const before = review?.before ?? (view?.kind === "conflict" ? view.before : undefined);
+	const competing =
+		view?.kind === "review" && view.outside
+			? competingChanges(view.outside, view.review, view.comparison)
+			: [];
+	const released = review?.people.reduce((sum, person) => sum + person.paymentMinor, 0) ?? 0;
+	const replaces = view?.kind === "review" && Boolean(view.file && review?.attachment);
+	const recheck = view?.kind === "review" && view.recheck;
+	const actions =
+		view?.kind === "review" ? (
+			<ReviewActions
+				inFooter
+				cancelLabel="Seguir editando"
+				confirmLabel={
+					recheck ? "Volver a revisar" : confirmLabel(released, competing.length > 0, replaces)
+				}
+				error={error}
+				onCancel={onClose}
+				onConfirm={onConfirm}
+				pending={pending}
+				pendingLabel={recheck ? "Revisando…" : "Guardando cambios…"}
+				variant={released > 0 || replaces ? "danger" : "primary"}
+			>
+				{released > 0
+					? "El saldo a favor se descontará automáticamente de próximos gastos entre las mismas personas."
+					: null}
+			</ReviewActions>
+		) : view ? (
+			<ReviewActions
+				inFooter
+				cancelLabel="Seguir editando"
+				confirmLabel="Cargar la versión actual"
+				error=""
+				onCancel={onClose}
+				onConfirm={onReload}
+				pending={false}
+				pendingLabel=""
+			>
+				{view.unconfirmed
+					? "El intento anterior puede haberse guardado. Algunos de estos cambios pueden ser tuyos."
+					: "No guardamos nada."}{" "}
+				Si cargas la versión actual, se descarta lo que escribiste en este formulario.
+			</ReviewActions>
+		) : null;
 	return (
 		<Dialog
 			size="lg"
+			actions={actions}
 			description={before ? purchaseDescription(before, householdName) : undefined}
 			onClose={() => {
 				if (!pending) onClose();
@@ -394,34 +413,12 @@ export function CorrectionDialog({
 		>
 			<div className="grid min-w-0 gap-5">
 				{view?.kind === "review" ? (
-					<ReviewedCorrection
-						error={error}
-						expenseId={expenseId}
-						onClose={onClose}
-						onConfirm={onConfirm}
-						pending={pending}
-						view={view}
-					/>
+					<ReviewedCorrection expenseId={expenseId} view={view} competing={competing} />
 				) : view ? (
 					<>
 						<StaleNotice changes={view.outside} expenseId={expenseId}>
 							{view.message}
 						</StaleNotice>
-						<ReviewActions
-							pinActions
-							cancelLabel="Seguir editando"
-							confirmLabel="Cargar la versión actual"
-							error=""
-							onCancel={onClose}
-							onConfirm={onReload}
-							pending={false}
-							pendingLabel=""
-						>
-							{view.unconfirmed
-								? "El intento anterior puede haberse guardado. Algunos de estos cambios pueden ser tuyos."
-								: "No guardamos nada."}{" "}
-							Si cargas la versión actual, se descarta lo que escribiste en este formulario.
-						</ReviewActions>
 					</>
 				) : null}
 			</div>

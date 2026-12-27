@@ -259,7 +259,7 @@ export function ReviewActions({
 	cancelLabel,
 	children,
 	confirmLabel,
-	pinActions = false,
+	inFooter = false,
 	disabled = false,
 	error,
 	onCancel,
@@ -271,7 +271,7 @@ export function ReviewActions({
 	cancelLabel: string;
 	children?: ReactNode;
 	confirmLabel: string | null;
-	pinActions?: boolean;
+	inFooter?: boolean;
 	disabled?: boolean;
 	error: string;
 	onCancel: () => void;
@@ -288,7 +288,11 @@ export function ReviewActions({
 		if (error && document.activeElement === document.body) alert.current?.focus();
 	}, [confirmLabel, error]);
 	return (
-		<div className={pinActions ? "contents" : "min-w-0"}>
+		<div
+			className={
+				inFooter ? "border-line -mt-[22px] grid w-full min-w-0 gap-3 border-t pt-4" : "min-w-0"
+			}
+		>
 			<div className="grid gap-2 text-sm leading-5 empty:hidden">
 				{children ? <p className="text-ink-muted">{children}</p> : null}
 				{error ? (
@@ -299,20 +303,17 @@ export function ReviewActions({
 			</div>
 			<div
 				className={cn(
-					"flex flex-col-reverse gap-2.5 md:flex-row md:flex-wrap md:justify-end",
-					pinActions ? "bg-surface bottom-0 py-3 [@media(min-height:40rem)]:sticky" : "mt-4",
+					"flex flex-col gap-2.5 md:flex-row-reverse md:justify-start",
+					!inFooter && "mt-4 md:flex-wrap",
 				)}
 			>
-				<Button disabled={pending} onClick={onCancel} variant="secondary">
-					{cancelLabel}
-				</Button>
 				{/* Keep focus during a write. A preview still loading has no action to confirm. */}
 				{confirmLabel ? (
 					<Button
 						aria-busy={pending}
 						aria-disabled={blocked}
 						disabled={disabled}
-						className="aria-disabled:bg-paper-strong aria-disabled:text-ink-muted transition-transform aria-disabled:cursor-not-allowed aria-disabled:shadow-none"
+						className="aria-disabled:bg-paper-strong aria-disabled:text-ink-muted transition-transform aria-disabled:cursor-not-allowed aria-disabled:shadow-none md:px-4"
 						onPointerDown={gesture.onPointerDown}
 						onClick={(event) => {
 							if (gesture.accept(event) && !blocked) onConfirm();
@@ -340,6 +341,9 @@ export function ReviewActions({
 						</span>
 					</Button>
 				) : null}
+				<Button className="md:px-4" disabled={pending} onClick={onCancel} variant="secondary">
+					{cancelLabel}
+				</Button>
 			</div>
 		</div>
 	);

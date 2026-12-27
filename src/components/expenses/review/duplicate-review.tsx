@@ -13,7 +13,8 @@ import type {
 	PossibleDuplicateApiError,
 } from "@/lib/types/expense-review";
 import { explainDuplicate } from "@/lib/util/expense-review";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { shortExpenseDate } from "@/components/expenses/expense-summary";
+import { formatMoney } from "@/lib/util/format";
 import { createId } from "@/lib/util/ids";
 
 const CONFIDENCE: Record<DuplicateConfidence, { label: string; tone: "neutral" | "pending" }> = {
@@ -92,7 +93,7 @@ export function useDuplicateReview() {
 	};
 }
 
-function DuplicateItem({ duplicate }: { duplicate: PossibleDuplicate }) {
+function DuplicateItem({ duplicate, single }: { duplicate: PossibleDuplicate; single: boolean }) {
 	const { label, tone } = CONFIDENCE[duplicate.confidence];
 	const reason = explainDuplicate(duplicate);
 	const { merchantName, name, payerName, registeredByName } = duplicate;
@@ -107,23 +108,31 @@ function DuplicateItem({ duplicate }: { duplicate: PossibleDuplicate }) {
 			</div>
 			<p className="text-ink-muted text-sm leading-6 [overflow-wrap:anywhere]">
 				{[
-					formatExpenseDate(duplicate.expenseDate),
+					shortExpenseDate(duplicate.expenseDate),
 					merchantName && merchantName !== name ? merchantName : null,
 					`Pagó ${payerName}`,
 					registeredByName ? `Lo registró ${registeredByName}` : null,
+					single
+						? duplicate.matched.length === 1 && duplicate.matched.includes("amount")
+							? "Mismo monto"
+							: reason.matched
+						: null,
+					single ? reason.different : null,
 				]
 					.filter(Boolean)
 					.join(" · ")}
 			</p>
-			<div className="col-span-full mt-2 text-sm leading-6">
-				<Badge className="py-0.5" tone={tone}>
-					{label}
-				</Badge>
-				<p className="mt-1">
-					{reason.matched}
-					{reason.different ? ` ${reason.different}` : null}
-				</p>
-			</div>
+			{!single && (
+				<div className="col-span-full mt-2 text-sm leading-6">
+					<Badge className="py-0.5" tone={tone}>
+						{label}
+					</Badge>
+					<p className="mt-1">
+						{reason.matched}
+						{reason.different ? ` ${reason.different}` : null}
+					</p>
+				</div>
+			)}
 			<a
 				className="text-accent-strong focus-visible:outline-accent col-span-full -mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
 				href={`/expenses/${duplicate.expenseId}`}
@@ -168,6 +177,26 @@ export function DuplicateDialog({
 	return (
 		<Dialog
 			size="lg"
+			actions={
+				<ReviewActions
+					inFooter
+					cancelLabel={
+						action === "publish" ? "Es la misma, no publicar" : "Es la misma, no guardar"
+					}
+					confirmLabel={
+						action === "publish" ? "Es otra compra, publicar" : "Es otra compra, guardar"
+					}
+					error={error}
+					onCancel={onClose}
+					onConfirm={onConfirm}
+					pending={pending}
+					pendingLabel={action === "publish" ? "Publicando gasto…" : "Guardando gasto…"}
+				>
+					{duplicates.some((duplicate) => duplicate.confidence === "high")
+						? "Un mismo folio suele ser la misma boleta. Continúa solo si repartieron esa boleta en varios gastos."
+						: `Si es la misma compra, vuelve sin ${action === "publish" ? "publicar" : "guardar"}. Si la repitieron a propósito, puedes registrarla igual.`}
+				</ReviewActions>
+			}
 			description={
 				late === "changed"
 					? `Mientras revisabas cambió algún gasto que ya habías visto. Revisa la coincidencia otra vez.${unsaved}`
@@ -195,23 +224,9 @@ export function DuplicateDialog({
 				tabIndex={-1}
 			>
 				{duplicates.map((duplicate) => (
-					<DuplicateItem duplicate={duplicate} key={duplicate.expenseId} />
+					<DuplicateItem single={one} duplicate={duplicate} key={duplicate.expenseId} />
 				))}
 			</ul>
-			<ReviewActions
-				pinActions
-				cancelLabel={action === "publish" ? "Es la misma, no publicar" : "Es la misma, no guardar"}
-				confirmLabel={action === "publish" ? "Es otra compra, publicar" : "Es otra compra, guardar"}
-				error={error}
-				onCancel={onClose}
-				onConfirm={onConfirm}
-				pending={pending}
-				pendingLabel={action === "publish" ? "Publicando gasto…" : "Guardando gasto…"}
-			>
-				{duplicates.some((duplicate) => duplicate.confidence === "high")
-					? "Un mismo folio suele ser la misma boleta. Continúa solo si repartieron esa boleta en varios gastos."
-					: `Si es la misma compra, vuelve sin ${action === "publish" ? "publicar" : "guardar"}. Si la repitieron a propósito, puedes registrarla igual.`}
-			</ReviewActions>
 		</Dialog>
 	);
 }
