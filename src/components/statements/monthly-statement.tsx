@@ -934,8 +934,7 @@ export function StatementAdjustments({ statement: s }: Props) {
 			{!s.adjustments.length && !s.changes.length && !offsets.size ? (
 				<p className="mt-2">Sin ajustes registrados este mes.</p>
 			) : (
-				<details data-statement="changes">
-					<summary className={disclosure}>Ver cambios registrados este mes</summary>
+				<Disclosure data-statement="changes" summary="Ver cambios registrados este mes">
 					<ul className="divide-line divide-y">
 						{[...offsets].map(([id, lines]) => (
 							<OffsetChange key={id} lines={lines} statement={s} />
@@ -947,13 +946,14 @@ export function StatementAdjustments({ statement: s }: Props) {
 					<PaymentsByPerson payments={s.adjustments} statement={s}>
 						{(payment) => <Payment adjustment payment={payment} statement={s} />}
 					</PaymentsByPerson>
-				</details>
+				</Disclosure>
 			)}
 			{s.undated.length > 0 && (
-				<details className="border-line mt-3 border-t" data-statement="undated">
-					<summary className={disclosure}>
-						Pagos sin fecha registrados este mes ({s.undated.length})
-					</summary>
+				<Disclosure
+					className="mt-3"
+					data-statement="undated"
+					summary={`Pagos sin fecha registrados este mes (${s.undated.length})`}
+				>
 					<p className={hint}>
 						Estos montos corresponden a lo anotado en {BRAND.name}. Como no conocemos la fecha de
 						las transferencias, quedan fuera del dinero enviado y recibido del mes.
@@ -970,7 +970,7 @@ export function StatementAdjustments({ statement: s }: Props) {
 					<PaymentsByPerson payments={s.undated} statement={s}>
 						{(payment) => <Payment payment={payment} statement={s} />}
 					</PaymentsByPerson>
-				</details>
+				</Disclosure>
 			)}
 		</section>
 	);

@@ -1,10 +1,8 @@
 import { Page } from "@/components/layout/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { MonthStepper } from "@/components/ui/month-stepper";
+import { MonthNavigation } from "@/components/statements/month-navigation";
 import { Notice } from "@/components/ui/notice";
-import { formatMonth } from "@/lib/util/format";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
 	StatementBalances,
@@ -21,28 +19,6 @@ import {
 import { santiagoDay, StatementMonth } from "@/lib/util/monthly-statement";
 
 export const metadata: Metadata = { title: "Estado de cuenta" };
-
-function MonthNavigation({ month }: { month: string }) {
-	const date = new Date(month + "-01T00:00:00Z");
-	const adjacent = (offset: number) => {
-		const next = new Date(date);
-		next.setUTCMonth(date.getUTCMonth() + offset);
-		return "/statements?month=" + next.toISOString().slice(0, 7);
-	};
-	const label = formatMonth(month);
-	return (
-		<nav aria-label="Mes del estado de cuenta" className="min-w-0 max-md:w-full">
-			<time className="sr-only" dateTime={month}>
-				{label}
-			</time>
-			<MonthStepper
-				label={label[0].toUpperCase() + label.slice(1)}
-				previous={month === "1000-01" ? null : adjacent(-1)}
-				next={month === "9999-12" ? null : adjacent(1)}
-			/>
-		</nav>
-	);
-}
 
 export default async function StatementsPage({
 	searchParams,
@@ -72,17 +48,7 @@ export default async function StatementsPage({
 							Con los datos de hoy. Las correcciones cambian los meses anteriores.
 						</p>
 					</div>
-					<div className="flex max-w-full flex-wrap items-center gap-x-4 max-md:w-full max-md:justify-end">
-						<MonthNavigation month={month} />
-						<Link
-							href="/statements"
-							scroll={false}
-							aria-current={month === current ? "page" : undefined}
-							className="aria-[current]:text-ink-muted inline-flex min-h-11 items-center text-[.9375rem] font-bold hover:underline"
-						>
-							Mes actual
-						</Link>
-					</div>
+					<MonthNavigation month={month} current={current} />
 				</header>
 				{statement ? (
 					<StatementContents key={month}>

@@ -60,11 +60,11 @@ test("a member can trace an undated payment without counting it as monthly cash"
 	await page.getByRole("link", { name: "Mes siguiente" }).click();
 	await expect(page.locator("time")).toHaveAttribute("datetime", year + 1 + "-01");
 	await expect(page.getByRole("row", { name: /Al empezar el mes/ })).toContainText("Incierto");
-	// Returning to the current month keeps the keyboard where it was.
+	// The shortcut disappears, so focus stays on the month controls.
 	const current = page.getByRole("link", { name: "Mes actual" });
 	await current.press("Enter");
-	await expect(current).toHaveAttribute("aria-current", "page");
-	await expect(current).toBeFocused();
+	await expect(current).toHaveCount(0);
+	await expect(page.getByRole("navigation", { name: "Mes del estado de cuenta" })).toBeFocused();
 	await page.goBack();
 	await expect(page.locator("time")).toHaveAttribute("datetime", year + 1 + "-01");
 	const register = page.getByText(/Pagos sin fecha registrados este mes/);
