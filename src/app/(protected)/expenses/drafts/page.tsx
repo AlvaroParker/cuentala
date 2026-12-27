@@ -15,7 +15,7 @@ export default async function ExpenseDraftsPage() {
 	if (drafts.err) throw new Error("Could not load expense drafts.");
 	return (
 		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
-			<Page title={null} className="md:-mt-2.5" back={{ href: "/expenses", label: "Volver" }}>
+			<Page title={null} back={{ href: "/expenses", label: "Volver" }}>
 				<header className="mb-[18px] flex flex-wrap items-center justify-between gap-3 md:mb-[26px]">
 					<div className="min-w-0">
 						<h1 className="font-display text-[2.0625rem] leading-[1.08] md:text-[2.875rem]">

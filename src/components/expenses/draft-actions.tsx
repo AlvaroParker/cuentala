@@ -273,8 +273,8 @@ export function DraftActions({ draft, householdName, ready, sendEmail }: DraftAc
 				}
 				description={
 					shared
-						? "Se borrarán sus datos y su comprobante para todas las personas de la casa. No se puede deshacer."
-						: "Se borrarán sus datos y su comprobante. No se puede deshacer."
+						? "Se borrarán sus datos y su boleta para todas las personas de la casa. No se puede deshacer."
+						: "Se borrarán sus datos y su boleta. No se puede deshacer."
 				}
 				onClose={() => {
 					if (!pending) setDiscarding(null);

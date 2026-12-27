@@ -275,7 +275,7 @@ test("confirms replacing or removing the file, and saves it apart from the form"
 	await expect(page.getByText("Tienes cambios sin guardar.")).toBeVisible();
 
 	// Pasting over a stored file asks first, the same as choosing one.
-	const replace = page.getByRole("dialog", { name: "¿Reemplazar el comprobante?" });
+	const replace = page.getByRole("dialog", { name: "¿Reemplazar la boleta?" });
 	const pasteImage = () =>
 		page.getByRole("button", { name: "Pegar imagen" }).evaluate((button) => {
 			const clipboardData = new DataTransfer();
@@ -288,14 +288,14 @@ test("confirms replacing or removing the file, and saves it apart from the form"
 	await expect(replace).toContainText("boleta.pdf");
 	await expect(replace).toContainText("foto.png");
 	await checkPage(page, "replace confirmation");
-	await replace.getByRole("button", { name: "Conservar el actual" }).click();
+	await replace.getByRole("button", { name: "Conservar la actual" }).click();
 	await expect(page.getByRole("link", { name: "Ver boleta.pdf" })).toBeVisible();
 	await pasteImage();
 	await replace.getByRole("button", { exact: true, name: "Reemplazar" }).click();
 	await expect(page.getByRole("link", { name: "Ver foto.png" })).toBeVisible();
 
-	await page.getByRole("button", { name: "Quitar comprobante" }).click();
-	const remove = page.getByRole("dialog", { name: "¿Quitar el comprobante?" });
+	await page.getByRole("button", { name: "Quitar boleta" }).click();
+	const remove = page.getByRole("dialog", { name: "¿Quitar la boleta?" });
 	await expect(remove).toContainText("foto.png");
 	await remove.getByRole("button", { exact: true, name: "Quitar" }).click();
 	await expect(page.getByText("Quitamos «foto.png».")).toBeVisible();
@@ -311,16 +311,25 @@ test("confirms replacing or removing the file, and saves it apart from the form"
 		{ times: 1 },
 	);
 	await page.locator('input[type="file"]').setInputFiles(receipt);
-	await expect(
-		page.getByText(/No pudimos confirmar el cambio\. Revisa el comprobante/),
-	).toBeVisible();
+	await expect(page.getByText(/No pudimos confirmar el cambio\. Revisa la boleta/)).toBeVisible();
 	await expect(page.getByRole("button", { name: "Elegir archivo" })).toBeEnabled();
 	await expect(page.getByLabel("Descripción (opcional)")).toHaveValue("Sin guardar");
 	await page.reload();
 	await expect(page.getByRole("link", { name: "Ver boleta.pdf" })).toBeVisible();
 });
 
-test("takes an unfinished draft from saving to a single published expense", async ({ page }) => {
+test("takes an unfinished draft from saving to a single published expense", async ({
+	page,
+	isMobile,
+}) => {
+	async function expectPublicationBeforeReceipt(name: string) {
+		if (!isMobile) return;
+		const card = await page.getByRole("region", { name }).boundingBox();
+		const receiptTitle = await page
+			.getByRole("heading", { name: "Boleta", exact: true })
+			.boundingBox();
+		expect(card!.y + card!.height).toBeLessThan(receiptTitle!.y);
+	}
 	const name = uniqueName("Supermercado");
 	await signIn(page);
 	await page.goto("/expenses/new");
@@ -336,6 +345,7 @@ test("takes an unfinished draft from saving to a single published expense", asyn
 	const draftUrl = page.url();
 	await expect(page.getByRole("heading", { name: "Falta completar" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Publicar gasto" })).toHaveCount(0);
+	await expectPublicationBeforeReceipt("Todavía no se puede publicar");
 	await checkPage(page, "unfinished draft");
 
 	// The expense history does not know about it, and the drafts list does.
@@ -362,12 +372,14 @@ test("takes an unfinished draft from saving to a single published expense", asyn
 	await expect(page.getByRole("heading", { name: "Así quedará dividido" })).toBeVisible();
 	await expect(page.getByRole("list", { name: "Reparto" }).getByText("$15.001")).toBeVisible();
 	await expect(page.getByRole("list", { name: "Reparto" }).getByText("$15.000")).toBeVisible();
+	await expectPublicationBeforeReceipt("Listo para publicar");
 	await checkPage(page, "draft ready to publish");
 	const other = await page.context().newPage();
 	await other.goto(draftUrl);
 	await expect(other.getByRole("button", { name: "Publicar gasto" })).toBeVisible();
 	await publishCurrentDraft(page);
 
+	await expect(page).not.toHaveURL(/aviso=/);
 	const expenseUrl = page.url();
 	await expect(page.getByRole("heading", { name })).toBeVisible();
 	await expect(page.getByRole("link", { name: /Ver boleta\.pdf/ })).toBeVisible();

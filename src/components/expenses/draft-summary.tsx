@@ -34,7 +34,7 @@ const editorAnchors: Record<string, string> = {
 };
 
 const splitLabels = {
-	custom: "Montos específicos",
+	custom: "Montos distintos",
 	equal: "Partes iguales",
 	open: "Cuenta abierta: cada persona puede ajustar su parte después",
 };
@@ -84,6 +84,15 @@ function SplitPreview({
 	}));
 	return (
 		<>
+			<div className="mb-2 flex flex-wrap items-baseline gap-x-2">
+				<h2 id="review-title" className="text-[.9375rem] font-bold">
+					Así quedará dividido
+				</h2>
+				<p className="text-ink-muted text-sm">
+					<span aria-hidden>· </span>
+					{draft.content.itemization ? "Por productos" : splitLabels[draft.content.splitMode]}
+				</p>
+			</div>
 			<SplitBar parts={parts} currency={draft.content.currency} />
 			<ul className="border-line divide-line mt-2 divide-y border-b">
 				{review.shares.map((share, i) => {
@@ -196,6 +205,9 @@ function ReceiptLines({
 }
 
 export function DraftSummary({
+	header,
+	actions,
+	children,
 	viewer,
 	draft,
 	names,
@@ -205,105 +217,103 @@ export function DraftSummary({
 	names: ReadonlyMap<string, string>;
 	viewer?: string;
 	review: ExpenseDraftReview;
+	header?: React.ReactNode;
+	actions?: React.ReactNode;
+	children?: React.ReactNode;
 }) {
 	return (
-		<div className="grid min-w-0 gap-9">
-			<section aria-labelledby="review-title">
-				{review.ready ? (
-					<SplitPreview draft={draft} names={names} viewer={viewer} review={review} />
-				) : (
-					<>
-						<Notice className="mt-[22px]" tone="pending">
-							<h2 id="review-title" className="font-bold">
-								Falta completar
-							</h2>
-						</Notice>
-						<div className="border-line border-y">
-							<MissingData draftId={draft.id} errors={review.errors} />
-						</div>
-					</>
-				)}
-				{draft.content.merchantName ? (
-					<p className="mt-1 text-sm [overflow-wrap:anywhere]">
-						Comercio: {draft.content.merchantName}
-					</p>
-				) : null}
-				{draft.content.merchantRut || draft.content.receiptType || draft.content.folio ? (
-					<dl className="mt-3 grid gap-1 text-sm [overflow-wrap:anywhere]">
-						{[
-							["RUT del comercio", draft.content.merchantRut],
-							["Tipo de documento", draft.content.receiptType],
-							["Folio", draft.content.folio],
-						].map(
-							([label, value]) =>
-								value && (
-									<div className="flex flex-wrap gap-x-2" key={label}>
-										<dt className="text-ink-muted">{label}</dt>
-										<dd className="min-w-0 font-medium">{value}</dd>
-									</div>
-								),
-						)}
-					</dl>
-				) : null}
-				{review.ready ? (
-					<div className="mt-3 flex flex-wrap items-baseline gap-x-2">
-						<h2 id="review-title" className="font-bold">
-							Así quedará dividido
-						</h2>
-						<p className="text-ink-muted text-sm">
-							{draft.content.itemization
-								? "Según las líneas de la boleta"
-								: splitLabels[draft.content.splitMode]}
-						</p>
-					</div>
-				) : null}
+		<div className="grid min-w-0 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:grid-rows-[auto_1fr] md:gap-x-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-14">
+			<div className="min-w-0">
+				{header}
+				<section aria-labelledby="review-title">
+					{review.ready ? (
+						<SplitPreview draft={draft} names={names} viewer={viewer} review={review} />
+					) : (
+						<>
+							<Notice className="mt-[22px]" tone="pending">
+								<h2 id="review-title" className="font-bold">
+									Falta completar
+								</h2>
+							</Notice>
+							<div className="border-line border-y">
+								<MissingData draftId={draft.id} errors={review.errors} />
+							</div>
+						</>
+					)}
 
-				{review.ready && draft.content.initialPaidParticipantIds.length > 0 ? (
-					<p className="text-ink-muted mt-3 text-sm leading-6">
-						Al publicar, cada parte marcada como pagada registrará una transferencia nueva. Si ya
-						anotaste un pago,{" "}
-						<Link
-							className="text-accent-strong font-semibold underline underline-offset-2"
-							href={`${expenseDraftPath(draft.id)}/edit#initialPaidParticipantIds`}
-						>
-							quita la marca
-						</Link>{" "}
-						para evitar duplicarlo. El saldo a favor se descuenta automáticamente.
-					</p>
-				) : null}
-			</section>
-			<ReceiptLines draft={draft} names={names} />
-			<section aria-labelledby="receipt-title">
-				<h2
-					className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]"
-					id="receipt-title"
-				>
-					Comprobante
-				</h2>
-				{draft.receipt ? (
-					<a
-						className="text-accent-strong mt-1 inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold"
-						href={draftReceiptUrl(draft.id)}
-						rel="noreferrer"
-						target="_blank"
+					{review.ready && draft.content.initialPaidParticipantIds.length > 0 ? (
+						<p className="text-ink-muted mt-3 text-sm leading-6">
+							Al publicar, cada parte marcada como pagada registrará una transferencia nueva. Si ya
+							anotaste un pago,{" "}
+							<Link
+								className="text-accent-strong font-semibold underline underline-offset-2"
+								href={`${expenseDraftPath(draft.id)}/edit#initialPaidParticipantIds`}
+							>
+								quita la marca
+							</Link>{" "}
+							para evitar duplicarlo. El saldo a favor se descuenta automáticamente.
+						</p>
+					) : null}
+				</section>
+			</div>
+			<div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">{actions}</div>
+			<div className="grid min-w-0 gap-6 md:col-start-1">
+				<ReceiptLines draft={draft} names={names} />
+				<section aria-labelledby="receipt-title">
+					<h2
+						className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]"
+						id="receipt-title"
 					>
-						<FileCheck2 aria-hidden className="shrink-0" size={18} />
-						<span className="min-w-0 [overflow-wrap:anywhere]">Ver {draft.receipt.filename}</span>
-						<ExternalLink aria-hidden className="shrink-0" size={14} />
-					</a>
-				) : (
-					<p className="text-ink-muted mt-1 text-sm leading-6">
-						Sin comprobante. Es opcional y puedes adjuntarlo al{" "}
-						<Link
-							className="text-accent-strong font-semibold underline underline-offset-2"
-							href={`${expenseDraftPath(draft.id)}/edit#receipt`}
+						Boleta
+					</h2>
+					{draft.content.merchantName ? (
+						<p className="mt-1 text-sm [overflow-wrap:anywhere]">
+							Comercio: {draft.content.merchantName}
+						</p>
+					) : null}
+					{draft.content.merchantRut || draft.content.receiptType || draft.content.folio ? (
+						<dl className="mt-3 grid gap-1 text-sm [overflow-wrap:anywhere]">
+							{[
+								["RUT del comercio", draft.content.merchantRut],
+								["Tipo de documento", draft.content.receiptType],
+								["Folio", draft.content.folio],
+							].map(
+								([label, value]) =>
+									value && (
+										<div className="flex flex-wrap gap-x-2" key={label}>
+											<dt className="text-ink-muted">{label}</dt>
+											<dd className="min-w-0 font-medium">{value}</dd>
+										</div>
+									),
+							)}
+						</dl>
+					) : null}
+					{draft.receipt ? (
+						<a
+							className="text-accent-strong mt-1 inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold"
+							href={draftReceiptUrl(draft.id)}
+							rel="noreferrer"
+							target="_blank"
 						>
-							editar el borrador
-						</Link>
-						.
-					</p>
-				)}
-			</section>
+							<FileCheck2 aria-hidden className="shrink-0" size={18} />
+							<span className="min-w-0 [overflow-wrap:anywhere]">Ver {draft.receipt.filename}</span>
+							<ExternalLink aria-hidden className="shrink-0" size={14} />
+						</a>
+					) : (
+						<p className="text-ink-muted mt-1 text-sm leading-6">
+							Sin boleta. Es opcional y puedes adjuntarla al{" "}
+							<Link
+								className="text-accent-strong font-semibold underline underline-offset-2"
+								href={`${expenseDraftPath(draft.id)}/edit#receipt`}
+							>
+								editar el borrador
+							</Link>
+							.
+						</p>
+					)}
+				</section>
+				<div className="min-w-0">{children}</div>
+			</div>
 		</div>
 	);
 }
