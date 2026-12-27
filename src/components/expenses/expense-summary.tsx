@@ -127,6 +127,7 @@ export function ExpenseHeading({
 	compact?: boolean;
 }) {
 	const status = expenseBalance(expense, viewer);
+	const amount = formatMoney(expense.amountMinor, expense.currency);
 	const Title = compact ? "h2" : "h1";
 	return (
 		<>
@@ -151,8 +152,13 @@ export function ExpenseHeading({
 			<div
 				className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 ${compact ? "my-[21px]" : "my-[18px]"}`}
 			>
-				<HeroAmount className="text-[2.875rem] leading-none md:text-[2.875rem]">
-					{formatMoney(expense.amountMinor, expense.currency)}
+				{/* The amount sizes its text against its own container. Give it a basis before
+				    flex layout decides whether the balance fits on the same line. */}
+				<HeroAmount
+					className="grow text-[2.875rem] leading-none md:text-[2.875rem]"
+					style={{ flexBasis: `${amount.length}ch` }}
+				>
+					{amount}
 				</HeroAmount>
 				{!expense.deletedAt && <strong className={status.color}>{status.label}</strong>}
 			</div>

@@ -150,7 +150,7 @@ test("explains a stored receipt and the signed-in person's own part of it", asyn
 	const title = await page.getByRole("heading", { level: 1 }).innerText();
 	await page.goto(`/expenses?q=${encodeURIComponent(title)}`);
 	await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText("Por productos");
-	await expect(page.getByRole("complementary", { name: "Detalle del gasto" })).toContainText(
-		"Por productos",
-	);
+	const preview = page.getByRole("complementary", { name: "Detalle del gasto" });
+	await expect(preview).toContainText("Por productos");
+	await expect(preview.getByText("$9.000", { exact: true })).toBeVisible();
 });
