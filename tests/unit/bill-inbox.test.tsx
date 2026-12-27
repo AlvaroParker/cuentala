@@ -104,6 +104,29 @@ async function openBill() {
 }
 
 describe("bills inbox", () => {
+	it("marks only the provider payment and keeps missing household work visible", async () => {
+		const { rerender } = render(<BillsInbox inbox={inbox()} {...props} />);
+		await userEvent.click(screen.getByRole("button", { name: "Marcar pagada" }));
+		const dialog = screen.getByRole("dialog", { name: "Agua" });
+		expect(within(dialog).getByText(/no mueve plata ni salda reembolsos/)).toBeVisible();
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		fetchMock.mockResolvedValueOnce(json(204, null));
+		await userEvent.click(within(dialog).getByRole("button", { name: "Marcar como pagada" }));
+		expect(fetchMock).toHaveBeenCalledOnce();
+		expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+			action: "payment",
+			month: bill.month,
+			ruleId: bill.ruleId,
+			revision: bill.revision,
+			paidOn: props.today,
+		});
+
+		rerender(<BillsInbox inbox={inbox([{ ...bill, paidOn: props.today }])} {...props} />);
+		expect(screen.getByText("Sin gasto vinculado")).toBeVisible();
+		expect(screen.queryByText("Al día")).toBeNull();
+	});
+
 	it("tells namesakes apart in the list and the detail", async () => {
 		render(<BillsInbox inbox={inbox()} {...props} />);
 		expect(screen.getByRole("button", { name: /Agua/ })).toHaveTextContent("camila (2)");
