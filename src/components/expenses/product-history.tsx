@@ -17,7 +17,7 @@ import {
 
 export function priceText(price: ProductSummary["latest"]["price"]) {
 	if (!price) return "Sin precio unitario";
-	return `${price.approximate ? "≈ " : ""}${formatMoney(price.minor)} por ${price.unit === "un" ? "unidad" : unitLabel(price.unit)}`;
+	return `${price.approximate ? "≈ " : ""}${formatMoney(price.minor)} por ${price.unit === "un" ? "unidad" : price.unit === "l" ? "litro" : unitLabel(price.unit)}`;
 }
 
 export function priceChange(change: NonNullable<ProductSummary["change"]>) {
@@ -28,7 +28,7 @@ export function priceChange(change: NonNullable<ProductSummary["change"]>) {
 	return `${change.direction === "up" ? "Subió" : "Bajó"} ${magnitude} %`;
 }
 
-export function productDescription({ product, match }: ProductSummary) {
+export function productDescription({ product, match }: ProductSummary, identifierOnly = false) {
 	if (!product) return "Solo etiqueta de la boleta";
 	const identifier = {
 		gtin: `Código de barras ${product.gtin}`,
@@ -37,6 +37,7 @@ export function productDescription({ product, match }: ProductSummary) {
 		suggested_code: `Código ${product.merchantCode} · Comercio sugerido`,
 		individual: "Línea sin agrupar",
 	}[match];
+	if (identifierOnly) return identifier;
 	return [product.brand, formatPackage(product), identifier].filter(Boolean).join(" · ");
 }
 
@@ -47,13 +48,69 @@ function MerchantPrices({
 	report: ProductHistory;
 	toggleNamesHref: string;
 }) {
+	// Only call an exact price the lowest when every shop is accounted for.
+	const prices = report.merchants.map((shop) => shop.latest.price);
+	const compare =
+		!report.truncated &&
+		!report.unassignedPurchases &&
+		report.merchantCount === prices.length &&
+		prices.length > 1 &&
+		prices.every((price) => price && !price.approximate && price.unit === prices[0]?.unit);
+	const lowest = compare ? Math.min(...prices.map((price) => price!.minor)) : null;
 	return (
 		<section aria-labelledby="shops">
 			<h2 className="text-[1.0625rem] font-bold" id="shops">
 				Último precio por comercio
 			</h2>
+			{report.merchants.length > 0 && (
+				<>
+					<ul className="divide-line border-line mt-1 divide-y border-t">
+						{report.merchants.map(({ latest, purchaseCount, match }) => (
+							<li
+								className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-3 md:px-2.5"
+								key={latest.expenseId}
+							>
+								<div>
+									<strong>{latest.merchantName ?? latest.merchantRut}</strong>
+									<p className="text-ink-muted text-sm">
+										{[
+											shortExpenseDate(latest.expenseDate),
+											match === "suggested_name"
+												? "Sugerencia por nombre"
+												: latest.merchantName && latest.merchantRut,
+											purchaseCount > 1 && formatCount(purchaseCount, "compra", "compras"),
+										]
+											.filter(Boolean)
+											.join(" · ")}
+									</p>
+								</div>
+								<div className="text-right">
+									<strong>{priceText(latest.price)}</strong>
+									{latest.price?.minor === lowest &&
+										prices.some((price) => price && price.minor !== lowest) && (
+											<p className="text-positive text-sm font-semibold">El más bajo</p>
+										)}
+								</div>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
+			{report.lines.length > 0 && (
+				<Disclosure
+					open={report.page > 1 || undefined}
+					className="border-line border-b"
+					summary={
+						report.results[0].purchaseCount === 1
+							? "Ver la compra"
+							: `Ver las ${report.results[0].purchaseCount} compras`
+					}
+				>
+					<LineHistory lines={report.lines} />
+				</Disclosure>
+			)}
 			{/* This search option changes both product groups and merchants. Keep it available in both states. */}
-			<div className="mt-1 text-sm">
+			<div className="mt-3 text-sm">
 				<p className="text-ink-muted text-pretty" id="names-warning">
 					La comparación por nombre se aplica a toda la búsqueda. Productos sin código o comercios
 					sin RUT podrían coincidir por error.
@@ -68,34 +125,11 @@ function MerchantPrices({
 					{report.matchNames ? "Dejar de comparar por nombre" : "Comparar también por nombre"}
 				</Link>
 			</div>
+
 			{report.merchants.length > 0 && (
-				<>
-					<p className="text-ink-muted mt-1 text-sm text-pretty">
-						Las fechas pueden variar. Un RUT puede incluir varias sucursales.
-					</p>
-					<ul className="divide-line border-line mt-3 divide-y border-y">
-						{report.merchants.map(({ latest, purchaseCount, match }) => (
-							<li
-								className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-3 md:px-2.5"
-								key={latest.expenseId}
-							>
-								<div>
-									<strong>{latest.merchantName ?? latest.merchantRut}</strong>
-									<p className="text-ink-muted text-sm">
-										{match === "suggested_name"
-											? "Sugerencia por nombre"
-											: latest.merchantName && latest.merchantRut}
-									</p>
-									<p className="text-ink-muted text-sm">
-										{shortExpenseDate(latest.expenseDate)} ·{" "}
-										{formatCount(purchaseCount, "compra", "compras")}
-									</p>
-								</div>
-								<strong>{priceText(latest.price)}</strong>
-							</li>
-						))}
-					</ul>
-				</>
+				<p className="text-ink-muted text-sm">
+					Las fechas pueden variar. Un RUT puede incluir varias sucursales.
+				</p>
 			)}
 			{report.merchantCount > report.merchants.length && (
 				<p className="text-ink-muted mt-2 text-sm">
@@ -195,19 +229,15 @@ export function ProductDetail({
 			<header className="mt-[30px] mb-[18px] flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<h2 className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]">
-						{item.product?.name ?? item.label}
+						{[
+							item.product?.name ?? item.label,
+							item.product?.brand,
+							item.product && formatPackage(item.product),
+						]
+							.filter(Boolean)
+							.join(" ")}
 					</h2>
-					<p className="text-ink-muted text-[.9375rem]">{productDescription(item)}</p>
-					{filters && (
-						<p className="text-ink-muted mt-1 text-sm">
-							Solo coincidencias de la búsqueda {filters}
-						</p>
-					)}
-					<p className="text-ink-muted text-sm">
-						{formatCount(item.purchaseCount, "compra", "compras")} en{" "}
-						{formatCount(item.purchaseDays, "día", "días")}
-						{item.purchaseDays > 1 && ` desde el ${shortExpenseDate(item.firstDate)}`}
-					</p>
+					<p className="text-ink-muted text-[.9375rem]">{productDescription(item, true)}</p>
 				</div>
 				<div className="min-w-0 md:text-right">
 					<p className="text-2xl font-bold tabular-nums">{priceText(latest.price)}</p>
@@ -224,10 +254,6 @@ export function ProductDetail({
 							>
 								{priceChange(change)} desde el {shortExpenseDate(previous.expenseDate)}
 							</strong>
-							<p className="text-ink-muted text-sm">
-								Antes {priceText(previous.price)}
-								{previous.merchantName && ` en ${previous.merchantName}`}.
-							</p>
 						</>
 					) : (
 						<p className="text-ink-muted text-sm">
@@ -240,10 +266,6 @@ export function ProductDetail({
 									: "Falta un precio comparable en la compra anterior."}
 						</p>
 					)}
-					<p className="text-ink-muted text-sm">
-						Última compra · {shortExpenseDate(latest.expenseDate)} ·{" "}
-						{latest.merchantName ?? latest.merchantRut ?? "Sin comercio"}
-					</p>
 				</div>
 			</header>
 			<MerchantPrices report={report} toggleNamesHref={toggleNamesHref} />
@@ -252,6 +274,26 @@ export function ProductDetail({
 			</p>
 			<Disclosure className="mt-4" summary="Cómo se calculan los precios">
 				<div className="grid gap-2 pb-3">
+					{filters && (
+						<p className="text-ink-muted mt-1 text-sm">
+							Solo coincidencias de la búsqueda {filters}
+						</p>
+					)}
+					<p className="text-ink-muted text-sm">
+						{formatCount(item.purchaseCount, "compra", "compras")} en{" "}
+						{formatCount(item.purchaseDays, "día", "días")}
+						{item.purchaseDays > 1 && ` desde el ${shortExpenseDate(item.firstDate)}`}
+					</p>
+					<p className="text-ink-muted text-sm">
+						Última compra · {shortExpenseDate(latest.expenseDate)} ·{" "}
+						{latest.merchantName ?? latest.merchantRut ?? "Sin comercio"}
+					</p>
+					{previous && change && (
+						<p className="text-ink-muted text-sm">
+							Antes {priceText(previous.price)}
+							{previous.merchantName && ` en ${previous.merchantName}`}.
+						</p>
+					)}
 					<p>
 						Cada gasto cuenta una vez. Sumamos el neto de las líneas que coinciden y lo dividimos
 						por su contenido total. Convertimos gramos a kg y mililitros a litros. Sin tamaño de
@@ -269,13 +311,6 @@ export function ProductDetail({
 						precio. El precio impreso se muestra por separado.
 					</p>
 				</div>
-			</Disclosure>
-			<Disclosure
-				open
-				className="border-line border-b"
-				summary={`Ver ${formatCount(item.purchaseCount, "compra", "compras")}`}
-			>
-				<LineHistory lines={report.lines} />
 			</Disclosure>
 		</>
 	);

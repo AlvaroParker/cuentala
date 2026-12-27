@@ -63,6 +63,7 @@ test("compares matching purchases only on request and opens the original expense
 	await expect(include).toBeFocused();
 	await include.press("Enter");
 	await expect(shops.getByRole("listitem")).toHaveCount(2);
+	await shops.getByText("Ver las 2 compras", { exact: true }).click();
 	const lines = page.getByRole("region", { name: "Líneas de las boletas" });
 	await expect(lines).toContainText("Total final $1.900");
 	await page.locator("summary", { hasText: "Cómo se calculan" }).press("Enter");
@@ -131,4 +132,8 @@ test("adds merchants without a RUT from the product itself, only when asked", as
 	await exclude.press("Enter");
 	await expect(shops).not.toContainText("Feria Norte");
 	await expect(page).toHaveURL(strictUrl);
+	await page.goto(`/expenses/products?q=${encodeURIComponent(uniqueName("Sin coincidencias"))}`);
+	await expect(page.getByRole("heading", { name: "No encontramos productos" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "0 resultados" })).toHaveCount(0);
+	await expect(page.getByRole("status").filter({ hasText: "0 resultados" })).toBeAttached();
 });

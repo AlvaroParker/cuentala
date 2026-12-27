@@ -99,7 +99,13 @@ function Results({ query, report }: { query: ProductHistoryQuery; report: Produc
 	return (
 		<>
 			<div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 sm:mt-5">
-				<SectionHeading>{formatCount(report.total, "resultado", "resultados")}</SectionHeading>
+				{report.results.length > 0 ? (
+					<SectionHeading>{formatCount(report.total, "resultado", "resultados")}</SectionHeading>
+				) : (
+					<p role="status" className="sr-only">
+						{formatCount(report.total, "resultado", "resultados")}
+					</p>
+				)}
 				{filtered && (
 					<Link className={textLink} href={path}>
 						Limpiar filtros
