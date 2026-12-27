@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BookOpen, Handshake, ReceiptText, UserPlus, Wallet } from "lucide-react";
+import { budgetSummary } from "@/components/household/budget-summary";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { Page, SectionHeading } from "@/components/layout/page";
 import { Avatar } from "@/components/ui/avatar";
@@ -19,29 +20,6 @@ import { formatCount, formatMoney } from "@/lib/util/format";
 import { participantNames } from "@/lib/util/participant-names";
 
 export const metadata: Metadata = { title: "Casa" };
-
-// The household budget already includes every bill and its provider payment.
-type MonthReport = ReturnType<typeof getMonthlyBudget>;
-
-async function BillsSummary({ report }: { report: MonthReport }) {
-	const result = await report;
-	if (result.err || !result.val) return null;
-	const pending = result.val.commitments.filter((bill) => !bill.paidOn).length;
-	return formatCount(pending, "cuenta por pagar", "cuentas por pagar");
-}
-
-async function BudgetSummary({ report }: { report: MonthReport }) {
-	const result = await report;
-	if (result.err || !result.val) return null;
-	const { totals, categories, otherCurrencyCount } = result.val;
-	const limits = categories.flatMap((category) =>
-		category.limitMinor === null ? [] : [category.limitMinor],
-	);
-	const total = limits.reduce((sum, limit) => sum + BigInt(limit), 0n);
-	const projection = formatMoney(totals.projectedMinor);
-	if (totals.incomplete || otherCurrencyCount) return "Cierre parcial de " + projection;
-	return limits.length ? projection + " de " + formatMoney(total) : projection;
-}
 
 async function SettlementSummary({ actor }: { actor: SessionActor }) {
 	const result = await getSettlementSimulation(actor);
@@ -129,19 +107,28 @@ async function Members({
 export default async function HouseholdPage() {
 	const { actor, membership } = await requireHouseholdPage();
 	const { householdId, participantId } = actor;
-	const report = getMonthlyBudget(actor, { month: santiagoDate().slice(0, 7), scope: "household" });
+	// Render both summaries with their links so a wrapping budget cannot move the next action.
+	const report = await getMonthlyBudget(actor, {
+		month: santiagoDate().slice(0, 7),
+		scope: "household",
+	});
+	const budget = report.ok ? report.val : null;
+	const pending = budget?.commitments.filter((bill) => !bill.paidOn).length;
 	const links = [
 		{
 			title: "Cuentas del mes",
 			href: "/household/bills",
 			icon: ReceiptText,
-			description: <BillsSummary report={report} />,
+			description:
+				pending === undefined
+					? null
+					: formatCount(pending, "cuenta por pagar", "cuentas por pagar"),
 		},
 		{
 			title: "Presupuesto",
 			href: "/household/budgets?scope=household",
 			icon: Wallet,
-			description: <BudgetSummary report={report} />,
+			description: budget && budgetSummary(budget),
 		},
 		{
 			title: "Simplificar deudas",
