@@ -17,4 +17,12 @@ describe("getActiveNavigationHref", () => {
 	it("prefers the most specific navigation entry", () => {
 		expect(getActiveNavigationHref("/settings/users", navigationHrefs)).toBe("/settings/users");
 	});
+
+	it("keeps Casa active while viewing agreements unless they have a separate entry", () => {
+		expect(getActiveNavigationHref("/settlements", navigationHrefs)).toBe("/household");
+		expect(getActiveNavigationHref("/settlements/id", navigationHrefs)).toBe("/household");
+		expect(getActiveNavigationHref("/settlements", [...navigationHrefs, "/settlements"])).toBe(
+			"/settlements",
+		);
+	});
 });

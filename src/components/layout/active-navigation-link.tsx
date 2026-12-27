@@ -14,9 +14,13 @@ export function getActiveNavigationHref(
 	pathname: string,
 	navigationHrefs: readonly string[],
 ): string | undefined {
-	return navigationHrefs
+	const match = navigationHrefs
 		.filter((href) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)))
 		.sort((first, second) => second.length - first.length)[0];
+	if (!match && /^\/settlements(?:\/|$)/.test(pathname) && navigationHrefs.includes("/household")) {
+		return "/household";
+	}
+	return match;
 }
 
 export function ActiveNavigationLink({
