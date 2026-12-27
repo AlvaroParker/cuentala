@@ -5,8 +5,12 @@ export type HouseholdRole = (typeof HOUSEHOLD_ROLES)[number];
 
 export const HOUSEHOLD_ROLE_LABELS: Record<HouseholdRole, string> = {
 	admin: "Administrador",
-	member: "Miembro",
+	member: "Integrante",
 };
+
+export function ownHouseholdRole(role: HouseholdRole) {
+	return role === "admin" ? "Administras la casa" : HOUSEHOLD_ROLE_LABELS.member;
+}
 
 export function canManageHousehold(role: HouseholdRole): boolean {
 	return role === "admin";

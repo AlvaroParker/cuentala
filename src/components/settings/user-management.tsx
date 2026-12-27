@@ -1,6 +1,7 @@
 "use client";
 
 import { Landmark, Check, UserCog } from "lucide-react";
+import { LeaveNotice, leaveDescription } from "@/components/households/leave-notice";
 import { Avatar } from "@/components/ui/avatar";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { RowList } from "@/components/ui/list-row";
@@ -13,13 +14,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ParticipantBankAccountDialog } from "@/components/settings/participant-bank-account-dialog";
 import { deleteUser, updateUserRole } from "@/lib/api/users";
-import { HOUSEHOLD_ROLE_LABELS, type HouseholdRole } from "@/lib/const/roles";
+import { HOUSEHOLD_ROLE_LABELS, ownHouseholdRole, type HouseholdRole } from "@/lib/const/roles";
 import { formatCount } from "@/lib/util/format";
 import type { ManagedUser } from "@/lib/types/user";
 import type { ParticipantBankAccount } from "@/lib/types/bank-account";
 
 interface UserManagementProps {
 	currentUserId: string;
+	debts: string | null;
+	onlyHome: boolean;
 	householdName: string;
 	initialUsers: ManagedUser[];
 }
@@ -36,6 +39,8 @@ function sortUsers(users: ManagedUser[]): ManagedUser[] {
 
 export function UserManagement({
 	currentUserId,
+	debts,
+	onlyHome,
 	householdName,
 	initialUsers,
 }: UserManagementProps) {
@@ -148,8 +153,8 @@ export function UserManagement({
 										{isCurrent ? " (tú)" : ""}
 									</h2>
 									<p className="text-ink-muted text-sm">
-										{HOUSEHOLD_ROLE_LABELS[user.role]} · @{user.username} ·{" "}
-										{user.email ?? "Correo pendiente"} ·{" "}
+										{isCurrent ? ownHouseholdRole(user.role) : HOUSEHOLD_ROLE_LABELS[user.role]} · @
+										{user.username} · {user.email ?? "Correo pendiente"} ·{" "}
 										<span>
 											{user.bankAccount
 												? `${user.bankAccount.bankName} · ${user.bankAccount.accountType}`
@@ -224,7 +229,7 @@ export function UserManagement({
 				description={
 					removingUser
 						? removingSelf
-							? `Dejarás de tener acceso a ${householdName}. Tus gastos y pagos históricos se conservarán. Si nadie más queda en la casa, se cerrará y nadie podrá volver a abrirla.`
+							? leaveDescription
 							: `@${removingUser.username} dejará de tener acceso a ${householdName} y no aparecerá en nuevos gastos. Su actividad histórica se conservará y sus otras casas no cambian.`
 						: undefined
 				}
@@ -233,23 +238,27 @@ export function UserManagement({
 				title={removingSelf ? "Salir de la casa" : "Quitar de la casa"}
 			>
 				<div className="grid gap-5">
-					<p className="text-sm">
-						{removingSelf
-							? "Podrás seguir pagando lo que te quede pendiente."
-							: "Podrá seguir pagando lo que le quede pendiente."}{" "}
-						Para repartir las últimas cuentas, indica {removingSelf ? "tu" : "su"} último día en{" "}
-						<Link
-							className="text-accent-strong decoration-line-strong hover:decoration-accent font-semibold underline underline-offset-4"
-							href="/departures"
-						>
-							Salidas de la casa
-						</Link>
-						.
-					</p>
-					<Notice tone="pending">
-						Los acuerdos entre varias personas que todavía no se aplican quedarán sin efecto. No
-						transfieran más dinero por ellos.
-					</Notice>
+					{removingSelf ? (
+						<LeaveNotice debts={debts} current alone={users.length === 1} onlyHome={onlyHome} />
+					) : (
+						<>
+							<p className="text-sm">
+								Podrá seguir pagando lo que le quede pendiente. Para repartir las últimas cuentas,
+								indica su último día en{" "}
+								<Link
+									className="text-accent-strong decoration-line-strong hover:decoration-accent font-semibold underline underline-offset-4"
+									href="/departures"
+								>
+									Salidas de la casa
+								</Link>
+								.
+							</p>
+							<Notice tone="pending">
+								Los acuerdos entre varias personas que todavía no se aplican quedarán sin efecto. No
+								transfieran más dinero por ellos.
+							</Notice>
+						</>
+					)}
 					{dialogErrorMessage}
 				</div>
 			</Dialog>

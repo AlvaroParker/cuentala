@@ -3,6 +3,8 @@ import { Page } from "@/components/layout/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import Image from "next/image";
 import { FormerHouseholds } from "@/components/departures/former-households";
+import { leaveDebts } from "@/components/households/leave-summary";
+import { soleMemberships } from "@/lib/db/settings-counts";
 import { HouseholdChooser } from "@/components/households/household-chooser";
 import { requireAccountPage } from "@/lib/auth/page";
 import { listFormerHouseholds } from "@/lib/db/departures";
@@ -17,9 +19,14 @@ interface HouseholdsPageProps {
 export default async function HouseholdsPage({ searchParams }: HouseholdsPageProps) {
 	const context = await requireAccountPage();
 	const next = safeLocalPath((await searchParams).next);
-	const former = await listFormerHouseholds(context.account.id);
-	if (former.err) throw new Error("Could not load former households.");
 	const memberships = context.kind === "no_household" ? [] : context.memberships;
+	const [former, solo, debts] = await Promise.all([
+		listFormerHouseholds(context.account.id),
+		memberships.length ? soleMemberships(context.account.id) : null,
+		Promise.all(memberships.map(leaveDebts)),
+	]);
+	if (former.err) throw new Error("Could not load former households.");
+
 	const currentHouseholdId = context.kind === "household" ? context.membership.householdId : null;
 	if (!memberships.length) {
 		return (
@@ -41,7 +48,7 @@ export default async function HouseholdsPage({ searchParams }: HouseholdsPagePro
 						quienes viven contigo.
 					</p>
 				</div>
-				<HouseholdChooser currentHouseholdId={null} memberships={memberships} next={next} />
+				<HouseholdChooser currentHouseholdId={null} memberships={[]} next={next} />
 				<FormerHouseholds households={former.val} />
 			</main>
 		);
@@ -57,7 +64,11 @@ export default async function HouseholdsPage({ searchParams }: HouseholdsPagePro
 			>
 				<HouseholdChooser
 					currentHouseholdId={currentHouseholdId}
-					memberships={memberships}
+					memberships={memberships.map((membership, index) => ({
+						...membership,
+						debts: debts[index],
+						alone: solo?.ok ? solo.val.has(membership.householdId) : null,
+					}))}
 					next={next}
 				/>
 				<FormerHouseholds households={former.val} />

@@ -14,6 +14,7 @@ import {
 } from "react";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/ui/avatar";
+import { ownHouseholdRole } from "@/lib/const/roles";
 import { selectHousehold } from "@/lib/api/households";
 import type { HouseholdMembership } from "@/lib/types/household";
 import type { SessionUser } from "@/lib/types/user";
@@ -160,9 +161,7 @@ export function HouseSwitcher({ membership, memberships, user }: HouseSwitcherPr
 								>
 									<span className="min-w-0 flex-1">
 										{house.householdName}
-										<span className={detail}>
-											{house.role === "admin" ? "Administras esta casa" : "Participas"}
-										</span>
+										<span className={detail}>{ownHouseholdRole(house.role)}</span>
 									</span>
 									{pending && chosen?.householdId === house.householdId ? (
 										<LoaderCircle aria-hidden size={20} className="animate-spin" />

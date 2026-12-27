@@ -8,18 +8,23 @@ import { Panel } from "@/components/ui/panel";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 
-import { Button, ButtonLink } from "@/components/ui/button";
+import { LeaveNotice, leaveDescription } from "@/components/households/leave-notice";
+import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { createHousehold, leaveHousehold, selectHousehold } from "@/lib/api/households";
-import { canManageHousehold } from "@/lib/const/roles";
+import { ownHouseholdRole } from "@/lib/const/roles";
 import type { HouseholdMembership } from "@/lib/types/household";
 
+interface HouseChoice extends HouseholdMembership {
+	alone: boolean | null;
+	debts: string | null;
+}
 interface HouseholdChooserProps {
 	currentHouseholdId: string | null;
 	next: string;
-	memberships: HouseholdMembership[];
+	memberships: HouseChoice[];
 }
 
 export function HouseholdChooser({ currentHouseholdId, memberships, next }: HouseholdChooserProps) {
@@ -27,7 +32,7 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 	const [name, setName] = useState("");
 	const [nameError, setNameError] = useState("");
 	const [error, setError] = useState("");
-	const [leaving, setLeaving] = useState<HouseholdMembership | null>(null);
+	const [leaving, setLeaving] = useState<HouseChoice | null>(null);
 	const [leaveError, setLeaveError] = useState("");
 	const [pending, startTransition] = useTransition();
 	const createForm = useInvalidFieldFocus(pending, nameError);
@@ -97,9 +102,7 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 										<div className="min-w-0 leading-[1.4]">
 											<p className="text-[1.0625rem] font-bold">{membership.householdName}</p>
 											<p className="text-ink-muted text-sm">
-												{canManageHousehold(membership.role)
-													? "Administras esta casa"
-													: "Participas"}
+												{ownHouseholdRole(membership.role)}
 												{current && (
 													<span className="text-positive font-semibold"> · Casa actual</span>
 												)}
@@ -173,15 +176,7 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 				</p>
 			)}
 			<Dialog
-				description={
-					leaving
-						? `Dejarás de tener acceso a ${leaving.householdName} y sus aplicaciones conectadas a esa casa se desconectarán. Tus gastos y pagos históricos se conservan, y desde esta página podrás seguir viendo y pagando lo que te quede pendiente. Si eres la única persona en la casa, se cerrará y nadie podrá volver a abrirla.${
-								leavingIsOnlyMembership
-									? " Es tu única casa: no tendrás acceso a gastos hasta crear o unirte a otra."
-									: ""
-							}`
-						: undefined
-				}
+				description={leaveDescription}
 				onClose={() => {
 					if (!pending) setLeaving(null);
 				}}
@@ -191,6 +186,7 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 				actions={
 					<>
 						<Button
+							disabled={leaving?.alone === null}
 							loadingLabel="Saliendo…"
 							loading={pending}
 							onClick={confirmLeave}
@@ -204,22 +200,19 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 					</>
 				}
 			>
-				<Notice
-					tone="pending"
-					title="Los acuerdos entre varias personas que todavía no se aplican quedarán sin efecto."
-					action={
-						leaving?.householdId === currentHouseholdId ? (
-							<ButtonLink variant="text" href="/departures" arrow>
-								Preparar mi salida
-							</ButtonLink>
-						) : undefined
-					}
-				>
-					No transfieras más dinero por ellos.
-					{leaving?.householdId === currentHouseholdId
-						? " Tu último día también sirve para repartir las cuentas que faltan."
-						: ""}
-				</Notice>
+				{leaving && (
+					<LeaveNotice
+						current={leaving.householdId === currentHouseholdId}
+						alone={leaving.alone}
+						debts={leaving.debts}
+						onlyHome={leavingIsOnlyMembership}
+					/>
+				)}
+				{leaving?.alone === null && (
+					<Notice className="mt-3" role="alert" tone="danger">
+						No pudimos comprobar si la casa se cerrará. Recarga la página para intentarlo de nuevo.
+					</Notice>
+				)}
 				{leaveError && (
 					<Notice role="alert" tone="danger" className="mt-3">
 						{leaveError}

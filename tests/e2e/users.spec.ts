@@ -124,13 +124,13 @@ test("lets admins change roles and remove members, and owners edit their own pro
 }) => {
 	const id = suffix();
 	const memberUsername = `editable-${id}`;
-	const editedDisplayName = `Miembro renovado ${id}`;
+	const editedDisplayName = `Integrante renovado ${id}`;
 	const adminUsername = `segunda-${id}`;
 
 	await signIn(page, "alvaro");
 	await page.goto("/settings/users");
 	await inviteAccount(page, browser, {
-		displayName: `Miembro ${id}`,
+		displayName: `Integrante ${id}`,
 		role: "member",
 		username: memberUsername,
 	});
@@ -140,12 +140,12 @@ test("lets admins change roles and remove members, and owners edit their own pro
 		username: adminUsername,
 	});
 
-	await page.getByRole("button", { name: `Cambiar rol de Miembro ${id}` }).click();
-	const roleDialog = page.getByRole("dialog", { name: `Rol de Miembro ${id}` });
+	await page.getByRole("button", { name: `Cambiar rol de Integrante ${id}` }).click();
+	const roleDialog = page.getByRole("dialog", { name: `Rol de Integrante ${id}` });
 	await roleDialog.getByLabel("Administrador").check();
 	await roleDialog.getByRole("button", { name: "Guardar rol" }).click();
 	await expect(page.getByRole("status").first()).toHaveText(
-		`Miembro ${id} ahora es administrador.`,
+		`Integrante ${id} ahora es administrador.`,
 	);
 
 	await page.getByRole("button", { name: `Quitar a Admin ${id} de la casa` }).click();
@@ -196,7 +196,7 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await page.goto("/settings/account");
 	await page.getByLabel("Contraseña actual").fill(password());
 	await page.getByLabel("Contraseña nueva", { exact: true }).fill(`${password()}-nueva`);
-	await page.getByLabel("Repetir contraseña nueva").fill(`${password()}-nueva`);
+	await page.getByLabel("Repite la nueva").fill(`${password()}-nueva`);
 	await page.getByRole("button", { name: "Cambiar contraseña" }).click();
 	await expect(page.getByText("Tu contraseña fue actualizada.", { exact: false })).toBeVisible();
 	await page.reload();
@@ -225,6 +225,7 @@ test("lets one account work in two households with different roles", async ({ br
 	await stale.addInitScript(() => Reflect.deleteProperty(window, "BroadcastChannel"));
 	await stale.goto("/households");
 	await stale.getByRole("button", { name: "Salir de Casa E2E" }).click();
+	await expect(stale.getByRole("dialog")).not.toContainText("nadie podrá volver a abrirla");
 	await page.context().clearCookies();
 	await signIn(page, ownerUsername);
 	await stale.getByRole("dialog").getByRole("button", { name: "Salir de la casa" }).click();
@@ -253,6 +254,14 @@ test("lets one account work in two households with different roles", async ({ br
 		).status;
 	}, ownerUsername);
 	expect(demotion).toBe(409);
+	await page.goto("/settings");
+	await expect(page.getByRole("link", { name: "Personas y accesos 1 persona" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Divisiones guardadas 0 divisiones" })).toBeVisible();
+	await page.goto("/households");
+	await page.getByRole("button", { name: `Salir de Cabaña ${id}` }).click();
+	await expect(page.getByRole("dialog")).toContainText("nadie podrá volver a abrirla");
+	await expect(page.getByRole("dialog")).not.toContainText("Es tu única casa");
+	await page.getByRole("button", { name: "Cancelar" }).click();
 
 	await page.goto("/settings/users");
 	await page.getByRole("button", { name: "Invitar personas" }).click();
@@ -294,7 +303,7 @@ test("lets one account work in two households with different roles", async ({ br
 	await trigger.press("ArrowDown");
 	const menu = page.getByRole("menu", { name: "Tus casas y tu cuenta" });
 	await expect(menu.getByRole("menuitemradio").first()).toBeFocused();
-	await expect(menu.getByRole("menuitemradio", { name: /Casa E2E Participas/ })).toHaveAttribute(
+	await expect(menu.getByRole("menuitemradio", { name: /Casa E2E Integrante/ })).toHaveAttribute(
 		"aria-checked",
 		"true",
 	);
@@ -320,7 +329,7 @@ test("lets one account work in two households with different roles", async ({ br
 	await expect(menu).toBeHidden();
 	await trigger.click();
 	await menu
-		.getByRole("menuitemradio", { name: new RegExp(`Cabaña ${id} Administras esta casa`) })
+		.getByRole("menuitemradio", { name: new RegExp(`Cabaña ${id} Administras la casa`) })
 		.click();
 	await page.waitForURL("/");
 	await expect(currentHouseholdLink(page, "Cabaña")).toBeVisible();
