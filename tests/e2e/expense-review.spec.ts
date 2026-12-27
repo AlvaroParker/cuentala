@@ -49,6 +49,7 @@ test("keeps a concurrent rename under review even after dismissal", async ({ pag
 		await page.keyboard.press("Escape");
 		await expect(dialog).not.toBeVisible();
 	}
+	await expect(page.getByRole("heading", { name: "Editar gasto" })).toBeVisible();
 	await page.getByRole("button", { name: "Eliminar gasto" }).click();
 	await expect(dialog.getByRole("alert")).toContainText(renamed);
 	await expect(dialog).toHaveAccessibleDescription(new RegExp(renamed));

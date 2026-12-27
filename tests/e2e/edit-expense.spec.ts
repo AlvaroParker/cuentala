@@ -28,6 +28,7 @@ test("edits and deletes an expense with explicit confirmation", async ({ page })
 	await expect(page.getByRole("heading", { name: `${name} editado` })).toBeVisible();
 	await expect(page.getByRole("link", { name: /ver reemplazo\.pdf/i })).toBeVisible();
 	await page.getByRole("link", { name: "Editar" }).click();
+	await expect(page.getByRole("heading", { name: "Editar gasto" })).toBeVisible();
 	await page.getByRole("button", { name: "Eliminar gasto" }).click();
 	await page
 		.getByRole("dialog", { name: "¿Eliminar este gasto?" })
