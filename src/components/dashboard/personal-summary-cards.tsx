@@ -19,7 +19,7 @@ export function RecentExpenses({
 }) {
 	if (!expenses.length) return null;
 	return (
-		<section>
+		<section className="md:order-first">
 			<SectionHeading action={{ href: "/expenses?pending=all", label: "Ver todos" }}>
 				Últimos gastos
 			</SectionHeading>

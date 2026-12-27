@@ -244,8 +244,6 @@ export default async function DashboardPage() {
 							)}
 						</div>
 						<div className="grid min-w-0 content-start gap-9 md:row-span-2">
-							<RecentExpenses expenses={dashboard.recentExpenses} viewerId={participantId} />
-							<PersonalSummaryCards spending={spending.ok ? spending.val : null} />
 							{bills.ok ? (
 								<UpcomingBills
 									bills={bills.val.bills}
@@ -264,6 +262,8 @@ export default async function DashboardPage() {
 									No pudimos cargar los vencimientos.
 								</Notice>
 							)}
+							<RecentExpenses expenses={dashboard.recentExpenses} viewerId={participantId} />
+							<PersonalSummaryCards spending={spending.ok ? spending.val : null} />
 						</div>
 						<div className="min-w-0 self-start">
 							<PersonalObligations summary={dashboard}>
