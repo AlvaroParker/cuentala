@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { shortDate } from "@/components/household/bill-display";
 import { Page, SectionHeading } from "@/components/layout/page";
 import { Panel } from "@/components/ui/panel";
 import { RowList } from "@/components/ui/list-row";
@@ -146,10 +147,11 @@ export default async function AgreementPage({
 		: a.payerId
 			? "Acuerdo de pago"
 			: "Compensación de deudas";
+	const today = santiagoDate();
 	const proposed =
 		(a.proposedBy === me ? "Hiciste la propuesta" : "Lo propuso " + who(a.proposedBy)) +
 		" el " +
-		formatDateTime(a.proposedAt) +
+		shortDate(santiagoDate(a.proposedAt), today) +
 		".";
 	return (
 		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
@@ -178,18 +180,12 @@ export default async function AgreementPage({
 						className={canTransfer ? "contents md:grid md:min-w-0 md:gap-7" : "grid min-w-0 gap-7"}
 					>
 						{canTransfer && a.recipientId ? (
-							<>
-								<PaymentDestination
-									details={details?.ok ? details.val : null}
-									recipientId={a.recipientId}
-									recipient={who(a.recipientId)}
-									amountMinor={a.amountMinor}
-								/>
-								<div>
-									<h2 className="font-bold">{agreementStatus(a)}</h2>
-									<p className="text-ink-muted text-sm">{proposed}</p>
-								</div>
-							</>
+							<PaymentDestination
+								details={details?.ok ? details.val : null}
+								recipientId={a.recipientId}
+								recipient={who(a.recipientId)}
+								amountMinor={a.amountMinor}
+							/>
 						) : (
 							<Panel tone="blush">
 								<h2 className="font-bold">{agreementStatus(a)}</h2>
@@ -253,12 +249,14 @@ export default async function AgreementPage({
 									? "Deudas que bajarían"
 									: "Deudas de la propuesta original"}
 							</SectionHeading>
-							<p className="text-ink-muted mt-2 text-sm">
-								Montos revisados en ese momento, antes y después del descuento.
-							</p>
+							{(!open || stale || reversal) && (
+								<p className="text-ink-muted mt-2 text-sm">
+									Montos revisados en ese momento, antes y después del descuento.
+								</p>
+							)}
 							<RowList className="mt-2">
 								{lines.map((l) => (
-									<li key={l.shareId} className="flex flex-wrap items-center gap-3 py-3.5">
+									<li key={l.shareId} className="relative flex flex-wrap items-center gap-3 py-3.5">
 										<PeoplePair compact from={l.debtorId} to={l.creditorId} names={names} />
 										<div className="min-w-0 flex-1 max-[350px]:basis-full">
 											<strong>
@@ -268,7 +266,7 @@ export default async function AgreementPage({
 											</strong>
 											<p className="text-ink-muted text-sm">
 												<Link
-													className="hover:text-accent-strong inline-flex min-h-11 items-center underline underline-offset-4"
+													className="hover:text-accent-strong underline underline-offset-4 before:absolute before:inset-0"
 													prefetch={false}
 													href={
 														"/expenses/" +
@@ -278,7 +276,7 @@ export default async function AgreementPage({
 												>
 													{l.expenseName}
 												</Link>{" "}
-												· {formatExpenseDate(l.expenseDate)} · De {formatMoney(l.owedMinor)} a{" "}
+												· {shortDate(l.expenseDate, today)} · De {formatMoney(l.owedMinor)} a{" "}
 												{formatMoney(l.owedMinor - l.amountMinor)}
 											</p>
 										</div>
@@ -296,10 +294,16 @@ export default async function AgreementPage({
 								recipient={who(a.recipientId)}
 								review={review}
 								terms={terms}
-								today={santiagoDate()}
+								today={today}
 							/>
 						)}
 
+						{canTransfer && (
+							<div>
+								<h2 className="font-bold">{agreementStatus(a)}</h2>
+								<p className="text-ink-muted text-sm">{proposed}</p>
+							</div>
+						)}
 						<SectionHeading>Cómo va</SectionHeading>
 						<ol className="grid gap-4">
 							{signers.map((p, index) => {

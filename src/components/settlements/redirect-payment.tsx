@@ -127,7 +127,7 @@ export function RedirectPayment({
 	return (
 		<section className="grid min-w-0 gap-4" aria-labelledby={`review-${id}`}>
 			<h2 className="font-display text-[1.5625rem] md:text-[1.75rem]" id={`review-${id}`}>
-				¿Ya transferiste {money} a {recipient}?
+				{stale || duplicate ? `¿Transferiste ${money} a ${recipient}?` : "¿Ya transferiste?"}
 			</h2>
 			{stale ? (
 				<p>
