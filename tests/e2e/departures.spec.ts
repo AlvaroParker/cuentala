@@ -139,6 +139,13 @@ test("someone who left agrees on the last bill and settles without household acc
 	expect(created.status()).toBe(201);
 	const { id: expenseId } = (await created.json()) as { id: string };
 
+	await guest.goto("/households");
+	await guest.getByRole("button", { name: /^Salir de / }).click();
+	const warning = guest.getByRole("dialog");
+	await expect(warning).toContainText("Le debes $15.000 a Alvaro.");
+	await expect(warning).toContainText("Es tu única casa");
+	await expect(warning).not.toContainText("nadie podrá volver a abrirla");
+	await warning.getByRole("button", { name: "Cancelar" }).click();
 	await leave(guest);
 
 	// Only the private page stays open: the rest of the household is gone.
@@ -148,6 +155,7 @@ test("someone who left agrees on the last bill and settles without household acc
 	expect((await guest.request.get("/api/expenses")).status()).toBe(403);
 	await guest.goto(settlementUrl);
 
+	await guest.getByText("Sobre tu salida", { exact: true }).click();
 	await guest.getByLabel("Tu último día en la casa").fill("2026-03-10");
 	await guest.getByRole("button", { name: "Guardar el día" }).click();
 	await guest.getByRole("button", { name: "Agregar una cuenta" }).click();
@@ -162,6 +170,7 @@ test("someone who left agrees on the last bill and settles without household acc
 	const proposal = guest.getByRole("listitem", { name: bill });
 	await expect(proposal).toContainText("Por acordar");
 	await expect(guest.getByRole("heading", { name: "Debes $15.000" })).toBeVisible();
+	await expect(guest.getByRole("heading", { name: "Te deben $0" })).toHaveCount(0);
 
 	await page.goto("/");
 	await page

@@ -83,8 +83,7 @@ function useProblems(problems: Problems) {
 }
 
 /**
- * The fields scroll between the title and what sending does, so changing an answer never moves the
- * control that changed it, and the consequence is always next to the button.
+ * Only the actions stay pinned. The split, consequences and any errors scroll together.
  */
 function ChargeShell({
 	action,
@@ -123,7 +122,7 @@ function ChargeShell({
 			}}
 		>
 			<div
-				className="min-h-0 min-w-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain px-1.5 pb-4 [overflow-anchor:none]"
+				className="min-h-0 min-w-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain pb-4 [overflow-anchor:none] [&_:focus-visible]:-outline-offset-2"
 				data-charge-fields
 				inert={guard.confirming}
 			>
@@ -131,34 +130,32 @@ function ChargeShell({
 					{original ? <p className={note}>{original.message}</p> : null}
 					{children}
 				</fieldset>
+				<div aria-live="polite" className="mt-3 grid gap-1 text-pretty [overflow-wrap:anywhere]">
+					{consequence}
+				</div>
+				{error && (
+					<div className="mt-3 outline-none" ref={alert} tabIndex={-1}>
+						<ErrorMessage>{error}</ErrorMessage>
+					</div>
+				)}
 			</div>
-			<div className="border-line-strong grid shrink-0 gap-3 border-t pt-3">
+			<div className="border-line-strong shrink-0 border-t pt-3">
 				{guard.confirming ? (
 					<LeavePrompt guard={guard} />
 				) : (
-					<>
-						<div aria-live="polite" className="grid gap-1 text-pretty [overflow-wrap:anywhere]">
-							{consequence}
-						</div>
-						{error ? (
-							<div className="outline-none" ref={alert} tabIndex={-1}>
-								<ErrorMessage>{error}</ErrorMessage>
-							</div>
-						) : null}
-						<div className="flex flex-col gap-2 md:flex-row-reverse">
-							<Button
-								loading={pending}
-								loadingLabel={action.pending}
-								disabled={blocked || original?.blocked}
-								type="submit"
-							>
-								{action.label}
-							</Button>
-							<Button disabled={pending} onClick={guard.dismiss} variant="secondary">
-								Cancelar
-							</Button>
-						</div>
-					</>
+					<div className="flex flex-col gap-2 md:flex-row-reverse">
+						<Button
+							loading={pending}
+							loadingLabel={action.pending}
+							disabled={blocked || original?.blocked}
+							type="submit"
+						>
+							{action.label}
+						</Button>
+						<Button disabled={pending} onClick={guard.dismiss} variant="secondary">
+							Cancelar
+						</Button>
+					</div>
 				)}
 			</div>
 		</form>

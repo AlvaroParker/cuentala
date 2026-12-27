@@ -50,6 +50,15 @@ export function DepartureFacts({
 		if (action === "opened") return `${me ? "indicaste" : "indicó"} el ${date(afterOn!)}`;
 		return `${me ? "cambiaste" : "cambió"} el día del ${date(beforeOn!)} al ${date(afterOn!)}`;
 	};
+	const history = (
+		<ul className="text-ink-muted grid gap-1 pb-2 text-sm">
+			{events.map((event) => (
+				<li key={event.id}>
+					{date(santiagoDay(event.at))} · {nameOf(names, event.actorId)} {describe(event)}
+				</li>
+			))}
+		</ul>
+	);
 	return (
 		<div className="grid min-w-0 gap-3">
 			{former && (
@@ -72,17 +81,17 @@ export function DepartureFacts({
 					viewerId={names.viewerId}
 				/>
 			)}
-			{events.length > 0 && (
-				<Disclosure summary="Historial del día de salida" open>
-					<ul className="text-ink-muted grid gap-1 pb-2 text-sm">
-						{events.map((event) => (
-							<li key={event.id}>
-								{date(santiagoDay(event.at))} · {nameOf(names, event.actorId)} {describe(event)}
-							</li>
-						))}
-					</ul>
-				</Disclosure>
-			)}
+			{events.length > 0 &&
+				(former ? (
+					<section>
+						<h3 className="mb-1 font-bold">Historial del día de salida</h3>
+						{history}
+					</section>
+				) : (
+					<Disclosure summary="Historial del día de salida" open>
+						{history}
+					</Disclosure>
+				))}
 			{standing && canManage && !former && !accessEndedAt && (
 				<div>
 					<CancelDeparture id={departure.id} own={own} version={departure.version} />

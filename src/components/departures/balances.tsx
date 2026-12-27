@@ -111,88 +111,85 @@ export function Balances({ departureOn, linksExpenses, names, accounts }: Balanc
 				<div className="mt-2 grid gap-2">
 					{directions.map(({ mine, other, title, tone }) => {
 						const lines = open.filter((line) => line[mine] === subjectId);
+						if (!lines.length) return null;
 						const pesos = lines.filter((line) => !isForeign(line));
 						// Amounts in different currencies are never added up.
 						const groups = Map.groupBy(lines, (line) => `${line[other]}\n${line.currency}`);
 						return (
 							<div key={mine}>
-								<h3
-									className={
-										!own && groups.size <= 1 && !lines.some(isForeign)
-											? "sr-only"
-											: "flex flex-wrap justify-between gap-x-2 py-2 font-bold"
-									}
-								>
-									<span>{title}</span>
-									<strong className={pesos.length ? tone : "text-ink-muted"}>
-										{money(sum(pesos))}
-									</strong>
-								</h3>
-								{lines.length > 0 ? (
-									<RowList>
-										{Array.from(groups, ([key, owed]) => {
-											const { [other]: id, currency } = owed[0];
-											const debtor = owed[0].debtorId,
-												creditor = owed[0].creditorId;
-											const label =
-												debtor === viewerId
-													? `Le debes a ${nameOf(names, creditor)}`
-													: creditor === viewerId
-														? `${nameOf(names, debtor)} te debe`
-														: `${nameOf(names, debtor)} le debe a ${nameOf(names, creditor)}`;
-											const person = id === viewerId ? subjectId : id;
-											return (
-												<li key={key} className="py-2">
-													<Disclosure
-														className="border-none"
-														summary={
-															<span className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-																<Avatar
-																	size={42}
-																	name={nameOf(names, person)}
-																	participantId={person}
-																/>
-																<span className="min-w-0 flex-1 basis-24">
-																	{label}
-																	<span className="text-ink-muted block text-sm font-normal">
-																		{owed.length === 1
-																			? `${owed[0].name} · ${date(owed[0].expenseDate)}`
-																			: expenseCountLabel(owed.length)}
-																	</span>
-																</span>
-																<strong
-																	className={
-																		creditor === viewerId
-																			? "text-positive"
-																			: debtor === viewerId
-																				? "text-danger"
-																				: "text-ink"
-																	}
-																>
-																	{money(sum(owed), currency)}
-																</strong>
-															</span>
-														}
-													>
-														<ul className="divide-line divide-y text-sm">
-															{owed.map((line) => (
-																<Line
-																	key={line.shareId}
-																	departureOn={departureOn}
-																	line={line}
-																	linked={linksExpenses}
-																	shareLabel={line.debtorId === viewerId ? "Tu parte" : "Su parte"}
-																/>
-															))}
-														</ul>
-													</Disclosure>
-												</li>
-											);
-										})}
-									</RowList>
-								) : (
-									<p className="sr-only">Nada pendiente.</p>
+								{pesos.length > 0 && (
+									<h3
+										className={
+											!own && groups.size <= 1 && !lines.some(isForeign)
+												? "sr-only"
+												: "flex flex-wrap justify-between gap-x-2 py-2 font-bold"
+										}
+									>
+										<span>{title}</span>
+										<strong className={tone}>{money(sum(pesos))}</strong>
+									</h3>
 								)}
+								<RowList>
+									{Array.from(groups, ([key, owed]) => {
+										const { [other]: id, currency } = owed[0];
+										const debtor = owed[0].debtorId,
+											creditor = owed[0].creditorId;
+										const label =
+											debtor === viewerId
+												? `Le debes a ${nameOf(names, creditor)}`
+												: creditor === viewerId
+													? `${nameOf(names, debtor)} te debe`
+													: `${nameOf(names, debtor)} le debe a ${nameOf(names, creditor)}`;
+										const person = id === viewerId ? subjectId : id;
+										return (
+											<li key={key} className="py-2">
+												<Disclosure
+													className="border-none"
+													summary={
+														<span className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+															<Avatar
+																size={42}
+																name={nameOf(names, person)}
+																participantId={person}
+															/>
+															<span className="min-w-0 flex-1 basis-24">
+																{label}
+																<span className="text-ink-muted block text-sm font-normal">
+																	{owed.length === 1
+																		? `${owed[0].name} · ${date(owed[0].expenseDate)}`
+																		: expenseCountLabel(owed.length)}
+																</span>
+															</span>
+															<strong
+																className={
+																	creditor === viewerId
+																		? "text-positive"
+																		: debtor === viewerId
+																			? "text-danger"
+																			: "text-ink"
+																}
+															>
+																{money(sum(owed), currency)}
+															</strong>
+														</span>
+													}
+												>
+													<ul className="divide-line divide-y text-sm">
+														{owed.map((line) => (
+															<Line
+																key={line.shareId}
+																departureOn={departureOn}
+																line={line}
+																linked={linksExpenses}
+																shareLabel={line.debtorId === viewerId ? "Tu parte" : "Su parte"}
+															/>
+														))}
+													</ul>
+												</Disclosure>
+											</li>
+										);
+									})}
+								</RowList>
 							</div>
 						);
 					})}

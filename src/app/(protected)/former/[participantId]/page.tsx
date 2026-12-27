@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/ui/disclosure";
 import { Page } from "@/components/layout/page";
 import { PersonColorProvider } from "@/components/ui/avatar";
 import { personColors } from "@/lib/util/person-colors";
@@ -134,20 +135,22 @@ export default async function FormerPage({ params, searchParams }: FormerPagePro
 						</div>
 						<div className="grid min-w-0 gap-5">
 							<FormerPayments accounts={accounts} names={names} maxDay={santiagoDay(new Date())} />
-							<DepartureFacts
-								accessEndedAt={accessEndedAt}
-								canManage
-								departure={departure}
-								events={events}
-								former
-								names={names}
-							/>
 							<FinalStatements
 								names={names}
 								review={review}
 								scope={scope}
 								statements={statements}
 							/>
+							<Disclosure summary="Sobre tu salida">
+								<DepartureFacts
+									accessEndedAt={accessEndedAt}
+									canManage
+									departure={departure}
+									events={events}
+									former
+									names={names}
+								/>
+							</Disclosure>
 						</div>
 					</div>
 				</Page>

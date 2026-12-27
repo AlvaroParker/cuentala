@@ -58,8 +58,12 @@ export function FinalStatements({ names, review, scope, statements }: FinalState
 			{current ? (
 				<div className="mt-3">
 					<dl className="grid gap-x-8 gap-y-1 sm:max-w-md">
-						<Total label={own ? "Debes" : "Debe"} value={current.snapshot.owedMinor} />
-						<Total label={own ? "Te deben" : "Le deben"} value={current.snapshot.dueMinor} />
+						{(scope.kind !== "former" || current.snapshot.owedMinor > 0) && (
+							<Total label={own ? "Debes" : "Debe"} value={current.snapshot.owedMinor} />
+						)}
+						{(scope.kind !== "former" || current.snapshot.dueMinor > 0) && (
+							<Total label={own ? "Te deben" : "Le deben"} value={current.snapshot.dueMinor} />
+						)}
 					</dl>
 					<Month snapshot={current.snapshot} />
 					{kept ? (

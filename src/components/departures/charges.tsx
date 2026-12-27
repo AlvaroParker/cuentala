@@ -108,8 +108,7 @@ export function Charges(props: ChargesProps) {
 				) : null}
 			</div>
 			<p className="text-ink-muted mt-1">
-				Anotar una cuenta que no ha llegado no cambia nada. Las que tienen monto y los ajustes se
-				vuelven deuda cuando todas las personas incluidas aceptan.
+				Se vuelven deuda cuando aceptan todas las personas incluidas.
 			</p>
 			{current.length ? (
 				<RowList className="mt-3">{current.map(item)}</RowList>
