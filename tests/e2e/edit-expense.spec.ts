@@ -5,9 +5,9 @@ test("edits and deletes an expense with explicit confirmation", async ({ page })
 	await signIn(page);
 	await page.goto("/expenses/new");
 	const name = uniqueName("Para corregir");
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("3000");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Trinidad" });
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("3000");
+	await page.getByRole("radio", { name: "Trinidad", exact: true }).check();
 	await page.getByLabel("Comprobante (opcional)").setInputFiles({
 		buffer: Buffer.from("%PDF-1.4\n% original\n1 0 obj\n<<>>\nendobj\n%%EOF\n"),
 		mimeType: "application/pdf",
@@ -15,7 +15,7 @@ test("edits and deletes an expense with explicit confirmation", async ({ page })
 	});
 	await saveNewExpense(page);
 	await page.getByRole("link", { name: "Editar" }).click();
-	await page.getByLabel("Nombre del gasto").fill(`${name} editado`);
+	await page.getByLabel("¿Qué pagaron?").fill(`${name} editado`);
 	await page.getByLabel("Comprobante (opcional)").setInputFiles({
 		buffer: Buffer.from("%PDF-1.4\n% replacement\n1 0 obj\n<<>>\nendobj\n%%EOF\n"),
 		mimeType: "application/pdf",

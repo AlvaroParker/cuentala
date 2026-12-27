@@ -5,25 +5,26 @@ test("creates an exact expense and shows it in detail and history", async ({ pag
 	await signIn(page);
 	const name = uniqueName("Supermercado");
 	await page.locator('a[href="/expenses/new"]:visible').first().click();
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("10000");
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("10000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await page.getByText("Más opciones", { exact: true }).click();
 	const notificationSwitch = page.getByRole("switch", {
 		name: "Enviar notificaciones por correo",
 	});
 	await expect(notificationSwitch).toBeChecked();
 	await notificationSwitch.uncheck();
 	const participantGroup = page.getByRole("group", { name: "¿Entre quiénes se divide?" });
-	const paidGroup = page.getByRole("group", { name: "¿Quién ya pagó su parte?" });
+	const paidGroup = page.getByRole("group", { name: "¿Alguien ya pagó su parte?" });
 	await paidGroup.getByRole("checkbox", { name: /Camila/ }).check();
 	await participantGroup.getByRole("checkbox", { name: "Camila", exact: true }).uncheck();
 	await expect(paidGroup.getByRole("checkbox", { name: /Camila/ })).toHaveCount(0);
 	await participantGroup.getByRole("checkbox", { name: "Camila", exact: true }).check();
 	await expect(paidGroup.getByRole("checkbox", { name: /Camila/ })).not.toBeChecked();
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 	await expect(paidGroup.getByRole("checkbox", { name: /Alvaro/ })).not.toBeChecked();
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await expect(paidGroup.getByRole("checkbox", { name: /Camila/ })).not.toBeChecked();
 	await paidGroup.getByRole("checkbox", { name: /Camila/ }).check();
 	const createRequest = page.waitForRequest(
@@ -43,8 +44,17 @@ test("creates an exact expense and shows it in detail and history", async ({ pag
 test("shows field validation without navigating", async ({ page }) => {
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(" ");
-	await page.getByLabel("Monto (CLP)").fill("0");
+	await page.getByLabel("¿Qué pagaron?").fill(" ");
+	await page.getByLabel("Monto en pesos").fill("0");
 	await page.getByRole("button", { name: "Guardar gasto" }).click();
 	await expect(page).toHaveURL(/\/expenses\/new/);
+	const amount = page.getByLabel("Monto en pesos");
+	await expect(amount).toBeFocused();
+	await expect(amount).toHaveAccessibleDescription("Escribe cuánto costó.");
+	await expect(page.getByLabel("¿Qué pagaron?")).toHaveAccessibleDescription(
+		"Ponle un nombre para reconocerlo después.",
+	);
+	await amount.pressSequentially("23400");
+	await expect(amount).toHaveValue("23.400");
+	await expect(amount).toBeFocused();
 });

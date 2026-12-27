@@ -58,21 +58,21 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	const name = uniqueName("Supermercado");
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(name);
+	await page.getByLabel("¿Qué pagaron?").fill(name);
 	await page.locator("#receipt").setInputFiles(originalImage);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 
 	// One line cannot be read. The rest goes in and that one stays to be corrected.
-	await editor(page).getByRole("button", { name: "Pegar líneas" }).click();
-	const paste = page.getByRole("textbox", { name: "Pega o escribe una línea por producto" });
+	await editor(page).getByRole("button", { name: "Pegar lista" }).click();
+	const paste = page.getByRole("textbox", { name: "Una línea por producto" });
 	await paste.fill([...groceries, "Pan sin precio"].join("\n"));
 	await expect(page.getByText("Falta el precio al final, como 1.290.")).toBeVisible();
 	await checkPage(page, "paste preview");
 	await page.getByRole("button", { name: "Agregar 39 líneas" }).click();
 	await expect(paste).toHaveValue("Pan sin precio");
 	await page.getByRole("button", { exact: true, name: "Descartar" }).click();
-	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("54980");
+	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("54.980");
 	await expect(editor(page).getByText("Cuadra con el total")).toBeVisible();
 
 	// Several lines for two people, and one product for a single person.
@@ -118,9 +118,10 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.getByRole("button", { name: "Quitar producto 39: Servilletas" }).click();
 	// Undo must not displace the paste action on a phone with an original attached.
 	await expect(editor(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
-	await editor(page).getByRole("button", { name: "Pegar líneas" }).click();
+	await editor(page).getByRole("button", { name: "Pegar lista" }).click();
 	await expect(paste).toBeVisible();
-	await editor(page).getByRole("button", { name: "Pegar líneas" }).click();
+	await page.keyboard.press("Escape");
+	await expect(paste).toBeHidden();
 	await page.getByRole("button", { name: "Guardar y revisar" }).click();
 
 	await expect(page.getByRole("heading", { name: "Así quedará dividido" })).toBeVisible();
@@ -134,8 +135,8 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 test("edits a recorded receipt without overwriting a newer version", async ({ page }) => {
 	await signIn(page);
 	await page.locator('a[href="/expenses/new"]:visible').first().click();
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Feria"));
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Feria"));
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 	// Other tests add people to this home, and the amounts below are for three.
 	const people = page.getByRole("group", { name: "¿Entre quiénes se divide?" });
@@ -161,6 +162,7 @@ test("edits a recorded receipt without overwriting a newer version", async ({ pa
 	await page.goto(`${expenseUrl}/edit`);
 	const other = await page.context().newPage();
 	await other.goto(`${expenseUrl}/edit`);
+	await other.getByText("Más opciones", { exact: true }).click();
 	await other.getByLabel("Descripción (opcional)").fill("Puesto 12");
 	await other.getByRole("button", { name: "Guardar cambios" }).click();
 	await other.waitForURL(expenseUrl);

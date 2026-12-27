@@ -131,7 +131,7 @@ test("keeps standalone navigation and filter actions at least 44px tall", async 
 
 	await page.goto("/expenses/new");
 	await expectMinimumTouchTarget(
-		page.getByRole("link", { name: "Volver a gastos" }),
+		page.getByRole("link", { name: "Volver", exact: true }),
 		"new-expense back link",
 	);
 
@@ -157,9 +157,10 @@ test("wraps long expense content without horizontal scrolling", async ({ page })
 	await signIn(page);
 	await page.goto("/expenses/new");
 	const name = `Compra-${"ExtraordinariamenteLarga".repeat(5)}`.slice(0, 120);
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("888888888888888");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("888888888888888");
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await page.getByText("Más opciones", { exact: true }).click();
 	await page.getByLabel("Descripción (opcional)").fill("DetalleSinEspacios".repeat(30));
 	await page.getByRole("button", { name: "Guardar gasto" }).click();
 	await expect(page.getByRole("heading", { name })).toBeVisible();

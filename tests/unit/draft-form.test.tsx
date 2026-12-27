@@ -24,6 +24,14 @@ import { participantNames } from "@/lib/util/participant-names";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const ALVARO = "participant_alvaro";
+function payerOption(id: string) {
+	const group = screen.getByRole("group", { name: "¿Quién pagó?" });
+	const radio = within(group)
+		.getAllByRole("radio")
+		.find((input) => input.getAttribute("value") === id);
+	if (!radio) throw new Error(`Missing payer ${id}`);
+	return radio;
+}
 const CAMILA = "participant_camila";
 const participants: Participant[] = [
 	{ id: ALVARO, name: "Alvaro", slug: "alvaro", sortOrder: 1 },
@@ -87,8 +95,8 @@ function edit(draft: ExpenseDraft, active = participants) {
 }
 
 const save = () => screen.getByRole("button", { name: /^Guardar(Guardando…)?$/ });
-const name = () => screen.getByLabelText("Nombre del gasto");
-const total = () => screen.getByLabelText("Monto (CLP)");
+const name = () => screen.getByLabelText("¿Qué pagaron?");
+const total = () => screen.getByLabelText("Monto en pesos");
 const description = () => screen.getByLabelText("Descripción (opcional)");
 
 describe("editing a stored draft", () => {
@@ -186,7 +194,7 @@ describe("editing a stored draft", () => {
 		await user.type(name(), " libre");
 		await user.click(save());
 
-		await waitFor(() => expect(total()).toHaveValue("45000"));
+		await waitFor(() => expect(total()).toHaveValue("45.000"));
 		await user.type(description(), "Con frutas");
 		await user.click(save());
 		await screen.findByText("Borrador guardado.");
@@ -213,7 +221,7 @@ describe("editing a stored draft", () => {
 		await user.click(save());
 		const choice = within(await screen.findByRole("group", { name: "Comercio" }));
 		expect(choice.getByRole("radio", { name: /Feria norte/ })).toBeVisible();
-		const panel = screen.getByRole("region", { name: /guardó cambios/ });
+		const panel = screen.getByRole("dialog", { name: /cambió este borrador/ });
 		expect(panel).toHaveTextContent("Folio: 321");
 		expect(panel).toHaveTextContent("RUT del comercio: 12345678-5");
 		expect(panel).toHaveTextContent("Tipo de documento: Factura");
@@ -243,7 +251,9 @@ describe("editing a stored draft", () => {
 			await user.click(save());
 
 			await screen.findByText("Borrador guardado.");
-			expect(screen.queryByRole("region", { name: /guardó cambios/ })).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("dialog", { name: /cambió este borrador/ }),
+			).not.toBeInTheDocument();
 			expect(description()).toHaveValue("Clavos y pintura");
 			expect(saves.at(-1)).toMatchObject({
 				content: { description: "Clavos y pintura" },
@@ -267,7 +277,7 @@ describe("editing a stored draft", () => {
 				}),
 			);
 			const user = edit(draftWith(1));
-			await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ }));
+			await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }));
 			await user.click(save());
 			await screen.findByRole("alert");
 			await user.type(description(), "Fruta");
@@ -278,7 +288,9 @@ describe("editing a stored draft", () => {
 				edit(outcome === "return" ? reversed : paid);
 			}
 			if (outcome === "own revision") {
-				expect(screen.queryByRole("region", { name: /guardó cambios/ })).not.toBeInTheDocument();
+				expect(
+					screen.queryByRole("dialog", { name: /cambió este borrador/ }),
+				).not.toBeInTheDocument();
 				await user.click(save());
 			} else {
 				const choice = await screen.findByRole("group", { name: "Quién ya pagó su parte" });
@@ -295,7 +307,7 @@ describe("editing a stored draft", () => {
 		const paid = { initialPaidParticipantIds: [CAMILA] };
 		const saves = serve(null, { conflict: draftWith(2, paid), ours: true }, draftWith(3));
 		const user = edit(draftWith(1));
-		const mark = screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ });
+		const mark = screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ });
 		await user.click(mark);
 		await user.click(save());
 		await screen.findByRole("alert");
@@ -323,7 +335,7 @@ describe("editing a stored draft", () => {
 			const saves =
 				action === "retry" ? serve(null, { conflict: other }, saved) : serve(null, saved);
 			const user = edit({ ...draftWith(2), visibility: "household" });
-			const mark = screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ });
+			const mark = screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ });
 			await user.click(mark);
 			await user.click(save());
 			await screen.findByRole("alert");
@@ -360,7 +372,7 @@ describe("editing a stored draft", () => {
 				draftWith(revision === "latest" ? 4 : 5, other.content),
 			);
 			const user = edit(draftWith(1));
-			await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ }));
+			await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }));
 			await user.click(save());
 			await user.click(await screen.findByRole("button", { name: /Guardar mis cambios/ }));
 			await screen.findByRole("alert");
@@ -385,7 +397,9 @@ describe("editing a stored draft", () => {
 				version: revision === "latest" ? 3 : 4,
 			});
 			expect(description()).toHaveValue("Con fruta");
-			expect(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ })).not.toBeChecked();
+			expect(
+				screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }),
+			).not.toBeChecked();
 		},
 	);
 
@@ -401,15 +415,15 @@ describe("editing a stored draft", () => {
 		const reply = Promise.withResolvers<Response>();
 		serve(reply.promise, { conflict: split(3, [third.id]) });
 		const user = edit(split(1, [third.id]), people);
-		await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$3\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$3\.000/ }));
 		await user.click(save());
-		const trinidad = screen.getByRole("checkbox", { name: /Trinidad\s*\$3\.000/ });
+		const trinidad = screen.getByRole("checkbox", { name: /Trinidad ya pagó\s*\$3\.000/ });
 		await user.click(trinidad);
 		await user.click(trinidad);
 		await user.type(description(), "Con fruta");
 		await act(async () => reply.resolve(Response.json({ draft: split(2, [third.id, CAMILA]) })));
 		await user.click(save());
-		const comparison = await screen.findByRole("region", { name: /guardó cambios/ });
+		const comparison = await screen.findByRole("dialog", { name: /cambió este borrador/ });
 		expect(within(comparison).queryAllByRole("radio")).toHaveLength(0);
 		expect(within(comparison).getByRole("button", { name: /Guardar mis cambios/ })).toBeVisible();
 	});
@@ -421,7 +435,7 @@ describe("editing a stored draft", () => {
 		const user = edit(draftWith(1, { initialPaidParticipantIds: [CAMILA] }));
 		await user.type(description(), "Con fruta");
 		await user.click(save());
-		const mark = screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ });
+		const mark = screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ });
 		await user.click(mark);
 		await user.click(mark);
 		await act(async () =>
@@ -448,7 +462,7 @@ describe("editing a stored draft", () => {
 			});
 		const saves = serve({ conflict: split(2, [CAMILA]) }, split(3, [CAMILA, third.id]));
 		const user = edit(split(1, []), people);
-		const camila = screen.getByRole("checkbox", { name: /Camila\s*\$3\.000/ });
+		const camila = screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$3\.000/ });
 		await user.click(camila);
 		await user.click(camila);
 		await user.click(save());
@@ -458,7 +472,7 @@ describe("editing a stored draft", () => {
 		expect(saved).toBeChecked();
 		await user.click(camila);
 		expect(screen.queryByRole("radio", { name: /Guardado por/ })).not.toBeInTheDocument();
-		await user.click(screen.getByRole("checkbox", { name: /Trinidad\s*\$3\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Trinidad ya pagó\s*\$3\.000/ }));
 		expect(screen.getByRole("radio", { name: /Guardado por/ })).not.toBeChecked();
 		await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
 		expect(saves).toHaveLength(1);
@@ -482,10 +496,10 @@ describe("editing a stored draft", () => {
 		const reply = Promise.withResolvers<Response>();
 		const saves = serve(null, reply.promise);
 		const user = edit(split(1, []), people);
-		await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$3\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$3\.000/ }));
 		await user.click(save());
 		await screen.findByRole("alert");
-		const trinidad = screen.getByRole("checkbox", { name: /Trinidad\s*\$3\.000/ });
+		const trinidad = screen.getByRole("checkbox", { name: /Trinidad ya pagó\s*\$3\.000/ });
 		await user.click(trinidad);
 		await user.click(trinidad);
 		await user.type(description(), "Con fruta");
@@ -514,7 +528,7 @@ describe("editing a stored draft", () => {
 		const other = { ...draftWith(2, { amountMinor: 30_000 }), receipt };
 		const saves = serve({ conflict: other }, null);
 		const user = edit({ ...draftWith(1), receipt });
-		await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }));
 		await user.click(save());
 		await user.click(await screen.findByRole("radio", { name: /Tu cambio.*Camila/ }));
 		await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
@@ -538,7 +552,7 @@ describe("editing a stored draft", () => {
 		serve({ conflict: { ...draftWith(4), receipt } });
 		await user.type(description(), "Con fruta");
 		await user.click(save());
-		const comparison = await screen.findByRole("region", { name: /guardó cambios/ });
+		const comparison = await screen.findByRole("dialog", { name: /cambió este borrador/ });
 		expect(within(comparison).queryAllByRole("radio")).toHaveLength(0);
 		expect(within(comparison).getByRole("button", { name: /Guardar mis cambios/ })).toBeVisible();
 	});
@@ -550,7 +564,7 @@ describe("editing a stored draft", () => {
 			const delayed = Promise.withResolvers<Response>();
 			const saves = serve({ conflict: other }, delayed.promise);
 			const user = edit(draftWith(1));
-			await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ }));
+			await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }));
 			await user.type(description(), "Con fruta");
 			await user.click(save());
 			await user.click(await screen.findByRole("radio", { name: /Guardado por/ }));
@@ -564,7 +578,7 @@ describe("editing a stored draft", () => {
 				await act(async () => delayed.reject(new TypeError("offline")));
 			}
 			await screen.findByRole("alert");
-			expect(total()).toHaveValue("30000");
+			expect(total()).toHaveValue("30.000");
 			if (change === "a later amount edit") {
 				await user.clear(total());
 				await user.type(total(), "40000");
@@ -575,8 +589,10 @@ describe("editing a stored draft", () => {
 					...draftWith(3, { amountMinor: 30_000, description: "Con fruta" }),
 					lastEditId: saves.at(-1)?.editId,
 				});
-				expect(total()).toHaveValue("40000");
-				expect(screen.getByRole("checkbox", { name: /Camila\s*\$20\.000/ })).not.toBeChecked();
+				expect(total()).toHaveValue("40.000");
+				expect(
+					screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$20\.000/ }),
+				).not.toBeChecked();
 			} else {
 				edit(draftWith(4, { description: "Con fruta" }));
 				// Both versions leave Camila pending, but the latest one changes
@@ -590,7 +606,9 @@ describe("editing a stored draft", () => {
 				const confirmed = serve(draftWith(5, { name: "Feria semanal", description: "Con fruta" }));
 				await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
 				expect(confirmed[0]).toMatchObject({ version: 4, content: { name: "Feria semanal" } });
-				expect(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ })).not.toBeChecked();
+				expect(
+					screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }),
+				).not.toBeChecked();
 				expect(name()).toHaveValue("Feria semanal");
 			}
 			expect(description()).toHaveValue("Con fruta");
@@ -601,7 +619,7 @@ describe("editing a stored draft", () => {
 		const draft = draftWith(1);
 		const saves = serve(null, null, null);
 		const user = edit(draft);
-		const mark = () => screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ });
+		const mark = () => screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ });
 		await user.click(mark());
 		await user.click(save());
 		await screen.findByRole("alert");
@@ -633,7 +651,7 @@ describe("editing a stored draft", () => {
 			return Response.json({ draft: discarded });
 		});
 		const user = edit(draft);
-		await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }));
 		await user.click(save());
 		cleanup();
 		edit(draft);
@@ -662,7 +680,7 @@ describe("editing a stored draft", () => {
 		const paid = draftWith(2, { initialPaidParticipantIds: [CAMILA] });
 		const saves = serve(delayed.promise, draftWith(3));
 		const user = edit(draftWith(1));
-		const mark = screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ });
+		const mark = screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ });
 		await user.click(mark);
 		await user.click(save());
 		await user.click(mark);
@@ -671,7 +689,7 @@ describe("editing a stored draft", () => {
 			Response.json({ code: "DRAFT_VERSION_CONFLICT", draft: paid, message: "" }, { status: 409 }),
 		);
 		const choice = () => screen.getByRole("radio", { name: /Tu cambio.*Nadie/ });
-		await screen.findByRole("region", { name: /guardó cambios/ });
+		await screen.findByRole("dialog", { name: /cambió este borrador/ });
 		expect(choice()).toBeVisible();
 		// Forward can restore the page from before the conflict arrived.
 		cleanup();
@@ -685,7 +703,7 @@ describe("editing a stored draft", () => {
 		const delayed = Promise.withResolvers<Response>();
 		const paid = draftWith(2, { initialPaidParticipantIds: [CAMILA] });
 		const saves = serve(delayed.promise, { conflict: paid, ours: true }, null);
-		const mark = () => screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ });
+		const mark = () => screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ });
 		const user = edit(draftWith(1));
 		await user.click(mark());
 		await user.click(save());
@@ -721,7 +739,7 @@ describe("editing a stored draft", () => {
 			draftWith(4, { ...other.content, ...mine }),
 		);
 		const user = edit(draftWith(1, { itemization }));
-		await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$12\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$12\.000/ }));
 		await user.click(save());
 		await user.click(await screen.findByRole("radio", { name: /Tu cambio/ }));
 		await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
@@ -738,8 +756,8 @@ describe("editing a stored draft", () => {
 			itemization: { discountMinor: null, items },
 			participantIds: [ALVARO],
 		});
-		const mark = () => screen.getByRole("checkbox", { name: /^Camila\s*(\$|Por revisar)/ });
-		const paste = () => screen.getByRole("textbox", { name: /Pega o escribe una línea/ });
+		const mark = () => screen.getByRole("checkbox", { name: /^Camila ya pagó\s*(\$|Por revisar)/ });
+		const paste = () => screen.getByRole("textbox", { name: /Una línea por producto/ });
 
 		it("keeps a paid share while typing and correcting product measurements", async () => {
 			const marked = { initialPaidParticipantIds: [CAMILA] };
@@ -905,10 +923,8 @@ describe("editing a stored draft", () => {
 			const user = edit(draft);
 			expect(screen.getByRole("checkbox", { name: /Camila.*Por revisar/ })).toBeDisabled();
 			await user.click(screen.getByRole("button", { name: /Personas del producto 2/ }));
-			const picker = within(
-				screen.getByText("Carne es para…").closest<HTMLElement>('[role="dialog"]')!,
-			);
-			await user.click(picker.getByLabelText("Alvaro"));
+			const picker = within(screen.getByText("¿Quién comparte Carne?").closest("dialog")!);
+			await user.click(picker.getByRole("checkbox", { name: "Alvaro" }));
 			await user.keyboard("{Enter}");
 			expect(mark()).toHaveAccessibleName(/\$2\.700/);
 			expect(mark()).toBeEnabled();
@@ -1147,7 +1163,7 @@ describe("editing a stored draft", () => {
 					await waitFor(() => expect(save()).toBeEnabled());
 				}
 				await user.click(save());
-				const panel = await screen.findByRole("region", { name: /guardó cambios/ });
+				const panel = await screen.findByRole("dialog", { name: /cambió este borrador/ });
 				expect(within(panel).queryAllByRole("radio")).toHaveLength(0);
 				expect(panel).toHaveTextContent("Pan integral");
 				expect(panel).toHaveTextContent(/Camila \$2\.000/);
@@ -1165,15 +1181,15 @@ describe("editing a stored draft", () => {
 				initialPaidParticipantIds: [CAMILA],
 			});
 			const user = edit(original);
-			const payer = screen.getByLabelText("¿Quién pagó?");
-			await user.selectOptions(payer, CAMILA);
-			await user.selectOptions(payer, ALVARO);
+
+			await user.click(payerOption(CAMILA));
+			await user.click(payerOption(ALVARO));
 			await user.click(mark());
 			expect(mark()).toBeChecked();
 			await user.type(description(), "Del sábado");
 			cleanup();
 			edit(draftWith(2, receipt([{ ...bread, label: "Pan integral" }, meat])));
-			const choice = screen.getByRole("region", { name: /guardó cambios/ });
+			const choice = screen.getByRole("dialog", { name: /cambió este borrador/ });
 			expect(
 				within(choice).getByRole("radio", { name: /Tu cambio.*Camila.*\$1\.000/ }),
 			).toBeVisible();
@@ -1214,7 +1230,7 @@ describe("editing a stored draft", () => {
 			await user.click(save());
 			await user.click(await screen.findByRole("radio", { name: /Guardado por.*Nadie/ }));
 			fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "0026-12-12" } });
-			expect(screen.getByRole("region", { name: /guardó cambios/ })).toHaveTextContent(
+			expect(screen.getByRole("dialog", { name: /cambió este borrador/ })).toHaveTextContent(
 				"0026-12-12 (fecha no válida)",
 			);
 			await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
@@ -1277,7 +1293,9 @@ describe("editing a stored draft", () => {
 				await user.click(screen.getByRole("button", { name: /Guardar mis cambios/ }));
 				expect(next[0]).toMatchObject({ version: 3, content: {} });
 			} else if (rename) {
-				expect(screen.queryByRole("region", { name: /guardó cambios/ })).not.toBeInTheDocument();
+				expect(
+					screen.queryByRole("dialog", { name: /cambió este borrador/ }),
+				).not.toBeInTheDocument();
 				expect(screen.getByLabelText("Nombre del producto 1")).toHaveValue("Pan integral");
 				if (empty) {
 					expect(save()).toBeEnabled();
@@ -1416,7 +1434,7 @@ describe("editing a stored draft", () => {
 				}
 				await user.click(mark());
 				await user.click(save());
-				const comparison = await screen.findByRole("region", { name: /guardó cambios/ });
+				const comparison = await screen.findByRole("dialog", { name: /cambió este borrador/ });
 				expect(within(comparison).queryAllByRole("radio")).toHaveLength(0);
 				expect(comparison).toHaveTextContent(
 					field === "description" ? "Con fruta" : "Pan integral",
@@ -1438,7 +1456,9 @@ describe("editing a stored draft", () => {
 			const renamed = receipt([{ ...bread, label: "Pan integral" }, meat]);
 			keepUnsaved({ base, content: { ...base.content, ...renamed, description: "Del sábado" } });
 			edit(draftWith(2, renamed));
-			expect(screen.queryByRole("region", { name: /guardó cambios/ })).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("dialog", { name: /cambió este borrador/ }),
+			).not.toBeInTheDocument();
 			expect(mark()).not.toBeChecked();
 			expect(description()).toHaveValue("Del sábado");
 		});
@@ -1494,12 +1514,10 @@ describe("editing a stored draft", () => {
 			await user.click(save());
 			await screen.findByText("Borrador guardado.");
 			await user.click(screen.getByRole("button", { name: /Personas del producto 1/ }));
-			// jsdom has no popovers, so it takes the open picker for a hidden one.
-			const picker = within(
-				screen.getByText("Carne es para…").closest<HTMLElement>('[role="dialog"]')!,
-			);
-			await user.click(picker.getByLabelText("Alvaro"));
-			await user.click(picker.getByLabelText("Camila"));
+
+			const picker = within(screen.getByText("¿Quién comparte Carne?").closest("dialog")!);
+			await user.click(picker.getByRole("checkbox", { name: "Alvaro" }));
+			await user.click(picker.getByRole("checkbox", { name: "Camila" }));
 			await user.keyboard("{Enter}");
 			expect(mark()).not.toBeChecked();
 			expect(mark()).toBeDisabled();
@@ -1551,7 +1569,7 @@ describe("editing a stored draft", () => {
 			await user.click(save());
 			await screen.findByText("Borrador guardado.");
 			expect(saves[1].content).toMatchObject({ initialPaidParticipantIds: [CAMILA] });
-			await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), "participant_trinidad");
+			await user.click(payerOption("participant_trinidad"));
 			expect(mark()).not.toBeChecked();
 			expect(mark()).toHaveAccessibleDescription(/a Alvaro, pero ahora el gasto lo pagó Trinidad/);
 			// The explanation is still there after Back.
@@ -1572,10 +1590,10 @@ describe("editing a stored draft", () => {
 			const other = draftWith(2, { ...receipt([bread, meat]), name: "Mercado" });
 			const saves = serve({ conflict: other });
 			const user = edit(draftWith(1, receipt([bread, meat])));
-			const toggle = () => screen.getByRole("button", { name: /^Pegar\s*líneas/ });
+			const toggle = () => screen.getByRole("button", { name: /^Pegar lista/ });
 			await user.type(name(), " libre");
 			await user.click(save());
-			await screen.findByRole("region", { name: /guardó cambios/ });
+			await screen.findByRole("dialog", { name: /cambió este borrador/ });
 			await user.click(toggle());
 			await user.type(paste(), "Queso 990");
 			await user.click(toggle());
@@ -1593,7 +1611,9 @@ describe("editing a stored draft", () => {
 			expect(screen.getByText(/Recuperamos el texto de la boleta/)).toBeVisible();
 			expect(paste()).toHaveValue("Queso 990");
 			await user.click(screen.getByRole("button", { name: "Descartar cambios" }));
-			expect(screen.queryByRole("textbox", { name: /Pega o escribe/ })).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("textbox", { name: /Una línea por producto/ }),
+			).not.toBeInTheDocument();
 			expect(JSON.stringify(saves)).not.toContain("Queso");
 		});
 
@@ -1603,11 +1623,11 @@ describe("editing a stored draft", () => {
 				initialPaidParticipantIds: [CAMILA],
 			});
 			const user = edit(draft);
-			const payer = screen.getByLabelText("¿Quién pagó?");
-			await user.selectOptions(payer, CAMILA);
+
+			await user.click(payerOption(CAMILA));
 			// Nobody owes a part to themselves, so there is nothing to confirm yet.
 			expect(screen.queryByText(/Camila había pagado/)).not.toBeInTheDocument();
-			await user.selectOptions(payer, ALVARO);
+			await user.click(payerOption(ALVARO));
 			expect(mark()).not.toBeChecked();
 			expect(mark()).toHaveAccessibleDescription(/había pagado \$1\.000.*Confirma de nuevo/);
 			await user.click(mark());
@@ -1634,11 +1654,9 @@ describe("editing a stored draft", () => {
 				const people = [...participants, trinidad];
 				const user = edit(base, people);
 				await user.click(screen.getByRole("button", { name: /Personas del producto 1/ }));
-				const picker = within(
-					screen.getByText("Té es para…").closest<HTMLElement>('[role="dialog"]')!,
-				);
-				await user.click(picker.getByLabelText(/^Todos/));
-				await user.keyboard("{Enter}");
+				const picker = within(screen.getByText("¿Quién comparte Té?").closest("dialog")!);
+				await user.click(picker.getByRole("button", { name: "Todos" }));
+				await user.click(picker.getByRole("button", { name: "Listo" }));
 				if (path === "saving") await user.click(save());
 				else {
 					cleanup();
@@ -1665,9 +1683,12 @@ describe("editing a stored draft", () => {
 			const draft = draftWith(1, receipt([bread, { ...meat, participantIds: [TRINIDAD] }]));
 			draft.participants.push({ ...trinidad, name: "Camila", active: false });
 			edit(draft);
-			expect(screen.getByRole("button", { name: /Personas del producto 1/ })).toHaveTextContent(
-				/^Camila$/,
-			);
+			expect(
+				within(screen.getByRole("button", { name: /Personas del producto 1/ })).getByText(
+					"Camila",
+					{ exact: true },
+				),
+			).toBeVisible();
 			const former = screen.getByRole("button", { name: /Personas del producto 2/ });
 			expect(former).toHaveAccessibleName(/Camila .*ya no está/);
 			expect(former).toHaveTextContent(/Camila .*salió/);
@@ -1681,12 +1702,10 @@ describe("editing a stored draft", () => {
 			serve({ conflict: latest });
 			const user = edit(draftWith(1, receipt([meat])), people);
 			await user.click(screen.getByRole("button", { name: /Personas del producto 1/ }));
-			const picker = within(
-				screen.getByText("Carne es para…").closest<HTMLElement>('[role="dialog"]')!,
-			);
-			await user.click(picker.getByLabelText("Alvaro"));
-			await user.click(picker.getByLabelText("Camila (1)"));
-			expect(picker.getByLabelText("Camila (2)")).not.toBeChecked();
+			const picker = within(screen.getByText("¿Quién comparte Carne?").closest("dialog")!);
+			await user.click(picker.getByRole("checkbox", { name: "Alvaro" }));
+			await user.click(picker.getByRole("checkbox", { name: "Camila (1)" }));
+			expect(picker.getByRole("checkbox", { name: "Camila (2)" })).not.toBeChecked();
 			await user.keyboard("{Enter}");
 			await user.click(save());
 			const choices = within(await screen.findByRole("group", { name: "Línea 1" }));
@@ -1965,10 +1984,10 @@ describe("editing a stored draft", () => {
 		await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
 		await screen.findByRole("alert");
 		const formerShare = () => screen.getByLabelText(/Monto de Camila .*ya no está/);
-		expect(formerShare()).toHaveValue("12000");
+		expect(formerShare()).toHaveValue("12.000");
 		cleanup();
 		edit(newer, active);
-		expect(formerShare()).toHaveValue("12000");
+		expect(formerShare()).toHaveValue("12.000");
 		await user.click(save());
 		await screen.findByText("Borrador guardado.");
 		expect(saves.at(-1)?.content.shareAllocations).toEqual(chosen.shareAllocations);
@@ -1994,9 +2013,11 @@ describe("editing a stored draft", () => {
 		await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
 		await screen.findByRole("alert");
 		const checkMember = () => {
-			expect(screen.getByLabelText("Monto de Camila")).toHaveValue("12000");
+			expect(screen.getByLabelText("Monto de Camila")).toHaveValue("12.000");
 			expect(
-				within(screen.getByLabelText("¿Quién pagó?")).getByRole("option", { name: "Camila" }),
+				within(screen.getByRole("group", { name: "¿Quién pagó?" })).getByRole("radio", {
+					name: "Camila",
+				}),
 			).toBeInTheDocument();
 		};
 		checkMember();
@@ -2056,7 +2077,7 @@ describe("editing a stored draft", () => {
 		await user.click(camila);
 		await user.click(camila);
 		await user.click(screen.getByRole("checkbox", { name: "Trinidad" }));
-		expect(screen.getByRole("checkbox", { name: /Trinidad\s*\$6\.666/ })).toBeChecked();
+		expect(screen.getByRole("checkbox", { name: /Trinidad ya pagó\s*\$6\.666/ })).toBeChecked();
 	});
 
 	it.each([{ amounts: [] }, { amounts: [0, 5_000] }, { amounts: [0] }])(
@@ -2069,9 +2090,9 @@ describe("editing a stored draft", () => {
 			const draft = draftWith(1, { amountMinor: 6_000, splitMode: "open", shareAllocations });
 			const saves = serve(draftWith(2, { ...draft.content, description: "Cena" }));
 			const user = edit(draft);
-			const payer = screen.getByLabelText("¿Quién pagó?");
-			await user.selectOptions(payer, CAMILA);
-			await user.selectOptions(payer, ALVARO);
+
+			await user.click(payerOption(CAMILA));
+			await user.click(payerOption(ALVARO));
 			expect(screen.getByLabelText("Monto de Camila")).toHaveValue(amounts.length === 1 ? "0" : "");
 			await user.type(description(), "Cena");
 			await user.click(save());
@@ -2129,7 +2150,7 @@ describe("editing a stored draft", () => {
 			...ExpenseDraftPatchSchema.parse(saves[0].content),
 		});
 		await act(async () => delayed.resolve(Response.json({ draft: saved })));
-		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("10000");
+		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("10.000");
 		await user.click(save());
 		expect(saves[1].content.shareAllocations).toEqual([
 			{ participantId: ALVARO, shareAmountMinor: 20_000 },
@@ -2145,7 +2166,7 @@ describe("editing a stored draft", () => {
 		await user.click(screen.getByRole("radio", { name: /Cuenta abierta/ }));
 		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("");
 		await user.type(total(), "9000");
-		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("4500");
+		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("4.500");
 		await user.clear(total());
 		await user.click(save());
 		await screen.findByText("Borrador guardado.");
@@ -2194,7 +2215,7 @@ describe("editing a stored draft", () => {
 			await user.type(total(), "6000");
 			expect(screen.getByLabelText("Monto de Camila")).toHaveValue("0");
 			expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue(
-				splitMode === "open" ? "6000" : "",
+				splitMode === "open" ? "6.000" : "",
 			);
 		},
 	);
@@ -2250,7 +2271,7 @@ describe("editing a stored draft", () => {
 		expect(screen.getByRole("button", { name: /Revisa los montos para comparar/ })).toHaveFocus();
 		await user.click(screen.getByRole("button", { name: "Descartar mis cambios" }));
 		await screen.findByText("Estás viendo la última versión guardada.");
-		expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("3000");
+		expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("3.000");
 		expect(screen.getByText(/más de un monto para Camila/i)).toHaveTextContent(/\$0.*\$3\.000/);
 	});
 
@@ -2264,8 +2285,8 @@ describe("editing a stored draft", () => {
 		expect(payer).toBeChecked();
 		expect(payer).toBeDisabled();
 		await user.click(screen.getByRole("checkbox", { name: "Camila" }));
-		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("3000");
-		expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("17000");
+		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("3.000");
+		expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("17.000");
 	});
 
 	it("waits for the calculated remainder to be accepted when the draft omitted the payer's share", async () => {
@@ -2279,7 +2300,7 @@ describe("editing a stored draft", () => {
 		await user.click(save());
 		await screen.findByText("Borrador guardado.");
 		expect(saves[0]?.content).toEqual({ description: "Del sábado" });
-		expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("17000");
+		expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("17.000");
 		await user.click(screen.getByRole("button", { name: /Usar los montos de abajo/ }));
 		await user.click(save());
 		expect(saves[1]?.content).toEqual({ shareAllocations: both });
@@ -2313,11 +2334,11 @@ describe("editing a stored draft", () => {
 		refreshed.participants[1].active = false;
 		const active = participants.slice(0, 1);
 		page.rerender(<DraftEditor draft={refreshed} expenseKinds={[]} participants={active} />);
-		expect(screen.getByLabelText(/Monto de Camila .*ya no está/)).toHaveValue("12000");
+		expect(screen.getByLabelText(/Monto de Camila .*ya no está/)).toHaveValue("12.000");
 		await user.type(description(), "Fruta");
 		page.unmount();
 		edit(refreshed, active);
-		expect(screen.getByLabelText(/Monto de Camila .*ya no está/)).toHaveValue("12000");
+		expect(screen.getByLabelText(/Monto de Camila .*ya no está/)).toHaveValue("12.000");
 		await user.click(save());
 		await screen.findByText("Borrador guardado.");
 		expect(saves.at(-1)?.content).toEqual({ description: "Fruta" });
@@ -2398,7 +2419,7 @@ describe("editing a stored draft", () => {
 			}
 			await act(async () => delayed.resolve(Response.json({ draft: next })));
 			if (!person) {
-				await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), CAMILA);
+				await user.click(payerOption(CAMILA));
 				await user.type(total(), "20000");
 			}
 			expect(screen.getByLabelText(person ? "Monto de Camila" : "Monto de Alvaro")).toHaveValue("");
@@ -2434,9 +2455,11 @@ describe("editing a stored draft", () => {
 				}),
 			);
 			if (!withProducts) await user.click(screen.getByRole("radio", { name: /Cuenta abierta/ }));
-			await user.click(screen.getByRole("radio", { name: /Montos específicos/ }));
-			expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue(withProducts ? "17000" : "");
-			expect(screen.getByLabelText("Monto de Camila")).toHaveValue(withProducts ? "3000" : "20000");
+			await user.click(screen.getByRole("radio", { name: /Montos distintos/ }));
+			expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue(withProducts ? "17.000" : "");
+			expect(screen.getByLabelText("Monto de Camila")).toHaveValue(
+				withProducts ? "3.000" : "20.000",
+			);
 		},
 	);
 
@@ -2483,9 +2506,9 @@ describe("editing a stored draft", () => {
 				...(ack === "a lost response" ? [{ conflict: prior }] : []),
 				open(3, 17_000, CAMILA),
 			);
-			await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), CAMILA);
-			expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("17000");
-			expect(other).toHaveValue("3000");
+			await user.click(payerOption(CAMILA));
+			expect(screen.getByLabelText("Monto de Alvaro")).toHaveValue("17.000");
+			expect(other).toHaveValue("3.000");
 			await user.click(save());
 			expect(saves.at(-1)?.version).toBe(2);
 			expect(saves.at(-1)?.content).toEqual({ paidByParticipantId: CAMILA });
@@ -2505,8 +2528,8 @@ describe("editing a stored draft", () => {
 		);
 		await user.clear(total());
 		await user.type(total(), "30.000");
-		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("10000");
-		expect(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ })).toBeChecked();
+		expect(screen.getByLabelText("Monto de Camila")).toHaveValue("10.000");
+		expect(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ })).toBeChecked();
 	});
 
 	async function applyAfterDeparture(source: "stored" | "unsaved" | "catalog refresh") {
@@ -2583,9 +2606,10 @@ describe("editing a stored draft", () => {
 			/Camila \(1\).*\$7\.000.*Camila \(2\).*\$3\.000/,
 		);
 		await user.click(screen.getByRole("button", { name: "Aplicar división" }));
-		expect(screen.getByLabelText("Monto de Camila (1)")).toHaveValue("7000");
-		expect(screen.getByLabelText("Monto de Camila (2)")).toHaveValue("3000");
-		const marks = within(screen.getByRole("group", { name: "¿Quién ya pagó su parte?" }));
+		expect(screen.getByLabelText("Monto de Camila (1)")).toHaveValue("7.000");
+		expect(screen.getByLabelText("Monto de Camila (2)")).toHaveValue("3.000");
+		await user.click(screen.getByText("Más opciones"));
+		const marks = within(screen.getByRole("group", { name: "¿Alguien ya pagó su parte?" }));
 		const paid = marks.getByRole("checkbox", { name: /Camila \(1\).*7\.000/ });
 		return { user, paid, page, editor, beforeDeparture, other, former };
 	}
@@ -2614,7 +2638,7 @@ describe("editing a stored draft", () => {
 		newer.participants.push({ ...other, active: true });
 		serve({ conflict: newer });
 		await user.click(save());
-		const panel = await screen.findByRole("region", { name: /guardó cambios/ });
+		const panel = await screen.findByRole("dialog", { name: /cambió este borrador/ });
 		expect(panel).toHaveTextContent(/Ya pagó su parte:\s*Camila \(1\) \$7\.000/);
 
 		// Forward can restore the page from before the list was refreshed.
@@ -2632,8 +2656,8 @@ describe("editing a stored draft", () => {
 		page.unmount();
 		render(editor(beforeDeparture));
 		await user.click(screen.getByRole("button", { name: "Descartar cambios" }));
-		const payers = within(screen.getByLabelText("¿Quién pagó?"));
-		expect(payers.getByRole("option", { name: "Camila (1)" })).toHaveValue(CAMILA);
+		const payers = within(screen.getByRole("group", { name: "¿Quién pagó?" }));
+		expect(payers.getByRole("radio", { name: "Camila (1)" })).toHaveAttribute("value", CAMILA);
 	});
 
 	it("distinguishes a returning namesake with the same paid amount and keeps her eligible after an interrupted merge", async () => {
@@ -2663,8 +2687,8 @@ describe("editing a stored draft", () => {
 		await user.click(theirs);
 		await user.click(screen.getByRole("button", { name: /Guardar lo elegido/ }));
 		await screen.findByRole("alert");
-		const payers = within(screen.getByLabelText("¿Quién pagó?"));
-		expect(payers.getByRole("option", { name: "Camila (1)" })).toHaveValue(returned.id);
+		const payers = within(screen.getByRole("group", { name: "¿Quién pagó?" }));
+		expect(payers.getByRole("radio", { name: "Camila (1)" })).toHaveAttribute("value", returned.id);
 		expect(screen.getByRole("checkbox", { name: /Camila \(1\).*7\.000/ })).toBeChecked();
 		expect(description()).toHaveValue("Fruta");
 	});
@@ -2702,9 +2726,9 @@ describe("editing a stored draft", () => {
 		const user = edit(draftWith(1));
 		await user.type(description(), "Con fruta");
 		await user.click(save());
-		const panel = await screen.findByRole("region", { name: /guardó cambios/ });
+		const panel = await screen.findByRole("dialog", { name: /cambió este borrador/ });
 		expect(within(panel).getByText(/toda la casa podrá ver/i)).toBeVisible();
-		expect(screen.getByText("Borrador compartido")).toBeVisible();
+		expect(screen.getByText("Toda la casa verá lo que guardes.")).toBeVisible();
 		expect(screen.queryByText(/Solo tú verás/)).not.toBeInTheDocument();
 	});
 
@@ -2717,7 +2741,7 @@ describe("editing a stored draft", () => {
 		const saved = draftWith(2, { ...draft.content, paidByParticipantId: CAMILA });
 		const saves = serve(saved);
 		const user = edit(draft);
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), CAMILA);
+		await user.click(payerOption(CAMILA));
 		await user.click(save());
 		await screen.findByText("Borrador guardado.");
 		expect(saves[0].content).toEqual({ paidByParticipantId: CAMILA });
@@ -2731,7 +2755,7 @@ describe("editing a stored draft", () => {
 		const other = draftWith(2, { amountMinor: 40_000 });
 		const saves = serve({ conflict: other }, draftWith(3, { amountMinor: 20_000, ...marked }));
 		const user = edit(draftWith(1));
-		await user.click(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ }));
+		await user.click(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ }));
 		await user.click(save());
 
 		const choice = await screen.findByRole("group", { name: "Monto, división y quién ya pagó" });
@@ -2754,12 +2778,12 @@ describe("editing a stored draft", () => {
 		const base = draftWith(1);
 		keepUnsaved({ base, content: { ...base.content, initialPaidParticipantIds: [CAMILA] } });
 		edit(draftWith(2, change));
-		const conflict = screen.queryByRole("region", { name: /guardó cambios/ });
+		const conflict = screen.queryByRole("dialog", { name: /cambió este borrador/ });
 		if (asks) expect(conflict).toBeInTheDocument();
 		else {
 			expect(conflict).not.toBeInTheDocument();
 			expect(description()).toHaveValue("Con frutas");
 		}
-		expect(screen.getByRole("checkbox", { name: /Camila\s*\$10\.000/ })).toBeChecked();
+		expect(screen.getByRole("checkbox", { name: /Camila ya pagó\s*\$10\.000/ })).toBeChecked();
 	});
 });

@@ -8,10 +8,10 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 async function fillPurchase(page: Page, name: string, amount: string) {
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill(amount);
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill(amount);
 	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 }
 
 async function checkDialog(page: Page, context: string) {
@@ -31,12 +31,12 @@ test("keeps a concurrent rename under review even after dismissal", async ({ pag
 	await saveNewExpense(page);
 	const original = page.url();
 	await page.getByRole("link", { name: "Editar" }).click();
-	await page.getByLabel("Nombre del gasto").fill("Mi corrección");
+	await page.getByLabel("¿Qué pagaron?").fill("Mi corrección");
 
 	const other = await page.context().newPage();
 	await other.goto(`${original}/edit`);
 	const renamed = uniqueName("Verduras");
-	await other.getByLabel("Nombre del gasto").fill(renamed);
+	await other.getByLabel("¿Qué pagaron?").fill(renamed);
 	await other.getByRole("button", { name: "Guardar cambios" }).click();
 	await expect(other).toHaveURL(original);
 	await other.close();
@@ -129,8 +129,8 @@ test("offers the stored expense when a correction no longer fits it", async ({ p
 	await correct(["Pan", "Leche"]);
 
 	await page.getByRole("link", { name: "Editar" }).click();
-	const payer = page.getByLabel("¿Quién pagó?");
-	await payer.selectOption({ label: "Camila" });
+	const payer = (name: string) => page.getByRole("radio", { name, exact: true });
+	await payer("Camila").check();
 	await correct(["Pan", "Leche", "Queso"]);
 	await page.getByRole("button", { name: "Guardar cambios" }).click();
 	const dialog = page.getByRole("dialog", { name: "Revisa la corrección" });
@@ -141,11 +141,11 @@ test("offers the stored expense when a correction no longer fits it", async ({ p
 	await checkDialog(page, "correction conflict");
 
 	await dialog.getByRole("button", { name: "Seguir editando" }).click();
-	await expect(payer.locator("option:checked")).toHaveText("Camila");
+	await expect(payer("Camila")).toBeChecked();
 	await page.getByRole("button", { name: "Guardar cambios" }).click();
 	await dialog.getByRole("button", { name: "Cargar la versión actual" }).click();
 	await expect(page.getByLabel("Nombre del producto 3")).toHaveValue("Queso");
-	await expect(payer.locator("option:checked")).toHaveText("Alvaro");
+	await expect(payer("Alvaro")).toBeChecked();
 });
 
 test("asks about a similar purchase before recording it or publishing its draft", async ({
@@ -175,7 +175,7 @@ test("asks about a similar purchase before recording it or publishing its draft"
 	await page.keyboard.press("Escape");
 	await expect(dialog).not.toBeVisible();
 	await expect(save).toBeFocused();
-	await expect(page.getByLabel("Nombre del gasto")).toHaveValue(name);
+	await expect(page.getByLabel("¿Qué pagaron?")).toHaveValue(name);
 
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
 	await page.getByRole("button", { name: "Publicar gasto" }).click();
@@ -197,7 +197,7 @@ test("reviews who a correction and a deletion affect, again if the expense chang
 
 	await page.setViewportSize({ height: 480, width: 320 });
 	await page.getByRole("link", { name: "Editar" }).click();
-	await page.getByLabel("Monto (CLP)").fill("12000");
+	await page.getByLabel("Monto en pesos").fill("12000");
 	await page.getByRole("button", { name: "Guardar cambios" }).click();
 	const dialog = page.getByRole("dialog", { name: "Revisa la corrección" });
 	await expect(person(dialog, "Camila")).toContainText(/\$3\.000.*\$4\.000/);

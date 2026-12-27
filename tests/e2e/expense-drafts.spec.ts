@@ -24,7 +24,7 @@ async function checkPage(page: Page, context: string) {
 
 async function saveUnfinishedDraft(page: Page, name: string) {
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(name);
+	await page.getByLabel("¿Qué pagaron?").fill(name);
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
 	await page.waitForURL(/\/expenses\/drafts\/[^/]+$/);
 }
@@ -60,12 +60,13 @@ test("asks before Back drops unsaved edits and recovers them when it cannot ask"
 	const name = uniqueName("Feria");
 	await signIn(page);
 	const draftUrl = await shareAndEdit(page, name);
+	await page.getByText("Más opciones", { exact: true }).click();
 	const description = page.getByLabel("Descripción (opcional)");
 
 	await description.fill("Con frutas");
-	await page.getByLabel("Monto (CLP)").fill("39.990,00");
+	await page.getByLabel("Monto en pesos").fill("39.990,00");
 	await saveButton(page).click();
-	await expect(page.getByLabel("Monto (CLP)")).toBeFocused();
+	await expect(page.getByLabel("Monto en pesos")).toBeFocused();
 	await expect(page.getByText(/sin decimales/)).toBeVisible();
 	const question = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
 	await pressHistoryButton(page, -1);
@@ -81,12 +82,12 @@ test("asks before Back drops unsaved edits and recovers them when it cannot ask"
 	await pressHistoryButton(page, 1);
 	await expect(page.getByText("Recuperamos los cambios que no habías guardado.")).toBeVisible();
 	await expect(description).toHaveValue("Con frutas");
-	await expect(page.getByLabel("Monto (CLP)")).toHaveValue("39.990,00");
+	await expect(page.getByLabel("Monto en pesos")).toHaveValue("39.990,00");
 	await checkPage(page, "recovered edits");
 
 	// Leaving through a link is a decision, so those edits do not come back.
 	page.once("dialog", (dialog) => dialog.accept());
-	await page.getByRole("link", { name: "← Volver al borrador" }).click();
+	await page.getByRole("link", { name: "Volver", exact: true }).click();
 	await expect(page).toHaveURL(draftUrl);
 	await page.getByRole("link", { exact: true, name: "Editar" }).click();
 	await expect(description).toHaveValue("");
@@ -103,6 +104,7 @@ test("keeps what is written while a save is on its way", async ({ page }) => {
 		await route.continue();
 	});
 
+	await page.getByText("Más opciones", { exact: true }).click();
 	const description = page.getByLabel("Descripción (opcional)");
 	await description.fill("Clavos");
 	await page.getByRole("button", { name: "Guardar y revisar" }).click();
@@ -120,21 +122,22 @@ test("keeps what is written while a save is on its way", async ({ page }) => {
 test("asks which amount to keep when two people change it", async ({ browser, page }) => {
 	await signIn(page);
 	const draftUrl = await shareAndEdit(page, uniqueName("Asado"));
-	await page.getByLabel("Monto (CLP)").fill("20000");
+	await page.getByLabel("Monto en pesos").fill("20000");
+	await page.getByText("Más opciones", { exact: true }).click();
 	await page.getByLabel("Descripción (opcional)").fill("Con carbón");
 
 	const context = await browser.newContext();
 	const other = await context.newPage();
 	await signIn(other, "camila");
 	await other.goto(`${draftUrl}/edit`);
-	await other.getByLabel("Monto (CLP)").fill("12000");
-	await other.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await other.getByLabel("Monto en pesos").fill("12000");
+	await other.getByRole("radio", { name: "Camila", exact: true }).check();
 	await saveButton(other).click();
 	await expect(other.getByText("Borrador guardado.")).toBeVisible();
 	await context.close();
 
 	await saveButton(page).click();
-	const conflict = page.getByRole("region", { name: "Camila guardó cambios mientras editabas" });
+	const conflict = page.getByRole("dialog", { name: "Camila cambió este borrador" });
 	const amount = conflict.getByRole("group", { name: "Monto" });
 	await expect(amount.getByRole("radio", { name: "Guardado por Camila $12.000" })).toBeVisible();
 	await expect(conflict.getByText("Descripción: Con carbón")).toBeVisible();
@@ -148,8 +151,8 @@ test("asks which amount to keep when two people change it", async ({ browser, pa
 
 	await expect(page.getByText(/Borrador guardado\. También incluye/)).toBeVisible();
 	await page.goto(`${draftUrl}/edit`);
-	await expect(page.getByLabel("Monto (CLP)")).toHaveValue("20000");
-	await expect(page.getByLabel("¿Quién pagó?").locator("option:checked")).toHaveText("Camila");
+	await expect(page.getByLabel("Monto en pesos")).toHaveValue("20.000");
+	await expect(page.getByRole("radio", { name: "Camila", exact: true })).toBeChecked();
 	await expect(page.getByLabel("Descripción (opcional)")).toHaveValue("Con carbón");
 });
 
@@ -159,13 +162,14 @@ test("asks what a paid mark settles when someone else changes the total", async 
 }) => {
 	await signIn(page);
 	const draftUrl = await shareAndEdit(page, uniqueName("Arriendo"));
-	await page.getByLabel("Monto (CLP)").fill("20000");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("Monto en pesos").fill("20000");
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
 	await saveButton(page).click();
 	await expect(page.getByText("Borrador guardado.")).toBeVisible();
+	await page.getByText("Más opciones", { exact: true }).click();
 	const paid = page
-		.getByRole("group", { name: "¿Quién ya pagó su parte?" })
+		.getByRole("group", { name: "¿Alguien ya pagó su parte?" })
 		.getByRole("checkbox", { name: /Camila/ });
 	await paid.check();
 
@@ -173,7 +177,7 @@ test("asks what a paid mark settles when someone else changes the total", async 
 	const other = await context.newPage();
 	await signIn(other, "camila");
 	await other.goto(`${draftUrl}/edit`);
-	await other.getByLabel("Monto (CLP)").fill("40000");
+	await other.getByLabel("Monto en pesos").fill("40000");
 	await saveButton(other).click();
 	await expect(other.getByText("Borrador guardado.")).toBeVisible();
 	await context.close();
@@ -186,16 +190,18 @@ test("asks what a paid mark settles when someone else changes the total", async 
 	await checkPage(page, "draft conflict with a paid mark");
 	await choice.getByRole("radio", { name: /Guardado por Camila/ }).check();
 	await page.getByRole("button", { name: "Guardar lo elegido" }).click();
-	await expect(page.getByLabel("Monto (CLP)")).toHaveValue("40000");
+	await expect(page.getByLabel("Monto en pesos")).toHaveValue("40.000");
+	await page.getByText("Más opciones", { exact: true }).click();
 	await expect(paid).not.toBeChecked();
 });
 
 test("recognises its own save when the answer is lost", async ({ page }) => {
 	await signIn(page);
 	const draftUrl = await shareAndEdit(page, uniqueName("Veterinaria"));
+	await page.getByText("Más opciones", { exact: true }).click();
 	const description = page.getByLabel("Descripción (opcional)");
 	await description.fill("Vacuna");
-	await page.getByLabel("Monto (CLP)").fill("30.000");
+	await page.getByLabel("Monto en pesos").fill("30.000");
 	await loseNextAnswer(page, "PATCH", "**/api/expense-drafts/*");
 	await saveButton(page).click();
 	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeVisible();
@@ -216,7 +222,7 @@ test("leaves a draft alone when its first save is repeated after it changed", as
 	const name = uniqueName("Mudanza");
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(name);
+	await page.getByLabel("¿Qué pagaron?").fill(name);
 	await page.locator('input[type="file"]').setInputFiles(receipt);
 	await loseNextAnswer(page, "POST", "**/api/expense-drafts");
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
@@ -227,6 +233,7 @@ test("leaves a draft alone when its first save is repeated after it changed", as
 	await other.goto("/expenses/drafts");
 	await other.getByRole("link", { name: new RegExp(name) }).click();
 	await other.getByRole("link", { exact: true, name: "Editar" }).click();
+	await other.getByText("Más opciones", { exact: true }).click();
 	await other.getByLabel("Descripción (opcional)").fill("Con flete");
 	await saveButton(other).click();
 	await expect(other.getByText("Borrador guardado.")).toBeVisible();
@@ -235,7 +242,7 @@ test("leaves a draft alone when its first save is repeated after it changed", as
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
 	const explanation = page.getByRole("alert").filter({ hasText: "Conservamos su última versión" });
 	await expect(explanation).toContainText("No subimos «boleta.pdf»");
-	await expect(page.getByLabel("Nombre del gasto")).toBeDisabled();
+	await expect(page.getByLabel("¿Qué pagaron?")).toBeDisabled();
 	await checkPage(page, "first save of a changed draft");
 	await page.getByRole("link", { name: "Abrir el borrador guardado" }).click();
 	await expect(page.getByRole("button", { name: "Elegir archivo" })).toBeFocused();
@@ -254,6 +261,7 @@ test("confirms replacing or removing the file, and saves it apart from the form"
 	// A direct visit to the receipt fragment starts with server-rendered controls.
 	await page.reload();
 	await expect(page.getByRole("button", { name: "Elegir archivo" })).toBeFocused();
+	await page.getByText("Más opciones", { exact: true }).click();
 	await page.getByLabel("Descripción (opcional)").fill("Sin guardar");
 	await page.locator('input[type="file"]').setInputFiles(receipt);
 	await expect(page.getByText("Guardamos «boleta.pdf». Los demás cambios siguen")).toBeVisible();
@@ -310,11 +318,11 @@ test("takes an unfinished draft from saving to a single published expense", asyn
 	await signIn(page);
 	await page.goto("/expenses/new");
 	await page.locator('input[type="file"]').setInputFiles(receipt);
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("30.0");
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("30.0");
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
-	await expect(page.getByLabel("Monto (CLP)")).toBeFocused();
-	await page.getByLabel("Monto (CLP)").clear();
+	await expect(page.getByLabel("Monto en pesos")).toBeFocused();
+	await page.getByLabel("Monto en pesos").clear();
 	await page.getByRole("button", { name: "Guardar borrador" }).click();
 
 	await page.waitForURL(/\/expenses\/drafts\/[^/]+$/);
@@ -330,11 +338,11 @@ test("takes an unfinished draft from saving to a single published expense", asyn
 	await page.getByRole("link", { name: new RegExp(name) }).click();
 
 	await page.getByRole("link", { name: "Indica el monto total." }).click();
-	await expect(page.getByLabel("Monto (CLP)")).toBeFocused();
-	await page.getByLabel("Monto (CLP)").fill("$30.001");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await expect(page.getByLabel("Monto en pesos")).toBeFocused();
+	await page.getByLabel("Monto en pesos").fill("$30.001");
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("Montos específicos").check();
+	await page.getByLabel("Montos distintos").check();
 	const share = page.getByLabel("Monto de Camila");
 	await share.fill("150,00");
 	await page.getByRole("button", { name: "Guardar y revisar" }).click();
@@ -392,19 +400,20 @@ test("shares a draft, resolves an edit made meanwhile, and discards it", async (
 	await expect(page.getByRole("button", { name: "Dejar de compartir" })).toBeVisible();
 
 	await page.goto(`${draftUrl}/edit`);
+	await page.getByText("Más opciones", { exact: true }).click();
 	await page.getByLabel("Descripción (opcional)").fill("Con postre");
 
 	await other.goto(`${draftUrl}/edit`);
-	await other.getByLabel("Monto (CLP)").fill("12000");
+	await other.getByLabel("Monto en pesos").fill("12000");
 	await other.getByRole("button", { exact: true, name: "Guardar" }).click();
 	await expect(other.getByText("Borrador guardado.")).toBeVisible();
 
 	// Both edits survive, because each person changed a different field.
 	await page.getByRole("button", { exact: true, name: "Guardar" }).click();
-	await expect(page.getByText("Camila guardó cambios mientras editabas")).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Camila cambió este borrador" })).toBeVisible();
 	await checkPage(page, "draft conflict");
 	await page.getByRole("button", { name: "Guardar mis cambios" }).click();
-	await expect(page.getByLabel("Monto (CLP)")).toHaveValue("12000");
+	await expect(page.getByLabel("Monto en pesos")).toHaveValue("12.000");
 	await expect(page.getByLabel("Descripción (opcional)")).toHaveValue("Con postre");
 
 	await other.goto(draftUrl);

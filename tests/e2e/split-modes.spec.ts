@@ -5,13 +5,15 @@ test("creates an expense with exact participant-specific amounts", async ({ page
 	await signIn(page);
 	await page.goto("/expenses/new");
 	const name = uniqueName("División específica");
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("10000");
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("10000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
-	await page.getByLabel("Montos específicos").check();
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await page.getByLabel("Montos distintos").check();
 	await page.getByLabel("Monto de Alvaro").fill("7000");
-	await expect(page.getByText("Excede por $2.000", { exact: true })).toBeVisible();
+	await expect(
+		page.locator("[data-sticky-actions]").getByText("Excede por $2.000", { exact: true }),
+	).toBeVisible();
 	await page.getByLabel("Monto de Camila").fill("3.000");
 	await expect(page.getByText("Total completo", { exact: true })).toBeVisible();
 	await saveNewExpense(page);
@@ -25,17 +27,17 @@ test("splits a total typed key by key across a change of split mode", async ({ p
 	await signIn(page);
 	await page.goto("/expenses/new");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
-	const total = page.getByLabel("Monto (CLP)");
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	const total = page.getByLabel("Monto en pesos");
 
 	// "30." cannot be read as pesos, and that is where the split mode changes.
 	await total.pressSequentially("30.");
-	await page.getByLabel("Montos específicos").check();
+	await page.getByLabel("Montos distintos").check();
 	await total.press("End");
 	await total.pressSequentially("000");
 	await expect(total).toHaveValue("30.000");
-	await expect(page.getByLabel("Monto de Camila")).toHaveValue("15000");
-	await expect(page.getByLabel("Monto de Alvaro")).toHaveValue("15000");
+	await expect(page.getByLabel("Monto de Camila")).toHaveValue("15.000");
+	await expect(page.getByLabel("Monto de Alvaro")).toHaveValue("15.000");
 	await expect(page.getByText("Total completo", { exact: true })).toBeVisible();
 });
 
@@ -45,18 +47,17 @@ test("creates and reopens a custom expense whose payer is outside the share reci
 	await signIn(page);
 	await page.goto("/expenses/new");
 	const name = uniqueName("Pagador externo");
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("10000");
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("10000");
 	await selectExpenseParticipants(page, ["Camila", "Trinidad"]);
-	const payerSelect = page.getByLabel("¿Quién pagó?");
-	const alvaroId = await payerSelect.locator("option", { hasText: "Alvaro" }).getAttribute("value");
-	const camilaId = await payerSelect.locator("option", { hasText: "Camila" }).getAttribute("value");
-	const trinidadId = await payerSelect
-		.locator("option", { hasText: "Trinidad" })
-		.getAttribute("value");
+	const payerSelect = page.getByRole("group", { name: "¿Quién pagó?" });
+	const payer = (name: string) => payerSelect.getByRole("radio", { name, exact: true });
+	const alvaroId = await payer("Alvaro").getAttribute("value");
+	const camilaId = await payer("Camila").getAttribute("value");
+	const trinidadId = await payer("Trinidad").getAttribute("value");
 	if (!alvaroId || !camilaId || !trinidadId) throw new Error("Missing participant options.");
-	await payerSelect.selectOption(alvaroId);
-	await page.getByLabel("Montos específicos").check();
+	await payer("Alvaro").check();
+	await page.getByLabel("Montos distintos").check();
 	await page.getByLabel("Monto de Camila").fill("7000");
 	await page.getByLabel("Monto de Trinidad").fill("3000");
 
@@ -75,7 +76,8 @@ test("creates and reopens a custom expense whose payer is outside the share reci
 	});
 	await expect(page.getByRole("heading", { name })).toBeVisible();
 	await page.getByRole("link", { name: "Editar" }).click();
-	await expect(page.getByLabel("¿Quién pagó?")).toHaveValue(alvaroId);
+	await expect(payer("Alvaro")).toBeChecked();
+	await expect(payer("Alvaro")).toHaveAttribute("value", alvaroId);
 	const recipients = page.getByRole("group", { name: "¿Entre quiénes se divide?" });
 	await expect(recipients.getByRole("checkbox", { name: "Alvaro" })).not.toBeChecked();
 	await expect(recipients.getByRole("checkbox", { name: "Camila" })).toBeChecked();
@@ -89,13 +91,13 @@ test("lets an open-share owner adjust their amount while the payer absorbs the r
 	await signIn(page);
 	await page.goto("/expenses/new");
 	const name = uniqueName("Cuenta abierta");
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("10000");
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("10000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await page.getByLabel("Cuenta abierta").check();
 	await page.getByLabel("Monto de Camila").fill("3000");
-	await expect(page.getByLabel("Monto de Alvaro")).toHaveValue("7000");
+	await expect(page.getByLabel("Monto de Alvaro")).toHaveValue("7.000");
 	await saveNewExpense(page);
 	await expect(page.getByRole("heading", { name })).toBeVisible();
 	const expenseUrl = page.url();
