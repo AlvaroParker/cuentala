@@ -4,7 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Check, Pencil, Plus } from "lucide-react";
+import { Page } from "@/components/layout/page";
+import { ChoiceField } from "@/components/ui/choice-field";
+import { Disclosure } from "@/components/ui/disclosure";
+import { RowList } from "@/components/ui/list-row";
+import { formatMoney } from "@/lib/util/format";
+import { BillIcon } from "./bill-display";
+import { useSubview } from "./use-subview";
 import { Field, SelectField } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api/client";
 import { BillRuleInput, type BillRule, type BillInbox } from "@/lib/types/household-bills";
@@ -18,12 +25,14 @@ export interface RuleSettings {
 
 export function BillRules({
 	inbox,
+	viewerId,
 	names,
 	settings,
 	saved,
 	close,
 }: {
 	inbox: BillInbox;
+	viewerId: string;
 	/** Labels that tell namesakes apart. */
 	names: ReadonlyMap<string, string>;
 	settings: RuleSettings;
@@ -43,6 +52,22 @@ export function BillRules({
 	}, [router]);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
+	function back() {
+		if (busy) return;
+		if (selection && inbox.rules.length) {
+			setError("");
+			setSelection(null);
+		} else close();
+	}
+	const remember = useSubview(Boolean(selection), back);
+	useEffect(() => {
+		if (selection) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") close();
+		};
+		document.addEventListener("keydown", onKey);
+		return () => document.removeEventListener("keydown", onKey);
+	}, [selection, close]);
 	const [generation, setGeneration] = useState(0);
 	// The form keeps the version it was opened with, and saves compare its `updatedAt`.
 	const rule = selection === "new" ? null : selection;
@@ -73,11 +98,17 @@ export function BillRules({
 		const data = new FormData(event.currentTarget);
 		const value = (name: string) => String(data.get(name) ?? "").trim() || undefined;
 		const label = value("label");
-		if (!label) return setError("Escribe el nombre de la cuenta.");
+		if (!label) {
+			document.getElementById("label")?.focus();
+			return setError("Escribe el nombre de la cuenta.");
+		}
 		const kindId = value("kindId");
 		const merchantName = value("merchantName");
 		const participantIds = data.getAll("participantIds");
-		if (!participantIds.length) return setError("Elige al menos un integrante para la división.");
+		if (!participantIds.length) {
+			event.currentTarget.querySelector<HTMLInputElement>('[name="participantIds"]')?.focus();
+			return setError("Elige al menos un integrante para la división.");
+		}
 		const result = BillRuleInput.safeParse({
 			id: rule?.id ?? newId,
 			updatedAt: rule?.updatedAt ?? null,
@@ -113,44 +144,74 @@ export function BillRules({
 	}
 	if (!selection)
 		return (
-			<Dialog title="Reglas de cuentas" open onClose={close}>
-				<div className="divide-line mb-5 divide-y">
+			<Page
+				title="Reglas de cuentas"
+				back={{ label: "Volver", onClick: close }}
+				description="Qué cuentas llegan, cuándo y a quién le toca pagarlas."
+				actions={
+					<Button
+						id="new-rule"
+						className="max-md:w-full"
+						onClick={() => {
+							remember("new-rule");
+							setSelection("new");
+						}}
+					>
+						<Plus size={18} aria-hidden />
+						Crear regla
+					</Button>
+				}
+			>
+				<RowList>
 					{inbox.rules.map((r) => (
-						<div key={r.id} className="flex items-center justify-between gap-3 py-3">
-							<div className="min-w-0 [overflow-wrap:anywhere]">
-								<h3 className="font-medium">{r.label}</h3>
+						<li
+							key={r.id}
+							className="flex min-w-0 flex-wrap items-center gap-3 px-1 py-3.5 md:px-3"
+						>
+							<BillIcon iconKey={settings.kinds.find((k) => k.id === r.kindId)?.iconKey} />
+							<div className="min-w-0 flex-1 max-[360px]:basis-1/2">
+								<h2 className="font-bold">{r.label}</h2>
 								<p className="text-ink-muted text-sm">
+									{r.intervalMonths === 1 ? "Mensual" : "Cada " + r.intervalMonths + " meses"}
+									{r.dueDay ? " · día " + r.dueDay : ""}
 									{!r.enabled
-										? "Pausada"
-										: r.intervalMonths === 1
-											? "Mensual"
-											: "Cada " + r.intervalMonths + " meses"}
-									{r.dueDay ? " · Día " + r.dueDay : ""}
+										? " · Pausada"
+										: r.responsibleId === viewerId
+											? " · Te toca a ti"
+											: r.responsibleId
+												? " · Le toca a " + (names.get(r.responsibleId) ?? "alguien que salió")
+												: ""}
 								</p>
 							</div>
+							{r.expectedAmountMinor != null && (
+								<div className="ml-auto text-right tabular-nums">
+									<strong>{formatMoney(r.expectedAmountMinor)}</strong>
+									<p className="text-ink-muted text-sm">Estimado</p>
+								</div>
+							)}
 							<Button
-								variant="secondary"
+								id={"edit-" + r.id}
+								size="sm"
+								className="size-11 p-0"
+								variant="ghost"
 								aria-label={"Editar " + r.label}
-								onClick={() => setSelection(r)}
+								onClick={() => {
+									remember("edit-" + r.id);
+									setSelection(r);
+								}}
 							>
-								Editar
+								<Pencil size={19} aria-hidden />
 							</Button>
-						</div>
+						</li>
 					))}
-				</div>
-				<Button onClick={() => setSelection("new")}>Crear regla</Button>
-			</Dialog>
+				</RowList>
+			</Page>
 		);
+	const title = rule ? "Editar regla" : "Crear regla";
 	return (
-		<Dialog
-			title={rule ? "Editar regla" : "Nueva regla"}
-			open
-			onClose={() => {
-				if (!busy) close();
-			}}
-		>
-			<form onSubmit={submit} key={generation}>
-				<fieldset className="grid min-w-0 gap-4" disabled={busy}>
+		<Page title={title} width={680} back={{ label: "Volver", onClick: back }}>
+			<form aria-label={title} onSubmit={submit}>
+				<fieldset className="grid min-w-0 gap-3" disabled={busy} key={generation}>
 					{inactive && (
 						<p className="text-pending-strong text-sm">
 							Alguien salió de la casa. Revisa el responsable y la división antes de guardar.
@@ -187,14 +248,14 @@ export function BillRules({
 						</SelectField>
 						<Link
 							href="/household/information"
-							className="text-accent-strong inline-flex min-h-9 items-center text-sm underline underline-offset-4"
+							className="text-accent-strong inline-flex min-h-11 items-center text-sm underline underline-offset-4"
 							target="_blank"
 							rel="noopener"
 						>
 							Administrar proveedores en otra pestaña
 						</Link>
 					</div>
-					<div className="grid min-w-0 gap-4 sm:grid-cols-2">
+					<div className="grid min-w-0 gap-3 min-[380px]:grid-cols-2">
 						<Field
 							label="Estimado en CLP"
 							id="amount"
@@ -216,25 +277,6 @@ export function BillRules({
 							max={31}
 							defaultValue={rule?.dueDay}
 							placeholder="1 a 31"
-						/>
-						<Field
-							label="Desde"
-							id="startMonth"
-							name="startMonth"
-							required
-							type="month"
-							defaultValue={rule?.startMonth ?? inbox.month}
-							min="1000-01"
-							max="9999-12"
-						/>
-						<Field
-							label="Hasta (opcional)"
-							id="endMonth"
-							name="endMonth"
-							type="month"
-							defaultValue={rule?.endMonth}
-							min="1000-01"
-							max="9999-12"
 						/>
 						<Field
 							label="Cada cuántos meses"
@@ -260,37 +302,61 @@ export function BillRules({
 								</option>
 							))}
 						</SelectField>
+						<Field
+							label="Desde"
+							id="startMonth"
+							name="startMonth"
+							required
+							type="month"
+							defaultValue={rule?.startMonth ?? inbox.month}
+							min="1000-01"
+							max="9999-12"
+						/>
+						<Field
+							label="Hasta (opcional)"
+							id="endMonth"
+							name="endMonth"
+							type="month"
+							defaultValue={rule?.endMonth}
+							min="1000-01"
+							max="9999-12"
+						/>
 					</div>
 					<fieldset className="min-w-0">
-						<legend className="text-sm font-medium">División sugerida en partes iguales</legend>
+						<legend className="mt-4 mb-2 font-bold">¿Entre quiénes se divide?</legend>
 						{rule && inbox.divisions[rule.id] && (
 							<p className="text-ink-muted mt-1 text-sm [overflow-wrap:anywhere]">
 								Esta cuenta usa la división guardada «{inbox.divisions[rule.id]}» de Ajustes. Las
 								partes iguales se usan solo si esa división deja de aplicarse a la regla.
 							</p>
 						)}
-						{members.map((m) => (
-							<label
-								key={m.id}
-								className="flex min-h-11 items-center gap-3 text-sm [overflow-wrap:anywhere]"
-							>
-								<input
-									type="checkbox"
-									className="accent-accent size-5 shrink-0"
-									name="participantIds"
-									value={m.id}
-									defaultChecked={!rule || rule.participantIds.includes(m.id)}
-								/>
-								{names.get(m.id)}
-							</label>
-						))}
+						<div className="flex flex-wrap gap-1.5">
+							{members.map((m) => (
+								<label
+									key={m.id}
+									className="border-control has-checked:border-ink has-checked:bg-blush hover:bg-paper-strong has-focus-visible:outline-danger inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[.9375rem] font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-3"
+								>
+									<input
+										className="peer sr-only"
+										type="checkbox"
+										name="participantIds"
+										value={m.id}
+										defaultChecked={!rule || rule.participantIds.includes(m.id)}
+									/>
+									<Check className="invisible peer-checked:visible" size={17} aria-hidden />
+									{names.get(m.id)}
+								</label>
+							))}
+						</div>
+						{!(rule && inbox.divisions[rule.id]) && (
+							<p className="text-ink-muted mt-2 text-sm">
+								En partes iguales. Podrás cambiarlo en cada gasto.
+							</p>
+						)}
 					</fieldset>
-					<details className="border-line min-w-0 border-y py-1">
-						<summary className="cursor-pointer py-3 text-sm font-medium">
-							Cómo sugerir gastos
-						</summary>
-						<div className="grid min-w-0 gap-4 pb-4">
-							<p className="text-ink-muted text-sm">
+					<Disclosure className="mt-4" summary="Cómo reconocer el gasto" open>
+						<div className="grid min-w-0 gap-3 pb-4 min-[380px]:grid-cols-2">
+							<p className="text-ink-muted col-span-full text-sm">
 								Si dejas estos campos en blanco, buscaremos por el nombre de la cuenta. Tú eliges
 								qué gasto vincular.
 							</p>
@@ -335,21 +401,17 @@ export function BillRules({
 								))}
 							</SelectField>
 						</div>
-					</details>
-					<label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-						<input
-							type="checkbox"
-							name="enabled"
-							className="accent-accent size-5"
-							defaultChecked={rule?.enabled ?? true}
-						/>{" "}
-						Regla activa
-					</label>
-					<p className="text-ink-muted text-sm">
-						Los cambios se aplican a los meses sin movimientos. Se conservan las cuentas que ya
-						gestionaste.
-					</p>
-					<div className="grid min-h-10 text-sm">
+					</Disclosure>
+					<ChoiceField
+						type="switch"
+						id="enabled"
+						name="enabled"
+						className="border-line border-y py-3.5"
+						defaultChecked={rule?.enabled ?? true}
+						label="Regla activa"
+						hint="Los cambios valen para los meses sin movimientos. Se conservan las cuentas que ya gestionaste."
+					/>
+					<div className="grid min-h-5 text-sm">
 						<p role="status" className="text-pending-strong">
 							{changed
 								? "Alguien cambió esta regla. Lo que no guardaste no se aplicará a la versión nueva."
@@ -369,9 +431,17 @@ export function BillRules({
 							</Button>
 						)}
 					</div>
-					<Button type="submit">{busy ? "Guardando…" : "Guardar regla"}</Button>
+					<div className="flex flex-wrap gap-3">
+						<Button type="submit" loading={busy} loadingLabel="Guardando…">
+							<Check size={18} aria-hidden />
+							Guardar regla
+						</Button>
+						<Button variant="secondary" onClick={back}>
+							Cancelar
+						</Button>
+					</div>
 				</fieldset>
 			</form>
-		</Dialog>
+		</Page>
 	);
 }

@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { SplitBar } from "@/components/ui/split-bar";
 import { Button } from "@/components/ui/button";
 import { expenseDraftPath } from "@/lib/types/expense-draft";
 import { type BillDeparture, type MonthlyBill } from "@/lib/types/household-bills";
 import { formatExpenseDate, formatMoney } from "@/lib/util/format";
 
 export const textLink =
-	"text-accent-strong inline-flex min-h-10 max-w-full items-center gap-2 font-medium underline underline-offset-4 hover:decoration-2";
-export const disclosure = "cursor-pointer py-3 font-semibold hover:underline underline-offset-4";
+	"inline-flex min-h-11 max-w-full items-center gap-2 font-bold hover:underline";
+export const disclosure =
+	"min-h-11 cursor-pointer py-3 font-semibold hover:underline underline-offset-4";
 
 interface BillRouteProps {
 	bill: MonthlyBill;
@@ -24,7 +26,8 @@ export function BillProposalDetail({
 	bill,
 	names,
 	prepare,
-}: BillRouteProps & { prepare: () => void }) {
+	search,
+}: BillRouteProps & { prepare: () => void; search: () => void }) {
 	const { actualAmountMinor, departures, division, proposal } = bill;
 	const { amountMinor, basis, participantIds, problem, shares } = proposal;
 	const ready = Boolean(actualAmountMinor);
@@ -56,16 +59,14 @@ export function BillProposalDetail({
 				{basis === "expected" ? " Cambiará con el monto de la boleta." : ""}
 			</p>
 			{shares.length ? (
-				<ul className="my-1">
-					{shares.map(({ participantId, shareAmountMinor }) => (
-						<li className="flex items-baseline justify-between gap-4" key={participantId}>
-							<span className="min-w-0">{names.get(participantId)}</span>
-							<span className="shrink-0 font-semibold whitespace-nowrap">
-								{formatMoney(shareAmountMinor)}
-							</span>
-						</li>
-					))}
-				</ul>
+				<SplitBar
+					className="mt-2.5"
+					parts={shares.map(({ participantId, shareAmountMinor }) => ({
+						participantId,
+						amountMinor: shareAmountMinor,
+						name: names.get(participantId) ?? "Integrante",
+					}))}
+				/>
 			) : (
 				<p>{participantIds.map((id) => names.get(id) ?? "Integrante").join(", ")}</p>
 			)}
@@ -85,21 +86,29 @@ export function BillProposalDetail({
 				</details>
 			) : null}
 			{ready ? (
-				<div className="mt-3 grid gap-2">
-					<Button onClick={prepare} variant={problem ? "secondary" : "primary"}>
+				<div className="mt-3.5 flex flex-wrap gap-3">
+					<Button size="sm" arrow onClick={prepare} variant={problem ? "secondary" : "primary"}>
 						{problem ? "Preparar gasto y dividir a mano" : "Preparar gasto"}
 					</Button>
-					<p className="text-ink-muted">
+					<Button size="sm" variant="secondary" onClick={search}>
+						Buscar uno ya registrado
+					</Button>
+					<p className="text-ink-muted text-sm">
 						Abre un borrador con estos datos. Solo tú lo verás hasta que lo compartas o publiques.
 						Al publicarlo, el gasto queda vinculado a esta cuenta.
 					</p>
 				</div>
 			) : (
-				<p className="text-ink-muted">
-					{actualAmountMinor === 0
-						? "La boleta es de $0. No hay un gasto que registrar."
-						: "Registra la boleta para preparar el gasto."}
-				</p>
+				<>
+					<p className="text-ink-muted">
+						{actualAmountMinor === 0
+							? "La boleta es de $0. No hay un gasto que registrar."
+							: "Registra la boleta para preparar el gasto."}
+					</p>
+					<Button className="mt-3" size="sm" variant="secondary" onClick={search}>
+						Buscar uno ya registrado
+					</Button>
+				</>
 			)}
 		</>
 	);

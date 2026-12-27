@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { Check, Inbox } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api/client";
@@ -92,12 +94,55 @@ function Review({
 	return (
 		<Dialog
 			title="Revisar aviso de boleta"
+			size="lg"
+			actions={
+				stale ? (
+					<Button onClick={() => saved("")}>Actualizar lista</Button>
+				) : discard ? (
+					<>
+						<Button
+							form="review-notice"
+							type="submit"
+							variant="danger"
+							loading={busy}
+							loadingLabel="Descartando…"
+						>
+							Confirmar descarte
+						</Button>
+						<Button variant="secondary" disabled={busy} onClick={() => setDiscard(false)}>
+							Volver al aviso
+						</Button>
+					</>
+				) : (
+					<>
+						<Button
+							form="review-notice"
+							type="submit"
+							disabled={!selected}
+							loading={busy}
+							loadingLabel="Guardando…"
+						>
+							<Check size={18} aria-hidden />
+							Guardar boleta
+						</Button>
+						<Button
+							variant="text"
+							className="text-danger-strong md:mr-auto"
+							disabled={busy}
+							onClick={() => setDiscard(true)}
+						>
+							Descartar aviso
+						</Button>
+					</>
+				)
+			}
 			open
 			onClose={() => {
 				if (!busy) close();
 			}}
 		>
 			<form
+				id="review-notice"
 				className="grid min-w-0 gap-4 text-sm leading-6 [overflow-wrap:anywhere]"
 				onSubmit={(event) => {
 					event.preventDefault();
@@ -119,10 +164,12 @@ function Review({
 					}
 				}}
 			>
-				<div className="border-line border-b pb-4">
+				<Panel tone="blush" className="px-5 py-[18px] md:px-5 md:py-[18px]">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3 text-lg font-semibold">
 						<bdi>{notice.providerName}</bdi>
-						<span>{formatMoney(notice.amountMinor)}</span>
+						<strong className="text-[1.375rem] tabular-nums">
+							{formatMoney(notice.amountMinor)}
+						</strong>
 					</div>
 					{notice.reference && (
 						<p>
@@ -146,25 +193,17 @@ function Review({
 							Última versión aplicada en <bdi>{previous.label}</bdi> · {formatMonth(previous.month)}
 						</p>
 					)}
-				</div>
+				</Panel>
 				{error && (
 					<p className="text-danger" role="alert" tabIndex={-1} ref={errorRef}>
 						{error.message}
 					</p>
 				)}
-				{stale ? (
-					<Button onClick={() => saved("")}>Actualizar lista</Button>
-				) : (
+				{!stale && (
 					<fieldset disabled={busy} className="grid min-w-0 gap-4">
 						{discard ? (
 							<>
 								<p>¿Descartar este aviso para toda la casa? Las cuentas quedarán como están.</p>
-								<Button type="submit" variant="danger">
-									Confirmar descarte
-								</Button>
-								<Button variant="secondary" onClick={() => setDiscard(false)}>
-									Volver al aviso
-								</Button>
 							</>
 						) : (
 							<>
@@ -203,9 +242,7 @@ function Review({
 									</p>
 								) : (
 									<fieldset className="grid min-w-0">
-										<legend className="font-semibold">
-											Elige la cuenta de {formatMonth(month)}
-										</legend>
+										<legend className="text-base font-bold">¿Qué cuenta es?</legend>
 										{bills.map((b) => {
 											const amount = b.actualAmountMinor ?? b.expectedAmountMinor;
 											return (
@@ -217,12 +254,12 @@ function Review({
 														type="radio"
 														name="bill"
 														required
-														className="accent-accent mt-1 size-4 shrink-0"
+														className="border-control checked:border-ink size-6 shrink-0 cursor-pointer appearance-none rounded-full border checked:border-[7px] forced-colors:appearance-auto"
 														checked={selected?.ruleId === b.ruleId}
 														onChange={() => setSelected(b)}
 													/>
 													<span className="grid min-w-0">
-														<strong>{b.label}</strong>
+														<strong className="text-base">{b.label}</strong>
 														{b.providerName && <span>{b.providerName}</span>}
 														{b.customerReference && (
 															<span>N.º de cliente · {b.customerReference}</span>
@@ -247,7 +284,7 @@ function Review({
 										className="flex min-h-11 cursor-pointer items-start gap-3 font-medium"
 									>
 										<input
-											className="accent-accent mt-1 size-4 shrink-0"
+											className="accent-accent mt-1 size-6 shrink-0"
 											type="checkbox"
 											name="acknowledgePrevious"
 											required
@@ -265,7 +302,7 @@ function Review({
 										className="flex min-h-11 cursor-pointer items-start gap-3 font-medium"
 									>
 										<input
-											className="accent-accent mt-1 size-4 shrink-0"
+											className="accent-accent mt-1 size-6 shrink-0"
 											type="checkbox"
 											required
 										/>
@@ -283,12 +320,6 @@ function Review({
 										: "Se guardará el monto y se conservará el vencimiento actual."}{" "}
 									No se registrarán gastos ni pagos.
 								</p>
-								<Button type="submit" disabled={!selected}>
-									{busy ? "Guardando…" : "Guardar boleta"}
-								</Button>
-								<Button variant="ghost" onClick={() => setDiscard(true)}>
-									Descartar aviso
-								</Button>
 							</>
 						)}
 					</fieldset>
@@ -323,41 +354,44 @@ export function BillNotices({
 		);
 	if (!observations.items.length) return null;
 	return (
-		<section className="mt-8" aria-labelledby="avisos">
-			<h2 id="avisos" tabIndex={-1} className="font-display scroll-mt-8 text-2xl font-semibold">
-				Avisos por revisar
-			</h2>
-			<p className="text-ink-muted mt-1 text-sm">
-				De todos los meses. Revisa cada aviso antes de guardar la boleta.
-			</p>
-			<ul className="border-line divide-line mt-3 divide-y border-y">
-				{observations.items.map((o) => (
-					<li key={o.id}>
-						<button
-							type="button"
-							disabled={pending}
-							onClick={() =>
-								setNotice({ ...o, submitter: names.get(o.submitterId) ?? o.submitter })
-							}
-							className="hover:bg-paper-strong/60 focus-visible:outline-accent relative flex w-full min-w-0 scroll-mb-28 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4 pr-10 pl-4 text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:pr-12 sm:pl-6"
-						>
-							<span className="min-w-0 grow basis-32 font-semibold">
-								<bdi>{o.providerName}</bdi>
-								{o.version > 1 && " · Corrección"}
-							</span>
-							<span className="text-ink-muted order-last basis-full text-sm">
-								<bdi>{o.clientName}</bdi> · {o.month ? formatMonth(o.month) : "Sin mes informado"}
-							</span>
-							<span className="font-semibold">{formatMoney(o.amountMinor)}</span>
-							<ChevronRight
-								aria-hidden
-								className="text-ink-muted absolute right-3 sm:right-5"
-								size={19}
-							/>
-						</button>
-					</li>
-				))}
-			</ul>
+		<section id="avisos" tabIndex={-1} className="mb-7 scroll-mt-4" aria-label="Avisos por revisar">
+			<Notice tone="pending" icon={<Inbox size={21} aria-hidden />}>
+				<div className="grid gap-3">
+					{observations.items.map((o, index) => (
+						<div key={o.id} className="flex flex-wrap items-center justify-between gap-3">
+							<div className="min-w-0 flex-1 max-md:basis-full">
+								{index === 0 && (
+									<h2 className="font-bold">
+										{observations.more
+											? "Más de 20 avisos por revisar"
+											: observations.items.length === 1
+												? "1 aviso por revisar"
+												: observations.items.length + " avisos por revisar"}
+									</h2>
+								)}
+								<p id={"notice-" + o.id}>
+									<bdi>{o.providerName}</bdi>
+									{o.version > 1 && " · Corrección"} · <bdi>{o.clientName}</bdi> ·{" "}
+									{formatMoney(o.amountMinor)} ·{" "}
+									{o.month ? formatMonth(o.month) : "Sin mes informado"}
+									{o.dueDate && " · Vence el " + formatExpenseDate(o.dueDate)}
+								</p>
+							</div>
+							<Button
+								size="sm"
+								id={"review-" + o.id}
+								aria-labelledby={"review-" + o.id + " notice-" + o.id}
+								disabled={pending}
+								onClick={() =>
+									setNotice({ ...o, submitter: names.get(o.submitterId) ?? o.submitter })
+								}
+							>
+								Revisar aviso
+							</Button>
+						</div>
+					))}
+				</div>
+			</Notice>
 			{observations.more && (
 				<p className="text-ink-muted mt-3 text-sm">
 					Se muestran los 20 avisos más antiguos. Al revisarlos aparecerán los siguientes.

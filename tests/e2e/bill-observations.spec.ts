@@ -111,7 +111,7 @@ test("the household reviews a notice, takes the bill to its expense and reviews 
 	await save.click();
 	await expect(dialog.getByRole("alert")).toContainText("cambió");
 	await dialog.getByRole("button", { name: "Actualizar lista" }).click();
-	await expect(button).toContainText("22.300");
+	await expect(button).toHaveAccessibleName(/22\.300/);
 	await expect(row).toContainText("Por recibir");
 	await select();
 	await save.click();

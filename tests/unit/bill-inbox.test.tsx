@@ -100,7 +100,7 @@ afterEach(() => {
 
 async function openBill() {
 	await userEvent.click(screen.getByRole("button", { name: /Agua/ }));
-	return screen.getByRole("dialog", { name: "Detalle de la cuenta" });
+	return screen.getByRole("dialog", { name: "Agua" });
 }
 
 describe("bills inbox", () => {
@@ -108,7 +108,7 @@ describe("bills inbox", () => {
 		render(<BillsInbox inbox={inbox()} {...props} />);
 		expect(screen.getByRole("button", { name: /Agua/ })).toHaveTextContent("camila (2)");
 		const dialog = await openBill();
-		expect(within(dialog).getByText("Responsable · camila (2)")).toBeInTheDocument();
+		expect(within(dialog).getByText(/Le toca a camila \(2\)/)).toBeInTheDocument();
 	});
 
 	it("keeps an open bill on its revision when the page refreshes", async () => {
@@ -133,9 +133,9 @@ describe("bills inbox", () => {
 
 		await userEvent.click(recover);
 		expect(within(dialog).getByRole("heading", { name: "Agua" })).toHaveFocus();
-		expect(within(dialog).getByText("Boleta recibida · $24.000")).toBeInTheDocument();
+		expect(within(dialog).getByText("$24.000")).toBeInTheDocument();
 		await userEvent.click(within(dialog).getByText("Corregir boleta"));
-		expect(within(dialog).getByLabelText("Monto de la boleta en CLP")).toHaveValue(24_000);
+		expect(within(dialog).getByLabelText("Monto de la boleta en CLP")).toHaveValue("24.000");
 
 		fetchMock.mockResolvedValueOnce(json(204, null));
 		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar boleta" }));
@@ -147,8 +147,8 @@ describe("bills inbox", () => {
 		render(<BillsInbox inbox={inbox()} {...props} />);
 		const dialog = await openBill();
 		fetchMock.mockResolvedValueOnce(json(409, { message: "Los datos cambiaron." }));
-		await userEvent.click(within(dialog).getByText("Marcar pago al proveedor"));
-		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar pago" }));
+		expect(within(dialog).getByText(/no mueve plata ni salda reembolsos/)).toBeVisible();
+		await userEvent.click(within(dialog).getByRole("button", { name: "Marcar como pagada" }));
 		expect(await within(dialog).findByRole("alert")).toHaveTextContent("Los datos cambiaron.");
 		expect(router.refresh).toHaveBeenCalledOnce();
 	});
@@ -162,7 +162,7 @@ describe("bills inbox", () => {
 			.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)))
 			.mockResolvedValueOnce(json(500, { message: "No pudimos buscar gastos." }))
 			.mockResolvedValueOnce(json(200, candidates(3, false)));
-		await userEvent.click(within(dialog).getByText("Buscar gasto ya registrado"));
+		await userEvent.click(within(dialog).getByText("Buscar uno ya registrado"));
 		await within(dialog).findByText("Agua página 1 · $18.000");
 
 		const next = within(dialog).getByRole("button", { name: "Siguiente" });
@@ -205,7 +205,7 @@ describe("bills inbox", () => {
 				json(200, empty ? { expenses: [], more: false } : candidates(2, false)),
 			)
 			.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
-		await userEvent.click(within(dialog).getByText("Buscar gasto ya registrado"));
+		await userEvent.click(within(dialog).getByText("Buscar uno ya registrado"));
 		await userEvent.click(await within(dialog).findByRole("button", { name: "Siguiente" }));
 		await within(dialog).findByText(empty ? "No quedan gastos en esta página." : "Página 2");
 		const back = within(dialog).getByRole("button", { name: "Anterior" });
@@ -225,7 +225,7 @@ describe("bills inbox", () => {
 		const { rerender } = render(<BillsInbox inbox={inbox()} {...props} settings={settings} />);
 		await userEvent.click(screen.getByRole("button", { name: "Reglas" }));
 		await userEvent.click(screen.getByRole("button", { name: "Editar Agua" }));
-		const dialog = screen.getByRole("dialog", { name: "Editar regla" });
+		const dialog = screen.getByRole("form", { name: "Editar regla" });
 		const responsible = within(dialog).getByLabelText("Responsable");
 		expect(
 			within(responsible)
