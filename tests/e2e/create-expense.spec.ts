@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { saveNewExpense, selectExpenseParticipants, signIn, uniqueName } from "./helpers";
 
+for (const early of ["", "6900", "690000"]) {
+	test(`saves the typed amount with ${early.length} digits entered before hydration`, async ({
+		page,
+	}) => {
+		await signIn(page);
+		const scripts = Promise.withResolvers<void>();
+		await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+			await scripts.promise;
+			await route.continue();
+		});
+		const amount = page.getByLabel("Monto en pesos");
+		try {
+			await page.goto("/expenses/new", { waitUntil: "commit" });
+			await expect(amount).toBeFocused();
+			if (early) await page.keyboard.type(early);
+		} finally {
+			scripts.resolve();
+		}
+		await expect(page.getByRole("button", { name: "Guardar gasto" })).toBeEnabled();
+		await expect(amount).toBeFocused();
+		await page.keyboard.type("690000".slice(early.length));
+		await expect(amount).toHaveValue("690.000");
+		await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Arriendo"));
+		await saveNewExpense(page);
+		const saved = await page.request.get(`/api${new URL(page.url()).pathname}`);
+		expect(await saved.json()).toMatchObject({ amountMinor: 690000 });
+	});
+}
+
 test("creates an exact expense and shows it in detail and history", async ({ page }) => {
 	await signIn(page);
 	const name = uniqueName("Supermercado");

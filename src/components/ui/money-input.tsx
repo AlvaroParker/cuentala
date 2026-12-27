@@ -1,6 +1,13 @@
 "use client";
 
-import { type InputHTMLAttributes, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+	type InputHTMLAttributes,
+	useEffectEvent,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { fieldDescription, FieldShell } from "@/components/ui/field";
 import { cn } from "@/lib/util/cn";
 import { parseClpAmount } from "@/lib/util/clp-input";
@@ -54,21 +61,35 @@ export function MoneyInput({
 	/** What is being typed. It stays verbatim until the person leaves the field. */
 	const [typed, setTyped] = useState<string | null>(null);
 	const editing = typed !== null;
-	const caret = useRef<number | null>(null);
+	const caret = useRef<number | "all" | null>(null);
 	const grouped =
 		groupDigits && typed !== null && /^[1-9]\d*$/.test(typed) && parseClpAmount(typed) !== null;
 	const display = grouped ? thousands.format(Number(typed)) : typed;
 	const inline = !large && !!label;
 	const prefix = discount ? (value || unreadable ? "−" : null) : "$";
 
-	// Reaching the field by keyboard selects the amount, so typing replaces it.
+	function readAmount(text: string) {
+		if (!text.trim()) return onValueChange(null);
+		const amount = discount ? text.replace(/^\s*[-−–]/, "") : text;
+		const pesos = amount.trim() ? parseClpAmount(amount) : null;
+		onValueChange(pesos, pesos === null ? text : undefined);
+	}
+
+	// The server-rendered field can already have been edited before React attaches.
+	const adoptInput = useEffectEvent(() => {
+		const field = input.current;
+		if (!field || field.value === field.defaultValue) return;
+		if (field.ownerDocument.activeElement === field) setTyped(field.value);
+		readAmount(field.value);
+	});
 	useLayoutEffect(() => {
-		if (editing) input.current?.select();
-	}, [editing]);
+		adoptInput();
+	}, []);
 
 	useLayoutEffect(() => {
 		if (caret.current === null) return;
-		input.current?.setSelectionRange(caret.current, caret.current);
+		if (caret.current === "all") input.current?.select();
+		else input.current?.setSelectionRange(caret.current, caret.current);
 		caret.current = null;
 	});
 
@@ -125,6 +146,7 @@ export function MoneyInput({
 					onBlur?.(event);
 				}}
 				onChange={(event) => {
+					caret.current = null;
 					let text = event.target.value;
 					const { inputType, data } = event.nativeEvent as InputEvent;
 					// Only remove separators we inserted. In particular, never turn a pasted
@@ -151,13 +173,12 @@ export function MoneyInput({
 						}
 					}
 					setTyped(text);
-					if (!text.trim()) return onValueChange(null);
-					const amount = discount ? text.replace(/^\s*[-−–]/, "") : text;
-					const pesos = amount.trim() ? parseClpAmount(amount) : null;
-					onValueChange(pesos, pesos === null ? text : undefined);
+					readAmount(text);
 				}}
 				onFocus={(event) => {
 					if (editing) return;
+					// Select on focus after formatting changes, never on the first keystroke.
+					caret.current = "all";
 					setTyped(unreadable ?? (value === null ? "" : String(value)));
 					onFocus?.(event);
 				}}
