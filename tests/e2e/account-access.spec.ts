@@ -206,7 +206,7 @@ test("recovers when the password change request or its response was lost", async
 	for (const committed of [false, true]) {
 		await page.getByLabel("Contraseña actual").fill(password());
 		await page.getByLabel("Contraseña nueva", { exact: true }).fill(nextPassword);
-		await page.getByLabel("Repetir contraseña nueva").fill(nextPassword);
+		await page.getByLabel("Repite la nueva").fill(nextPassword);
 		await page.route(
 			"**/api/profile/password",
 			async (route) => {
@@ -241,13 +241,16 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 	await page.getByLabel("Contraseña").fill(password());
 	await page.getByRole("button", { name: "Ingresar" }).click();
 	await page.waitForURL("/");
+	await page.goto("/settings");
+	await expect(page.getByRole("link", { name: "Sesiones abiertas 4 dispositivos" })).toBeVisible();
 	await page.goto("/settings/account");
 
 	const section = page.getByRole("region", { name: "Sesiones abiertas" });
 	const rows = section.getByRole("listitem");
 	await expect(rows).toHaveCount(4);
 	await expect(rows.first()).toContainText("Este dispositivo");
-	await expect(rows.first()).toContainText("Recordado");
+	await expect(rows.first()).toContainText("Recordado · Se cierra el");
+	await expect(rows.nth(1)).toContainText("Última actividad");
 
 	await rows
 		.nth(1)

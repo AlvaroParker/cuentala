@@ -11,6 +11,10 @@ import {
 	Tags,
 	Users,
 } from "lucide-react";
+import { Suspense } from "react";
+import { listAccountSessions } from "@/lib/db/account-sessions";
+import { connectedApplicationCount, householdCounts } from "@/lib/db/settings-counts";
+import { formatCount } from "@/lib/util/format";
 import type { Metadata } from "next";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { Page, SectionHeading } from "@/components/layout/page";
@@ -27,10 +31,56 @@ import { findAppUserById } from "@/lib/db/users";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
+async function Count({
+	value,
+	one,
+	many,
+	fallback,
+}: {
+	value: Promise<number | null>;
+	one: string;
+	many: string;
+	fallback: string;
+}) {
+	const total = await value;
+	return total === null ? fallback : formatCount(total, one, many);
+}
+
+function summary(value: Promise<number | null>, one: string, many: string, fallback: string) {
+	return (
+		<span className="block min-h-[1lh]">
+			<Suspense
+				fallback={
+					<>
+						<noscript>{fallback}</noscript>
+						<span
+							aria-hidden
+							className="bg-paper-strong inline-block h-3 w-24 max-w-full rounded-full [@media(scripting:none)]:hidden"
+						/>
+					</>
+				}
+			>
+				<Count value={value} one={one} many={many} fallback={fallback} />
+			</Suspense>
+		</span>
+	);
+}
+
 export default async function SettingsPage() {
 	const context = await requireAccountPage();
 	const membership = context.kind === "household" ? context.membership : null;
 	const canManage = membership && canManageHousehold(membership.role);
+	const counts = canManage
+		? householdCounts(membership.householdId, context.account.id).then((result) =>
+				result.ok ? result.val : null,
+			)
+		: null;
+	const sessions = listAccountSessions(context.account.id, context.sessionId).then((result) =>
+		result.ok ? result.val.length : null,
+	);
+	const apps = connectedApplicationCount(context.account.id).then((result) =>
+		result.ok ? result.val : null,
+	);
 	const [accountResult, notices] = await Promise.all([
 		findAppUserById(context.account.id),
 		context.kind === "household" ? readNotificationSettings(context.actor) : null,
@@ -91,7 +141,12 @@ export default async function SettingsPage() {
 								href="/settings/account#sesiones"
 								leading={<IconDisc icon={MonitorSmartphone} tone="blush" />}
 								title="Sesiones abiertas"
-								description="Revisa tus dispositivos"
+								description={summary(
+									sessions,
+									"dispositivo",
+									"dispositivos",
+									"Revisa tus dispositivos",
+								)}
 							/>
 							{membership && (
 								<ListRow
@@ -113,7 +168,12 @@ export default async function SettingsPage() {
 								href="/settings/data"
 								leading={<IconDisc icon={MessageCircle} tone="blush" />}
 								title="Asistentes de IA"
-								description="Revisa tus aplicaciones conectadas"
+								description={summary(
+									apps,
+									"aplicación conectada",
+									"aplicaciones conectadas",
+									"Revisa tus aplicaciones conectadas",
+								)}
 							/>
 							{membership && (
 								<ListRow
@@ -138,7 +198,7 @@ export default async function SettingsPage() {
 							<section>
 								<SectionHeading>{membership.householdName}</SectionHeading>
 								<RowList className="mt-3">
-									{canManage && (
+									{counts && (
 										<>
 											<HouseholdSettings initialName={membership.householdName} />
 											<ListRow
@@ -146,21 +206,36 @@ export default async function SettingsPage() {
 												href="/settings/users"
 												leading={<IconDisc icon={Users} tone="blush" />}
 												title="Personas y accesos"
-												description="Invitaciones y roles"
+												description={summary(
+													counts.then((totals) => totals?.people ?? null),
+													"persona",
+													"personas",
+													"Invitaciones y roles",
+												)}
 											/>
 											<ListRow
 												chevron
 												href="/settings/categories"
 												leading={<IconDisc icon={Tags} tone="blush" />}
 												title="Categorías"
-												description="Nombres e iconos"
+												description={summary(
+													counts.then((totals) => totals?.categories ?? null),
+													"categoría",
+													"categorías",
+													"Nombres e iconos",
+												)}
 											/>
 											<ListRow
 												chevron
 												href="/settings/split-presets"
 												leading={<IconDisc icon={Split} tone="blush" />}
 												title="Divisiones guardadas"
-												description="Cómo repartir los gastos"
+												description={summary(
+													counts.then((totals) => totals?.presets ?? null),
+													"división",
+													"divisiones",
+													"Cómo repartir los gastos",
+												)}
 											/>
 										</>
 									)}

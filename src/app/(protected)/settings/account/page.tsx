@@ -38,6 +38,7 @@ export default async function AccountPage() {
 					/>
 					<PasswordSettings remembered={context.remembered} username={account.username} />
 					<SessionSettings
+						now={new Date().toISOString()}
 						policy={getSessionPolicy()}
 						sessions={sessions.ok ? sessions.val : null}
 					/>

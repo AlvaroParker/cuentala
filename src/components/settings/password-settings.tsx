@@ -144,7 +144,7 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 						disabled={!hydrated || pending}
 						error={errors.newPasswordConfirmation?.[0]}
 						id="new-password-confirmation"
-						label="Repetir contraseña nueva"
+						label="Repite la nueva"
 						name="newPasswordConfirmation"
 						required
 						type="password"

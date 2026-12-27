@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/layout/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { endOtherSessions, endSession } from "@/lib/api/account-access";
 import type { SessionPolicy } from "@/lib/auth/session-policy";
@@ -19,11 +20,50 @@ const COLLAPSED_COUNT = 5;
 
 interface SessionSettingsProps {
 	policy: SessionPolicy;
+	now: string;
 	/** Null when the list could not be loaded. */
 	sessions: AccountSession[] | null;
 }
 
-export function SessionSettings({ policy, sessions }: SessionSettingsProps) {
+/** Match LocalDateTime: Chile for the initial HTML, then the device’s own time zone. */
+function SessionDate({
+	value,
+	now,
+	activity = false,
+}: {
+	value: string;
+	now: string;
+	activity?: boolean;
+}) {
+	const timeZone = useHydrated() ? undefined : "America/Santiago";
+	const date = new Date(value);
+	const reference = new Date(now);
+	const day = new Intl.DateTimeFormat("en-CA", { timeZone });
+	const today = day.format(reference);
+	const then = day.format(date);
+	const recent = activity && then === today;
+	const text = recent
+		? new Intl.DateTimeFormat("es-CL", {
+				hour: "2-digit",
+				minute: "2-digit",
+				hourCycle: "h23",
+				timeZone,
+			}).format(date)
+		: new Intl.DateTimeFormat("es-CL", {
+				day: "numeric",
+				month: "short",
+				year: activity && then.slice(0, 4) !== today.slice(0, 4) ? "numeric" : undefined,
+				timeZone,
+			}).format(date);
+	return (
+		<time dateTime={value}>
+			{recent ? "hoy, " : "el "}
+			{text}
+		</time>
+	);
+}
+
+export function SessionSettings({ policy, sessions, now }: SessionSettingsProps) {
 	const router = useRouter();
 	const [endedIds, setEndedIds] = useState<ReadonlySet<string>>(new Set());
 	const [endingId, setEndingId] = useState<string | null>(null);
@@ -94,12 +134,7 @@ export function SessionSettings({ policy, sessions }: SessionSettingsProps) {
 			className="min-w-0 scroll-mt-4"
 		>
 			<SectionHeading id="session-settings-title">Sesiones abiertas</SectionHeading>
-			<p className="text-ink-muted mt-1">
-				Un dispositivo recordado sigue conectado {formatCount(policy.rememberedDays, "día", "días")}
-				. Los demás se desconectan tras {formatCount(policy.idleHours, "hora", "horas")} sin uso, o
-				un día después de ingresar. Si no reconoces una sesión, ciérrala y cambia tu contraseña.
-			</p>
-
+			<p className="text-ink-muted mt-1">Si no reconoces una, ciérrala y cambia tu contraseña.</p>
 			{sessions === null ? (
 				<p className="text-danger mt-5 text-sm" role="alert">
 					No pudimos cargar tus sesiones. Recarga la página para intentarlo de nuevo.
@@ -139,19 +174,22 @@ export function SessionSettings({ policy, sessions }: SessionSettingsProps) {
 												<span className="text-positive font-semibold">Este dispositivo · </span>
 											)}
 											{session.remembered && "Recordado · "}
-											{!session.remembered && (
-												<span className="sr-only">Dispositivo sin recordar. </span>
-											)}
-											{session.current ? null : (
+											{session.current ? (
+												session.remembered ? (
+													<>
+														Se cierra <SessionDate now={now} value={session.expiresAt} />
+													</>
+												) : (
+													<>
+														Se cierra tras {formatCount(policy.idleHours, "hora", "horas")} sin uso
+													</>
+												)
+											) : (
 												<>
-													Última actividad: <LocalDateTime value={session.lastSeenAt} />
-													{" · "}
+													Última actividad{" "}
+													<SessionDate now={now} value={session.lastSeenAt} activity />
 												</>
 											)}
-											Ingreso: <LocalDateTime value={session.createdAt} />
-											{" · "}
-											{session.remembered ? "Se cierra el " : "Sin uso, se cierra el "}
-											<LocalDateTime value={session.expiresAt} />
 										</p>
 									</div>
 									{session.current ? null : (
