@@ -2,6 +2,16 @@ import { type APIRequestContext, type Browser, type Page, expect, test } from "@
 import { signIn } from "./helpers";
 import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
 
+async function openBreakdown(page: Page) {
+	const summary = page.getByText("Ver todas las transferencias y deudas", { exact: true });
+	await expect(summary).toBeVisible();
+	const transfers = page.getByRole("region", { name: "Transferencias sugeridas" });
+	await expect(transfers).toBeHidden();
+	await summary.press("Enter");
+	await expect(transfers).toBeVisible();
+	return transfers;
+}
+
 async function createHousehold(page: Page, request: APIRequestContext, browser: Browser) {
 	// An isolated household keeps the plan independent of bills left by other tests.
 	const invite = async (displayName: string) => {
@@ -79,20 +89,18 @@ test("a household can trace a hypothetical payment without changing its debts", 
 	const gas = await owe("Gas", beto.participantId, caro.participantId);
 	await page.goto("/");
 	await page.getByRole("link", { name: "Simplificar deudas" }).press("Enter");
-	const plan = page.getByRole("region", { name: "Transferencias sugeridas" });
+	const plan = await openBreakdown(page);
 	await expect(plan).toContainText("Espera el acuerdo antes de pagarle a otra persona");
-	await expect(page.getByRole("region", { name: "Tus deudas de hoy" })).toContainText(
-		"Le debes a Beto",
-	);
+	await expect(page.getByRole("region", { name: "Hoy" })).toContainText("Tú le pagas a Beto");
 	await expect(plan).toContainText("Le pagarías a Carolina");
-	await plan.getByText(/Ver de qué deudas sale/).press("Enter");
+
 	await expect(plan.getByRole("link", { name: "Luz" })).toHaveAttribute(
 		"href",
 		"/expenses/" + light,
 	);
 	await expect(plan.getByRole("link", { name: "Gas" })).toHaveAttribute("href", "/expenses/" + gas);
 	await expect(plan).toContainText("tú, Beto y Carolina");
-	await page.getByText(/Ver deudas actuales/).press("Enter");
+
 	const current = page.getByRole("region", { name: "Deudas actuales" });
 	await expect(current).toContainText("Le debes a Beto");
 	await expect(current).toContainText("Beto le debe a Carolina");
@@ -107,6 +115,7 @@ test("a household can trace a hypothetical payment without changing its debts", 
 	// A longer chain doesn't always mean fewer transfers.
 	await owe("Agua", ana.participantId, beto.participantId);
 	await page.reload();
+	await openBreakdown(page);
 	await expect(plan).toContainText("Seguirían siendo 2 transferencias");
 });
 
@@ -146,7 +155,7 @@ test("an offset needs every answer and losing the proposal response cannot repea
 		await signIn(other, beto.username);
 		await other.goto("/settlements");
 		await expect(other.getByRole("link", { name: /Falta tu respuesta/ })).toHaveCount(1);
-		await expect(other.getByRole("region", { name: "Tus deudas de hoy" })).toContainText("$30.000");
+		await expect(other.getByRole("region", { name: "Hoy" })).toContainText("$30.000");
 		await other.getByRole("link", { name: /Falta tu respuesta/ }).click();
 		await expect(other).toHaveURL(url);
 		await other.goto(`${url}?aviso=guardado`);
@@ -176,19 +185,19 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 	await owe("Gas", beto.participantId, caro.participantId);
 	await owe("Agua", beto.participantId, caro.participantId, 20_000);
 	await page.goto("/settlements");
-	const plan = page.getByRole("region", { name: "Transferencias sugeridas" });
+	const plan = await openBreakdown(page);
+	const options = page.getByRole("region", { name: "Acuerdos posibles" });
 	await expect(plan).toContainText("Seguirían siendo 2 transferencias");
-	const breakdowns = plan.getByText(/Ver de qué deudas sale/);
+	const breakdowns = plan.getByRole("listitem");
 	await expect(breakdowns).toHaveCount(2);
 	await expect(breakdowns.filter({ hasText: "$30.000" })).toHaveCount(1);
 	await expect(breakdowns.filter({ hasText: "$20.000" })).toHaveCount(1);
 	const firstAmount = (await breakdowns.first().textContent())!.includes("$30.000")
 		? "$30.000"
 		: "$20.000";
-	await breakdowns.first().press("Enter");
-	await breakdowns.last().press("Enter");
-	await expect(plan.getByText(/elige cuál proponer primero/)).toBeVisible();
-	const choices = plan.getByRole("button", { name: /Proponer acuerdo/ });
+	await page.getByText("Ver todas las transferencias y deudas", { exact: true }).press("Enter");
+	await expect(options.getByText(/elige cuál proponer primero/)).toBeVisible();
+	const choices = options.getByRole("button", { name: /Proponer acuerdo/ });
 	await expect(choices).toHaveCount(2);
 	await choices.first().click();
 	const dialog = page.getByRole("dialog");
@@ -202,8 +211,7 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 	await expect(page.getByRole("button", { name: "Aceptar acuerdo" })).toHaveCount(0);
 	await expect(page.getByLabel("Fecha de la transferencia")).toHaveCount(0);
 	await page.goto("/settlements");
-	await breakdowns.last().press("Enter");
-	await expect(plan.getByText(/tiene una propuesta en curso/)).toBeVisible();
+	await expect(options.getByText(/tiene una propuesta en curso/)).toBeVisible();
 	await expect(choices).toHaveCount(0);
 	const middle = await browser.newPage();
 	const last = await browser.newPage();
@@ -259,10 +267,10 @@ test("a redirected payment needs everyone and only the sender can confirm it", a
 		await last.reload();
 		await expect(last.getByRole("link", { name: "Ver transferencia", exact: true })).toBeVisible();
 		await page.goto("/settlements");
+		await openBreakdown(page);
 		await expect(breakdowns).toHaveCount(1);
 		await expect(breakdowns).toContainText(firstAmount === "$30.000" ? "$20.000" : "$30.000");
-		await breakdowns.press("Enter");
-		await expect(plan.getByRole("button", { name: /Proponer acuerdo/ })).toBeVisible();
+		await expect(page.getByRole("button", { name: /Proponer acuerdo/ })).toBeVisible();
 	} finally {
 		await Promise.all([middle.close(), last.close()]);
 	}

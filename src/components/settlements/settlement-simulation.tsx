@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ListRow, RowList } from "@/components/ui/list-row";
 import type {
 	SettlementOffer,
 	SettlementSimulation,
 	SimulationDebt,
 } from "@/lib/db/settlement-simulation";
-import type { SettlementPath } from "@/lib/settlement-plan";
+
 import { cn } from "@/lib/util/cn";
 import { formatExpenseDate as date, formatMoney } from "@/lib/util/format";
 import { SectionHeading } from "@/components/layout/page";
@@ -21,11 +21,8 @@ import { PlanDisclosure } from "./plan-disclosure";
 type Props = { simulation: SettlementSimulation; viewerId: string };
 type Context = Props & { debts: Map<string, SimulationDebt>; labels: Map<string, string> };
 
-const section = "border-line mt-8 border-t pt-6";
-const heading = "font-display text-[1.5625rem] leading-tight md:text-[1.75rem]";
-const hint = "text-ink-muted max-w-prose leading-5";
-const disclosure =
-	"text-accent-strong min-h-11 cursor-pointer py-2.5 font-semibold hover:underline focus-visible:outline-accent";
+const hint = "text-ink-muted max-w-prose text-[.9375rem]";
+const rowStyle = "px-0 md:px-0 max-[390px]:flex-wrap max-[390px]:[&>span:first-child]:basis-full";
 const link = "decoration-line-strong hover:decoration-accent underline underline-offset-4";
 
 const problemText = {
@@ -85,115 +82,88 @@ function expenseLabels(debts: SimulationDebt[]) {
 	return labels;
 }
 
-function Amount({
-	children,
-	className,
-	value,
+/** A transfer can use just part of a share. Keep each source link distinct for Back. */
+function ExpenseLink({
+	context,
+	debt,
+	section,
 }: {
-	children: ReactNode;
-	className?: string;
-	value: ReactNode;
+	context: Context;
+	debt: SimulationDebt;
+	section: string;
 }) {
 	return (
-		<div className={cn("flex flex-wrap items-baseline gap-x-4", className)}>
-			<dt className="min-w-0 flex-[1_1_8rem]">{children}</dt>
-			<dd className="ml-auto min-w-0 text-right font-semibold tabular-nums">{value}</dd>
-		</div>
-	);
-}
-
-function ExpenseLink({ debt, label }: { debt: SimulationDebt; label: string }) {
-	return (
 		<Link
-			className={cn(link, "font-semibold")}
-			data-statement-line={debt.shareId}
+			data-statement-line={JSON.stringify([section, debt.shareId])}
+			className={cn(link, "hover:text-accent-strong font-semibold before:absolute before:inset-0")}
 			href={"/expenses/" + encodeURIComponent(debt.expenseId)}
 			prefetch={false}
 		>
-			{label}
+			{context.labels.get(debt.shareId)}
 		</Link>
 	);
 }
 
-/** One original share. A path only uses part of it when the amount is smaller than what remains. */
-function DebtLine({
-	context,
-	debt,
-	usedMinor,
-}: {
-	context: Context;
-	debt: SimulationDebt;
-	usedMinor?: number;
-}) {
-	const money = (amount: number) => formatMoney(amount, debt.currency);
-	const partial = usedMinor !== undefined && usedMinor !== debt.remainingMinor;
+function DebtRows({ context }: { context: Context }) {
 	return (
-		<Amount
-			className="py-2"
-			value={
-				<>
-					{money(usedMinor ?? debt.remainingMinor)}
-					{partial && (
-						<span className="text-ink-muted block text-sm font-normal">
-							de {money(debt.remainingMinor)}
-						</span>
-					)}
-				</>
-			}
-		>
-			<span className="block">{relation(context, debt.debtorId, debt.creditorId, "debe")}</span>
-			<span className="text-ink-muted">
-				<ExpenseLink debt={debt} label={context.labels.get(debt.shareId)!} /> ·{" "}
-				<time className="inline-block max-w-full" dateTime={debt.expenseDate}>
-					{date(debt.expenseDate)}
-				</time>
-			</span>
-		</Amount>
-	);
-}
-
-function Agreement({ context, ids }: { context: Context; ids: string[] }) {
-	const ordered = [...ids].sort(
-		(a, b) => Number(b === context.viewerId) - Number(a === context.viewerId),
-	);
-	const names = ordered.map((id) => (id === context.viewerId ? "tú" : name(context, id)));
-	return (
-		<p className="text-pending-strong leading-5">
-			Tendrían que estar de acuerdo {list.format(names)}.
-		</p>
-	);
-}
-
-function Path({
-	children,
-	context,
-	intro,
-	path,
-}: {
-	children?: ReactNode;
-	context: Context;
-	intro: ReactNode;
-	path: SettlementPath;
-}) {
-	return (
-		<li className="py-2">
-			<p className="leading-5">{intro}</p>
-			<dl className="divide-line divide-y">
-				{path.shareIds.map((id) => (
-					<DebtLine
-						context={context}
-						debt={context.debts.get(id)!}
-						key={id}
-						usedMinor={path.amountMinor}
+		<section aria-labelledby="current-debts" className="mt-7">
+			<SectionHeading id="current-debts">Deudas actuales</SectionHeading>
+			<RowList className="mt-2">
+				{context.simulation.debts.map((debt) => (
+					<ListRow
+						key={debt.shareId}
+						className={rowStyle}
+						leading={
+							<PeoplePair
+								compact
+								from={debt.debtorId}
+								to={debt.creditorId}
+								names={context.simulation.names}
+							/>
+						}
+						title={relation(context, debt.debtorId, debt.creditorId, "debe")}
+						description={
+							<span className="relative flex min-h-11 items-center">
+								<span>
+									<ExpenseLink context={context} debt={debt} section="debts" /> ·{" "}
+									{date(debt.expenseDate)}
+								</span>
+							</span>
+						}
+						amount={formatMoney(debt.remainingMinor, debt.currency)}
 					/>
 				))}
-			</dl>
-			{path.requiredAgreementParticipantIds.length > 0 && (
-				<Agreement context={context} ids={path.requiredAgreementParticipantIds} />
-			)}
-			{children}
-		</li>
+			</RowList>
+		</section>
 	);
+}
+
+function Sources({ context, paths }: { context: Context; paths: SettlementOffer[] }) {
+	return paths.map((path) => {
+		const group = JSON.stringify(path.shareIds);
+		const ids = path.requiredAgreementParticipantIds;
+		const names = participantNames(ids, context.viewerId, (id) => name(context, id));
+		return (
+			<span className="block" key={JSON.stringify(path.shareIds)}>
+				{ids.length > 0 && (
+					<span className="block">Tendrían que estar de acuerdo {listNames(names)}.</span>
+				)}
+				{path.shareIds.map((id) => {
+					const debt = context.debts.get(id)!;
+					return (
+						<span className="relative flex min-h-11 items-center" key={id}>
+							<span>
+								<ExpenseLink context={context} debt={debt} section={group} /> ·{" "}
+								{date(debt.expenseDate)} · {formatMoney(path.amountMinor)}
+								{path.amountMinor !== debt.remainingMinor &&
+									" de " + formatMoney(debt.remainingMinor)}
+							</span>
+						</span>
+					);
+				})}
+			</span>
+		);
+	});
 }
 
 /** The proposed amount is the amount of one transfer or one cycle. */
@@ -250,51 +220,26 @@ function OfferAction({ context, offer }: { context: Context; offer: SettlementOf
 	);
 }
 
-function Position({ context, currency }: { context: Context; currency: string }) {
-	const { viewerId, simulation } = context;
-	const creditors = new Map<string, number>();
-	for (const debt of simulation.debts) {
-		if (debt.debtorId === viewerId)
-			creditors.set(debt.creditorId, (creditors.get(debt.creditorId) ?? 0) + debt.remainingMinor);
-	}
-	const owed = [...creditors.values()].reduce((s, n) => s + n, 0);
-	const due = simulation.debts
-		.filter((d) => d.creditorId === viewerId)
-		.reduce((s, d) => s + d.remainingMinor, 0);
-	const net = due - owed;
-	const money = (amount: number) => formatMoney(amount, currency);
+function PersonalTotals({ context }: { context: Context }) {
+	const { simulation, viewerId } = context;
+	const owed = simulation.debts.filter((d) => d.debtorId === viewerId);
+	const due = simulation.debts.filter((d) => d.creditorId === viewerId);
+	if (!owed.length && !due.length) return null;
+	const total = (debts: SimulationDebt[]) => debts.reduce((n, d) => n + d.remainingMinor, 0);
+	const net = total(due) - total(owed);
 	return (
-		<section aria-labelledby="settlement-position" className="border-line mt-7 border-t pt-4">
-			<h2 className={heading} id="settlement-position">
-				Tus deudas de hoy
-			</h2>
-			<dl className="mt-1">
-				{[...creditors].map(([id, amount]) => (
-					<Amount key={id} className="py-1" value={money(amount)}>
-						Le debes a {name(context, id)}
-					</Amount>
-				))}
-				{creditors.size !== 1 && (
-					<Amount className="py-1" value={money(owed)}>
-						Debes en total
-					</Amount>
-				)}
-				<Amount className="py-1" value={money(due)}>
-					Te deben
-				</Amount>
-				<Amount
-					className={cn(
-						"border-line-strong mt-1 border-t pt-2 font-bold sm:text-lg",
-						net > 0 && "text-positive-strong",
-						net < 0 && "text-accent-strong",
-					)}
-					value={money(Math.abs(net))}
-				>
-					{net > 0 ? "Recibirías en total" : net < 0 ? "Pagarías en total" : "Sin pago neto"}
-					<span className="text-ink-muted block text-sm font-normal">En la simulación</span>
-				</Amount>
-			</dl>
-		</section>
+		<p className="mt-4">
+			{owed.length > 1 && <>Debes {formatMoney(total(owed))} en total. </>}
+			{due.length > 1 && <>Te deben {formatMoney(total(due))} en total. </>}
+			{net === 0 ? (
+				"En la simulación no tienes un pago neto."
+			) : (
+				<>
+					En la simulación {net < 0 ? "pagarías" : "recibirías"} en total{" "}
+					<strong>{formatMoney(Math.abs(net))}</strong>.
+				</>
+			)}
+		</p>
 	);
 }
 
@@ -309,25 +254,6 @@ function Credits({ context }: { context: Context }) {
 			)}
 			. Se aplica a gastos futuros y queda fuera de estos cálculos.
 		</p>
-	);
-}
-
-function CurrentDebts({ context, open }: { context: Context; open: boolean }) {
-	const { debts } = context.simulation;
-	return (
-		<section aria-labelledby="current-debts" className={section}>
-			<h2 className={heading} id="current-debts">
-				Deudas actuales
-			</h2>
-			<PlanDisclosure section="debts" open={open}>
-				<summary className={disclosure}>Ver deudas actuales ({debts.length})</summary>
-				<dl className="divide-line divide-y">
-					{debts.map((debt) => (
-						<DebtLine context={context} debt={debt} key={debt.shareId} />
-					))}
-				</dl>
-			</PlanDisclosure>
-		</section>
 	);
 }
 
@@ -362,18 +288,18 @@ function PaymentLine({
 	);
 }
 
-function Overview({ context, offers }: { context: Context; offers: SettlementOffer[] }) {
+function Overview({ context, flow }: { context: Context; flow: SettlementOffer }) {
 	const { simulation, viewerId } = context;
 	const { debts, plan } = simulation;
 	if (!plan) return null;
-	const flow = offers.length === 1 ? offers[0] : null;
-	const lines = flow?.shareIds.map((id) => context.debts.get(id)!) ?? [];
+
+	const lines = flow.shareIds.map((id) => context.debts.get(id)!);
 	const first = lines[0];
 	const last = lines.at(-1);
 	const redirected = first && last && first.debtorId !== last.creditorId;
 	// Only describe a single difference when these two shares are the entire plan.
 	const middle =
-		flow && redirected && debts.length === 2 && lines.length === 2 && first.creditorId === viewerId
+		redirected && debts.length === 2 && lines.length === 2 && first.creditorId === viewerId
 			? {
 					payer: first.debtorId,
 					recipient: last.creditorId,
@@ -382,10 +308,8 @@ function Overview({ context, offers }: { context: Context; offers: SettlementOff
 				}
 			: null;
 	const payer = redirected ? first.debtorId : null;
-	const proposes = !!flow?.token;
-	const others = (flow?.requiredAgreementParticipantIds ?? []).filter(
-		(id) => id !== (payer ?? viewerId),
-	);
+	const proposes = !!flow.token;
+	const others = flow.requiredAgreementParticipantIds.filter((id) => id !== (payer ?? viewerId));
 	const pairTotals = Map.groupBy(debts, (d) => JSON.stringify([d.debtorId, d.creditorId]));
 	const today = [...pairTotals.values()].sort(
 		([a], [b]) => Number(b.debtorId === viewerId) - Number(a.debtorId === viewerId),
@@ -403,8 +327,8 @@ function Overview({ context, offers }: { context: Context; offers: SettlementOff
 			</p>
 			<div className="grid items-start gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-[520px_minmax(0,1fr)]">
 				<div className="grid min-w-0 gap-6">
-					<section>
-						<SectionHeading>Hoy</SectionHeading>
+					<section aria-labelledby="today">
+						<SectionHeading id="today">Hoy</SectionHeading>
 						<ul className="border-line divide-line mt-2.5 divide-y border-t">
 							{today.map((group) => (
 								<PaymentLine
@@ -456,7 +380,7 @@ function Overview({ context, offers }: { context: Context; offers: SettlementOff
 				</div>
 				<section className="min-w-0">
 					<SectionHeading>Cómo sigue</SectionHeading>
-					{flow?.agreementId || flow?.blocked ? (
+					{flow.agreementId || flow.blocked ? (
 						<OfferAction context={context} offer={flow} />
 					) : (
 						<>
@@ -477,7 +401,7 @@ function Overview({ context, offers }: { context: Context; offers: SettlementOff
 								<AgreementStep
 									step={2}
 									title={
-										flow && proposes
+										proposes
 											? listNames(others.map((id) => name(context, id))) +
 												(others.length === 1 ? " acepta" : " aceptan")
 											: "Todos los involucrados aceptan"
@@ -506,11 +430,7 @@ function Overview({ context, offers }: { context: Context; offers: SettlementOff
 											: "La compensación se aplica automáticamente cuando todos aceptan."}
 								</AgreementStep>
 							</ol>
-							{flow ? (
-								<OfferAction context={context} offer={flow} />
-							) : (
-								<p className="text-ink-muted mt-4">Revisa cada propuesta en el detalle de abajo.</p>
-							)}
+							<OfferAction context={context} offer={flow} />
 						</>
 					)}
 				</section>
@@ -519,109 +439,157 @@ function Overview({ context, offers }: { context: Context; offers: SettlementOff
 	);
 }
 
+function OptionRows({ context, offers }: { context: Context; offers: SettlementOffer[] }) {
+	return (
+		<section aria-labelledby="options">
+			<SectionHeading id="options">Acuerdos posibles</SectionHeading>
+			<p className="mt-2">
+				Espera el acuerdo antes de pagarle a otra persona. Si dos propuestas comparten un gasto,
+				elige cuál proponer primero.
+			</p>
+			<RowList className="mt-3">
+				{offers.map((offer) => {
+					const from = context.debts.get(offer.shareIds[0])!;
+					const recipient = context.debts.get(offer.shareIds.at(-1)!)!.creditorId;
+					const offset = from.debtorId === recipient;
+					const participants = participantNames(
+						offer.requiredAgreementParticipantIds,
+						context.viewerId,
+						(id) => name(context, id),
+					);
+					return (
+						<ListRow
+							key={JSON.stringify(offer.shareIds)}
+							className={rowStyle}
+							leading={
+								<PeoplePair
+									compact
+									from={from.debtorId}
+									to={offset ? from.creditorId : recipient}
+									names={context.simulation.names}
+								/>
+							}
+							title={
+								offset
+									? "Compensación sin transferencia"
+									: relation(context, from.debtorId, recipient, "pagaría")
+							}
+							description={
+								<>
+									Entre {listNames(participants)} ·{" "}
+									{offer.shareIds.map((id) => context.labels.get(id)).join(", ")}
+								</>
+							}
+							amount={formatMoney(offer.amountMinor)}
+							status={offset ? "Por deuda" : undefined}
+							actions={
+								offer.token || offer.blocked || offer.agreementId ? (
+									<OfferAction context={context} offer={offer} />
+								) : undefined
+							}
+						/>
+					);
+				})}
+			</RowList>
+		</section>
+	);
+}
+
 function Plan({ context }: { context: Context }) {
-	const plan = context.simulation.plan!;
-	const { viewerId } = context;
-	const currency = context.simulation.debts[0].currency;
-	const money = (amount: number) => formatMoney(amount, currency);
-	const pairs = new Set(
-		context.simulation.debts.map((d) => JSON.stringify([d.debtorId, d.creditorId])),
-	).size;
+	const { simulation, viewerId } = context;
+	const plan = simulation.plan!;
+	const pairs = new Set(simulation.debts.map((d) => JSON.stringify([d.debtorId, d.creditorId])))
+		.size;
 	const involved = (t: { debtorId: string; creditorId: string }) =>
 		Number(t.debtorId === viewerId || t.creditorId === viewerId);
-	const transfers = [...plan.transfers].sort((a, b) => involved(b) - involved(a));
+	const transfers = plan.transfers.toSorted((a, b) => involved(b) - involved(a));
 	const offers = [
 		...plan.offsets,
-		...plan.transfers.flatMap((t) => t.paths.filter((p) => p.shareIds.length > 1)),
+		...transfers.flatMap((t) => t.paths.filter((p) => p.shareIds.length > 1)),
 	];
 	return (
-		<section aria-labelledby="suggested-transfers">
-			<Overview context={context} offers={offers} />
-			<div className={section}>
-				<h2 className={heading} id="suggested-transfers">
-					Transferencias sugeridas
-				</h2>
-				<p className={cn(hint, "mt-1")}>
-					{transfers.length === pairs
-						? `Seguirían siendo ${pairs} transferencias. Quien debe y a la vez tiene que cobrar podría pagar o recibir solo la diferencia.`
-						: transfers.length === 0
-							? "Si todos aceptaran, no haría falta transferir dinero."
-							: transfers.length > pairs
-								? `Esta opción necesita ${transfers.length} transferencias por separado. Pagar las deudas actuales requiere ${pairs}.`
-								: `Con un acuerdo, la casa podría pasar de ${pairs} transferencias a ${transfers.length}.`}
-				</p>
-				{transfers.length > 0 && (
-					<Notice tone="pending" className="mt-4">
-						<p className="font-semibold">Espera el acuerdo antes de pagarle a otra persona.</p>
-						<p className="mt-1">
-							Revisa cada pago por separado, aunque vaya a la misma persona. Si cambia el
-							destinatario, abre el detalle y espera a que todos acepten. Si dos pagos comparten un
-							gasto, elige cuál proponer primero. {BRAND.name} no mueve plata.
-						</p>
-					</Notice>
-				)}
-				{transfers.length > 0 && (
-					<ul className="divide-line mt-3 divide-y">
-						{transfers.map((t) => (
-							<li className="py-3" key={JSON.stringify(t.paths[0].shareIds)}>
-								<dl>
-									<Amount className="text-base sm:text-lg" value={money(t.amountMinor)}>
-										{relation(context, t.debtorId, t.creditorId, "pagaría")}
-									</Amount>
-								</dl>
-								<PlanDisclosure
-									section={`plan-${t.paths[0].shareIds.map(encodeURIComponent).join(":")}`}
-								>
-									<summary className={disclosure}>
-										Ver de qué deudas sale
-										<span className="sr-only">
-											{` esta transferencia de ${t.debtorId === viewerId ? "ti" : name(context, t.debtorId)} a ${t.creditorId === viewerId ? "ti" : name(context, t.creditorId)} por ${money(t.amountMinor)}`}
-										</span>
-									</summary>
-									<ul className="divide-line divide-y">
-										{t.paths.map((path, index) => (
-											<Path
-												context={context}
-												intro={
-													path.shareIds.length === 1
-														? `De esta transferencia, ${money(path.amountMinor)} se aplicarían a la siguiente deuda.`
-														: `De esta transferencia, ${money(path.amountMinor)} reducirían cada una de estas deudas.`
-												}
-												key={index}
-												path={path}
-											>
-												{offers.length > 1 && path.shareIds.length > 1 && (
-													<OfferAction context={context} offer={path} />
-												)}
-											</Path>
-										))}
-									</ul>
-								</PlanDisclosure>
-							</li>
-						))}
-					</ul>
-				)}
-				{plan.offsets.length > 0 && (
-					<PlanDisclosure section="offsets" open>
-						<summary className={cn(disclosure, "mt-3")}>
-							Compensaciones sin transferir dinero
-						</summary>
-						<ul className="divide-line divide-y">
-							{plan.offsets.map((offer) => (
-								<Path
-									context={context}
-									intro={`Se descontarían ${money(offer.amountMinor)} de cada deuda de este grupo.`}
-									key={offer.shareIds.join(" ")}
-									path={offer}
-								>
-									{offers.length > 1 && <OfferAction context={context} offer={offer} />}
-								</Path>
+		<>
+			{offers.length === 1 ? (
+				<Overview context={context} flow={offers[0]} />
+			) : (
+				<OptionRows context={context} offers={offers} />
+			)}
+			<PlanDisclosure summary="Ver todas las transferencias y deudas">
+				<section aria-labelledby="suggested-transfers">
+					{transfers.length > 0 && (
+						<p className="mb-4 font-semibold">Espera el acuerdo antes de pagarle a otra persona.</p>
+					)}
+					<SectionHeading id="suggested-transfers">Transferencias sugeridas</SectionHeading>
+					<p className={cn(hint, "mt-2")}>
+						{transfers.length === pairs
+							? `Seguirían siendo ${pairs} transferencias. Quien debe y a la vez tiene que cobrar podría pagar o recibir solo la diferencia.`
+							: !transfers.length
+								? "Si todos aceptaran, no haría falta transferir dinero."
+								: transfers.length > pairs
+									? `Esta opción necesita ${transfers.length} transferencias por separado. Pagar las deudas actuales requiere ${pairs}.`
+									: `Con un acuerdo, la casa podría pasar de ${pairs} transferencias a ${transfers.length}.`}
+						{transfers.length > 0 && (
+							<>
+								{" "}
+								Revisa cada pago por separado, aunque vaya a la misma persona. {BRAND.name} no mueve
+								plata.
+							</>
+						)}
+					</p>
+					{transfers.length > 0 && (
+						<RowList className="mt-3">
+							{transfers.map((t) => (
+								<ListRow
+									key={JSON.stringify(t.paths[0].shareIds)}
+									className={rowStyle}
+									leading={
+										<PeoplePair
+											compact
+											from={t.debtorId}
+											to={t.creditorId}
+											names={simulation.names}
+										/>
+									}
+									title={relation(context, t.debtorId, t.creditorId, "pagaría")}
+									amount={formatMoney(t.amountMinor)}
+									description={<Sources context={context} paths={t.paths} />}
+								/>
 							))}
-						</ul>
-					</PlanDisclosure>
+						</RowList>
+					)}
+				</section>
+				{plan.offsets.length > 0 && (
+					<section className="mt-7">
+						<SectionHeading>Compensaciones sin transferir dinero</SectionHeading>
+						<RowList className="mt-2">
+							{plan.offsets.map((o) => {
+								const first = context.debts.get(o.shareIds[0])!;
+								return (
+									<ListRow
+										key={JSON.stringify(o.shareIds)}
+										className={rowStyle}
+										leading={
+											<PeoplePair
+												compact
+												from={first.debtorId}
+												to={first.creditorId}
+												names={simulation.names}
+											/>
+										}
+										title="Descuento por deuda"
+										amount={formatMoney(o.amountMinor)}
+										description={<Sources context={context} paths={[o]} />}
+									/>
+								);
+							})}
+						</RowList>
+					</section>
 				)}
-			</div>
-		</section>
+				<DebtRows context={context} />
+				<PersonalTotals context={context} />
+				<Credits context={context} />
+			</PlanDisclosure>
+		</>
 	);
 }
 
@@ -653,7 +621,11 @@ export function SettlementSimulationView(props: Props) {
 					</p>
 				</Notice>
 				<Credits context={context} />
-				{debts.length > 0 && <CurrentDebts context={context} open />}
+				{debts.length > 0 && (
+					<PlanDisclosure summary={"Ver deudas actuales (" + debts.length + ")"} open>
+						<DebtRows context={context} />
+					</PlanDisclosure>
+				)}
 			</>
 		);
 	}
@@ -671,20 +643,19 @@ export function SettlementSimulationView(props: Props) {
 		);
 	}
 
+	if (simplifies) return <Plan context={context} />;
 	return (
 		<>
-			{simplifies ? (
-				<Plan context={context} />
-			) : (
-				<EmptyState
-					illustration="ampolleta"
-					title="Lo más simple es pagar directo"
-					description="Con las deudas de hoy no hay nada que simplificar."
-				/>
-			)}
+			<EmptyState
+				illustration="ampolleta"
+				title="Lo más simple es pagar directo"
+				description="Con las deudas de hoy no hay nada que simplificar."
+			/>
 			<Credits context={context} />
-			<Position context={context} currency={debts[0].currency} />
-			<CurrentDebts context={context} open={!simplifies} />
+			<PersonalTotals context={context} />
+			<PlanDisclosure summary={"Ver deudas actuales (" + debts.length + ")"} open>
+				<DebtRows context={context} />
+			</PlanDisclosure>
 		</>
 	);
 }
