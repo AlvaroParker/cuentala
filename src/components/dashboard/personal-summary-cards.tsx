@@ -1,28 +1,15 @@
 import { Paperclip } from "lucide-react";
-import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
+import { BillIcon } from "@/components/household/bill-display";
+import { expenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import { SectionHeading } from "@/components/layout/page";
 import { shortDate } from "@/components/payments/short-date";
-import { ListRow, RowList } from "@/components/ui/list-row";
+import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
 import { Notice } from "@/components/ui/notice";
 import type { ExpenseSummary } from "@/lib/types/expense";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { MonthlyBill } from "@/lib/types/household-bills";
 import type { MySpending } from "@/lib/types/spending-insights";
 import { formatMoney } from "@/lib/util/format";
-
-function Category({ iconKey, bill = false }: { iconKey: string; bill?: boolean }) {
-	return (
-		<span
-			className={
-				bill
-					? "bg-peach grid size-[42px] shrink-0 place-items-center rounded-full"
-					: "bg-paper-strong grid size-11 shrink-0 place-items-center rounded-full"
-			}
-		>
-			<ExpenseKindIcon aria-hidden iconKey={iconKey} size={20} />
-		</span>
-	);
-}
 
 function status(expense: ExpenseSummary, viewerId: string) {
 	const own = expense.shares.find((s) => s.participant.id === viewerId);
@@ -65,7 +52,7 @@ export function RecentExpenses({
 					<ListRow
 						key={e.id}
 						href={`/expenses/${encodeURIComponent(e.id)}`}
-						leading={<Category iconKey={e.kind.iconKey} />}
+						leading={<IconDisc icon={expenseKindIcon(e.kind.iconKey)} />}
 						title={
 							<>
 								{e.name}
@@ -123,9 +110,9 @@ export function UpcomingBills({
 							key={b.ruleId}
 							title={b.label}
 							leading={
-								<Category
-									iconKey={kinds.find((k) => k.id === b.criteria.kindId)?.iconKey ?? "other"}
-									bill
+								<BillIcon
+									iconKey={kinds.find((k) => k.id === b.criteria.kindId)?.iconKey}
+									tone="peach"
 								/>
 							}
 							description={

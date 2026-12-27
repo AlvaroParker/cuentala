@@ -51,7 +51,8 @@ test("pays every pending expense owed to one person from the dashboard", async (
 	const expenseUrls = [await addExpense(page, 6000), await addExpense(page, 12000)];
 
 	await page.goto("/");
-	await page.getByRole("button", { name: /^Registrar pago total a Camila:/ }).click();
+	await page.getByText("Deudas por persona", { exact: true }).click();
+	await page.getByRole("button", { name: /^Pago total sin fecha a Camila:/ }).click();
 	const dialog = page.getByRole("dialog", { name: "Registrar pago a Camila" });
 	await expect(dialog.getByText(/gastos por un total/)).toBeVisible();
 	await expect(dialog.getByRole("button", { name: "Pegar imagen" })).toHaveAccessibleDescription(
@@ -84,7 +85,8 @@ test("pays every pending expense owed to one person from the dashboard", async (
 	await addExpense(renewed, 3000);
 	await page.context().clearCookies();
 	await signIn(renewed, "alvaro");
-	const newDebt = "Registrar pago total a Camila: $1.500";
+	await renewed.getByText("Deudas por persona", { exact: true }).click();
+	const newDebt = "Pago total sin fecha a Camila: $1.500";
 	await expect(renewed.getByRole("button", { name: newDebt })).toBeVisible();
 	await expect(page.getByRole("button", { name: newDebt, includeHidden: true })).toBeAttached();
 	await renewed.close();
@@ -141,7 +143,8 @@ test("asks to confirm again when an expense changes during the payment review", 
 	await saveNewExpense(page);
 	const expenseUrl = page.url();
 	await page.goto("/");
-	await page.getByRole("button", { name: /^Registrar pago total a Camila:/ }).click();
+	await page.getByText("Deudas por persona", { exact: true }).click();
+	await page.getByRole("button", { name: /^Pago total sin fecha a Camila:/ }).click();
 	const dialog = page.getByRole("dialog", { name: "Registrar pago a Camila" });
 	await expect(dialog.getByText(expenseName)).toBeVisible();
 

@@ -1,15 +1,23 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Disclosure } from "@/components/ui/disclosure";
 import type { PersonalDashboardSummary } from "@/lib/types/dashboard";
 import { expenseCountLabel, formatMoney } from "@/lib/util/format";
 
-export function PersonalObligations({ summary }: { summary: PersonalDashboardSummary }) {
+export function PersonalObligations({
+	summary,
+	children,
+}: {
+	summary: PersonalDashboardSummary;
+	children?: ReactNode;
+}) {
 	const mixed = summary.debtsByParticipant.some((debt) => debt.unsupportedCurrency);
 	return (
 		<Disclosure summary={<h2>Deudas por persona</h2>}>
 			{mixed && (
 				<p className="text-ink-muted text-sm">Solo se incluyen montos en pesos chilenos.</p>
 			)}
+			{children}
 			<dl className="divide-line divide-y">
 				{[
 					{

@@ -261,7 +261,13 @@ export default async function DashboardPage() {
 							)}
 						</div>
 						<div className="min-w-0 self-start">
-							<PersonalObligations summary={dashboard} />
+							<PersonalObligations summary={dashboard}>
+								<UndatedPayments
+									bankTransferDetailsByParticipantId={bank.val}
+									debts={debts}
+									unappliedByParticipantId={unapplied.val}
+								/>
+							</PersonalObligations>
 							<div className="flex flex-wrap gap-x-5">
 								{!dashboard.amountDueToMeMinor && (
 									<ButtonLink variant="text" href="/transfers" arrow>
@@ -271,11 +277,6 @@ export default async function DashboardPage() {
 								<ButtonLink variant="text" arrow href="/settlements">
 									Simplificar deudas
 								</ButtonLink>
-								<UndatedPayments
-									bankTransferDetailsByParticipantId={bank.val}
-									debts={debts}
-									unappliedByParticipantId={unapplied.val}
-								/>
 							</div>
 						</div>
 					</div>

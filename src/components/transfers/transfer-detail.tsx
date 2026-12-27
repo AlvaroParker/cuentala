@@ -1,6 +1,7 @@
 "use client";
 
-import { Ban, ReceiptText } from "lucide-react";
+import { Ban } from "lucide-react";
+import { paymentIcon } from "@/components/transfers/payment-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionHeading } from "@/components/layout/page";
 import { Panel } from "@/components/ui/panel";
@@ -242,7 +243,7 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 								return (
 									<ListRow
 										key={a.id}
-										leading={<IconDisc icon={ReceiptText} />}
+										leading={<IconDisc icon={paymentIcon(share?.iconKey)} />}
 										title={a.expenseName}
 										href={a.held ? undefined : `/expenses/${encodeURIComponent(a.expenseId)}`}
 										amount={unsupportedCurrency ? undefined : formatMoney(a.amountMinor)}

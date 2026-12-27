@@ -162,6 +162,16 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	const { names, urls } = await startDebt(page, [5_000, 8_000]);
 	await openForm(page);
 	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("13.000");
+	if (page.viewportSize()!.width < 768) {
+		await page.evaluate(() =>
+			window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+		);
+		const last = page.getByRole("button", { name: "Pegar imagen" });
+		await expect(last).toBeInViewport({ ratio: 1 });
+		const lastBox = (await last.boundingBox())!;
+		const bar = (await page.locator("[data-sticky-actions]").boundingBox())!;
+		expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(bar.y);
+	}
 	await page.getByLabel("¿Cuánto transferiste?").clear();
 	await page.getByRole("button", { name: /^Revisar pago/ }).click();
 	await expect(page.getByLabel("¿Cuánto transferiste?")).toBeFocused();
@@ -178,8 +188,9 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	await page.getByRole("button", { name: /^Revisar pago/ }).click();
 
 	const lines = page.getByRole("listitem");
-	await expect(lines.filter({ hasText: names[0] })).toContainText("queda al día");
-	await expect(lines.filter({ hasText: names[1] })).toContainText("quedan $6.000");
+	await expect(lines.filter({ hasText: names[0] })).toContainText("Queda al día");
+	await expect(lines.filter({ hasText: names[0] })).not.toContainText(/debes|10 ene/i);
+	await expect(lines.filter({ hasText: names[1] })).toContainText("Quedan $6.000");
 	await expect(balance(page, "Le debes hoy")).toHaveText("$13.000");
 	await expect(balance(page, "Le deberás después")).toHaveText("$6.000");
 	await expectNoAccessibilityViolations(page, "transfer review");
@@ -328,7 +339,7 @@ test("pays chosen expenses in order and asks again when the debt changes", async
 	await record.click();
 	await expect(page.getByRole("alert").filter({ hasText: "No registramos nada" })).toBeFocused();
 	const changed = page.getByRole("listitem").filter({ hasText: names[1] });
-	await expect(changed).toContainText("quedan $1.000");
+	await expect(changed).toContainText("Quedan $1.000");
 	await expect(changed).toContainText("Actualizado");
 	await expect(record).toBeDisabled();
 	for (const box of await confirmation(page).all()) await box.check();
@@ -458,8 +469,9 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	await page.getByText("Lo que pagó antes (2)").click();
 	await expect(page.getByText("Se anuló la transferencia")).toHaveCount(2);
 	await page.goto("/");
+	await page.getByText("Deudas por persona", { exact: true }).click();
 	await expect(
-		page.getByRole("button", { name: "Registrar pago total a Trinidad: $11.000" }),
+		page.getByRole("button", { name: "Pago total sin fecha a Trinidad: $11.000" }),
 	).toBeVisible();
 
 	await page.setViewportSize({ height: 800, width: 360 });
@@ -504,7 +516,8 @@ test("keeps credit after deletion and uses it once for the next purchase", async
 	});
 	await page.goto("/");
 	await expect(credit).toHaveCount(0);
+	await page.getByText("Deudas por persona", { exact: true }).click();
 	await expect(
-		page.getByRole("button", { name: "Registrar pago total a Trinidad: $1.500" }),
+		page.getByRole("button", { name: "Pago total sin fecha a Trinidad: $1.500" }),
 	).toBeVisible();
 });

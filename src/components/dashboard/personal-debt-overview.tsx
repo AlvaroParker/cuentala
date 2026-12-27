@@ -236,6 +236,7 @@ export function UndatedPayments({
 	const hydrated = useHydrated();
 	const trigger = useConfirmationGesture();
 	const [success, setSuccess] = useState("");
+	const payable = debts.filter((debt) => !debt.unsupportedCurrency && debt.amountOwedMinor > 0);
 
 	function showPaid(payment: BulkPaymentResponse) {
 		// An older confirmation could add up two currencies, even if only pesos remain.
@@ -268,23 +269,41 @@ export function UndatedPayments({
 					{success}
 				</Notice>
 			)}
-			{debts.map(
-				(debt) =>
-					!debt.unsupportedCurrency &&
-					debt.amountOwedMinor > 0 && (
-						<Button
+			{payable.length > 0 && (
+				<RowList aria-label="Pagos sin fecha">
+					{payable.map((debt) => (
+						<li
+							className="flex flex-wrap items-center justify-between gap-x-3 px-1 py-3"
 							key={debt.participant.id}
-							aria-label={`Registrar pago total a ${debt.participant.name}: ${formatMoney(debt.amountOwedMinor)}`}
-							disabled={!hydrated}
-							onClick={(event) => {
-								trigger.remember(event);
-								setSelectedDebt(debt);
-							}}
-							variant="text"
 						>
-							Pago total sin fecha a {debt.participant.name}
-						</Button>
-					),
+							<div className="flex min-w-0 items-center gap-3">
+								<Avatar
+									participantId={debt.participant.id}
+									name={debt.participant.name}
+									size={40}
+								/>
+								<div className="min-w-0">
+									<strong>{debt.participant.name}</strong>
+									<p className="text-ink-muted text-sm">
+										Le debes {formatMoney(debt.amountOwedMinor)}
+									</p>
+								</div>
+							</div>
+							<Button
+								aria-label={`Pago total sin fecha a ${debt.participant.name}: ${formatMoney(debt.amountOwedMinor)}`}
+								disabled={!hydrated}
+								onClick={(event) => {
+									trigger.remember(event);
+									setSelectedDebt(debt);
+								}}
+								variant="text"
+								arrow
+							>
+								Pago total sin fecha
+							</Button>
+						</li>
+					))}
+				</RowList>
 			)}
 
 			{selectedDebt ? (

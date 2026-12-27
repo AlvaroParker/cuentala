@@ -120,8 +120,8 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("/transfers/new?to=participant_trinidad");
 		expect(markup).not.toContain("/transfers/new?to=participant_camila");
 		const undated = renderToStaticMarkup(<UndatedPayments debts={debts} />);
-		expect(undated).not.toContain("Registrar pago total a Camila");
-		expect(undated).toContain("Registrar pago total a Trinidad");
+		expect(undated).not.toContain("Pago total sin fecha a Camila");
+		expect(undated).toContain("Pago total sin fecha a Trinidad");
 		expect(markup).toContain("$2.000");
 		expect(markup).toContain("Hay deudas en otra moneda");
 	});

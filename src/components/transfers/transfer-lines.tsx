@@ -1,5 +1,6 @@
-import { IconDisc } from "@/components/ui/list-row";
-import { ChevronDown, ReceiptText } from "lucide-react";
+import { paymentIcon } from "@/components/transfers/payment-icon";
+import { IconDisc, ListRow } from "@/components/ui/list-row";
+import { ChevronDown } from "lucide-react";
 import { joinLabels, type LabelPurchase } from "@/components/transfers/purchase-labels";
 import type { TransferLine } from "@/lib/types/transfer";
 import { formatMoney } from "@/lib/util/format";
@@ -22,35 +23,31 @@ function Line({
 }: {
 	change: string | null;
 	/** The date, and which purchase of that day it is when there are several. */
-	detail: string;
+	detail?: string;
 	/** The purchase is dated after the transfer. */
 	later: boolean;
 	line: TransferLine;
 }) {
 	return (
-		<li className="flex items-center gap-3 px-1 py-3 md:px-2.5">
-			<IconDisc icon={ReceiptText} className="max-[340px]:hidden" />
-			<div className="min-w-0 flex-1">
-				<p className="leading-5 font-bold [overflow-wrap:anywhere]">{line.name}</p>
-				<p className="text-ink-muted text-sm leading-5 tabular-nums">
-					{detail} · debes {formatMoney(line.owedMinor)}
-				</p>
-				{later ? <p className="text-pending-strong text-sm leading-5">Compra posterior</p> : null}
-				{change ? <p className="text-warning-strong text-sm font-semibold">{change}</p> : null}
-			</div>
-			<div className="max-w-[45%] text-right tabular-nums">
-				<p className="leading-5 font-bold">{formatMoney(line.amountMinor)}</p>
-				<p
-					className={
-						line.remainingMinor
-							? "text-pending-strong text-sm leading-5"
-							: "text-positive-strong text-sm leading-5"
-					}
-				>
-					{line.remainingMinor ? `quedan ${formatMoney(line.remainingMinor)}` : "queda al día"}
-				</p>
-			</div>
-		</li>
+		<ListRow
+			leading={<IconDisc icon={paymentIcon(line.iconKey)} />}
+			title={line.name}
+			description={
+				<>
+					{detail && (
+						<span className="block">
+							{detail} · debes {formatMoney(line.owedMinor)}
+						</span>
+					)}
+					<span className="block">
+						{line.remainingMinor ? `Quedan ${formatMoney(line.remainingMinor)}` : "Queda al día"}
+					</span>
+					{later && <span className="text-pending-strong block">Compra posterior</span>}
+					{change && <span className="text-pending-strong block font-bold">{change}</span>}
+				</>
+			}
+			amount={formatMoney(line.amountMinor)}
+		/>
 	);
 }
 
@@ -69,15 +66,18 @@ export function TransferLines({
 	previous?: TransferLine[] | null;
 }) {
 	const before = new Map(previous?.map((line) => [line.expenseId, line]));
-	const rows = lines.map((line) => (
-		<Line
-			change={previous && changeLabel(line, before.get(line.expenseId))}
-			detail={labelOf(line).detail}
-			key={line.expenseId}
-			later={paidOn !== undefined && line.expenseDate > paidOn}
-			line={line}
-		/>
-	));
+	const rows = lines.map((line) => {
+		const { label, detail } = labelOf(line);
+		return (
+			<Line
+				change={previous && changeLabel(line, before.get(line.expenseId))}
+				detail={label === line.name ? undefined : detail}
+				key={line.expenseId}
+				later={paidOn !== undefined && line.expenseDate > paidOn}
+				line={line}
+			/>
+		);
+	});
 	const current = new Set(lines.map(({ expenseId }) => expenseId));
 	const removed = previous?.filter(({ expenseId }) => !current.has(expenseId)) ?? [];
 	const hidden = rows.slice(VISIBLE_LINES);

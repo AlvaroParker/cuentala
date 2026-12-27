@@ -78,7 +78,7 @@ describe("bulk payment dashboard", () => {
 		const overview = <UndatedPayments debts={[debt]} />;
 		container.innerHTML = renderToString(overview);
 		const payment = within(container).getByRole("button", {
-			name: /^Registrar pago total a Camila/,
+			name: /^Pago total sin fecha a Camila/,
 		});
 		expect(payment).toBeDisabled();
 		document.body.appendChild(container);
@@ -96,7 +96,7 @@ describe("bulk payment dashboard", () => {
 			/>,
 		);
 
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		await user.click(screen.getByRole("button", { name: "Copiar datos bancarios" }));
 
 		expect(writeText).toHaveBeenCalledWith(
@@ -110,7 +110,7 @@ describe("bulk payment dashboard", () => {
 		render(<UndatedPayments debts={[debt]} />);
 
 		await user.click(
-			screen.getByRole("button", { name: "Registrar pago total a Camila: $100.000" }),
+			screen.getByRole("button", { name: "Pago total sin fecha a Camila: $100.000" }),
 		);
 		expect(screen.getByRole("dialog", { name: "Registrar pago a Camila" })).toBeVisible();
 		expect(screen.getByText(/6 gastos por un total de \$100\.000/)).toBeVisible();
@@ -128,7 +128,7 @@ describe("bulk payment dashboard", () => {
 			} as unknown as ClipboardItem,
 		]);
 		render(<UndatedPayments debts={[debt]} />);
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		await user.click(await screen.findByRole("button", { name: "Pegar imagen" }));
 		const confirm = screen.getByRole("button", { name: "Registrar pago de $100.000" });
 		expect(confirm).toBeDisabled();
@@ -152,7 +152,7 @@ describe("bulk payment dashboard", () => {
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
 
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		expect(await screen.findByText("Arriendo")).toBeVisible();
 		screen.getByRole("button", { name: "Registrar pago de $100.000" }).focus();
 		await user.keyboard("{Enter}");
@@ -190,7 +190,7 @@ describe("bulk payment dashboard", () => {
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
 
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		(await screen.findByRole("button", { name: "Registrar pago de $100.000" })).focus();
 		await user.keyboard("{Enter}");
 
@@ -220,7 +220,7 @@ describe("bulk payment dashboard", () => {
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
 
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		(await screen.findByRole("button", { name: "Registrar pago de $100.000" })).focus();
 		await user.keyboard("{Enter}");
 
@@ -245,7 +245,7 @@ describe("bulk payment dashboard", () => {
 		);
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 
 		const pay = await screen.findByRole("button", { name: "Registrar pago de $100.000" });
 		expect(pay).toBeDisabled();
@@ -277,7 +277,7 @@ describe("bulk payment dashboard", () => {
 		);
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		(await screen.findByRole("button", { name: "Registrar pago de $100.000" })).focus();
 		await user.keyboard("{Enter}");
 		expect(await screen.findByRole("alert")).toHaveTextContent(/pagos anteriores/);
@@ -295,7 +295,7 @@ describe("bulk payment dashboard", () => {
 		);
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		const input = await screen.findByLabelText("Comprobante de pago (opcional)");
 		await user.upload(input, new File(["proof"], "original.png", { type: "image/png" }));
 		screen.getByRole("button", { name: "Registrar $100.000 con comprobante" }).focus();
@@ -325,7 +325,7 @@ describe("bulk payment dashboard", () => {
 		);
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		await screen.findByText("Arriendo");
 		const input = screen.getByLabelText("Comprobante de pago (opcional)");
 		await user.upload(input, new File(["proof"], "primero.png", { type: "image/png" }));
@@ -383,7 +383,7 @@ describe("bulk payment dashboard", () => {
 		);
 		const user = userEvent.setup();
 		render(<UndatedPayments debts={[debt]} />);
-		await user.click(screen.getByRole("button", { name: /Registrar pago total/ }));
+		await user.click(screen.getByRole("button", { name: /Pago total sin fecha/ }));
 		await screen.findByText("Arriendo");
 		screen.getByRole("button", { name: "Registrar pago de $100.000" }).focus();
 		await user.keyboard("{Enter}");

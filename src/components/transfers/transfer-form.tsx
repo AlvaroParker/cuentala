@@ -6,7 +6,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { IconDisc, RowList, ListRow } from "@/components/ui/list-row";
-import { ReceiptText } from "lucide-react";
+import { paymentIcon } from "@/components/transfers/payment-icon";
 import { BRAND } from "@/lib/const/brand";
 import { allocateTransfer } from "@/lib/util/allocate-transfer";
 import Link from "next/link";
@@ -760,31 +760,33 @@ export function TransferForm({
 							La mitad
 						</Button>
 					</div>
-					<Field
-						disabled={pending}
-						error={errors.paidOn}
-						id="transfer-date"
-						label="¿Qué día?"
-						required
-						max={today}
-						onChange={(event) => edit(() => setPaidOn(event.target.value), "paidOn")}
-						type="date"
-						value={paidOn}
-					/>
-					<div className="-my-3 flex flex-wrap gap-5">
-						{[
-							{ days: 0, label: "Hoy" },
-							{ days: -1, label: "Ayer" },
-						].map(({ days, label }) => (
-							<Button
-								disabled={pending}
-								key={label}
-								onClick={() => edit(() => setPaidOn(addDays(santiagoDate(), days)), "paidOn")}
-								variant="text"
-							>
-								{label}
-							</Button>
-						))}
+					<div className="grid min-w-0 gap-[6px]">
+						<Field
+							disabled={pending}
+							error={errors.paidOn}
+							id="transfer-date"
+							label="¿Qué día?"
+							required
+							max={today}
+							onChange={(event) => edit(() => setPaidOn(event.target.value), "paidOn")}
+							type="date"
+							value={paidOn}
+						/>
+						<div className="flex flex-wrap gap-x-5">
+							{[
+								{ days: 0, label: "Hoy" },
+								{ days: -1, label: "Ayer" },
+							].map(({ days, label }) => (
+								<Button
+									disabled={pending}
+									key={label}
+									onClick={() => edit(() => setPaidOn(addDays(santiagoDate(), days)), "paidOn")}
+									variant="text"
+								>
+									{label}
+								</Button>
+							))}
+						</div>
 					</div>
 					<ExpensePicker
 						amountMinor={amountMinor}
@@ -838,7 +840,7 @@ export function TransferForm({
 								{lines.map((line) => (
 									<ListRow
 										key={line.expenseId}
-										leading={<IconDisc icon={ReceiptText} />}
+										leading={<IconDisc icon={paymentIcon(line.iconKey)} />}
 										title={labelOf(line).label}
 										description={
 											line.remainingMinor

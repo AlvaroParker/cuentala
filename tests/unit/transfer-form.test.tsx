@@ -217,8 +217,8 @@ describe("transfer form", () => {
 		);
 		const paid = within(await screen.findByRole("region", { name: /Paga estos gastos/ }));
 		const [line, next] = paid.getAllByRole("listitem");
-		expect(line).toHaveTextContent(/compra 2 .*\$5\.000.*queda al día/);
-		expect(next).toHaveTextContent(/compra 1 .*\$2\.000.*quedan \$3\.000/);
+		expect(line).toHaveTextContent(/compra 2 .*debes \$5\.000.*Queda al día.*\$5\.000/);
+		expect(next).toHaveTextContent(/compra 1 .*debes \$5\.000.*Quedan \$3\.000.*\$2\.000/);
 		expect(
 			paid.getByText(`El monto no alcanza para: Almacén, ${formatExpenseDate(later.expenseDate)}.`),
 		).toBeVisible();

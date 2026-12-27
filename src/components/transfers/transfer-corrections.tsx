@@ -1,6 +1,6 @@
 "use client";
 
-import { ReceiptText } from "lucide-react";
+import { paymentIcon } from "@/components/transfers/payment-icon";
 import { IconDisc } from "@/components/ui/list-row";
 import { useRef, useState, useTransition } from "react";
 import type { Result } from "ts-results";
@@ -159,10 +159,10 @@ export function VoidDialog({ open, transfer, ...callbacks }: CorrectionProps & {
 								const kept = (share?.reimbursedMinor ?? paidMinor) - paidMinor - settled;
 								return (
 									<li
-										className="flex items-center gap-3 px-1 py-3 [overflow-wrap:anywhere]"
+										className="flex items-center gap-3 px-1 py-3 [overflow-wrap:anywhere] max-[340px]:gap-2 max-[340px]:px-0"
 										key={shareId}
 									>
-										<IconDisc icon={ReceiptText} className="max-[340px]:hidden" />
+										<IconDisc icon={paymentIcon(share?.iconKey)} />
 										<div className="min-w-0 flex-1">
 											<p className="font-bold [overflow-wrap:anywhere]">{expenseName}</p>
 											{kept > 0 ? (
