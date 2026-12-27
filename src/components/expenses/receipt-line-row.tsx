@@ -42,6 +42,7 @@ interface ReceiptLineRowProps {
 	peopleNames: string;
 	peopleSummary: string;
 	pickerOpen: boolean;
+	selecting: boolean;
 	selected: boolean;
 	/** Describes what Enter does on a chosen line. */
 	selectionHintId: string;
@@ -67,6 +68,7 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({
 	peopleSummary,
 	pickerOpen,
 	selected,
+	selecting,
 	selectionHintId,
 	unreadable = {},
 }: ReceiptLineRowProps) {
@@ -145,12 +147,13 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({
 				/>
 				<div className="min-w-0 @max-[19rem]:col-span-full @max-[19rem]:row-start-2">
 					<MoneyInput
+						groupDigits
 						id={priceId}
 						label="Precio"
 						aria-describedby={describedBy}
 						error={flagged && problems.includes("price") ? "Revisa el precio." : undefined}
 						aria-label={`Precio del ${name}`}
-						className="min-h-[26px] scroll-mt-28 pl-[10px] text-left text-base font-[650]"
+						className="min-h-[26px] scroll-mt-28 text-left text-[1.0625rem] font-[650]"
 						data-cell="price"
 						enterKeyHint="next"
 						onBlur={leaveAmount}
@@ -216,20 +219,22 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({
 						Cantidad y descuento
 					</button>
 				)}
-				<label className="relative ml-auto grid size-11 cursor-pointer place-items-center">
-					<input
-						aria-describedby={selected ? selectionHintId : undefined}
-						aria-label={`Seleccionar ${name}${item.label ? `: ${item.label}` : ""}`}
-						checked={selected}
-						className="accent-ink size-5 cursor-pointer scroll-mt-28"
-						data-cell="select"
-						disabled={isBlankLine(item, unreadable)}
-						onChange={(event) =>
-							onSelect(id, event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)
-						}
-						type="checkbox"
-					/>
-				</label>
+				{selecting && (
+					<label className="relative ml-auto grid size-11 cursor-pointer place-items-center">
+						<input
+							aria-describedby={selected ? selectionHintId : undefined}
+							aria-label={`Seleccionar ${name}${item.label ? `: ${item.label}` : ""}`}
+							checked={selected}
+							className="accent-ink size-5 cursor-pointer scroll-mt-28"
+							data-cell="select"
+							disabled={isBlankLine(item, unreadable)}
+							onChange={(event) =>
+								onSelect(id, event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)
+							}
+							type="checkbox"
+						/>
+					</label>
+				)}
 			</div>
 			<div
 				hidden={
@@ -243,6 +248,7 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({
 				className="my-2"
 			>
 				<MoneyInput
+					groupDigits
 					id={discountId}
 					label="Descuento"
 					aria-describedby={describedBy}
@@ -252,7 +258,7 @@ export const ReceiptLineRow = memo(function ReceiptLineRow({
 							: undefined
 					}
 					aria-label={`Descuento del ${name}`}
-					className="min-h-[26px] scroll-mt-28 text-left text-base font-semibold"
+					className="min-h-[26px] scroll-mt-28 text-left text-[1.0625rem] font-[650]"
 					data-cell="discount"
 					onFocus={() => setEditingDiscount(true)}
 					discount

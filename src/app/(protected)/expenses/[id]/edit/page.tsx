@@ -32,29 +32,24 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
 	const supported = expense.val.currency === DEFAULT_CURRENCY;
 	return (
 		<main>
-			<Page
-				task
-				title="Editar gasto"
-				back={{ href: `/expenses/${id}`, label: "Volver" }}
-				actions={
-					supported ? (
-						<DeleteExpenseButton
-							expenseId={id}
-							householdName={membership.householdName}
-							initial={{
-								before: expenseFacts(
-									expense.val,
-									participantNames([...payers.val, ...participants.val]),
-								),
-								version: expense.val.version!,
-							}}
-							key={id}
-						/>
-					) : null
-				}
-			>
+			<Page task title="Editar gasto" back={{ href: `/expenses/${id}`, label: "Volver" }}>
 				{supported ? (
 					<ExpenseForm
+						deleteAction={
+							<DeleteExpenseButton
+								quiet
+								expenseId={id}
+								householdName={membership.householdName}
+								initial={{
+									before: expenseFacts(
+										expense.val,
+										participantNames([...payers.val, ...participants.val]),
+									),
+									version: expense.val.version!,
+								}}
+								key={id}
+							/>
+						}
 						canEditFinancials={canManageHousehold(actor.householdRole)}
 						defaultDate={expense.val.expenseDate}
 						expense={expense.val}

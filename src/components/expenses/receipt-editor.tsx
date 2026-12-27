@@ -1,10 +1,9 @@
 "use client";
 
 import {
-	ChevronUp,
 	CircleAlert,
-	CircleCheck,
 	ClipboardPaste,
+	ListChecks,
 	Percent,
 	Plus,
 	Eye,
@@ -22,7 +21,6 @@ import {
 	useCallback,
 	useEffect,
 	useImperativeHandle,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -39,7 +37,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { MoneyInput } from "@/components/ui/money-input";
 import type { DraftItem, DraftItemization } from "@/lib/types/expense-draft";
 import type { Participant } from "@/lib/types/participant";
-import { cn } from "@/lib/util/cn";
 import { formatMoney } from "@/lib/util/format";
 import {
 	amountFieldId,
@@ -130,8 +127,7 @@ interface ReceiptEditorProps {
 	participantIds: string[];
 	participants: Participant[];
 	paste: PendingPaste;
-	/** What each person owed before this edit. */
-	previousShares?: Record<string, number>;
+	viewerId?: string;
 	ref?: Ref<ReceiptEditorHandle>;
 	totals: ReceiptTotals;
 	unreadable: UnreadableAmounts;
@@ -150,7 +146,7 @@ export function ReceiptEditor({
 	participantIds,
 	participants,
 	paste,
-	previousShares,
+	viewerId,
 	ref,
 	totals,
 	unreadable,
@@ -158,7 +154,7 @@ export function ReceiptEditor({
 	const { discountMinor, items } = itemization;
 	const root = useRef<HTMLDivElement>(null);
 	const toolbar = useRef<HTMLDivElement>(null);
-	const summary = useRef<HTMLDivElement>(null);
+	const [selecting, setSelecting] = useState(false);
 	const current = useRef({ items, unreadable });
 	const rangeStart = useRef<string | null>(null);
 	const [originalPlace, setOriginalPlace] = useState<OriginalPlace>();
@@ -186,7 +182,6 @@ export function ReceiptEditor({
 	/** Where the keyboard continues once the picker closes. */
 	const afterPicker = useRef<HTMLElement | null>(null);
 	const [originalOpen, setOriginalOpen] = useState(false);
-	const [peopleOpen, setPeopleOpen] = useState(false);
 	const [announcement, setAnnouncement] = useState("");
 
 	useEffect(() => {
@@ -210,7 +205,6 @@ export function ReceiptEditor({
 	const expanded = showBreakdown || discountInvalid || !!discountMinor;
 	const checkPrices = unfinished.some(unfinishedDiscount);
 	const sharesUnknown = discountInvalid || totals.exceedsLimit || checkPrices;
-	const showShares = !unreadableAmount && totals.sharesComplete;
 	const discountMistaken = discountLeft && unreadableDiscount !== undefined;
 	const balanced =
 		written.length > 0 &&
@@ -406,7 +400,12 @@ export function ReceiptEditor({
 			// The button that had the focus is gone. The next one like it does not open a phone keyboard.
 			const next = before[gone.at(-1)!.index + 1] ?? before[gone[0].index - 1] ?? null;
 			if (ids.length === 1 && next) goToLine(next.id!, "remove");
-			else root.current?.querySelector<HTMLElement>("[data-select-all]")?.focus();
+			else
+				root.current
+					?.querySelector<HTMLElement>(
+						"[data-select-all]:enabled,[data-selection-toggle],[data-add-product]",
+					)
+					?.focus();
 		},
 		[changeItems, goToLine],
 	);
@@ -433,27 +432,6 @@ export function ReceiptEditor({
 		});
 		return () => clearTimeout(timer);
 	}, [picker]);
-
-	// The totals float over the lines, so they step aside as soon as someone goes back to them.
-	useEffect(() => {
-		if (!peopleOpen) return;
-		const closeFromOutside = (event: Event) => {
-			if (!summary.current?.contains(event.target as Node)) setPeopleOpen(false);
-		};
-		const closeWithEscape = (event: globalThis.KeyboardEvent) => {
-			if (event.key !== "Escape") return;
-			setPeopleOpen(false);
-			summary.current?.querySelector<HTMLElement>("[data-people-toggle]")?.focus();
-		};
-		document.addEventListener("pointerdown", closeFromOutside);
-		document.addEventListener("focusin", closeFromOutside);
-		document.addEventListener("keydown", closeWithEscape);
-		return () => {
-			document.removeEventListener("pointerdown", closeFromOutside);
-			document.removeEventListener("focusin", closeFromOutside);
-			document.removeEventListener("keydown", closeWithEscape);
-		};
-	}, [peopleOpen]);
 
 	function undoRemoval() {
 		changeItems((lines) => {
@@ -620,39 +598,25 @@ export function ReceiptEditor({
 			defaultIds={participantIds}
 			peopleSummary={summarizePeople(item.participantIds, participants)}
 			pickerOpen={picker?.bulk === false && picker.ids[0] === item.id}
+			selecting={selecting}
 			selected={chosenIds.has(item.id!)}
 			selectionHintId="receipt-selection-hint"
 			unreadable={hasUnreadable(item.id!, unreadable) ? unreadable : undefined}
 		/>
 	);
 
-	const sharing = participants.filter(
-		(person) =>
-			participantIds.includes(person.id) ||
-			previousShares?.[person.id] ||
-			items.some((item) => item.participantIds?.includes(person.id)),
-	);
 	const pickerLines = items.filter((item) => picker?.ids.includes(item.id!));
 	const peopleKeys = new Set(
 		pickerLines.map((item) => item.participantIds && [...item.participantIds].sort().join()),
 	);
-	const defaultNames = useMemo(
-		() =>
-			participants
-				.filter((person) => participantIds.includes(person.id))
-				.map((person) => person.name)
-				.join(", ") || "Nadie elegido todavía",
-		[participantIds, participants],
-	);
-	// The smallest three-column summary leaves about 6rem per person. Longer
-	// amounts need the full-width list, including the old share when editing.
-	const showInline =
-		sharing.length <= 3 &&
-		sharing.every(
-			({ id }) =>
-				formatMoney(totals.shares[id] ?? 0).length <= 11 &&
-				formatMoney(previousShares?.[id] ?? 0).length <= 9,
-		);
+	const showSubtotals = !!(totals.lineDiscountsMinor || discountMinor || charges.length);
+	const canUseSum =
+		totals.sumMinor > 0n && difference !== 0n && !unreadableAmount && !sharesUnknown;
+	function toggleSelection() {
+		setSelecting(!selecting);
+		setSelected(new Set());
+		rangeStart.current = null;
+	}
 	const onlyCharges = chosen.length > 0 && chosen.every(isCharge);
 	// The first thing to fix, next to the status. Choosing it goes there.
 	const pendingFix = unfinished.length
@@ -686,147 +650,136 @@ export function ReceiptEditor({
 					Presiona Enter para asignar personas a las líneas seleccionadas.
 				</p>
 				<div className="bg-paper sticky top-0 z-10 [@media(max-height:30rem)]:static" ref={toolbar}>
-					<div className="flex min-h-13 items-center gap-1">
-						<label className="grid size-11 shrink-0 cursor-pointer place-items-center @xl:w-9">
-							<input
-								aria-label={chosen.length ? "Quitar la selección" : "Seleccionar todas las líneas"}
-								checked={chosen.length > 0}
-								className="accent-accent size-4.5 cursor-pointer"
-								data-select-all
-								disabled={written.length === 0}
-								onChange={() => {
-									setPicker(null);
-									setRemoved([]);
-									setSelected(chosen.length ? new Set() : new Set(written.map((item) => item.id!)));
-								}}
-								ref={(input) => {
-									if (input)
-										input.indeterminate = chosen.length > 0 && chosen.length < written.length;
-								}}
-								type="checkbox"
-							/>
-						</label>
-						<p className="min-w-0 flex-1 px-1 text-sm leading-tight [overflow-wrap:anywhere]">
-							{chosen.length ? (
-								<strong>
-									{chosen.length}
-									<span className="@max-md:sr-only">
-										{chosen.length === 1 ? " seleccionada" : " seleccionadas"}
-									</span>
+					<div className="flex min-h-13 flex-wrap items-center justify-between gap-x-4">
+						{selecting ? (
+							<div className="flex min-w-0 items-center gap-1">
+								<label className="grid size-11 shrink-0 cursor-pointer place-items-center @xl:w-9">
+									<input
+										aria-label={
+											chosen.length ? "Quitar la selección" : "Seleccionar todas las líneas"
+										}
+										checked={chosen.length > 0}
+										className="accent-accent size-4.5 cursor-pointer"
+										data-select-all
+										disabled={written.length === 0}
+										onChange={() => {
+											setPicker(null);
+											setRemoved([]);
+											setSelected(
+												chosen.length ? new Set() : new Set(written.map((item) => item.id!)),
+											);
+										}}
+										ref={(input) => {
+											if (input)
+												input.indeterminate = chosen.length > 0 && chosen.length < written.length;
+										}}
+										type="checkbox"
+									/>
+								</label>
+								<strong className="text-sm">
+									{chosen.length} {chosen.length === 1 ? "seleccionada" : "seleccionadas"}
 								</strong>
-							) : removed.length ? (
-								<>
-									<span className="@max-[20rem]:sr-only">Quitaste </span>
-									<span aria-hidden className="@[20rem]:hidden">
-										−
-									</span>
-									{removed.length}
-								</>
-							) : (
-								<span className="font-display text-[1.5625rem] md:text-[1.75rem] @max-[19rem]:text-xl">
-									Productos<span className="sr-only">, {countLines(written.length)}</span>
-								</span>
-							)}
-						</p>
-						{chosen.length ? (
-							<>
-								<Button
-									aria-expanded={Boolean(picker?.bulk)}
-									aria-haspopup="dialog"
-									className="shrink-0 px-4"
-									onClick={(event) =>
-										togglePicker(
-											event.currentTarget,
-											chosen.map((item) => item.id!),
-											true,
-										)
-									}
-								>
-									<UsersRound aria-hidden size={16} />
-									<span className="@max-[16rem]:sr-only">
-										Asignar<span className="@max-xl:sr-only"> personas</span>
-									</span>
-								</Button>
-								<Button
-									className="@max-lg:size-11 @max-lg:shrink-0 @max-lg:p-0 @lg:px-3"
-									onClick={moveToGroup}
-									title={onlyCharges ? "Pasar a productos" : "Pasar a cargos"}
-									variant="ghost"
-								>
-									<Truck aria-hidden size={17} />
-									<span className="@max-lg:sr-only">
-										{onlyCharges ? "Es producto" : "Es cargo"}
-									</span>
-								</Button>
-								<Button
-									className="@max-lg:size-11 @max-lg:shrink-0 @max-lg:p-0 @lg:px-3"
-									onClick={() => removeLines(chosen.map((item) => item.id!))}
-									title="Quitar seleccionadas"
-									variant="ghost"
-								>
-									<Trash2 aria-hidden size={17} />
-									<span className="@max-lg:sr-only">Quitar</span>
-								</Button>
-							</>
+							</div>
 						) : (
-							<>
-								{removed.length ? (
-									<Button
-										className="shrink-0 px-3 @max-md:size-11 @max-md:p-0"
-										onClick={undoRemoval}
-										title="Deshacer"
-										variant="ghost"
-									>
-										<Undo2 aria-hidden size={16} />
-										<span className="@max-md:sr-only">Deshacer</span>
-									</Button>
-								) : null}
-								{original ? (
-									<Button
-										className="min-w-11 shrink-0 px-1"
-										onClick={() => setOriginalOpen(true)}
-										variant="ghost"
-									>
-										<Eye aria-hidden size={17} />
-										<span
-											className={removed.length ? "@max-[34rem]:sr-only" : "@max-[20rem]:sr-only"}
-										>
-											Ver boleta
-										</span>
-									</Button>
-								) : null}
+							<p className="font-display text-[1.5625rem] leading-[1.08] md:text-[1.75rem]">
+								Productos
+							</p>
+						)}
+						<div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-4">
+							{!selecting && (
 								<Button
 									aria-expanded={paste.open}
-									className="min-w-11 shrink-0 px-1"
+									aria-haspopup="dialog"
 									onClick={() =>
 										setPaste((before) => ({ ...before, focus: true, open: !before.open }))
 									}
 									variant="text"
 								>
-									<span className="relative">
-										<ClipboardPaste aria-hidden size={17} />
-										{/* Closed with text inside. The mark takes no room, so nothing moves. */}
-										{pendingPaste && !paste.open ? (
-											<span
-												aria-hidden
-												className="bg-pending-strong ring-paper absolute -top-1 -right-1 size-2 rounded-full ring-2"
-											/>
-										) : null}
-									</span>
-									<span
-										className={
-											removed.length || original ? "@max-[24rem]:sr-only" : "@max-[19rem]:sr-only"
-										}
-									>
-										Pegar lista
-										{pendingPaste && !paste.open ? (
+									<ClipboardPaste aria-hidden size={17} /> Pegar lista
+									{pendingPaste && !paste.open && (
+										<>
+											<span className="bg-pending-strong size-2 rounded-full" aria-hidden />
 											<span className="sr-only">, hay texto sin agregar</span>
-										) : null}
-									</span>
+										</>
+									)}
 								</Button>
-							</>
-						)}
+							)}
+							{(items.length >= 2 || selecting) && (
+								<Button
+									key="selection"
+									variant="text"
+									data-selection-toggle
+									aria-pressed={selecting}
+									onClick={toggleSelection}
+								>
+									{!selecting && <ListChecks size={17} aria-hidden />}
+									{selecting ? "Listo" : "Elegir varios"}
+								</Button>
+							)}
+							{!selecting && original && (
+								<Button variant="text" onClick={() => setOriginalOpen(true)}>
+									<Eye aria-hidden size={17} />
+									Ver boleta
+								</Button>
+							)}
+							{removed.length ? (
+								<Button
+									className="shrink-0 px-3 @max-md:size-11 @max-md:p-0"
+									onClick={undoRemoval}
+									title="Deshacer"
+									variant="ghost"
+								>
+									<Undo2 aria-hidden size={16} />
+									<span className="@max-md:sr-only">Deshacer</span>
+								</Button>
+							) : null}
+						</div>
 					</div>
+					{selecting && (
+						<div className="flex min-h-11 flex-wrap items-center justify-end gap-1 pb-1">
+							<Button
+								disabled={!chosen.length}
+								size="sm"
+								aria-expanded={Boolean(picker?.bulk)}
+								aria-haspopup="dialog"
+								className="shrink-0 px-4"
+								onClick={(event) =>
+									togglePicker(
+										event.currentTarget,
+										chosen.map((item) => item.id!),
+										true,
+									)
+								}
+							>
+								<UsersRound aria-hidden size={16} />
+								<span className="@max-[16rem]:sr-only">
+									Asignar<span className="@max-xl:sr-only"> personas</span>
+								</span>
+							</Button>
+							<Button
+								disabled={!chosen.length}
+								size="sm"
+								className="@max-lg:size-11 @max-lg:shrink-0 @max-lg:p-0 @lg:px-3"
+								onClick={moveToGroup}
+								title={onlyCharges ? "Pasar a productos" : "Pasar a cargos"}
+								variant="ghost"
+							>
+								<Truck aria-hidden size={17} />
+								<span className="@max-lg:sr-only">{onlyCharges ? "Es producto" : "Es cargo"}</span>
+							</Button>
+							<Button
+								disabled={!chosen.length}
+								size="sm"
+								className="@max-lg:size-11 @max-lg:shrink-0 @max-lg:p-0 @lg:px-3"
+								onClick={() => removeLines(chosen.map((item) => item.id!))}
+								title="Quitar seleccionadas"
+								variant="ghost"
+							>
+								<Trash2 aria-hidden size={17} />
+								<span className="@max-lg:sr-only">Quitar</span>
+							</Button>
+						</div>
+					)}
 				</div>
 				<div className="min-w-0">
 					{paste.open ? (
@@ -864,6 +817,7 @@ export function ReceiptEditor({
 						<Button
 							variant="text"
 							disabled={items.length >= MAX_RECEIPT_LINES}
+							data-add-product
 							onClick={() => addLine(false)}
 						>
 							<Plus aria-hidden size={17} />
@@ -890,72 +844,79 @@ export function ReceiptEditor({
 							<Percent aria-hidden size={17} /> Descuento de la boleta
 						</Button>
 					</div>
-					<dl
-						id="receipt-breakdown"
-						className={cn(
-							"border-line mt-2 gap-2 border-t pt-4 text-sm",
-							expanded ? "grid" : "hidden",
-						)}
-					>
-						<Total label="Productos" value={formatMoney(totals.productsMinor)} />
-						{totals.lineDiscountsMinor ? (
-							<Total
-								label="Descuentos de productos"
-								value={`−${formatMoney(totals.lineDiscountsMinor)}`}
-							/>
-						) : null}
-						<div className="flex flex-wrap items-center justify-between gap-x-4">
-							<dt>
-								<label htmlFor="receipt-discount">Descuento de la boleta</label>
-							</dt>
-							<dd className="w-60 max-w-full">
-								<MoneyInput
-									aria-describedby="receipt-discount-hint"
-									aria-invalid={totals.discountExceedsProducts || discountMistaken}
-									className="aria-invalid:border-danger scroll-mt-28 pr-3 text-base"
-									discount
-									id={RECEIPT_DISCOUNT_ID}
-									onFocus={() => setShowBreakdown(true)}
-									onBlur={() => setDiscountLeft(unreadableDiscount !== undefined)}
-									onValueChange={(value, text) => {
-										onUnreadable(RECEIPT_DISCOUNT_ID, text);
-										onChange((receipt) => ({ ...receipt, discountMinor: value }));
-									}}
-									placeholder="0"
-									unreadable={unreadableDiscount}
-									value={discountMinor || null}
-								/>
-							</dd>
-							<dd
-								className={cn(
-									"mt-1 w-full text-sm leading-5",
-									totals.discountExceedsProducts || discountMistaken
-										? "text-danger"
-										: "text-ink-muted",
-								)}
-								id="receipt-discount-hint"
-							>
-								{discountMistaken
+					<div id="receipt-breakdown" className={expanded ? "my-3" : "hidden"}>
+						<MoneyInput
+							label="Descuento de la boleta"
+							groupDigits
+							hint="Se reparte entre los productos según su precio."
+							error={
+								discountMistaken
 									? "Escribe el descuento en pesos enteros, como 1.290."
 									: totals.discountExceedsProducts
 										? "Supera lo que suman los productos. Revisa el monto."
-										: "Se reparte entre los productos según su precio."}
-							</dd>
+										: undefined
+							}
+							className="min-h-[26px] scroll-mt-28 text-left text-[1.0625rem] font-[650]"
+							discount
+							id={RECEIPT_DISCOUNT_ID}
+							onFocus={() => setShowBreakdown(true)}
+							onBlur={() => setDiscountLeft(unreadableDiscount !== undefined)}
+							onValueChange={(value, text) => {
+								onUnreadable(RECEIPT_DISCOUNT_ID, text);
+								onChange((receipt) => ({ ...receipt, discountMinor: value }));
+							}}
+							placeholder="0"
+							unreadable={unreadableDiscount}
+							value={discountMinor || null}
+						/>
+					</div>
+					{showSubtotals && (
+						<dl className="border-line mt-2 grid gap-1 border-t pt-3 text-sm tabular-nums">
+							<Total label="Productos" value={formatMoney(totals.productsMinor)} />
+							{!!totals.lineDiscountsMinor && (
+								<Total
+									label="Descuentos de productos"
+									value={`−${formatMoney(totals.lineDiscountsMinor)}`}
+								/>
+							)}
+							{!!discountMinor && (
+								<Total label="Descuento de la boleta" value={`−${formatMoney(discountMinor)}`} />
+							)}
+							{!!charges.length && (
+								<Total label="Cargos" value={formatMoney(totals.chargesMinor)} />
+							)}
+						</dl>
+					)}
+				</div>
+				{shownError && (
+					<p className="text-danger pt-1 pb-1.5 text-sm font-semibold" role="alert">
+						{shownError}
+					</p>
+				)}
+				{balanced ? (
+					<p className="sr-only">{status}</p>
+				) : written.length || pendingFix || amountMinor ? (
+					<div className="border-line mt-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t pt-3 text-sm">
+						<div className="min-w-0">
+							<p className="text-danger font-bold">{status}</p>
+							{pendingFix && (
+								<button
+									className="text-pending-strong inline-flex min-h-11 items-center gap-1.5 font-semibold underline underline-offset-2"
+									onClick={goToFix}
+									type="button"
+								>
+									<CircleAlert aria-hidden size={16} />
+									{pendingFix}
+								</button>
+							)}
+							{!unreadableAmount && !sharesUnknown && difference !== 0n && (
+								<p className="text-ink-muted tabular-nums">
+									Suma {formatMoney(totals.sumMinor)}
+									{amountMinor ? ` de ${formatMoney(amountMinor)}` : ""}
+								</p>
+							)}
 						</div>
-						<Total label="Cargos" value={formatMoney(totals.chargesMinor)} />
-						<Total
-							label="Suma de las líneas"
-							strong
-							value={sharesUnknown ? "Por revisar" : formatMoney(totals.sumMinor)}
-						/>
-						<Total
-							label="Total de la boleta"
-							strong
-							value={amountMinor ? formatMoney(amountMinor) : "Sin indicar"}
-						/>
-					</dl>
-					<div className="mt-2 flex min-h-11 items-center justify-end px-2 empty:hidden">
-						{totals.sumMinor > 0 && difference !== 0n && !unreadableAmount && !sharesUnknown ? (
+						{canUseSum && (
 							<Button
 								className="px-4"
 								data-use-sum
@@ -964,95 +925,9 @@ export function ReceiptEditor({
 							>
 								Usar {formatMoney(totals.sumMinor)} como total
 							</Button>
-						) : null}
+						)}
 					</div>
-				</div>
-
-				<div className="border-line relative border-t py-2" ref={summary}>
-					{peopleOpen ? (
-						<div
-							aria-label="Total por persona"
-							className={cn(
-								"border-line bg-surface shadow-dialog focus-visible:outline-accent absolute right-2 bottom-full z-10 mb-2 max-h-[50dvh] w-[min(22rem,calc(100%-1rem))] overflow-y-auto rounded-2xl border p-4 focus-visible:outline-2",
-								showInline && "@xl:hidden",
-							)}
-							id="receipt-people"
-							role="region"
-							tabIndex={0}
-						>
-							<PeopleTotals
-								people={sharing}
-								previousShares={previousShares}
-								shares={showShares ? totals.shares : null}
-							/>
-						</div>
-					) : null}
-					{shownError ? (
-						<p className="text-danger pt-1 pb-1.5 text-sm font-semibold" role="alert">
-							{shownError}
-						</p>
-					) : null}
-					<div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1">
-						<div className="min-w-0 flex-[1_1_min-content] text-sm wrap-break-word @max-[14rem]:basis-full">
-							<p
-								className={cn(
-									"flex min-w-0 items-start gap-1.5 font-semibold",
-									balanced
-										? "text-positive-strong"
-										: totals.discountExceedsProducts || (amountMinor > 0 && difference < 0)
-											? "text-danger"
-											: "text-ink",
-								)}
-							>
-								{balanced ? (
-									<CircleCheck aria-hidden className="mt-0.5 shrink-0" size={16} />
-								) : null}
-								<span className="min-w-0">{status}</span>
-							</p>
-							{pendingFix ? (
-								<button
-									className="text-pending-strong focus-visible:outline-accent inline-flex min-h-6 items-center gap-1.5 rounded text-left text-sm font-semibold underline underline-offset-2 focus-visible:outline-2"
-									onClick={goToFix}
-									type="button"
-								>
-									<CircleAlert aria-hidden className="shrink-0" size={14} />
-									{pendingFix}
-								</button>
-							) : (
-								<p className="text-ink-muted min-h-6 text-sm leading-5">
-									<span className="@max-sm:sr-only">Suma </span>
-									{formatMoney(totals.sumMinor)}
-									{amountMinor && difference !== 0n ? ` de ${formatMoney(amountMinor)}` : ""}
-								</p>
-							)}
-						</div>
-						{showInline ? (
-							<div className="hidden max-w-[62%] @xl:block">
-								<PeopleTotals
-									inline
-									people={sharing}
-									previousShares={previousShares}
-									shares={showShares ? totals.shares : null}
-								/>
-							</div>
-						) : null}
-						<Button
-							aria-controls={peopleOpen ? "receipt-people" : undefined}
-							aria-expanded={peopleOpen}
-							className={cn("ml-auto shrink-0 px-3 @sm:px-4", showInline && "@xl:hidden")}
-							data-people-toggle
-							onClick={() => setPeopleOpen(!peopleOpen)}
-							variant="secondary"
-						>
-							Por persona
-							<ChevronUp
-								aria-hidden
-								className={cn("transition-transform", peopleOpen && "rotate-180")}
-								size={16}
-							/>
-						</Button>
-					</div>
-				</div>
+				) : null}
 				<p className="sr-only" role="status">
 					{announcement}
 				</p>
@@ -1076,7 +951,8 @@ export function ReceiptEditor({
 
 			{picker && pickerLines.length ? (
 				<PeoplePicker
-					defaultNames={defaultNames}
+					defaultIds={participantIds}
+					viewerId={viewerId}
 					key={picker.ids.join()}
 					mixed={peopleKeys.size > 1}
 					onCancel={closePicker}
@@ -1094,84 +970,11 @@ export function ReceiptEditor({
 	);
 }
 
-function Total({
-	label,
-	strong = false,
-	value,
-}: {
-	label: string;
-	strong?: boolean;
-	value: string;
-}) {
+function Total({ label, value }: { label: string; value: string }) {
 	return (
-		<div
-			className={cn(
-				"flex flex-wrap items-baseline justify-between gap-x-4",
-				strong && "font-semibold",
-			)}
-		>
+		<div className="flex flex-wrap items-baseline justify-between gap-x-4">
 			<dt className="min-w-0 wrap-break-word">{label}</dt>
 			<dd className="ml-auto min-w-0 wrap-break-word">{value}</dd>
 		</div>
-	);
-}
-
-function PeopleTotals({
-	inline = false,
-	people,
-	previousShares,
-	shares,
-}: {
-	inline?: boolean;
-	people: Participant[];
-	previousShares?: Record<string, number>;
-	/** `null` while the receipt cannot be divided. */
-	shares: Record<string, number> | null;
-}) {
-	if (people.length === 0)
-		return (
-			<p className="text-ink-muted text-sm leading-5">
-				Elige entre quiénes se divide para ver cada parte.
-			</p>
-		);
-	return (
-		<dl
-			aria-label="Lo que le toca a cada persona"
-			className={cn("grid text-sm", inline ? "auto-cols-fr grid-flow-col gap-5" : "gap-2.5")}
-		>
-			{people.map((person) => {
-				const amount = shares && (shares[person.id] ?? 0);
-				const before = previousShares?.[person.id] ?? 0;
-				return (
-					<div
-						className={cn(
-							"min-w-0",
-							!inline && "flex flex-wrap items-baseline justify-between gap-x-4",
-						)}
-						key={person.id}
-					>
-						<dt
-							className={cn("text-ink-muted min-w-0 wrap-break-word", inline && "truncate text-sm")}
-							title={person.name}
-						>
-							{person.name}
-						</dt>
-						<dd
-							className={cn(
-								"min-w-0 font-semibold wrap-break-word",
-								!inline && "ml-auto text-right",
-							)}
-						>
-							{amount === null ? "Por revisar" : formatMoney(amount)}
-							{previousShares && before !== amount ? (
-								<span className="text-ink-muted block text-sm font-normal">
-									antes {formatMoney(before)}
-								</span>
-							) : null}
-						</dd>
-					</div>
-				);
-			})}
-		</dl>
 	);
 }

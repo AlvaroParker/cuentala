@@ -68,6 +68,9 @@ export function ExpensePreview({
 			participantId: id,
 			name,
 			amountMinor: resolvedShareAmounts[id],
+			previousAmountMinor: itemization
+				? expense?.shares.find((share) => share.participant.id === id)?.shareAmountMinor
+				: undefined,
 		}));
 	const payer = fields.names.get(payerId);
 	const mine = payerId === viewerId;
@@ -78,7 +81,9 @@ export function ExpensePreview({
 	// Reserve the title, bar and debt rows even while a typed amount cannot be read.
 	const rowCount = open ? 1 : fields.selectedParticipants.filter((p) => p.id !== payerId).length;
 	const partial =
-		(fields.manualAllocationInvalid || (!payer && !message)) &&
+		(fields.manualAllocationInvalid ||
+			!!fields.receiptTotals?.sharesComplete ||
+			(!payer && !message)) &&
 		!fields.hasAmountErrors &&
 		amountMinor > 0 &&
 		(fields.allocatedTotal > 0 || !!fields.receiptTotals?.sharesComplete) &&
@@ -121,7 +126,7 @@ export function ExpensePreview({
 						label={problem ? "Reparto incompleto" : "Reparto"}
 						className={cn(
 							"[scrollbar-width:thin] flex-nowrap overflow-x-auto overscroll-x-contain [&>li]:min-w-min [&>li>span>span]:w-0 [&>li>span>span]:min-w-full [&>li>span>span]:truncate [&>li>span>strong]:whitespace-nowrap",
-							problem && "hidden md:flex",
+							problem && (!itemization || !expense) && "hidden md:flex",
 						)}
 					/>
 				)}

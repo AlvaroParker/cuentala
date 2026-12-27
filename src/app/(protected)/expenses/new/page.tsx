@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
 import { notFound } from "next/navigation";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { requireHouseholdPage } from "@/lib/auth/page";
@@ -23,15 +22,13 @@ export default async function NewExpensePage() {
 	}).format(new Date());
 	return (
 		<main>
-			<Page task title="Agregar gasto" back={{ href: "/expenses", label: "Volver" }}>
-				<ExpenseForm
-					defaultDate={defaultDate}
-					viewerId={actor.participantId}
-					expenseKinds={expenseKinds.val}
-					participants={participants.val}
-					presets={presets.ok ? presets.val : null}
-				/>
-			</Page>
+			<ExpenseForm
+				defaultDate={defaultDate}
+				viewerId={actor.participantId}
+				expenseKinds={expenseKinds.val}
+				participants={participants.val}
+				presets={presets.ok ? presets.val : null}
+			/>
 		</main>
 	);
 }

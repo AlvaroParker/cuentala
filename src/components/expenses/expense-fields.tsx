@@ -198,7 +198,7 @@ export function useExpenseFields(
 	);
 	const [participantIds, setParticipantIds] = useState(initial.participantIds);
 	const [payerId, setPayerId] = useState(initial.payerId);
-	const [amountValue, setAmountValue] = useState(
+	const [enteredAmount, setAmountValue] = useState(
 		initial.invalidAmounts?.total ?? (initial.amountMinor ? String(initial.amountMinor) : ""),
 	);
 	// "30.000" passes through "30." and "30.0" while it is typed. The parts keep following this total
@@ -280,6 +280,18 @@ export function useExpenseFields(
 		]);
 	}
 
+	// A typed or stored total is the independent check against the receipt. With no total,
+	// follow the same whole-peso sum used for allocation, including discounts and charges.
+	const inferredTotal =
+		lineTotals &&
+		!lineTotals.exceedsLimit &&
+		!lineTotals.discountExceedsProducts &&
+		lineTotals.sumMinor > 0n &&
+		itemization &&
+		unreadableFields(itemization, unreadableAmounts, "money").length === 0
+			? String(lineTotals.sumMinor)
+			: "";
+	const amountValue = enteredAmount || inferredTotal;
 	const parsedAmount = parseClpAmount(amountValue);
 	const amountMinor = parsedAmount ?? 0;
 	// Dividing an older receipt again can move its last peso, so its own shares are shown meanwhile.
@@ -823,8 +835,6 @@ interface ExpenseFieldsProps {
 	payers: Participant[];
 	presets?: PresetCatalog | null;
 	presetsDisabled?: boolean;
-	/** What each person owed before this edit. */
-	previousShares?: Record<string, number>;
 	receipt: ReactNode;
 	receiptEditorRef?: Ref<ReceiptEditorHandle>;
 	receiptOriginal: ReceiptOriginal | null;
@@ -851,7 +861,6 @@ export function ExpenseFields({
 	payers,
 	presets,
 	presetsDisabled = false,
-	previousShares,
 	receipt,
 	receiptEditorRef,
 	receiptOriginal,
@@ -1129,6 +1138,7 @@ export function ExpenseFields({
 															: null;
 											return (
 												<MoneyInput
+													groupDigits
 													key={id}
 													id={`share-${id}`}
 													label={name}
@@ -1149,7 +1159,7 @@ export function ExpenseFields({
 															behavior: "instant",
 														})
 													}
-													className="min-h-[26px] pl-[10px] text-left text-base font-[650] disabled:opacity-70"
+													className="min-h-[26px] text-left text-[1.0625rem] font-[650] disabled:opacity-70"
 												/>
 											);
 										})}
@@ -1191,7 +1201,7 @@ export function ExpenseFields({
 							original={receiptOriginal}
 							participantIds={participantIds}
 							participants={participants}
-							previousShares={previousShares}
+							viewerId={viewerId}
 							ref={receiptEditorRef}
 							totals={receiptTotals}
 							unreadable={fields.unreadableAmounts}

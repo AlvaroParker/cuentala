@@ -3,13 +3,14 @@
 import { Check, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import {
 	draftContentFromFields,
 	ExpenseFields,
 	useExpenseFields,
 	usePresetRoster,
 } from "@/components/expenses/expense-fields";
+import { Page } from "@/components/layout/page";
 import type { ReceiptEditorHandle } from "@/components/expenses/receipt-editor";
 import {
 	CorrectionDialog,
@@ -46,6 +47,7 @@ import { receiptFileError } from "@/lib/util/receipt-file";
 import { editableReceipt, toItemizationInput } from "@/lib/util/receipt-lines";
 
 interface ExpenseFormProps {
+	deleteAction?: ReactNode;
 	viewerId?: string;
 	canEditFinancials?: boolean;
 	defaultDate: string;
@@ -99,6 +101,7 @@ function changedDraft(
 
 export function ExpenseForm({
 	canEditFinancials = true,
+	deleteAction,
 	viewerId,
 	defaultDate,
 	expense: initialExpense,
@@ -139,7 +142,7 @@ export function ExpenseForm({
 				? (expense.itemization?.defaultParticipantIds ??
 					expense.shares.map((share) => share.participant.id))
 				: participants.map((participant) => participant.id),
-			payerId: expense?.payer.id ?? "",
+			payerId: expense?.payer.id ?? payers.find((person) => person.id === viewerId)?.id ?? "",
 			sendEmailNotifications: true,
 			shareAmounts:
 				recordedShares ??
@@ -503,7 +506,7 @@ export function ExpenseForm({
 		});
 	}
 
-	return (
+	const form = (
 		<form
 			className="min-w-0"
 			noValidate
@@ -528,27 +531,7 @@ export function ExpenseForm({
 				autoFocusAmount
 				viewerId={viewerId}
 				expense={expense}
-				notes={
-					!expense && !saved && !draftUnconfirmed ? (
-						<div className="text-ink-muted grid min-w-0 gap-2 pb-2 text-sm">
-							<p>
-								El borrador es privado y puedes guardarlo incompleto. No modifica saldos ni envía
-								correos hasta que lo publiques. Si ya hay una compra parecida, te preguntaremos
-								antes de registrar el gasto.
-							</p>
-							<Button
-								className="justify-self-start"
-								disabled={pending}
-								onClick={() => {
-									if (confirmLeaving()) router.back();
-								}}
-								variant="text"
-							>
-								Cancelar
-							</Button>
-						</div>
-					) : null
-				}
+				notes={deleteAction}
 				disabled={locked}
 				errors={{ ...errors, ...membership }}
 				expenseKinds={expenseKinds}
@@ -580,7 +563,6 @@ export function ExpenseForm({
 				)}
 				presets={presets}
 				presetsDisabled={pending || Boolean(saved)}
-				previousShares={recordedShares}
 				receiptEditorRef={receiptEditor}
 				receiptOriginal={
 					receipt
@@ -656,74 +638,81 @@ export function ExpenseForm({
 						</a>
 					</p>
 				) : null}
-				<div className="flex min-w-0 flex-wrap items-stretch gap-3 md:flex-col-reverse md:gap-2">
-					{(expense || saved || draftUnconfirmed) && (
+				<div className="grid min-w-0 gap-2">
+					<div className="flex min-w-0 flex-wrap items-stretch gap-3 md:flex-col-reverse md:gap-2">
+						{(expense || saved || draftUnconfirmed) && (
+							<Button
+								className="px-4 max-[340px]:px-2"
+								disabled={pending}
+								onClick={() => {
+									if (confirmLeaving()) router.back();
+								}}
+								variant="secondary"
+							>
+								Cancelar
+							</Button>
+						)}
+						{saved?.href ? (
+							<Link
+								className="bg-accent text-accent-foreground inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
+								href={saved.href}
+								rel={saved.another ? "noreferrer" : undefined}
+								target={saved.another ? "_blank" : undefined}
+							>
+								{saved.label}
+								{saved.another ? " en otra pestaña" : ""}
+							</Link>
+						) : null}
+						{expense ? null : (
+							<Button
+								className="px-[18px] max-[340px]:px-2"
+								aria-label={
+									pending && saving === "draft"
+										? "Guardando…"
+										: saved?.another
+											? "Guardar como otro borrador"
+											: "Guardar borrador"
+								}
+								disabled={readingReceipt || (saved?.another ? pending : locked)}
+								onClick={saveAsDraft}
+								variant="secondary"
+							>
+								{pending && saving === "draft" ? (
+									"Guardando…"
+								) : saved?.another ? (
+									"Guardar como otro borrador"
+								) : (
+									<>
+										<span className="md:hidden">Borrador</span>
+										<span className="hidden md:inline">Guardar borrador</span>
+									</>
+								)}
+							</Button>
+						)}
+						{/* Keep the trigger focusable while saving so the review can restore focus. */}
 						<Button
-							className="px-4 max-[340px]:px-2"
-							disabled={pending}
-							onClick={() => {
-								if (confirmLeaving()) router.back();
-							}}
-							variant="secondary"
+							aria-disabled={pending}
+							className="flex-1 px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 max-[340px]:gap-1 max-[340px]:px-1"
+							disabled={!hydrated || leaving || Boolean(saved) || readingReceipt}
+							onClick={trigger.remember}
+							type="submit"
 						>
-							Cancelar
+							<SavingLabel saving={pending && saving === "expense"}>
+								<Check aria-hidden size={18} />
+								{expense ? "Guardar cambios" : "Guardar gasto"}
+							</SavingLabel>
 						</Button>
+						{(receiptProgress ?? receiptUpload.progress) !== null ? (
+							<span className="text-ink-muted self-center text-sm">
+								Subiendo comprobante {receiptProgress ?? receiptUpload.progress}%
+							</span>
+						) : null}
+					</div>
+					{!expense && !saved && !draftUnconfirmed && (
+						<p className="text-ink-muted hidden text-center text-sm md:block">
+							Un borrador no cambia los saldos.
+						</p>
 					)}
-					{saved?.href ? (
-						<Link
-							className="bg-accent text-accent-foreground inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
-							href={saved.href}
-							rel={saved.another ? "noreferrer" : undefined}
-							target={saved.another ? "_blank" : undefined}
-						>
-							{saved.label}
-							{saved.another ? " en otra pestaña" : ""}
-						</Link>
-					) : null}
-					{expense ? null : (
-						<Button
-							className="px-[18px] max-[340px]:px-2"
-							aria-label={
-								pending && saving === "draft"
-									? "Guardando…"
-									: saved?.another
-										? "Guardar como otro borrador"
-										: "Guardar borrador"
-							}
-							disabled={readingReceipt || (saved?.another ? pending : locked)}
-							onClick={saveAsDraft}
-							variant="secondary"
-						>
-							{pending && saving === "draft" ? (
-								"Guardando…"
-							) : saved?.another ? (
-								"Guardar como otro borrador"
-							) : (
-								<>
-									<span className="md:hidden">Borrador</span>
-									<span className="hidden md:inline">Guardar borrador</span>
-								</>
-							)}
-						</Button>
-					)}
-					{/* Keep the trigger focusable while saving so the review can restore focus. */}
-					<Button
-						aria-disabled={pending}
-						className="flex-1 px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 max-[340px]:gap-1 max-[340px]:px-1"
-						disabled={!hydrated || leaving || Boolean(saved) || readingReceipt}
-						onClick={trigger.remember}
-						type="submit"
-					>
-						<SavingLabel saving={pending && saving === "expense"}>
-							<Check aria-hidden size={18} />
-							{expense ? "Guardar cambios" : "Guardar gasto"}
-						</SavingLabel>
-					</Button>
-					{(receiptProgress ?? receiptUpload.progress) !== null ? (
-						<span className="text-ink-muted self-center text-sm">
-							Subiendo comprobante {receiptProgress ?? receiptUpload.progress}%
-						</span>
-					) : null}
 				</div>
 			</ExpenseFields>
 			<ReviewTaps value={trigger.lastTap}>
@@ -769,5 +758,20 @@ export function ExpenseForm({
 				)}
 			</ReviewTaps>
 		</form>
+	);
+	if (expense) return form;
+	function back() {
+		if (pending || !confirmLeaving()) return;
+		if (window.history.length > 1) router.back();
+		else router.push("/expenses");
+	}
+	return (
+		<Page
+			task
+			title="Agregar gasto"
+			back={hydrated ? { label: "Volver", onClick: back } : { label: "Volver", href: "/expenses" }}
+		>
+			{form}
+		</Page>
 	);
 }

@@ -10,7 +10,8 @@ import { cn } from "@/lib/util/cn";
 
 interface PeoplePickerProps {
 	/** Without a default, this is the whole expense's own list. */
-	defaultNames?: string;
+	defaultIds?: string[];
+	viewerId?: string;
 	mixed?: boolean;
 	single?: boolean;
 	lockedId?: string;
@@ -22,7 +23,8 @@ interface PeoplePickerProps {
 }
 
 export function PeoplePicker({
-	defaultNames,
+	defaultIds,
+	viewerId,
 	mixed,
 	single,
 	lockedId,
@@ -37,19 +39,22 @@ export function PeoplePicker({
 	const undecided = mixed && !choice;
 	const people = choice ? choice.people : value;
 	const everyone = !undecided && people === undefined;
-	const count = people?.length ?? 0;
+	const checkedIds = undecided ? [] : (people ?? defaultIds ?? []);
+	const count = checkedIds.length;
+	const emptyLine = !!defaultIds && !!choice && !count;
 	function confirm() {
+		if (emptyLine) return;
 		if (choice) onConfirm(choice.people);
 		else onCancel();
 	}
 	function toggle(person: string, checked: boolean) {
-		const current = undecided ? [] : (people ?? []);
+		const current = checkedIds;
 		const next = single
 			? [person]
 			: checked
 				? [...current, person]
 				: current.filter((key) => key !== person);
-		setChoice({ people: next.length || defaultNames === undefined ? next : undefined });
+		setChoice({ people: next });
 	}
 
 	return (
@@ -59,7 +64,7 @@ export function PeoplePicker({
 			title={title}
 			onClose={onCancel}
 			actions={
-				<Button className="md:w-full" onClick={confirm}>
+				<Button disabled={emptyLine} onClick={confirm}>
 					Listo
 				</Button>
 			}
@@ -81,18 +86,16 @@ export function PeoplePicker({
 						>
 							{undecided
 								? "Ahora tienen personas distintas. Elige para todas."
-								: everyone
-									? defaultNames
-									: count === 1
-										? "1 persona elegida"
-										: `${count} personas elegidas`}
+								: count === 1
+									? "1 persona elegida"
+									: `${count} personas elegidas`}
 						</p>
 						<Button
 							variant="text"
 							aria-pressed={everyone}
 							onClick={() =>
 								setChoice({
-									people: defaultNames === undefined ? participants.map((p) => p.id) : undefined,
+									people: defaultIds === undefined ? participants.map((p) => p.id) : undefined,
 								})
 							}
 						>
@@ -102,7 +105,7 @@ export function PeoplePicker({
 				)}
 				<div className="border-line divide-line divide-y border-y">
 					{participants.map(({ id: person, name }, index) => {
-						const selected = !undecided && Boolean(people?.includes(person));
+						const selected = checkedIds.includes(person);
 						return (
 							<label
 								key={person}
@@ -131,7 +134,10 @@ export function PeoplePicker({
 									)}
 								</span>
 								<Avatar participantId={person} name={name} size={40} />
-								<span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+								<span className="min-w-0 [overflow-wrap:anywhere]">
+									{name}
+									{person === viewerId ? " (tú)" : ""}
+								</span>
 							</label>
 						);
 					})}

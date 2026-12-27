@@ -51,10 +51,12 @@ function ImpactSkeleton({ people }: { people: ExpenseFacts["people"] }) {
 }
 
 export function DeleteExpenseButton({
+	quiet = false,
 	expenseId,
 	householdName,
 	initial,
 }: {
+	quiet?: boolean;
 	expenseId: string;
 	householdName: string;
 	initial: Pick<ExpenseDeletionReview, "before" | "version">;
@@ -150,11 +152,12 @@ export function DeleteExpenseButton({
 					trigger.remember(event);
 					start();
 				}}
-				variant="secondary"
+				variant={quiet ? "text" : "secondary"}
+				className={quiet ? "text-danger justify-self-start" : undefined}
 				size="sm"
 				aria-label="Eliminar gasto"
 			>
-				<Trash2 aria-hidden size={17} /> Eliminar
+				<Trash2 aria-hidden size={17} /> {quiet ? "Eliminar gasto" : "Eliminar"}
 			</Button>
 			<Dialog
 				actions={
