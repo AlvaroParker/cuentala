@@ -41,7 +41,7 @@ function IconPicker({ error, disabled, onChange, value }: IconPickerProps) {
 					return (
 						<label
 							className={cn(
-								"has-focus-visible:outline-danger relative grid size-13 cursor-pointer place-items-center rounded-full has-focus-visible:outline-3 has-focus-visible:outline-offset-3",
+								"has-focus-visible:outline-danger relative grid size-[52px] cursor-pointer place-items-center rounded-full has-focus-visible:outline-3 has-focus-visible:outline-offset-3",
 								selected ? "bg-ink text-surface" : "bg-paper-strong hover:bg-blush",
 							)}
 							key={option.iconKey}
@@ -148,18 +148,23 @@ export function ExpenseKindManagement({ initialKinds }: ExpenseKindManagementPro
 			)}
 			<ul
 				aria-label={`${kinds.length} categorías`}
-				className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-x-9"
+				className="grid grid-cols-[repeat(auto-fill,minmax(min(16.25rem,100%),1fr))] gap-x-9"
 			>
 				{kinds.map((kind) => (
-					<li className="border-line flex min-w-0 items-center gap-3 border-b py-2.5" key={kind.id}>
+					<li
+						className="border-line @container/category flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b py-2.5"
+						key={kind.id}
+					>
 						<span className="bg-paper-strong grid size-[42px] shrink-0 place-items-center rounded-full">
 							<ExpenseKindIcon iconKey={kind.iconKey} aria-hidden size={20} />
 						</span>
-						<h2 className="min-w-0 flex-1 font-bold">{kind.name}</h2>
+						<h2 className="min-w-0 flex-1 font-bold @max-[15rem]/category:order-last @max-[15rem]/category:basis-full">
+							{kind.name}
+						</h2>
 						<Button
 							aria-label={`Editar ${kind.name}`}
 							variant="ghost"
-							className="size-11 shrink-0 p-0"
+							className="ml-auto size-11 shrink-0 p-0"
 							size="sm"
 							onClick={() => open(kind)}
 						>

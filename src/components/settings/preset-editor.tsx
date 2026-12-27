@@ -362,7 +362,7 @@ export function PresetEditor({
 						/>
 						<p className="text-ink-muted mt-2 text-sm">{hints[method]}</p>
 					</div>
-					<fieldset aria-describedby="preset-total" className="min-w-0">
+					<fieldset aria-describedby="preset-total" className="@container/parts min-w-0">
 						<legend className="sr-only">Participantes</legend>
 						{gone.length ? (
 							<p className="text-danger mb-2 text-sm leading-5 [overflow-wrap:anywhere]">
@@ -393,8 +393,8 @@ export function PresetEditor({
 									className={cn(
 										"border-line grid min-w-0 items-center gap-x-3 border-t py-2.5 last:border-b",
 										method === "fixed"
-											? "sm:grid-cols-[minmax(0,1fr)_16rem]"
-											: method !== "equal" && "min-[341px]:grid-cols-[minmax(0,1fr)_120px]",
+											? "@[30rem]/parts:grid-cols-[minmax(0,1fr)_16rem]"
+											: method !== "equal" && "@[19rem]/parts:grid-cols-[minmax(0,1fr)_7.5rem]",
 									)}
 								>
 									<label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 font-bold [overflow-wrap:anywhere]">

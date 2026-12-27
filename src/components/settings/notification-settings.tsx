@@ -191,7 +191,7 @@ function ChoiceFields({ disabled, id, onChange, value }: ChoiceFieldsProps) {
 					/>
 				))}
 			</fieldset>
-			<div className="grid min-w-0 gap-3 min-[341px]:grid-cols-2">
+			<div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
 				<SelectField
 					className={DISABLED_SELECT}
 					disabled={disabled}

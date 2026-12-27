@@ -174,7 +174,7 @@ export function ParticipantBankAccountDialog({
 						name="bankName"
 						required
 					/>
-					<div className="grid gap-3 min-[341px]:grid-cols-2">
+					<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
 						<SelectField
 							defaultValue={account?.accountType ?? BANK_ACCOUNT_TYPES[0]}
 							error={fieldErrors.accountType?.[0]}

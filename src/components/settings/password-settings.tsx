@@ -126,7 +126,7 @@ export function PasswordSettings({ remembered, username }: PasswordSettingsProps
 					required
 					type="password"
 				/>
-				<div className="grid gap-3 min-[341px]:grid-cols-2">
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
 					<Field
 						autoComplete="new-password"
 						disabled={!hydrated || pending}

@@ -55,7 +55,7 @@ export function ProfileSettings({ displayName, username }: ProfileSettingsProps)
 			<SectionHeading id="profile-settings-title">Tus datos</SectionHeading>
 			<p className="text-ink-muted mt-1">Se ven en todas tus casas. Solo tú puedes cambiarlos.</p>
 			<form className="mt-3.5 grid gap-3.5" ref={formRef} noValidate onSubmit={submit}>
-				<div className="grid gap-3 min-[341px]:grid-cols-2">
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
 					<Field
 						autoComplete="name"
 						defaultValue={displayName}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Page } from "@/components/layout/page";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RowList } from "@/components/ui/list-row";
 import { PresetSplit } from "@/components/settings/preset-split";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -180,19 +181,24 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 		});
 	}
 
+	const createAction = (
+		<Button className="max-md:w-full" onClick={() => show({})} disabled={pending}>
+			<Plus aria-hidden size={19} />
+			Nueva división
+		</Button>
+	);
 	return (
 		<div className="min-w-0 [overflow-wrap:anywhere]">
 			<div hidden={open && !editor?.deleting}>
 				<Page
 					title="Divisiones guardadas"
-					description="Para no repartir a mano cada vez. Toda la casa puede usarlas. Cambiarlas no modifica gastos anteriores."
-					back={{ href: "/settings", label: "Volver" }}
-					actions={
-						<Button className="max-md:w-full" onClick={() => show({})} disabled={pending}>
-							<Plus size={19} aria-hidden />
-							Nueva división
-						</Button>
+					description={
+						catalog.presets.length
+							? "Para no repartir a mano cada vez. Toda la casa puede usarlas. Cambiarlas no modifica gastos anteriores."
+							: undefined
 					}
+					back={{ href: "/settings", label: "Volver" }}
+					actions={catalog.presets.length ? createAction : null}
 				>
 					<p
 						className="text-positive-strong text-sm outline-none"
@@ -203,10 +209,11 @@ export function PresetManagement({ catalog: loaded, kinds }: ManagementProps) {
 						{status}
 					</p>
 					{!catalog.presets.length ? (
-						<p className="border-line text-ink-muted mt-6 border-t pt-6 text-sm leading-6 text-pretty">
-							Aún no hay divisiones. Guarda un grupo para repartir gastos en partes iguales, por
-							porcentaje, por peso relativo o con montos fijos.
-						</p>
+						<EmptyState
+							title="Aún no hay divisiones guardadas."
+							description="Guarda un reparto para volver a usarlo al agregar un gasto."
+							action={createAction}
+						/>
 					) : null}
 					<RowList className="empty:hidden">
 						{catalog.presets.map((preset) => {
