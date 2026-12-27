@@ -260,7 +260,7 @@ export function Dialog({
 							<h2
 								data-dialog-initial-focus={focusTitle || undefined}
 								tabIndex={focusTitle ? -1 : undefined}
-								className="font-display text-ink pt-1.5 text-[1.625rem] leading-[1.08] md:text-[1.75rem]"
+								className="font-display text-ink pt-1.5 text-[min(1.625rem,11vw)] leading-[1.08] wrap-break-word md:text-[1.75rem]"
 								id={titleId}
 							>
 								{title}

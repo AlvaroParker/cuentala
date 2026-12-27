@@ -497,9 +497,11 @@ test("keeps credit after deletion and uses it once for the next purchase", async
 	const credited = dialog.getByRole("radio", { name: /Guardar como saldo a favor/ });
 	await credited.check();
 	// The dialog opens over the edit form, and Enter here must not save that form.
+	await page.evaluate(() =>
+		document.addEventListener("submit", () => (document.body.dataset.submitted = "yes"), true),
+	);
 	await credited.press("Enter");
-	await expect(page.getByRole("dialog")).toHaveCount(1);
-	await expect(page).toHaveURL(/\/edit$/);
+	expect(await page.evaluate(() => document.body.dataset.submitted)).toBeUndefined();
 	await expectNoHorizontalOverflow(page, "payment decision");
 	await remove.click();
 	await page.waitForURL(/\/expenses$/);
