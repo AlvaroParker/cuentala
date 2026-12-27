@@ -79,18 +79,18 @@ test("shows every newer file before replacing it", async ({ page }) => {
 
 	await page.getByRole("link", { name: "Editar" }).click();
 	await page
-		.getByLabel("Comprobante (opcional)")
+		.getByLabel("Boleta (opcional)")
 		.setInputFiles({ buffer: pdf, mimeType: "application/pdf", name: "mio.pdf" });
 	await attachElsewhere("de-camila.pdf");
 	const save = page.getByRole("button", { name: "Guardar cambios" });
 	await save.click();
-	const dialog = page.getByRole("dialog", { name: "El comprobante cambió" });
+	const dialog = page.getByRole("dialog", { name: "La boleta cambió" });
 	await expect(dialog.getByText("de-camila.pdf")).toBeVisible();
 	await checkDialog(page, "changed receipt");
 
 	// Another file arrives after the review, so agreeing to lose the first one is not enough.
 	await attachElsewhere("de-trinidad.pdf");
-	await dialog.getByRole("button", { name: "Reemplazar comprobante" }).click();
+	await dialog.getByRole("button", { name: "Reemplazar boleta" }).click();
 	await expect(dialog.getByText("de-trinidad.pdf")).toBeVisible();
 	// A second Enter must not replace a different file before its details have been reviewed.
 	await expect(dialog.getByRole("group", { name: /Revisa los dos archivos/ })).toBeFocused();

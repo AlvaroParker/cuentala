@@ -100,7 +100,7 @@ export function DraftReceipt({
 				disabled={disabled || saving !== null || confirming !== null}
 				onReadingChange={onReadingChange}
 				hint={`JPG, PNG, WebP o PDF · máximo 10 MB. Se guarda de inmediato${shared ? " para toda la casa" : ""}, sin esperar al resto del borrador.`}
-				label="Comprobante (opcional)"
+				label="Boleta (opcional)"
 				onChange={start}
 			/>
 			{receipt ? (
@@ -124,7 +124,7 @@ export function DraftReceipt({
 						}}
 						variant="text"
 					>
-						<Trash2 aria-hidden size={16} /> Quitar comprobante
+						<Trash2 aria-hidden size={16} /> Quitar boleta
 					</Button>
 				</div>
 			) : null}
@@ -132,7 +132,7 @@ export function DraftReceipt({
 				<p className="text-ink-muted" role="status">
 					{saving ? (
 						<>
-							{saving.file ? `Subiendo «${saving.file.name}»…` : "Quitando comprobante…"}
+							{saving.file ? `Subiendo «${saving.file.name}»…` : "Quitando boleta…"}
 							{saving.file ? (
 								<span aria-hidden className="tabular-nums">
 									{" "}
@@ -160,7 +160,7 @@ export function DraftReceipt({
 				}, aunque no guardes lo demás. No se puede deshacer.`}
 				onClose={() => setConfirming(null)}
 				open={confirming !== null}
-				title={replacement ? "¿Reemplazar el comprobante?" : "¿Quitar el comprobante?"}
+				title={replacement ? "¿Reemplazar la boleta?" : "¿Quitar la boleta?"}
 			>
 				<dl className="border-line divide-line mb-5 divide-y border-y text-sm">
 					<div className="grid gap-0.5 py-3">
@@ -176,7 +176,7 @@ export function DraftReceipt({
 				</dl>
 				<div className="flex flex-col-reverse gap-2.5 md:flex-row md:justify-end">
 					<Button onClick={() => setConfirming(null)} variant="secondary">
-						{replacement ? "Conservar el actual" : "Conservar comprobante"}
+						{replacement ? "Conservar la actual" : "Conservar boleta"}
 					</Button>
 					<Button
 						onPointerDown={gesture.onPointerDown}

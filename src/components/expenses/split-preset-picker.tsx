@@ -419,7 +419,7 @@ export function SplitPresetPicker({
 							</p>
 							<p className="text-ink-muted leading-5 text-pretty">
 								{openAccount
-									? `Con «${selected.name}», la cuenta abierta pasará a montos específicos. Las demás personas ya no podrán ajustar su parte.`
+									? `Con «${selected.name}», la cuenta abierta pasará a montos distintos. Las demás personas ya no podrán ajustar su parte.`
 									: `«${selected.name}» reemplazará las personas y los montos del formulario.`}
 								{clearPayments ? (
 									<strong className="text-ink"> Se desmarcarán los reembolsos iniciales.</strong>

@@ -675,12 +675,12 @@ export function useExpenseFields(
 		if (!linesLost && !discountLost && !pasteLost) return true;
 		const question = linesLost
 			? pasteLost
-				? "Al guardar esta división se quitarán las líneas, sus asignaciones y el texto pegado que no agregaste. El comprobante se conserva. ¿Quieres guardar sin ellos?"
-				: "Al guardar esta división se quitarán las líneas y sus asignaciones. El comprobante se conserva. ¿Quieres guardar sin las líneas?"
+				? "Al guardar esta división se quitarán las líneas, sus asignaciones y el texto pegado que no agregaste. La boleta se conserva. ¿Quieres guardar sin ellos?"
+				: "Al guardar esta división se quitarán las líneas y sus asignaciones. La boleta se conserva. ¿Quieres guardar sin las líneas?"
 			: discountLost
 				? pasteLost
-					? "Al guardar esta división se quitarán el descuento de la boleta y el texto pegado que no agregaste. El comprobante se conserva. ¿Quieres guardar sin ellos?"
-					: "Al guardar esta división se quitará el descuento de la boleta. El comprobante se conserva. ¿Quieres guardar sin el descuento?"
+					? "Al guardar esta división se quitarán el descuento de la boleta y el texto pegado que no agregaste. La boleta se conserva. ¿Quieres guardar sin ellos?"
+					: "Al guardar esta división se quitará el descuento de la boleta. La boleta se conserva. ¿Quieres guardar sin el descuento?"
 				: "El texto pegado que no agregaste se perderá al guardar esta división. ¿Quieres guardar sin ese texto?";
 		if (window.confirm(question)) return true;
 		if (pasteLost) {

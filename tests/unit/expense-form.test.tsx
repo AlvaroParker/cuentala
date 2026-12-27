@@ -1280,11 +1280,11 @@ describe("expense form with receipt lines", () => {
 			submit.focus();
 			await user.keyboard("{Enter}");
 
-			const dialog = await screen.findByRole("dialog", { name: "El comprobante cambió" });
+			const dialog = await screen.findByRole("dialog", { name: "La boleta cambió" });
 			expect(dialog).toHaveTextContent("de-camila.pdf");
 			expect(uploadReceipt).not.toHaveBeenCalled();
 			vi.mocked(uploadReceipt).mockResolvedValueOnce(Ok(expense));
-			await user.click(within(dialog).getByRole("button", { name: "Reemplazar comprobante" }));
+			await user.click(within(dialog).getByRole("button", { name: "Reemplazar boleta" }));
 			await waitFor(() =>
 				expect(uploadReceipt).toHaveBeenCalledWith(expense.id, file, newer, expect.any(Function)),
 			);
@@ -1311,7 +1311,7 @@ describe("expense form with receipt lines", () => {
 			const submit = screen.getByRole("button", { name: "Guardar cambios" });
 			submit.focus();
 			await user.keyboard("{Enter}");
-			await user.click(await screen.findByRole("button", { name: "Reemplazar comprobante" }));
+			await user.click(await screen.findByRole("button", { name: "Reemplazar boleta" }));
 			await user.click(await screen.findByRole("button", { name: "No adjuntar" }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 			submit.focus();
@@ -1336,9 +1336,9 @@ describe("expense form with receipt lines", () => {
 			(await screen.findByRole("button", { name: "Guardar cambios" })).focus();
 			await user.keyboard("{Enter}");
 			expect(uploadReceipt).not.toHaveBeenCalled();
-			const dialog = await screen.findByRole("dialog", { name: "¿Adjuntar el comprobante?" });
+			const dialog = await screen.findByRole("dialog", { name: "¿Adjuntar la boleta?" });
 			expect(dialog).toHaveTextContent("boleta.pdf");
-			await user.click(within(dialog).getByRole("button", { name: "Adjuntar comprobante" }));
+			await user.click(within(dialog).getByRole("button", { name: "Adjuntar boleta" }));
 			expect(uploadReceipt).toHaveBeenCalledExactlyOnceWith(
 				expense.id,
 				file,
@@ -1358,22 +1358,20 @@ describe("expense form with receipt lines", () => {
 			await screen.findByText(/No pudimos confirmar si los cambios/);
 			(await screen.findByRole("button", { name: "Guardar cambios" })).focus();
 			await user.keyboard("{Enter}");
-			const dialog = within(
-				await screen.findByRole("dialog", { name: "¿Adjuntar el comprobante?" }),
-			);
+			const dialog = within(await screen.findByRole("dialog", { name: "¿Adjuntar la boleta?" }));
 			vi.mocked(uploadReceipt)
 				.mockResolvedValueOnce(Err({ code: "NETWORK_ERROR", message: "Sin respuesta." }))
 				.mockResolvedValueOnce(
 					Err({ code: "RECEIPT_NOT_SAVED", message: "No se guardó.", httpStatus: 503 }),
 				);
-			await user.click(dialog.getByRole("button", { name: "Adjuntar comprobante" }));
-			await dialog.findByText(/No pudimos confirmar si el comprobante/);
-			(await dialog.findByRole("button", { name: "Adjuntar comprobante" })).focus();
+			await user.click(dialog.getByRole("button", { name: "Adjuntar boleta" }));
+			await dialog.findByText(/No pudimos confirmar si la boleta/);
+			(await dialog.findByRole("button", { name: "Adjuntar boleta" })).focus();
 			await user.keyboard("{Enter}");
 			expect(uploadReceipt).toHaveBeenCalledTimes(2);
 			await user.keyboard("{Escape}");
 			expect(await screen.findByRole("alert")).toHaveTextContent(
-				"No pudimos confirmar si el comprobante se subió",
+				"No pudimos confirmar si la boleta se subió",
 			);
 		});
 
@@ -1397,9 +1395,9 @@ describe("expense form with receipt lines", () => {
 			expect(confirm.getByText(/intento anterior/i)).toBeVisible();
 			(await confirm.findByRole("button", { name: "Volver a revisar" })).focus();
 			await user.keyboard("{Enter}");
-			expect(
-				await screen.findByRole("dialog", { name: "El comprobante cambió" }),
-			).toHaveTextContent("de-camila.pdf");
+			expect(await screen.findByRole("dialog", { name: "La boleta cambió" })).toHaveTextContent(
+				"de-camila.pdf",
+			);
 			expect(request.mock.calls.filter(([, init]) => init.method === "PATCH")).toHaveLength(1);
 			expect(uploadReceipt).not.toHaveBeenCalled();
 		});
@@ -1419,7 +1417,7 @@ describe("expense form with receipt lines", () => {
 				within(review).getByRole("button", { name: "Guardar y reemplazar archivo" }),
 			);
 
-			const dialog = await screen.findByRole("dialog", { name: "El comprobante cambió" });
+			const dialog = await screen.findByRole("dialog", { name: "La boleta cambió" });
 			expect(uploadReceipt).toHaveBeenCalledExactlyOnceWith(
 				expense.id,
 				file,
@@ -1427,11 +1425,11 @@ describe("expense form with receipt lines", () => {
 				expect.any(Function),
 			);
 			// The last action is at the same spot in both bottom sheets.
-			fireEvent.click(within(dialog).getByRole("button", { name: "Reemplazar comprobante" }), {
+			fireEvent.click(within(dialog).getByRole("button", { name: "Reemplazar boleta" }), {
 				detail: 1,
 			});
 			expect(uploadReceipt).toHaveBeenCalledOnce();
-			await user.click(within(dialog).getByRole("button", { name: "Conservar el actual" }));
+			await user.click(within(dialog).getByRole("button", { name: "Conservar la actual" }));
 			expect(screen.getByRole("alert")).toHaveTextContent(
 				"El gasto se guardó. Conserva la boleta «de-camila.pdf» y no subimos «boleta.pdf».",
 			);

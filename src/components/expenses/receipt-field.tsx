@@ -45,15 +45,15 @@ export function ReceiptField({
 				compact
 				accept={RECEIPT_CONTENT_TYPES}
 				chooseLabel={
-					progress !== null ? `Subiendo ${progress}%` : receipt ? "Cambiar" : "Subir comprobante"
+					progress !== null ? `Subiendo ${progress}%` : receipt ? "Cambiar" : "Adjuntar boleta"
 				}
 				disabled={progress !== null}
 				hint="JPG, PNG, WebP o PDF · máximo 10 MB"
-				label="Comprobante"
+				label="Boleta"
 				onChange={(file) => void select(file)}
 			/>
 			<p aria-live="polite" className="sr-only" role="status">
-				{progress !== null ? `Subiendo comprobante: ${progress}%` : ""}
+				{progress !== null ? `Subiendo boleta: ${progress}%` : ""}
 			</p>
 			{error && !upload.dialog.question ? (
 				<p className="text-danger mt-2 text-sm" role="alert">

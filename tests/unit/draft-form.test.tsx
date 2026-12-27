@@ -175,12 +175,12 @@ describe("editing a stored draft", () => {
 			} as unknown as ClipboardItem,
 		]);
 		await user.click(screen.getByRole("button", { name: "Pegar imagen" }));
-		await user.click(screen.getByRole("button", { name: "Quitar comprobante" }));
-		const removal = () => screen.getByRole("dialog", { name: "¿Quitar el comprobante?" });
+		await user.click(screen.getByRole("button", { name: "Quitar boleta" }));
+		const removal = () => screen.getByRole("dialog", { name: "¿Quitar la boleta?" });
 		expect(removal()).toBeVisible();
 		await act(async () => image.resolve(new Blob(["image"], { type: "image/png" })));
 		expect(removal()).toBeVisible();
-		await user.click(within(removal()).getByRole("button", { name: "Conservar comprobante" }));
+		await user.click(within(removal()).getByRole("button", { name: "Conservar boleta" }));
 		expect(screen.getByRole("button", { name: "Pegar imagen" })).toBeEnabled();
 	});
 
@@ -543,7 +543,7 @@ describe("editing a stored draft", () => {
 		vi.stubGlobal("fetch", async () =>
 			Response.json({ code: "DRAFT_VERSION_CONFLICT", draft: saved, message: "" }, { status: 409 }),
 		);
-		await user.click(screen.getByRole("button", { name: "Quitar comprobante" }));
+		await user.click(screen.getByRole("button", { name: "Quitar boleta" }));
 		screen.getByRole("button", { name: "Quitar" }).focus();
 		await user.keyboard("{Enter}");
 		await screen.findByText(/Se guardó la edición anterior/);
@@ -1071,7 +1071,7 @@ describe("editing a stored draft", () => {
 			await screen.findByRole("alert");
 			const reply = Promise.withResolvers<Response>();
 			vi.stubGlobal("fetch", () => reply.promise);
-			await user.click(screen.getByRole("button", { name: "Quitar comprobante" }));
+			await user.click(screen.getByRole("button", { name: "Quitar boleta" }));
 			screen.getByRole("button", { name: "Quitar" }).focus();
 			await user.keyboard("{Enter}");
 			cleanup();
@@ -2497,7 +2497,7 @@ describe("editing a stored draft", () => {
 						{ status: 409 },
 					),
 				);
-				await user.click(screen.getByRole("button", { name: "Quitar comprobante" }));
+				await user.click(screen.getByRole("button", { name: "Quitar boleta" }));
 				screen.getByRole("button", { name: "Quitar" }).focus();
 				await user.keyboard("{Enter}");
 				await screen.findByText(/Se guardó la edición anterior/);

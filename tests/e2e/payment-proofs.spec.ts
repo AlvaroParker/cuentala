@@ -34,7 +34,7 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 		},
 		{ times: 1 },
 	);
-	await page.getByLabel("Comprobante", { exact: true }).setInputFiles({
+	await page.getByLabel("Boleta", { exact: true }).setInputFiles({
 		buffer: Buffer.from(PNG_BYTES),
 		mimeType: "image/png",
 		name: "compra.png",

@@ -24,7 +24,8 @@ import type { Participant } from "@/lib/types/participant";
 import { productPart } from "@/lib/types/product";
 import { sameLineContent } from "@/lib/util/draft-lines";
 import { draftShares } from "@/lib/util/expense-shares";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney } from "@/lib/util/format";
 import { comparableName, participantNames } from "@/lib/util/participant-names";
 import { describeProduct } from "@/lib/util/product-measure";
 import {
@@ -79,15 +80,15 @@ function describer(
 		if (itemization) {
 			const { discountMinor, items } = itemization;
 			if (itemizationProblem(itemization))
-				return `Boleta sin terminar con ${items.length} ${items.length === 1 ? "línea" : "líneas"}`;
+				return `Por productos · Boleta sin terminar con ${items.length} ${items.length === 1 ? "línea" : "líneas"}`;
 			const total = items.reduce((sum, item) => sum + BigInt(item.netAmountMinor ?? 0), 0n);
-			return `Boleta con ${items.length} ${items.length === 1 ? "línea" : "líneas"} por ${formatMoney(total - BigInt(discountMinor ?? 0))}`;
+			return `Por productos · Boleta con ${items.length} ${items.length === 1 ? "línea" : "líneas"} por ${formatMoney(total - BigInt(discountMinor ?? 0))}`;
 		}
 		if (splitMode === "equal") return "Partes iguales";
 		const amounts = shareAllocations
 			.map((share) => `${people([share.participantId])} ${formatMoney(share.shareAmountMinor)}`)
 			.join(", ");
-		return `${splitMode === "open" ? "Cuenta abierta" : "Montos específicos"}: ${amounts || "sin montos"}`;
+		return `${splitMode === "open" ? "Cuenta abierta" : "Montos distintos"}: ${amounts || "sin montos"}`;
 	}
 
 	const priceOf = (item: DraftItem) => {
@@ -212,7 +213,7 @@ function describer(
 			case "expenseDate":
 				if (!content.expenseDate) return "Sin fecha";
 				return ExpenseDateSchema.safeParse(content.expenseDate).success
-					? formatExpenseDate(content.expenseDate)
+					? shortDate(content.expenseDate)
 					: `${content.expenseDate} (fecha no válida)`;
 			case "initialPaidParticipantIds":
 				return paid(content);
@@ -477,7 +478,7 @@ export function DraftConflict({
 		...onlyTheirs.flatMap((group) => describe(group, theirs, mine)),
 		...(sameReceipt(latest, base)
 			? []
-			: [{ label: "Comprobante", value: latest.receipt?.filename ?? "Sin comprobante" }]),
+			: [{ label: "Boleta", value: latest.receipt?.filename ?? "Sin boleta" }]),
 		...(latest.visibility === base.visibility
 			? []
 			: [

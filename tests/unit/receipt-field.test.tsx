@@ -38,7 +38,7 @@ describe("ReceiptField", () => {
 		const user = userEvent.setup();
 		const { container } = render(<ReceiptField expenseId="expense-1" receipt={null} />);
 		const input = container.querySelector<HTMLInputElement>('input[type="file"]');
-		const button = screen.getByRole("button", { name: "Subir comprobante" });
+		const button = screen.getByRole("button", { name: "Adjuntar boleta" });
 
 		expect(input).not.toBeNull();
 		expect(input).toHaveAttribute("aria-hidden", "true");
@@ -57,7 +57,7 @@ describe("ReceiptField", () => {
 			"aria-busy",
 			"true",
 		);
-		expect(screen.getByRole("status")).toHaveTextContent("Subiendo comprobante: 37%");
+		expect(screen.getByRole("status")).toHaveTextContent("Subiendo boleta: 37%");
 	});
 
 	it("replaces a file only after asking, and says when it cannot tell whether it did", async () => {
@@ -69,13 +69,13 @@ describe("ReceiptField", () => {
 		const user = userEvent.setup();
 		const { container } = render(<ReceiptField expenseId="expense-1" receipt={receipt} />);
 		await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
-		const dialog = await screen.findByRole("dialog", { name: "¿Reemplazar el comprobante?" });
+		const dialog = await screen.findByRole("dialog", { name: "¿Reemplazar la boleta?" });
 		expect(dialog).toHaveTextContent("original.pdf");
 		expect(mocks.uploadReceipt).not.toHaveBeenCalled();
 
-		await user.click(screen.getByRole("button", { name: "Reemplazar comprobante" }));
+		await user.click(screen.getByRole("button", { name: "Reemplazar boleta" }));
 		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"No pudimos confirmar si el comprobante se subió.",
+			"No pudimos confirmar si la boleta se subió.",
 		);
 		expect(mocks.uploadReceipt).toHaveBeenCalledExactlyOnceWith(
 			"expense-1",
@@ -97,7 +97,7 @@ describe("ReceiptField", () => {
 		const user = userEvent.setup();
 		const { container } = render(<ReceiptField expenseId="expense-1" receipt={receipt} />);
 		await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
-		const confirm = () => screen.getByRole("button", { name: "Reemplazar comprobante" });
+		const confirm = () => screen.getByRole("button", { name: "Reemplazar boleta" });
 		// Two taps at the same position can both have a click count of one.
 		fireEvent.click(confirm(), { detail: 1 });
 		await screen.findByText("otra.pdf");
@@ -112,7 +112,7 @@ describe("ReceiptField", () => {
 			newer,
 			expect.any(Function),
 		);
-		await screen.findByText(/No pudimos confirmar si el comprobante se subió/);
+		await screen.findByText(/No pudimos confirmar si la boleta se subió/);
 		confirm().focus();
 		await user.keyboard("{Enter}");
 		expect(screen.getByRole("dialog")).not.toHaveTextContent("Todavía no lo reemplazamos");
@@ -135,7 +135,7 @@ describe("ReceiptField", () => {
 
 	it.each([
 		[new File(["gif"], "imagen.gif", { type: "image/gif" }), "Usa un archivo JPG"],
-		[new File([], "vacio.png", { type: "image/png" }), "El comprobante está vacío"],
+		[new File([], "vacio.png", { type: "image/png" }), "La boleta está vacía"],
 		[
 			new File([new Uint8Array(10 * 1024 * 1024 + 1)], "grande.png", { type: "image/png" }),
 			"no puede superar 10 MB",

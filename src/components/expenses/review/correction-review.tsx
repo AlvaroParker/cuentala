@@ -269,7 +269,7 @@ function ReviewedCorrection({
 							? "Algunos de estos cambios pueden ser de tu intento anterior, que no pudimos confirmar."
 							: "Tu corrección todavía no se guarda."}{" "}
 					{comparison.attemptedReceipt && review.before.receiptLines
-						? "En cada producto verás primero lo que intentaste guardar y luego lo que encontramos en el recibo."
+						? "En cada producto verás primero lo que intentaste guardar y luego lo que encontramos en la boleta."
 						: "Abajo ves cómo quedaría sobre la última versión que revisaste."}
 				</StaleNotice>
 			) : rechecked && !recheck ? (
@@ -314,7 +314,7 @@ function ReviewedCorrection({
 			{file ? (
 				<section aria-labelledby="receipt-title" className="min-w-0">
 					<h3 className="mb-1 font-semibold" id="receipt-title">
-						{review.attachment ? "Reemplazas el comprobante" : "Adjuntas un comprobante"}
+						{review.attachment ? "Reemplazas la boleta" : "Adjuntas una boleta"}
 					</h3>
 					{review.attachment ? (
 						<ReceiptReplacement current={review.attachment} expenseId={expenseId} file={file} />

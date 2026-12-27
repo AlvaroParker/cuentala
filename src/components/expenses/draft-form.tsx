@@ -723,17 +723,17 @@ function DraftForm({
 			if (decisions) {
 				acknowledge(error.draft, decisions);
 				router.refresh();
-				return "Se guardó la edición anterior. Vuelve a intentar el cambio de comprobante.";
+				return "Se guardó la edición anterior. Vuelve a intentar el cambio de boleta.";
 			}
 			setComparison({ latest: error.draft, edit: unanswered, members: participants });
 			// It may be this same change, from an attempt that landed without an answer. A name and a
 			// size cannot prove it, so the person looks at the stored file before deciding.
 			if (!sameReceipt(error.draft, confirmed)) {
-				setConflictNote("El comprobante guardado es otro. Revísalo antes de volver a cambiarlo.");
-				return "El comprobante guardado ya había cambiado.";
+				setConflictNote("La boleta guardada es otra. Revísala antes de volver a cambiarla.");
+				return "La boleta guardada ya había cambiado.";
 			}
-			setConflictNote("Revisa el comprobante guardado antes de volver a intentarlo.");
-			return "No pudimos confirmar el cambio de comprobante.";
+			setConflictNote("Revisa la boleta guardada antes de volver a intentarlo.");
+			return "No pudimos confirmar el cambio de boleta.";
 		}
 		if (isClosed(error)) setFailure(error);
 		return error.errors?.receipt?.[0] ?? error.message;

@@ -12,7 +12,8 @@ import type {
 } from "@/lib/types/expense-review";
 import { sameProduct } from "@/lib/types/product";
 import { describeProduct } from "@/lib/util/product-measure";
-import { formatCount, formatExpenseDate, formatFileSize, formatMoney } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatCount, formatFileSize, formatMoney } from "@/lib/util/format";
 import {
 	comparableName,
 	participantNames,
@@ -21,13 +22,13 @@ import {
 import { receiptEdits, type ReceiptVersion, receiptVersion } from "@/lib/util/receipt-lines";
 
 const SPLIT_LABELS: Record<ExpenseSplitMode, string> = {
-	custom: "Montos específicos",
+	custom: "Montos distintos",
 	equal: "Partes iguales",
 	open: "Cuenta abierta",
 };
 
 export function splitLabel(splitMode: ExpenseSplitMode, itemized: boolean): string {
-	return itemized ? "Por líneas del recibo" : SPLIT_LABELS[splitMode];
+	return itemized ? "Por productos" : SPLIT_LABELS[splitMode];
 }
 
 export function receiptLineFacts(
@@ -251,7 +252,7 @@ function describeLineChanges(
 	if (!was || !is) {
 		const count = (receipt: ExpenseFacts["receiptLines"]) =>
 			receipt ? formatCount(receipt.lines.length, "línea", "líneas") : "Sin líneas";
-		return [{ after: count(is), before: count(was), key: "lines", label: "Líneas del recibo" }];
+		return [{ after: count(is), before: count(was), key: "lines", label: "Líneas de la boleta" }];
 	}
 	const money = (amount: number) => formatMoney(amount, after.currency);
 	const samePeople = (left: string[], right: string[]) =>
@@ -340,21 +341,21 @@ function describeLineChanges(
 			after: money(is.discountMinor),
 			before: money(was.discountMinor),
 			key: "lines:discount",
-			label: "Descuento del recibo",
+			label: "Descuento de la boleta",
 		});
 	if (!samePeople(was.recipientIds, is.recipientIds))
 		lines.push({
 			after: people(is.recipientIds),
 			before: people(was.recipientIds),
 			key: "lines:people",
-			label: "Personas del recibo",
+			label: "Personas de la boleta",
 		});
 	return lines;
 }
 
 function fileChange(before: ExpenseFacts["attachment"], after: ExpenseFacts["attachment"]) {
 	const file = (value: ExpenseFacts["attachment"]) =>
-		value ? `${value.filename} · ${formatFileSize(value.sizeBytes)}` : "Sin comprobante";
+		value ? `${value.filename} · ${formatFileSize(value.sizeBytes)}` : "Sin boleta";
 	const replaced = before && after && before.id !== after.id && file(before) === file(after);
 	return {
 		before: file(before),
@@ -378,8 +379,8 @@ export function describeFieldChanges(
 			label: "Total",
 		},
 		{
-			after: formatExpenseDate(after.expenseDate),
-			before: formatExpenseDate(before.expenseDate),
+			after: shortDate(after.expenseDate),
+			before: shortDate(before.expenseDate),
 			key: "date",
 			label: "Fecha",
 		},
@@ -412,7 +413,7 @@ export function describeFieldChanges(
 		{
 			...fileChange(before.attachment, after.attachment),
 			key: "attachment",
-			label: "Comprobante",
+			label: "Boleta",
 		},
 	];
 	return [

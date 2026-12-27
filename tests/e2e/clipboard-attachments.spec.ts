@@ -53,7 +53,7 @@ test("uploads a receipt on an existing expense using keyboard paste", async ({ p
 	await signIn(page);
 	await prepareExpense(page);
 	await saveNewExpense(page);
-	await expect(page.getByRole("button", { name: "Subir comprobante" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Adjuntar boleta" })).toBeVisible();
 	await copyImage(page);
 	await page.getByRole("button", { name: "Pegar imagen" }).focus();
 	await page.keyboard.press("ControlOrMeta+V");
