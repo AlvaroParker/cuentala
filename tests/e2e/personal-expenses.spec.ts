@@ -57,6 +57,37 @@ test("filters and settles the signed-in user's pending expense shares", async ({
 	await expect(recentExpenseCard.getByText("Al día", { exact: true })).toBeVisible();
 });
 
+test("keeps search on one line and filters reachable with enlarged text", async ({ page }) => {
+	await signIn(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/expenses?pending=all");
+	const search = page.getByRole("textbox", { name: "Buscar gastos" });
+	const filters = page.getByRole("button", { name: "Filtros", exact: true });
+	const chips = page.getByRole("group", { name: "Filtrar gastos" }).getByRole("button");
+	await expect(search).toBeEnabled();
+	await page.evaluate(() => document.fonts.ready);
+	const tops = await chips.evaluateAll((buttons) =>
+		buttons.map((b) => b.getBoundingClientRect().top),
+	);
+	expect(new Set(tops).size).toBe(1);
+	const button = (await filters.boundingBox())!;
+	expect(button.y + button.height).toBeLessThan(tops[0]);
+	await page.evaluate(() => {
+		document.documentElement.style.fontSize = "200%";
+	});
+	const box = (await search.boundingBox())!;
+	expect(box.width).toBeGreaterThan(200);
+	expect((await filters.boundingBox())!.y).toBeLessThan(box.y + box.height);
+	await search.fill("compras de la semana");
+	await expect(page).toHaveURL(/q=compras\+de\+la\+semana/);
+	await expect(search).toBeFocused();
+	expect(await search.boundingBox()).toEqual(box);
+	await search.press("Tab");
+	await expect(filters).toBeFocused();
+	await filters.press("Enter");
+	await expect(page.getByLabel("Filtrar por estado")).toBeVisible();
+});
+
 test("desktop selection keeps the list, filters and history while narrow rows open the expense", async ({
 	page,
 	isMobile,

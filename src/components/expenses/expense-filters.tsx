@@ -197,11 +197,42 @@ export function ExpenseFilters({
 			aria-busy={!hydrated || pending}
 			className="-mt-0.5 mb-3.5 grid min-w-0 gap-3 md:-mt-1.5 md:mb-[22px]"
 		>
-			<div className="flex flex-wrap items-center justify-between gap-3">
+			<div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+				<div className="flex min-w-0 items-center justify-end gap-3 md:order-last md:flex-[1_1_300px] md:flex-wrap">
+					<label className="field border-control bg-surface hover:border-ink flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-xl border px-[13px] md:max-w-[340px] md:basis-[170px]">
+						{pending ? (
+							<LoaderCircle aria-hidden className="animate-spin" size={19} />
+						) : (
+							<Search aria-hidden size={19} />
+						)}
+						<input
+							className="min-w-0 flex-1 bg-transparent py-1 text-base leading-[1.3] placeholder-shown:text-ellipsis"
+							disabled={!hydrated}
+							name="q"
+							aria-label="Buscar gastos"
+							maxLength={120}
+							onChange={(event) => updateSearch(event.target.value)}
+							placeholder="Nombre o descripción"
+							value={values.q}
+						/>
+					</label>
+					<Button
+						aria-controls="expense-options"
+						aria-expanded={expanded}
+						className="max-md:aria-expanded:bg-ink max-md:aria-expanded:text-surface max-md:size-[46px] max-md:min-h-[46px] max-md:shrink-0 max-md:p-0"
+						disabled={!hydrated}
+						size="sm"
+						variant="secondary"
+						onClick={() => setExpanded(!expanded)}
+					>
+						<SlidersHorizontal aria-hidden size={18} />
+						<span className="max-md:sr-only">Filtros</span>
+					</Button>
+				</div>
 				{canFilterMyPending && viewer && (
 					<FilterChips
 						label="Filtrar gastos"
-						className="max-[380px]:[&_button]:px-3 [&_span]:min-w-(--count-width)"
+						className="max-md:[&_button]:gap-1 max-md:[&_button]:px-3 [&_span]:min-w-(--count-width)"
 						options={[
 							{ value: "all", label: "Todos", count: counts?.all, disabled: !hydrated },
 							{ value: "mine", label: "Debes", count: counts?.mine, disabled: !hydrated },
@@ -216,44 +247,6 @@ export function ExpenseFilters({
 						onChange={chooseChip}
 					/>
 				)}
-				<div className="flex min-w-0 flex-[1_1_300px] flex-wrap items-center justify-end gap-3">
-					<label className="field border-control bg-surface hover:border-ink flex min-h-[46px] min-w-0 flex-[1_1_170px] items-center gap-2 rounded-xl border px-[13px] md:max-w-[340px]">
-						{pending ? (
-							<LoaderCircle aria-hidden className="animate-spin" size={19} />
-						) : (
-							<Search aria-hidden size={19} />
-						)}
-						<span className="grid min-w-0 flex-1 items-center py-1 text-base leading-[1.3]">
-							<input
-								className="peer col-start-1 row-start-1 w-full bg-transparent"
-								disabled={!hydrated}
-								name="q"
-								aria-label="Buscar gastos"
-								maxLength={120}
-								onChange={(event) => updateSearch(event.target.value)}
-								placeholder=" "
-								value={values.q}
-							/>
-							<span
-								aria-hidden
-								className="text-ink-muted pointer-events-none invisible col-start-1 row-start-1 [overflow-wrap:anywhere] peer-placeholder-shown:visible"
-							>
-								Buscar por nombre o descripción
-							</span>
-						</span>
-					</label>
-					<Button
-						aria-controls="expense-options"
-						aria-expanded={expanded}
-						disabled={!hydrated}
-						size="sm"
-						variant="secondary"
-						onClick={() => setExpanded(!expanded)}
-					>
-						<SlidersHorizontal aria-hidden size={18} />
-						Filtros
-					</Button>
-				</div>
 			</div>
 			<Panel
 				id="expense-options"
