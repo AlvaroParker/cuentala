@@ -195,9 +195,12 @@ export function ProposeAgreement({
 	context,
 	kind,
 	reversesId,
+	secondary,
 	token,
 	...review
 }: Review & {
+	/** Another proposal on the page is the main one. */
+	secondary?: boolean;
 	/** Tells apart repeated buttons for screen readers. */
 	context?: string;
 	kind: "offset" | "redirect" | "reversal";
@@ -253,7 +256,7 @@ export function ProposeAgreement({
 					reset();
 					setReviewed({ ...review, token });
 				}}
-				variant={reversal ? "secondary" : "primary"}
+				variant={reversal || secondary ? "secondary" : "primary"}
 			>
 				{!reversal
 					? redirect

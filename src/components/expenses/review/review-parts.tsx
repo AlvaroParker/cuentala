@@ -1,5 +1,6 @@
 import { ArrowRight, Check, ExternalLink, LoaderCircle, TriangleAlert, Undo2 } from "lucide-react";
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
+import { shortDate } from "@/components/payments/short-date";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,13 +8,13 @@ import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture
 import type { ExpenseFacts, PersonImpact } from "@/lib/types/expense-review";
 import { cn } from "@/lib/util/cn";
 import type { FactChange } from "@/lib/util/expense-review";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";
 
 export function purchaseDescription(expense: ExpenseFacts, householdName?: string): string {
 	return [
 		expense.name,
-		formatExpenseDate(expense.expenseDate),
+		shortDate(expense.expenseDate),
 		formatMoney(expense.amountMinor, expense.currency),
 		householdName,
 	]

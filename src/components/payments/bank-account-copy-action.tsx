@@ -29,20 +29,22 @@ export function BankAccountCopyAction({
 		}
 	}
 
+	if (!details)
+		return (
+			<p className="text-ink-muted flex min-h-11 items-center text-[.9375rem]">
+				Datos bancarios no registrados
+			</p>
+		);
 	return (
 		<div className="min-w-0">
-			{showAccount && details && (
+			{showAccount && (
 				<p className="text-ink-muted text-[.9375rem]">
 					{details.bankName} · {details.accountType} {details.accountNumber}
 				</p>
 			)}
-			<Button disabled={!details || disabled} onClick={copy} variant="text">
+			<Button disabled={disabled} onClick={copy} variant="text">
 				{status === "copied" ? <Check aria-hidden size={18} /> : <Copy aria-hidden size={18} />}
-				{!details
-					? "Datos bancarios no registrados"
-					: status === "copied"
-						? "Datos copiados"
-						: "Copiar datos bancarios"}
+				{status === "copied" ? "Datos copiados" : "Copiar datos bancarios"}
 			</Button>
 			{status === "copied" ? (
 				<p className="sr-only" role="status">

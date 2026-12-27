@@ -265,7 +265,8 @@ describe("transfer form", () => {
 		expect(amountField()).toHaveFocus();
 		expect(amountField()).toHaveAccessibleDescription(/\$33\.903.*\$97.*Revisa en tu banco/);
 		expect(screen.queryByText(/Elige otro gasto/)).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Todo" })).toBeDisabled();
+		await user.click(screen.getByRole("button", { name: "Todo" }));
+		expect(amountField()).toHaveAccessibleDescription("");
 	});
 
 	it("retries with the same key after leaving without an answer, and forgets it once recorded", async () => {
@@ -464,7 +465,7 @@ describe("transfer form", () => {
 		await user.click(await screen.findByRole("checkbox", { name: /Es otra transferencia/ }));
 		await confirmWithKeyboard(user);
 		expect(await screen.findByRole("alert")).toHaveFocus();
-		expect(screen.getByRole("link", { name: /Ver la del/ })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: /Ver ese pago, del/ })).toHaveAttribute(
 			"href",
 			"/transfers/after",
 		);

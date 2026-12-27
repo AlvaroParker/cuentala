@@ -30,7 +30,7 @@ import {
 } from "@/components/settlements/agreement-terms";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { findAgreement } from "@/lib/db/settlements";
-import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { formatDateTime, formatMoney } from "@/lib/util/format";
 
 export const metadata: Metadata = { title: "Detalle del acuerdo" };
 
@@ -63,6 +63,7 @@ export default async function AgreementPage({
 	if (result.err) throw new Error("Could not read agreement");
 	if (!result.val) notFound();
 	const { agreement: a, names, participants, lines, reversalToken } = result.val;
+	const today = santiagoDate();
 	const me = actor.participantId;
 	const who = (person: string) => names.get(person) ?? "Exintegrante";
 	const reversal = a.kind === "reversal";
@@ -91,7 +92,7 @@ export default async function AgreementPage({
 		shareId: l.shareId,
 		relation: relation(l),
 		expense: l.expenseName,
-		date: formatExpenseDate(l.expenseDate),
+		date: shortDate(l.expenseDate, today),
 		change: reversal
 			? `Vuelve a sumar ${money}`
 			: `De ${formatMoney(l.owedMinor)} a ${formatMoney(l.owedMinor - l.amountMinor)}`,
@@ -147,7 +148,6 @@ export default async function AgreementPage({
 		: a.payerId
 			? "Acuerdo de pago"
 			: "Compensación de deudas";
-	const today = santiagoDate();
 	const proposed =
 		(a.proposedBy === me ? "Hiciste la propuesta" : "Lo propuso " + who(a.proposedBy)) +
 		" el " +

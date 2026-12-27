@@ -2,6 +2,7 @@
 
 import { Check, Inbox } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { shortDate } from "@/components/payments/short-date";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
@@ -15,7 +16,7 @@ import type {
 	BillObservationReview,
 } from "@/lib/types/bill-observations";
 import { BillMonth, type BillInbox, type MonthlyBill } from "@/lib/types/household-bills";
-import { formatDateTime, formatExpenseDate, formatMoney, formatMonth } from "@/lib/util/format";
+import { formatDateTime, formatMoney, formatMonth } from "@/lib/util/format";
 
 /** What the bill already leads to. Saving a boleta never corrects it, so the person has to. */
 function routeNote({ charge, draft, expense }: MonthlyBill) {
@@ -178,7 +179,7 @@ function Review({
 					)}
 					<p>
 						{notice.dueDate
-							? "Vencimiento · " + formatExpenseDate(notice.dueDate)
+							? "Vencimiento · " + shortDate(notice.dueDate)
 							: "Sin fecha de vencimiento en el aviso"}
 					</p>
 					<p className="text-ink-muted mt-2">
@@ -270,7 +271,7 @@ function Review({
 																: (b.actualAmountMinor === null
 																		? "Estimado "
 																		: "Boleta guardada ") + formatMoney(amount)}
-															{b.dueDate && " · " + formatExpenseDate(b.dueDate)}
+															{b.dueDate && " · " + shortDate(b.dueDate)}
 														</span>
 													</span>
 												</label>
@@ -374,7 +375,7 @@ export function BillNotices({
 									{o.version > 1 && " · Corrección"} · <bdi>{o.clientName}</bdi> ·{" "}
 									{formatMoney(o.amountMinor)} ·{" "}
 									{o.month ? formatMonth(o.month) : "Sin mes informado"}
-									{o.dueDate && " · Vence el " + formatExpenseDate(o.dueDate)}
+									{o.dueDate && " · Vence el " + shortDate(o.dueDate)}
 								</p>
 							</div>
 							<Button

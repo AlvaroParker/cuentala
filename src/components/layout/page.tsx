@@ -86,7 +86,7 @@ export function Page({
 				className={cn(
 					"mx-auto w-[calc(100%-40px)] max-w-[1184px] max-[340px]:w-[calc(100%-28px)] md:w-[calc(100%-48px)] md:pb-16 lg:w-[calc(100%-64px)]",
 					task ? "pt-[18px]" : "pt-[22px] pb-8",
-					back ? "md:pt-[18px]" : "md:pt-10",
+					back ? "md:pt-2" : "md:pt-10",
 				)}
 			>
 				<div className={cn("min-w-0", className)} style={{ maxWidth: width }}>

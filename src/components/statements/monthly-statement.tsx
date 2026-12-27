@@ -180,7 +180,7 @@ function Labeled({ children, value }: { children: ReactNode; value: number }) {
 function BalanceTable({ statement }: Props) {
 	const { owed, due } = statement;
 	return (
-		<table className="w-full table-fixed text-right text-sm tabular-nums sm:text-[.9375rem] [&_td]:py-3 [&_td]:pr-1 md:[&_td]:pr-2.5 [&_th]:py-3">
+		<table className="w-full text-right text-sm tabular-nums sm:text-[.9375rem] md:table-fixed [&_td]:py-3 [&_td]:pr-1 [&_td]:pl-2 [&_td]:whitespace-nowrap md:[&_td]:pr-2.5 [&_th]:py-3">
 			<caption className="sr-only">Saldos del mes en pesos chilenos</caption>
 			<thead>
 				<tr className="border-line border-b">

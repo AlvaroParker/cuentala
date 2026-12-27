@@ -15,7 +15,7 @@ import {
 import { TransferLines } from "@/components/transfers/transfer-lines";
 import { Button } from "@/components/ui/button";
 import type { TransferLine, TransferReview } from "@/lib/types/transfer";
-import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { formatDateTime, formatMoney } from "@/lib/util/format";
 
 interface TransferReviewPanelProps {
 	error: string;
@@ -135,7 +135,7 @@ export function TransferReviewPanel({
 										href={`/transfers/${encodeURIComponent(transfer.id)}`}
 									>
 										{transfer.paidOn
-											? `Ver la del ${formatExpenseDate(transfer.paidOn)}`
+											? `Ver ese pago, del ${shortDate(transfer.paidOn)}`
 											: `Ver la que no tiene fecha de pago, registrada el ${formatDateTime(transfer.recordedAt)}`}
 									</Link>
 								</li>
@@ -165,8 +165,7 @@ export function TransferReviewPanel({
 							{later.length === 1
 								? "son para una compra posterior a esta transferencia. Esa deuda baja desde el día de la compra"
 								: "son para compras posteriores a esta transferencia. Cada deuda baja desde el día de su compra"}
-							, aunque el pago quede con fecha {formatExpenseDate(paidOn)}. Revisa que la fecha esté
-							bien.
+							, aunque el pago quede con fecha {shortDate(paidOn)}. Revisa que la fecha esté bien.
 						</p>
 					) : null}
 					<dl className="divide-line mt-1.5 divide-y">

@@ -302,7 +302,7 @@ export async function buildNotificationDigest(
 		add("expense_corrected", notices, {
 			action: "Ver gastos",
 			heading: "Correcciones de gastos",
-			path: "/expenses",
+			path: "/expenses?pending=mine",
 		});
 	}
 	return { keys: [...new Set(keys)], sections };

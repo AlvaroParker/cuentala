@@ -78,7 +78,7 @@ export function ListRow({
 	className,
 }: RowProps) {
 	const classes = cn(
-		"flex min-h-11 w-full min-w-0 items-center gap-3 rounded-[14px] px-1 py-[13px] text-left leading-[1.3] [overflow-wrap:anywhere] md:px-3",
+		"flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] px-1 py-[13px] text-left leading-[1.3] [overflow-wrap:anywhere] md:px-3",
 		(href || onClick) && "hover:bg-blush active:bg-blush-strong",
 		selected && "bg-blush",
 		className,
@@ -86,19 +86,26 @@ export function ListRow({
 	const content = (
 		<>
 			{leading}
-			<span className="min-w-0 flex-1">
+			<span className="min-w-0 flex-[1_1_3rem]">
 				<strong className="block">{title}</strong>
 				{description != null && (
 					<span className="text-ink-muted mt-0.5 block text-sm">{description}</span>
 				)}
 			</span>
-			{(amount != null || status != null) && (
-				<span className="max-w-[45%] min-w-0 text-right tabular-nums">
-					{amount != null && <strong className="block">{amount}</strong>}
-					{status != null && <span className="mt-0.5 block text-sm font-semibold">{status}</span>}
+			{(amount != null || status != null || chevron) && (
+				// Amounts never break. With large text they move below the title.
+				<span className="ml-auto flex max-w-[calc(45%+2rem)] min-w-min items-center gap-3 wrap-break-word">
+					{(amount != null || status != null) && (
+						<span className="text-right tabular-nums">
+							{amount != null && <strong className="block whitespace-nowrap">{amount}</strong>}
+							{status != null && (
+								<span className="mt-0.5 block text-sm font-semibold">{status}</span>
+							)}
+						</span>
+					)}
+					{chevron && <ChevronRight aria-hidden className="shrink-0" size={20} />}
 				</span>
 			)}
-			{chevron && <ChevronRight aria-hidden size={20} />}
 		</>
 	);
 	return (

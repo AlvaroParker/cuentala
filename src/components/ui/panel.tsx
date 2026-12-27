@@ -23,16 +23,29 @@ export function Panel({
 export function HeroAmount({
 	size = "default",
 	className,
+	children,
 	...props
 }: ComponentProps<"p"> & { size?: "default" | "home" }) {
 	return (
 		<p
 			className={cn(
-				"font-display max-w-full leading-none [overflow-wrap:anywhere]",
+				"font-display @container max-w-full min-w-0 leading-none [overflow-wrap:anywhere]",
 				size === "home" ? "text-[3.5rem] md:text-[4.5rem]" : "text-[2.75rem] md:text-[3.125rem]",
 				className,
 			)}
 			{...props}
-		/>
+		>
+			{typeof children === "string" ? (
+				// A long amount gets smaller instead of breaking in the middle of a number.
+				<span
+					className="block whitespace-nowrap"
+					style={{ fontSize: `min(1em, ${(160 / children.length).toFixed(1)}cqi)` }}
+				>
+					{children}
+				</span>
+			) : (
+				children
+			)}
+		</p>
 	);
 }

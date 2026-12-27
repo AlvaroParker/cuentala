@@ -167,7 +167,15 @@ function Sources({ context, paths }: { context: Context; paths: SettlementOffer[
 }
 
 /** The proposed amount is the amount of one transfer or one cycle. */
-function OfferAction({ context, offer }: { context: Context; offer: SettlementOffer }) {
+function OfferAction({
+	context,
+	offer,
+	secondary,
+}: {
+	context: Context;
+	offer: SettlementOffer;
+	secondary?: boolean;
+}) {
 	const { viewerId } = context;
 	const who = (id: string) => name(context, id);
 	const money = formatMoney(offer.amountMinor);
@@ -206,6 +214,7 @@ function OfferAction({ context, offer }: { context: Context; offer: SettlementOf
 				kind={redirect ? "redirect" : "offset"}
 				recipient={redirect ? who(recipient) : undefined}
 				others={ids.filter((id) => id !== viewerId).map(who)}
+				secondary={secondary}
 				participants={participants}
 				terms={lines.map((debt) => ({
 					shareId: debt.shareId,
@@ -484,7 +493,8 @@ function OptionRows({ context, offers }: { context: Context; offers: SettlementO
 							status={offset ? "Por deuda" : undefined}
 							actions={
 								offer.token || offer.blocked || offer.agreementId ? (
-									<OfferAction context={context} offer={offer} />
+									// A list of equal choices has no main one.
+									<OfferAction context={context} offer={offer} secondary />
 								) : undefined
 							}
 						/>

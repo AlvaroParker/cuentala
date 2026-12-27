@@ -965,7 +965,7 @@ export function ExpenseFields({
 							fields.amountInvalid ? "Usa pesos enteros, sin decimales." : errors.amountMinor?.[0]
 						}
 						id="amountMinor"
-						label={itemization ? "Total de la boleta (CLP)" : "Monto en pesos"}
+						label={itemization ? "Total de la boleta" : "Monto en pesos"}
 						name="amountMinor"
 						onValueChange={(value, text) =>
 							fields.changeAmount(text ?? (value === null ? "" : String(value)))

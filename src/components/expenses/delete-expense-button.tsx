@@ -138,7 +138,7 @@ export function DeleteExpenseButton({
 				fail(result.val);
 				return;
 			}
-			router.replace("/expenses");
+			router.replace("/expenses?aviso=eliminado");
 			router.refresh();
 		});
 	}
@@ -206,8 +206,8 @@ export function DeleteExpenseButton({
 						{final
 							? null
 							: payments > 0
-								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y los comprobantes. Cuentala no devuelve dinero."
-								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su comprobante y su historial."}
+								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y las boletas. Cuentala no devuelve plata."
+								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su boleta y su historial."}
 					</p>
 					{review ? (
 						review.people.length > 0 ? (
@@ -249,6 +249,9 @@ export function DeleteExpenseButton({
 									key={value}
 									id={`delete-${expenseId}-${value}`}
 									name="payments"
+									// The dialog can open inside the edit form. Naming no form keeps Enter here
+									// from saving those edits.
+									form={`delete-${expenseId}-payments`}
 									label={title}
 									hint={description}
 									value={value}

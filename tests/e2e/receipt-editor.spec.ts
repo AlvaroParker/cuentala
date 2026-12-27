@@ -75,7 +75,7 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.getByRole("button", { name: "Agregar 39 líneas" }).click();
 	await expect(paste).toHaveValue("Pan sin precio");
 	await page.getByRole("button", { exact: true, name: "Descartar" }).click();
-	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("54.980");
+	await expect(page.getByLabel("Total de la boleta")).toHaveValue("54.980");
 	await expect(editor(page).getByText("Cuadra con el total")).toBeVisible();
 
 	// Several lines for two people, and one product for a single person.
@@ -162,7 +162,7 @@ test("edits a recorded receipt without overwriting a newer version", async ({ pa
 	await pressHistoryButton(page, -1);
 	await question;
 	await expect(page.getByLabel("Nombre del producto 2")).toHaveValue("Palta");
-	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("9.000");
+	await expect(page.getByLabel("Total de la boleta")).toHaveValue("9.000");
 	await saveNewExpense(page);
 	const expenseUrl = page.url();
 

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Pago" };
 
 /** What just happened, when the person arrives here after recording or applying. */
 const NOTICES: Record<string, string> = {
-	registrada: "Transferencia registrada.",
+	registrada: "Pago registrado.",
 	"ya-registrada":
 		"Esta transferencia ya estaba registrada. No registramos otra ni cambiamos su comprobante.",
 };

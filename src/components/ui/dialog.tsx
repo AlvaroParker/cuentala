@@ -174,8 +174,24 @@ export function Dialog({
 		if (footer) observer?.observe(footer);
 		observer?.observe(dialog);
 
+		// A message can appear below the visible part of a long dialog, behind pinned actions.
+		const content = contentRef.current;
+		const readAlerts = () =>
+			Array.from(content?.querySelectorAll('[role="alert"]') ?? []).filter(
+				(alert) => alert.textContent,
+			);
+		let shown = new Set(readAlerts().map((alert) => alert.textContent));
+		const alerts = new MutationObserver(() => {
+			const current = readAlerts();
+			const added = current.find((alert) => !shown.has(alert.textContent));
+			shown = new Set(current.map((alert) => alert.textContent));
+			added?.scrollIntoView?.({ block: "nearest" });
+		});
+		if (content) alerts.observe(content, { characterData: true, childList: true, subtree: true });
+
 		return () => {
 			observer?.disconnect();
+			alerts.disconnect();
 			if (dialog.open) {
 				if (typeof dialog.close === "function") dialog.close();
 				else dialog.removeAttribute("open");

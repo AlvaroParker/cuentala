@@ -23,7 +23,8 @@ export function buttonClassName({
 	className,
 }: ActionProps & { className?: string } = {}) {
 	return cn(
-		"group/action inline-flex min-w-0 max-w-full items-center justify-center gap-[9px] rounded-full text-center font-bold [overflow-wrap:anywhere] active:scale-[.98] disabled:active:scale-100 disabled:not-aria-busy:bg-paper-strong disabled:not-aria-busy:text-ink-muted",
+		"group/action inline-flex min-w-0 max-w-full items-center justify-center gap-[9px] rounded-full text-center font-bold [overflow-wrap:anywhere] active:scale-[.98] disabled:active:scale-100 disabled:not-aria-busy:text-ink-muted",
+		variant === "text" ? "disabled:no-underline" : "disabled:not-aria-busy:bg-paper-strong",
 		variant === "text"
 			? "min-h-11 gap-[7px] text-[.9375rem]"
 			: size === "sm"

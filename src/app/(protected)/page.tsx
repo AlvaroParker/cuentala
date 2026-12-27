@@ -204,7 +204,7 @@ export default async function DashboardPage() {
 					}
 				>
 					{notices}
-					<div className="grid grid-cols-1 gap-9 [overflow-wrap:anywhere] md:grid-cols-2 md:gap-x-14">
+					<div className="grid grid-cols-1 gap-9 [overflow-wrap:anywhere] md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-14">
 						<div className="grid min-w-0 content-start gap-9">
 							<PersonalDebtOverview
 								debts={debts}

@@ -333,11 +333,16 @@ export function ExpenseForm({
 		duplicates.close();
 		setFieldsSaved(edited);
 		if (receipt) settleReceipt(id, await receiptUpload.upload(id, receipt, replaces), edited);
-		else leaveTo(`/expenses/${id}`);
+		else leaveTo(savedPath(id, edited));
+	}
+
+	/** The expense says what was saved. Attaching only a file is not a correction. */
+	function savedPath(id: string, edited: boolean) {
+		return `/expenses/${id}${edited ? `?aviso=${expense ? "corregido" : "anotado"}` : ""}`;
 	}
 
 	function settleReceipt(id: string, step: ReceiptUploadStep, edited: boolean) {
-		if (step.kind === "attached") leaveTo(`/expenses/${id}`);
+		if (step.kind === "attached") leaveTo(savedPath(id, edited));
 		// While the question is open, the failure shows there and the person can try again.
 		if (step.kind !== "failed" || receiptUpload.dialog.question) return;
 		if (!edited) setFormError(step.message);
@@ -345,8 +350,8 @@ export function ExpenseForm({
 			leaveReceiptFor(
 				id,
 				step.unconfirmed
-					? "No pudimos confirmar si el comprobante se subió. Abre el gasto y revisa qué archivo tiene antes de volver a subirlo."
-					: "El comprobante no se subió. Abre el gasto para volver a intentarlo.",
+					? "No pudimos confirmar si la boleta se subió. Abre el gasto y revisa qué archivo tiene antes de volver a subirlo."
+					: "La boleta no se subió. Abre el gasto para volver a intentarlo.",
 			);
 	}
 
@@ -355,9 +360,9 @@ export function ExpenseForm({
 		receiptUpload.close();
 		setReceipt(null);
 		const message = receiptUpload.unconfirmed
-			? "No pudimos confirmar si el comprobante se subió. Abre el gasto para revisar qué archivo tiene."
+			? "No pudimos confirmar si la boleta se subió. Abre el gasto para revisar qué archivo tiene."
 			: current
-				? `Conserva el comprobante «${current.filename}» y no subimos «${file.name}».`
+				? `Conserva la boleta «${current.filename}» y no subimos «${file.name}».`
 				: `No subimos «${file.name}».`;
 		if (fieldsSaved) leaveReceiptFor(expenseId, message);
 		else if (receiptUpload.unconfirmed) setFormError(message);
@@ -604,7 +609,7 @@ export function ExpenseForm({
 							hint="JPG, PNG, WebP o PDF · máximo 10 MB"
 							id="receipt"
 							onReadingChange={setReadingReceipt}
-							label="Comprobante (opcional)"
+							label="Boleta (opcional)"
 							onChange={attachReceipt}
 							onClear={() => {
 								setReceipt(null);
@@ -704,7 +709,7 @@ export function ExpenseForm({
 						</Button>
 						{(receiptProgress ?? receiptUpload.progress) !== null ? (
 							<span className="text-ink-muted self-center text-sm">
-								Subiendo comprobante {receiptProgress ?? receiptUpload.progress}%
+								Subiendo boleta {receiptProgress ?? receiptUpload.progress}%
 							</span>
 						) : null}
 					</div>

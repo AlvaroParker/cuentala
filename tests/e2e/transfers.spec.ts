@@ -346,7 +346,7 @@ test("pays chosen expenses in order and asks again when the debt changes", async
 	await expect(record).toBeDisabled();
 	for (const box of await confirmation(page).all()) await box.check();
 	await record.click();
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	await page.goto(urls[0]);
 	await expect(page.getByRole("button", { name: "Marcar pagado: Alvaro" })).toBeVisible();
 });
@@ -367,7 +367,7 @@ test("keeps the entries through Back and a duplicate link, and dates debts from 
 	await openForm(page);
 	await write(amount);
 	await confirmAmount(page, amount);
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	const recorded = new URL(page.url()).pathname;
 
 	await openForm(page);
@@ -395,7 +395,7 @@ test("keeps the entries through Back and a duplicate link, and dates debts from 
 	}
 	await write(amount);
 	await page
-		.getByRole("link", { name: /Ver la del 31/ })
+		.getByRole("link", { name: /Ver ese pago, del 31/ })
 		.first()
 		.click();
 	await page.waitForURL((url) => url.pathname === recorded);
@@ -440,10 +440,10 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	const { names } = await startDebt(page, [5_000, 8_000]);
 	await reviewOldestFirst(page, "2000");
 	await confirmAmount(page, "2.000");
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	await reviewOldestFirst(page, "6000");
 	await confirmAmount(page, "6.000");
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	const detailUrl = page.url();
 
 	// Both share links lead to this same transfer. Follow the February allocation.
@@ -488,13 +488,18 @@ test("keeps credit after deletion and uses it once for the next purchase", async
 	const { urls } = await startDebt(page, [3000]);
 	await reviewOldestFirst(page, "3000");
 	await confirmAmount(page, "3.000");
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	await page.goto(urls[0] + "/edit");
 	await page.getByRole("button", { name: "Eliminar gasto" }).click();
 	const dialog = page.getByRole("dialog");
 	const remove = dialog.getByRole("button", { name: "Eliminar gasto" });
 	await expect(remove).toBeDisabled();
-	await dialog.getByRole("radio", { name: /Guardar como saldo a favor/ }).check();
+	const credited = dialog.getByRole("radio", { name: /Guardar como saldo a favor/ });
+	await credited.check();
+	// The dialog opens over the edit form, and Enter here must not save that form.
+	await credited.press("Enter");
+	await expect(page.getByRole("dialog")).toHaveCount(1);
+	await expect(page).toHaveURL(/\/edit$/);
 	await expectNoHorizontalOverflow(page, "payment decision");
 	await remove.click();
 	await page.waitForURL(/\/expenses$/);

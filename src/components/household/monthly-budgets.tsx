@@ -54,9 +54,16 @@ function Calculation({
 }
 
 function BudgetBar({ category: c }: { category: BudgetCategory }) {
-	const over = c.limitMinor !== null && c.actualMinor > c.limitMinor;
-	// Without a limit, show the composition of the forecast instead of implying a cap.
-	const total = Math.max(c.projectedMinor, c.limitMinor ?? 0, 1);
+	// Without a limit there is nothing to fill, and a full bar would look like a reached one.
+	if (c.limitMinor === null)
+		return (
+			<div
+				aria-hidden
+				className="border-control group-hover/bar:border-ink mt-[13px] mb-1 border-t border-dashed"
+			/>
+		);
+	const over = c.actualMinor > c.limitMinor;
+	const total = Math.max(c.projectedMinor, c.limitMinor, 1);
 	return (
 		<div
 			aria-hidden
@@ -234,7 +241,7 @@ export function MonthlyBudgets({
 			onClick={() => setView("new")}
 		>
 			<Plus size={17} aria-hidden />
-			Fijar otro límite
+			{categories.some((c) => c.limitMinor !== null) ? "Fijar otro límite" : "Fijar un límite"}
 		</Button>
 	);
 	return (
@@ -251,7 +258,7 @@ export function MonthlyBudgets({
 						disabled={pending}
 					/>
 					<SegmentedControl
-						className="w-full max-w-full md:w-[259px]"
+						className="w-full max-w-full md:w-auto md:min-w-[259px]"
 						label="Vista del presupuesto"
 						options={[
 							{ label: "Toda la casa", value: "household", disabled: pending },

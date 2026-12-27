@@ -158,7 +158,7 @@ describe("expense form amounts", () => {
 		expect(payerOption(CAMILA)).toBeChecked();
 		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Feria");
 		await user.click(screen.getByRole("radio", { name: "Por productos" }));
-		const receiptTotal = screen.getByLabelText("Total de la boleta (CLP)");
+		const receiptTotal = screen.getByLabelText("Total de la boleta");
 		await user.type(screen.getByLabelText("Nombre del producto 1"), "Verduras");
 		const price = screen.getByLabelText("Precio del producto 1");
 		await user.type(price, "6540");
@@ -1013,7 +1013,7 @@ describe("a new expense with pasted lines", () => {
 		async (button) => {
 			const user = await start("Pan 10.000");
 			await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" }));
-			await user.type(screen.getByLabelText("Total de la boleta (CLP)"), "9000");
+			await user.type(screen.getByLabelText("Total de la boleta"), "9000");
 			expect(
 				screen.queryByRole("textbox", { name: /Una línea por producto/ }),
 			).not.toBeInTheDocument();
@@ -1161,7 +1161,7 @@ describe("expense form with receipt lines", () => {
 		// A cleared row still has a position in the editor, but isn't sent as a product.
 		await user.clear(screen.getByLabelText("Nombre del producto 1"));
 		await user.clear(screen.getByLabelText("Precio del producto 1"));
-		fireEvent.change(screen.getByLabelText("Total de la boleta (CLP)"), {
+		fireEvent.change(screen.getByLabelText("Total de la boleta"), {
 			target: { value: "1001" },
 		});
 		await user.click(screen.getByRole("button", { name: /Personas del producto 2/ }));
@@ -1433,7 +1433,7 @@ describe("expense form with receipt lines", () => {
 			expect(uploadReceipt).toHaveBeenCalledOnce();
 			await user.click(within(dialog).getByRole("button", { name: "Conservar el actual" }));
 			expect(screen.getByRole("alert")).toHaveTextContent(
-				"El gasto se guardó. Conserva el comprobante «de-camila.pdf» y no subimos «boleta.pdf».",
+				"El gasto se guardó. Conserva la boleta «de-camila.pdf» y no subimos «boleta.pdf».",
 			);
 			expect(screen.getByRole("link", { name: "Ir al gasto" })).toBeInTheDocument();
 		});

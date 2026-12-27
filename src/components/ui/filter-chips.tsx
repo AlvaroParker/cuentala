@@ -20,7 +20,7 @@ export function FilterChips<T extends string>({
 				<button
 					type="button"
 					aria-pressed={value === option.value}
-					className="bg-paper-strong hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:text-ink-muted inline-flex min-h-11 max-w-full min-w-11 items-center gap-[7px] rounded-full px-[15px] py-2 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] md:px-[18px]"
+					className="bg-paper-strong hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:not-aria-pressed:text-ink-muted inline-flex min-h-11 max-w-full min-w-11 items-center gap-[7px] rounded-full px-[15px] py-2 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] md:px-[18px]"
 					key={option.value}
 					disabled={option.disabled}
 					onClick={() => onChange(option.value)}

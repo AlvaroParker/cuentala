@@ -1542,7 +1542,7 @@ describe("editing a stored draft", () => {
 			await user.click(screen.getByRole("button", { name: "Quitar producto 3: Queso" }));
 			expect(mark()).not.toBeChecked();
 			expect(mark()).toBeDisabled();
-			const receiptTotal = screen.getByLabelText("Total de la boleta (CLP)");
+			const receiptTotal = screen.getByLabelText("Total de la boleta");
 			await user.clear(receiptTotal);
 			await user.type(receiptTotal, "6000");
 			await user.click(mark());

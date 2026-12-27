@@ -28,8 +28,9 @@ export function SegmentedControl<T extends string>({
 			role="group"
 			aria-label={label}
 			className={cn(
-				"bg-paper-strong grid min-w-0 gap-1 rounded-[26px] p-1",
-				!columns && "auto-cols-fr grid-flow-col",
+				"bg-paper-strong min-w-0 gap-1 rounded-[26px] p-1 wrap-break-word",
+				// Equal widths while the words fit, and more rows when they do not.
+				columns ? "grid" : "flex flex-wrap *:min-w-min *:flex-[1_1_0%]",
 				className,
 			)}
 			style={columns ? { gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` } : undefined}
@@ -38,7 +39,7 @@ export function SegmentedControl<T extends string>({
 				name ? (
 					<label
 						key={option.value}
-						className="hover:bg-blush has-checked:bg-ink has-checked:text-surface has-disabled:text-ink-muted has-focus-visible:outline-danger has-disabled:not-has-checked:bg-paper-strong relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-full px-2 py-1.5 text-center text-[.9375rem] font-bold [overflow-wrap:anywhere] transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-disabled:cursor-not-allowed"
+						className="hover:bg-blush has-checked:bg-ink has-checked:text-surface has-disabled:not-has-checked:text-ink-muted has-focus-visible:outline-danger has-disabled:not-has-checked:bg-paper-strong relative flex min-h-11 cursor-pointer items-center justify-center rounded-full px-2 py-1.5 text-center text-[.9375rem] font-bold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-disabled:cursor-not-allowed"
 					>
 						<input
 							type="radio"
@@ -55,7 +56,7 @@ export function SegmentedControl<T extends string>({
 					<button
 						type="button"
 						aria-pressed={value === option.value}
-						className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:bg-paper-strong disabled:text-ink-muted min-h-11 min-w-0 rounded-full px-2 py-1.5 text-[.9375rem] font-bold [overflow-wrap:anywhere] active:scale-[.98] md:px-5"
+						className="hover:bg-blush aria-pressed:bg-ink aria-pressed:text-surface disabled:not-aria-pressed:bg-paper-strong disabled:not-aria-pressed:text-ink-muted min-h-11 rounded-full px-2 py-1.5 text-[.9375rem] font-bold active:scale-[.98] md:px-5"
 						key={option.value}
 						disabled={option.disabled}
 						onClick={() => onChange(option.value)}

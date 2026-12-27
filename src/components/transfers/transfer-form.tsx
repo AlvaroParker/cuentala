@@ -181,9 +181,9 @@ export function TransferForm({
 	/** A draft or unanswered attempt the person can still recover. */
 	const [recovered, setRecovered] = useState(draft);
 	const initial = draft ?? EMPTY_DRAFT;
-	const [amount, setAmount] = useState(
-		draft?.amount ?? (expenses.length ? String(total(expenses)) : ""),
-	);
+	/** Null until the person touches the form. Meanwhile, the amount follows the current debt. */
+	const [typedAmount, setAmount] = useState<string | null>(draft?.amount ?? null);
+	const amount = typedAmount ?? (expenses.length ? String(total(expenses)) : "");
 	const [paidOn, setPaidOn] = useState(initial.paidOn);
 	const [choice, setChoice] = useState<ExpenseChoice>(initial.choice);
 	const [edited, setEdited] = useState(!!draft);
@@ -321,6 +321,7 @@ export function TransferForm({
 
 	/** Hides the message of the field being changed, unless it is about how two of them combine. */
 	function edit(change: () => void, field: keyof FieldErrors) {
+		setAmount(amount);
 		change();
 		setEdited(true);
 		setError("");
@@ -380,6 +381,8 @@ export function TransferForm({
 		event.preventDefault();
 		if (readingProof) return;
 		const invalid = FIELD_IDS.flatMap(([field]) => (problems[field] ? field : []));
+		// What is reviewed must not change with the debt.
+		setAmount(amount);
 		setRefusal(null);
 		setChecked(invalid);
 		if (amountMinor === null || invalid.length) {
@@ -538,7 +541,7 @@ export function TransferForm({
 		unanswered.current = null;
 		drafts.forget(recipient.id);
 		setRecovered(undefined);
-		setAmount(expenses.length ? String(total(expenses)) : "");
+		setAmount(null);
 		setEdited(false);
 		setPaidOn("");
 		setChoice(EMPTY_DRAFT.choice);
@@ -744,7 +747,7 @@ export function TransferForm({
 					<div className="flex flex-wrap gap-2">
 						<Button
 							size="sm"
-							disabled={pending || exceedsDebt}
+							disabled={pending}
 							onClick={() => setSuggested(suggestedAmount)}
 							aria-pressed={amountMinor === suggestedAmount}
 							variant="secondary"
@@ -753,7 +756,7 @@ export function TransferForm({
 						</Button>
 						<Button
 							size="sm"
-							disabled={pending || exceedsDebt}
+							disabled={pending}
 							onClick={() => setSuggested(Math.round(suggestedAmount / 2))}
 							variant="secondary"
 						>
