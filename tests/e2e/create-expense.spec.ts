@@ -8,7 +8,7 @@ test("creates an exact expense and shows it in detail and history", async ({ pag
 	await page.getByLabel("¿Qué pagaron?").fill(name);
 	await page.getByLabel("Monto en pesos").fill("10000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await expect(page.getByRole("radio", { name: "Alvaro", exact: true })).toBeChecked();
 	await page.getByText("Más opciones", { exact: true }).click();
 	const notificationSwitch = page.getByRole("switch", {
 		name: "Enviar notificaciones por correo",
@@ -34,11 +34,16 @@ test("creates an exact expense and shows it in detail and history", async ({ pag
 	expect((await createRequest).postDataJSON()).toMatchObject({ sendEmailNotifications: false });
 	await expect(page).toHaveURL(/\/expenses\/[0-9a-f-]+$/);
 	await expect(page.getByRole("heading", { name })).toBeVisible();
-	await expect(page.getByText("$5.000")).toHaveCount(2);
+	await expect(
+		page
+			.getByRole("region", { name: "División y reembolsos" })
+			.getByRole("list", { name: "", exact: true })
+			.getByText("$5.000", { exact: true }),
+	).toHaveCount(2);
 	await expect(page.getByText("Reembolsado", { exact: true })).toBeVisible();
 	await expect(page.getByText("Sin comprobante de pago", { exact: true })).toBeVisible();
 	await page.goto("/expenses?pending=all");
-	await expect(page.getByText(name)).toBeVisible();
+	await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
 });
 
 test("shows field validation without navigating", async ({ page }) => {

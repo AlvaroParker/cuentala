@@ -32,9 +32,11 @@ async function saveUnfinishedDraft(page: Page, name: string) {
 async function shareAndEdit(page: Page, name: string) {
 	await saveUnfinishedDraft(page, name);
 	const draftUrl = page.url();
-	await page.getByRole("button", { name: "Compartir con la casa" }).click();
-	await expect(page.getByRole("button", { name: "Dejar de compartir" })).toBeVisible();
-	await page.getByRole("link", { exact: true, name: "Editar" }).click();
+	const visibility = page.getByRole("switch", { name: "Compartir con la casa" });
+	await expect(visibility).not.toBeChecked();
+	await visibility.click();
+	await expect(visibility).toBeChecked();
+	await page.getByRole("link", { exact: true, name: "Completar borrador" }).click();
 	await page.waitForURL(`${draftUrl}/edit`);
 	return draftUrl;
 }
@@ -76,7 +78,7 @@ test("asks before Back drops unsaved edits and recovers them when it cannot ask"
 	// Pressing Back again without touching the page gets through, so nobody is trapped. Looking at
 	// the page here would count as touching it: Playwright evaluates locators as a user gesture.
 	await pressHistoryButton(page, -1);
-	await expect(page.getByRole("heading", { name: "Lo que falta" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Falta completar" })).toBeVisible();
 	await expect(page.getByRole("link", { name: "Retomar mis cambios" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Descartar borrador" })).toHaveCount(0);
 	await pressHistoryButton(page, 1);
@@ -89,7 +91,7 @@ test("asks before Back drops unsaved edits and recovers them when it cannot ask"
 	page.once("dialog", (dialog) => dialog.accept());
 	await page.getByRole("link", { name: "Volver", exact: true }).click();
 	await expect(page).toHaveURL(draftUrl);
-	await page.getByRole("link", { exact: true, name: "Editar" }).click();
+	await page.getByRole("link", { exact: true, name: "Completar borrador" }).click();
 	await expect(description).toHaveValue("");
 	await expect(page.getByText("Recuperamos los cambios")).toHaveCount(0);
 });
@@ -237,7 +239,7 @@ test("leaves a draft alone when its first save is repeated after it changed", as
 	const other = await context.newPage();
 	await other.goto("/expenses/drafts");
 	await other.getByRole("link", { name: new RegExp(name) }).click();
-	await other.getByRole("link", { exact: true, name: "Editar" }).click();
+	await other.getByRole("link", { exact: true, name: "Completar borrador" }).click();
 	await other.getByText("Más opciones", { exact: true }).click();
 	await other.getByLabel("Descripción (opcional)").fill("Con flete");
 	await saveButton(other).click();
@@ -332,13 +334,13 @@ test("takes an unfinished draft from saving to a single published expense", asyn
 
 	await page.waitForURL(/\/expenses\/drafts\/[^/]+$/);
 	const draftUrl = page.url();
-	await expect(page.getByRole("heading", { name: "Lo que falta" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Falta completar" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Publicar gasto" })).toHaveCount(0);
 	await checkPage(page, "unfinished draft");
 
 	// The expense history does not know about it, and the drafts list does.
 	await page.goto(`/expenses?pending=all&q=${encodeURIComponent(name)}`);
-	await expect(page.getByText("Todavía no hay gastos")).toBeVisible();
+	await expect(page.getByText("No encontramos gastos")).toBeVisible();
 	await page.getByRole("link", { name: /Borradores/ }).click();
 	await page.getByRole("link", { name: new RegExp(name) }).click();
 
@@ -358,8 +360,8 @@ test("takes an unfinished draft from saving to a single published expense", asyn
 	await page.getByRole("button", { name: "Guardar y revisar" }).click();
 
 	await expect(page.getByRole("heading", { name: "Así quedará dividido" })).toBeVisible();
-	await expect(page.getByText("$15.001")).toBeVisible();
-	await expect(page.getByText("$15.000")).toBeVisible();
+	await expect(page.getByRole("list", { name: "Reparto" }).getByText("$15.001")).toBeVisible();
+	await expect(page.getByRole("list", { name: "Reparto" }).getByText("$15.000")).toBeVisible();
 	await checkPage(page, "draft ready to publish");
 	const other = await page.context().newPage();
 	await other.goto(draftUrl);
@@ -401,8 +403,10 @@ test("shares a draft, resolves an edit made meanwhile, and discards it", async (
 	await expect(other.getByRole("heading", { name: "No encontramos lo que buscas" })).toBeVisible();
 	await expect(other.getByText(name)).toHaveCount(0);
 
-	await page.getByRole("button", { name: "Compartir con la casa" }).click();
-	await expect(page.getByRole("button", { name: "Dejar de compartir" })).toBeVisible();
+	const visibility = page.getByRole("switch", { name: "Compartir con la casa" });
+	await expect(visibility).not.toBeChecked();
+	await visibility.click();
+	await expect(visibility).toBeChecked();
 
 	await page.goto(`${draftUrl}/edit`);
 	await page.getByText("Más opciones", { exact: true }).click();

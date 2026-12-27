@@ -18,9 +18,19 @@ test("creates an expense with exact participant-specific amounts", async ({ page
 	await expect(page.getByText("Total completo", { exact: true })).toBeVisible();
 	await saveNewExpense(page);
 	await expect(page.getByRole("heading", { name })).toBeVisible();
-	await expect(page.getByText("Montos específicos", { exact: true })).toBeVisible();
-	await expect(page.getByText("$7.000")).toBeVisible();
-	await expect(page.getByText("$3.000")).toBeVisible();
+	await expect(page.getByText("Montos distintos", { exact: true })).toBeVisible();
+	await expect(
+		page
+			.getByRole("region", { name: "División y reembolsos" })
+			.getByRole("list", { name: "", exact: true })
+			.getByText("$7.000"),
+	).toBeVisible();
+	await expect(
+		page
+			.getByRole("region", { name: "División y reembolsos" })
+			.getByRole("list", { name: "", exact: true })
+			.getByText("$3.000"),
+	).toBeVisible();
 });
 
 test("splits a total typed key by key across a change of split mode", async ({ page }) => {
@@ -116,8 +126,18 @@ test("lets an open-share owner adjust their amount while the payer absorbs the r
 		await dialog.getByLabel("Monto que pagará").fill("4000");
 		await dialog.getByRole("button", { name: "Guardar monto" }).click();
 		await expect(dialog).not.toBeVisible();
-		await expect(participantPage.getByText("$6.000")).toBeVisible();
-		await expect(participantPage.getByText("$4.000")).toBeVisible();
+		await expect(
+			participantPage
+				.getByRole("region", { name: "División y reembolsos" })
+				.getByRole("list", { name: "", exact: true })
+				.getByText("$6.000"),
+		).toBeVisible();
+		await expect(
+			participantPage
+				.getByRole("region", { name: "División y reembolsos" })
+				.getByRole("list", { name: "", exact: true })
+				.getByText("$4.000"),
+		).toBeVisible();
 		await expect(
 			participantPage.getByRole("button", { name: "Cambiar monto: Camila" }),
 		).toBeFocused();

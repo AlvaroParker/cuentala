@@ -131,8 +131,8 @@ test("keeps standalone navigation and filter actions at least 44px tall", async 
 
 	await page.goto("/expenses/new");
 	await expectMinimumTouchTarget(
-		page.getByRole("link", { name: "Volver", exact: true }),
-		"new-expense back link",
+		page.getByRole("button", { name: "Volver", exact: true }),
+		"new-expense back action",
 	);
 
 	await page.goto("/");

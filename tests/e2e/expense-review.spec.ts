@@ -163,8 +163,10 @@ test("asks about a similar purchase before recording it or publishing its draft"
 	const save = page.getByRole("button", { name: "Guardar gasto" });
 	await save.click();
 	const dialog = page.getByRole("dialog", { name: "¿Es la misma compra?" });
-	await expect(dialog.getByText("Coincidencia media")).toBeVisible();
-	await expect(dialog.getByText("Coinciden el nombre, la fecha y el monto.")).toBeVisible();
+	await expect(
+		dialog.getByText(/Pagó Alvaro.*Coinciden el nombre, la fecha y el monto\./),
+	).toBeVisible();
+	await expect(dialog.getByText("Coincidencia media")).toHaveCount(0);
 	await expect(dialog.getByRole("link", { name: /Ver gasto/ })).toHaveAttribute(
 		"href",
 		new URL(original).pathname,

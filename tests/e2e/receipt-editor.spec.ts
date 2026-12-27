@@ -38,18 +38,20 @@ async function checkPage(page: Page, context: string) {
 }
 
 async function expectPeople(page: Page, amounts: Record<string, string>) {
-	// Phones keep the amounts behind a button. Wide screens always show them.
-	const toggle = editor(page).getByRole("button", { name: "Por persona" });
-	if (await toggle.isVisible()) await toggle.click();
-	const totals = editor(page).getByLabel("Lo que le toca a cada persona").filter({ visible: true });
+	const totals = page.getByRole("list", { name: "Reparto" });
 	for (const [name, amount] of Object.entries(amounts))
-		await expect(totals.locator("div").filter({ hasText: name })).toContainText(amount);
-	if (await toggle.isVisible()) await toggle.click();
+		await expect(totals.getByRole("listitem").filter({ hasText: name })).toContainText(amount);
 }
 
 async function choosePeople(page: Page, names: string[]) {
 	const picker = page.getByRole("dialog");
-	for (const name of names) await picker.getByRole("checkbox", { name }).press("Space");
+	await expect(picker.getByText("3 personas elegidas")).toBeVisible();
+	await expect(picker.getByText("Alvaro (tú)")).toBeVisible();
+	for (const name of ["Alvaro", "Camila", "Trinidad"]) {
+		const input = picker.getByRole("checkbox", { name });
+		await expect(input).toBeChecked();
+		if (!names.includes(name)) await input.press("Space");
+	}
 	await page.keyboard.press("Enter");
 	await expect(picker).toHaveCount(0);
 }
@@ -76,6 +78,8 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await expect(editor(page).getByText("Cuadra con el total")).toBeVisible();
 
 	// Several lines for two people, and one product for a single person.
+	await expect(editor(page).getByRole("checkbox")).toHaveCount(0);
+	await editor(page).getByRole("button", { name: "Elegir varios" }).click();
 	await editor(page).getByRole("checkbox", { name: "Seleccionar producto 1: Producto 1" }).check();
 	await editor(page)
 		.getByRole("checkbox", { name: "Seleccionar producto 6: Producto 6" })
@@ -94,6 +98,8 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.keyboard.press("Enter");
 	await choosePeople(page, ["Alvaro", "Camila"]);
 	await expect(editor(page).getByRole("checkbox", { name: /producto 6:/ })).toBeFocused();
+	await editor(page).getByRole("button", { name: "Listo" }).click();
+	await expect(editor(page).getByRole("checkbox")).toHaveCount(0);
 	await editor(page).getByRole("button", { name: "Personas del producto 38: todos" }).click();
 	await choosePeople(page, ["Trinidad"]);
 	await expect(
@@ -155,7 +161,7 @@ test("edits a recorded receipt without overwriting a newer version", async ({ pa
 	await pressHistoryButton(page, -1);
 	await question;
 	await expect(page.getByLabel("Nombre del producto 2")).toHaveValue("Palta");
-	await editor(page).getByRole("button", { name: "Usar $9.000 como total" }).click();
+	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("9.000");
 	await saveNewExpense(page);
 	const expenseUrl = page.url();
 
