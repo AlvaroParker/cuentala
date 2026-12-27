@@ -6,6 +6,7 @@ import { ExportSettings } from "@/components/settings/export-settings";
 import { SettingsFallback } from "@/components/settings/settings-fallback";
 import { requireAccountPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";
+import { santiagoDate } from "@/lib/util/calendar";
 import { listOAuthGrantsForUser } from "@/lib/db/oauth";
 
 export const metadata: Metadata = { title: "Asistentes de IA y exportación" };
@@ -33,6 +34,7 @@ export default async function DataPage() {
 				<div className="grid min-w-0 gap-11 leading-[1.4]">
 					<ConnectedApplications
 						key={context.sessionId}
+						today={santiagoDate()}
 						initialGrants={grants.ok ? grants.val : null}
 					/>
 					{membership && (

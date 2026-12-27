@@ -7,6 +7,8 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { shortDate } from "@/components/payments/short-date";
+import { santiagoDate } from "@/lib/util/calendar";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { apiRequest } from "@/lib/api/client";
@@ -56,7 +58,9 @@ async function fetchGrants(): Promise<OAuthGrantSummary[] | null> {
 
 export function ConnectedApplications({
 	initialGrants,
+	today = santiagoDate(),
 }: {
+	today?: string;
 	initialGrants: OAuthGrantSummary[] | null;
 }) {
 	useEffect(() => {
@@ -213,17 +217,27 @@ export function ConnectedApplications({
 				<RowList>
 					{grants.map((grant) => (
 						<li className="py-[18px]" key={grant.id}>
-							<div className="flex flex-wrap items-start gap-3">
+							<div className="flex flex-wrap items-start gap-x-3 gap-y-2">
 								<IconDisc icon={MessageCircle} tone="blush" />
-								<div className="min-w-0 flex-1 basis-28">
+								<div className="min-w-0 flex-1 basis-[9rem]">
 									<h2 className="text-[1.0625rem] font-bold">{grant.clientName}</h2>
 									<p className="text-ink-muted text-sm" id={`connected-${grant.id}`}>
-										Casa: {grant.householdName} · Conectada el{" "}
-										<LocalDateTime value={grant.createdAt} /> · Último uso:{" "}
+										{grant.householdName} · Conectada el{" "}
+										<time dateTime={grant.createdAt}>
+											{shortDate(santiagoDate(grant.createdAt), today)}
+										</time>{" "}
+										·{" "}
 										{grant.lastUsedAt ? (
-											<LocalDateTime value={grant.lastUsedAt} />
+											<>
+												Último uso{" "}
+												<time dateTime={grant.lastUsedAt}>
+													{santiagoDate(grant.lastUsedAt) === today
+														? "hoy"
+														: shortDate(santiagoDate(grant.lastUsedAt), today)}
+												</time>
+											</>
 										) : (
-											"Aún no utilizada"
+											"Sin uso aún"
 										)}
 									</p>
 									<p
@@ -235,28 +249,10 @@ export function ConnectedApplications({
 									>
 										{connectionStatusLabels[grant.status]}
 									</p>
-									<p className="text-ink-muted mt-1 text-sm" id={`registration-${grant.id}`}>
-										Registro de la aplicación:{" "}
-										<code className="text-ink font-mono break-all" translate="no">
-											{grant.clientId}
-										</code>
-									</p>
-
 									{grant.refreshReuseDetected ? (
 										<p className="text-ink-muted mt-1 text-sm">
 											La aplicación reutilizó una credencial anterior. Por seguridad, debes volver a
 											conectarla.
-										</p>
-									) : null}
-									{grant.refreshExpiresAt ? (
-										<p className="text-ink-muted mt-1 text-sm">
-											Puede renovar el acceso hasta el{" "}
-											<LocalDateTime value={grant.refreshExpiresAt} />.
-										</p>
-									) : grant.status === "active" && grant.accessExpiresAt ? (
-										<p className="text-ink-muted mt-1 text-sm">
-											Acceso hasta el <LocalDateTime value={grant.accessExpiresAt} />. Esta conexión
-											no tiene renovación automática.
 										</p>
 									) : null}
 								</div>
@@ -281,11 +277,7 @@ export function ConnectedApplications({
 									Desconectar
 								</Button>
 							</div>
-							<Disclosure
-								className="mt-1"
-								open
-								summary={`Qué puede hacer (${grant.scopes.length})`}
-							>
+							<Disclosure className="mt-1 text-[.9375rem]" summary="Permisos y detalles">
 								<ul aria-label="Permisos concedidos" className="grid gap-2 pb-2.5 text-[.9375rem]">
 									{grant.scopes.map((scope) => (
 										<li id={`permission-${grant.id}-${scope}`} key={scope}>
@@ -293,6 +285,23 @@ export function ConnectedApplications({
 										</li>
 									))}
 								</ul>
+								<p className="text-ink-muted text-sm" id={`registration-${grant.id}`}>
+									Registro de la aplicación:{" "}
+									<code className="text-ink [overflow-wrap:anywhere]" translate="no">
+										{grant.clientId}
+									</code>
+								</p>
+								{grant.refreshExpiresAt ? (
+									<p className="text-ink-muted mt-1 text-sm">
+										Puede renovar el acceso hasta el{" "}
+										<LocalDateTime value={grant.refreshExpiresAt} />.
+									</p>
+								) : grant.status === "active" && grant.accessExpiresAt ? (
+									<p className="text-ink-muted mt-1 text-sm">
+										Acceso hasta el <LocalDateTime value={grant.accessExpiresAt} />. Esta conexión
+										no tiene renovación automática.
+									</p>
+								) : null}
 							</Disclosure>
 						</li>
 					))}
@@ -307,6 +316,7 @@ export function ConnectedApplications({
 				</p>
 			) : null}
 			<Dialog
+				size="lg"
 				fallbackFocus={noticeRef}
 				description={
 					disconnectingGrant

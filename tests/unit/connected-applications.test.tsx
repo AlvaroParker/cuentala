@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConsentForm } from "@/components/oauth/consent-form";
@@ -84,9 +84,15 @@ async function expectNotice(text: string) {
 	expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 }
 
+function showDetails() {
+	const toggle = screen.getByText("Permisos y detalles");
+	if (!toggle.closest("details")?.open) fireEvent.click(toggle);
+}
+
 function expectOnlyReplacement() {
 	expect(openers()).toHaveLength(1);
 	expect(openers()[0]).toBeEnabled();
+	showDetails();
 	expect(screen.getByText("Lectura de borradores")).toBeVisible();
 }
 
@@ -124,17 +130,42 @@ describe("disconnecting an application grant", () => {
 		expect(new FormData(household.closest("form")!).get("household_id")).toBe("b");
 	});
 
+	it("summarizes activity by the Santiago day and keeps expiry in the closed details", async () => {
+		render(
+			<ConnectedApplications
+				today="2026-12-03"
+				initialGrants={[
+					{
+						...earlier,
+						lastUsedAt: "2026-12-04T01:45:00Z",
+						accessExpiresAt: "2026-12-04T02:00:00Z",
+					},
+				]}
+			/>,
+		);
+		expect(screen.getByText("Casa Ñuñoa", { exact: false })).toHaveTextContent(
+			"Casa Ñuñoa · Conectada el 1 dic · Último uso hoy",
+		);
+		expect(screen.getByText(/Acceso hasta el/)).not.toBeVisible();
+		await userEvent.click(screen.getByText("Permisos y detalles"));
+		expect(screen.getByText(/Acceso hasta el/)).toBeVisible();
+	});
+
 	it("tells apart identical connections by the public registration shown at consent", async () => {
 		const other = grant("other", earlier.scopes, namesake);
 		const consent = render(
 			<ConsentForm
 				clientName="Asistente"
-				fields={{ client_id: registration }}
+				fields={{ client_id: registration, redirect_uri: "https://app.example/callback" }}
 				households={[{ id: "home", name: "Casa Ñuñoa" }]}
 				scopes={["expenses:read"]}
 				selectedHouseholdId="home"
 			/>,
 		);
+		expect(screen.getByText("5b0c-7a10")).toBeVisible();
+		expect(screen.getByText("app.example")).toBeVisible();
+		expect(screen.getByText(registration)).not.toBeVisible();
+		await userEvent.click(screen.getByText("Ver registro completo"));
 		expect(screen.getByText(registration)).toBeVisible();
 		consent.unmount();
 
@@ -150,6 +181,8 @@ describe("disconnecting an application grant", () => {
 		await expectNotice("Se cerró esta conexión de Asistente con Casa Ñuñoa.");
 		expect(requests).toEqual([DELETE, LIST]);
 		expect(screen.queryByText(registration)).toBeNull();
+		expect(screen.getByText(namesake)).not.toBeVisible();
+		showDetails();
 		expect(screen.getByText(namesake)).toBeVisible();
 	});
 
@@ -309,7 +342,9 @@ describe("disconnecting an application grant", () => {
 			name: "Desconectar aplicación",
 		});
 		await tap(user, confirm, 300);
-		expect(await screen.findByText("Cambios en gastos")).toBeVisible();
+		await screen.findByText("Cambios en gastos");
+		showDetails();
+		expect(screen.getByText("Cambios en gastos")).toBeVisible();
 		await overtakenByDisconnect.answer(list());
 		expect(screen.getByText("Cambios en gastos")).toBeVisible();
 		expect(openers()).toHaveLength(1);

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { Eye, Pencil, RefreshCw, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Panel } from "@/components/ui/panel";
 import { SelectField } from "@/components/ui/field";
 import { RowList } from "@/components/ui/list-row";
@@ -46,6 +47,10 @@ export function ConsentForm({
 	selectedHouseholdId,
 	scopes,
 }: ConsentFormProps) {
+	// The authorization page checks this callback against the client's registration.
+	const host = fields.redirect_uri ? new URL(fields.redirect_uri).host : null;
+	const id = fields.client_id;
+	const code = id.length > 9 ? `${id.slice(0, 4)}-${id.slice(-4)}` : id;
 	return (
 		<ConsentPanel title={`¿Conectar ${clientName}?`}>
 			<p className="text-ink-muted mt-2">
@@ -103,12 +108,25 @@ export function ConsentForm({
 				<p className="text-ink-muted mt-3.5 text-sm">
 					Registro de la aplicación:{" "}
 					<strong className="text-ink" translate="no">
-						{fields.client_id}
+						{code}
 					</strong>
-					. Otra aplicación puede usar el mismo nombre. Este código público las distingue y también
-					aparece en Ajustes.
+					. Otra aplicación puede usar el mismo nombre. Comprueba el dominio y el registro completo.
 				</p>
-				<div className="mt-5 grid gap-2">
+				{host && (
+					<p className="text-ink-muted mt-1 text-sm">
+						Al continuar, volverás a{" "}
+						<bdi className="text-ink font-bold [overflow-wrap:anywhere]" dir="ltr" translate="no">
+							{host}
+						</bdi>
+						.
+					</p>
+				)}
+				<Disclosure summary="Ver registro completo" className="mt-2 text-[.9375rem]">
+					<code className="block pb-2 text-sm [overflow-wrap:anywhere]" translate="no">
+						{id}
+					</code>
+				</Disclosure>
+				<div className="mt-2 grid gap-2">
 					<Button name="decision" type="submit" value="approve">
 						Permitir conexión
 					</Button>
@@ -124,7 +142,7 @@ export function ConsentForm({
 export function ConsentPanel({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<main className="grid min-h-dvh place-items-center px-4 py-7">
-			<div className="w-full max-w-[560px] min-w-0">
+			<div className="@container w-full max-w-[560px] min-w-0">
 				<Image
 					src="/cuentala.svg"
 					className="mx-auto mb-6 h-auto"
@@ -134,7 +152,10 @@ export function ConsentPanel({ title, children }: { title: string; children: Rea
 					unoptimized
 				/>
 				<Panel role="region" aria-labelledby="consent-title">
-					<h1 id="consent-title" className="font-display text-[2.0625rem] leading-[1.08]">
+					<h1
+						id="consent-title"
+						className="font-display text-[min(2.0625rem,14cqw)] leading-[1.08]"
+					>
 						{title}
 					</h1>
 					{children}

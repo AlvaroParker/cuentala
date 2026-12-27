@@ -57,6 +57,9 @@ test("approves, denies, lists, and disconnects OAuth applications", async ({ con
 	const approvedName = uniqueName("Cliente aprobado");
 	const approved = await register(page, approvedName, origin);
 	await page.goto(authorizationUrl(approved.client_id, "approve-state", origin));
+	await expect(page.getByText(new URL(origin).host, { exact: true })).toBeVisible();
+	await expect(page.getByText(approved.client_id, { exact: true })).toBeHidden();
+	await page.getByText("Ver registro completo").click();
 	await expect(page.getByText(approved.client_id, { exact: true })).toBeVisible();
 	await expect(page.getByText("Podrá", { exact: true })).toBeVisible();
 	await expect(page.getByText("Ver tus borradores, incluso los privados")).toBeVisible();
@@ -80,7 +83,10 @@ test("approves, denies, lists, and disconnects OAuth applications", async ({ con
 	expect(grants).not.toContainEqual(expect.objectContaining({ clientId: denied.client_id }));
 	await expectNoHorizontalOverflow(page, "connected applications at 200x700");
 	const application = page.getByRole("listitem").filter({ hasText: approvedName });
-	await expect(application).toContainText("Lectura de gastos, productos y precios");
+	await expect(application.getByText(approved.client_id, { exact: true })).toBeHidden();
+	await application.getByText("Permisos y detalles").click();
+	await expect(application.getByText(approved.client_id, { exact: true })).toBeVisible();
+	await expect(application.getByText("Lectura de gastos, productos y precios")).toBeVisible();
 	await expect(application).toContainText("Lectura de borradores");
 	await expect(application).toContainText("Esperando que la aplicación complete la conexión");
 	await application.getByRole("button", { name: "Desconectar aplicación" }).click();
@@ -176,7 +182,8 @@ test("explains report permissions and opens each report in the connected house",
 	}
 	await page.goto("/settings/data");
 	const application = page.getByRole("listitem").filter({ hasText: name });
-	await expect(application).toContainText("Cálculo previo de tus pagos");
+	await application.getByText("Permisos y detalles").click();
+	await expect(application.getByText("Cálculo previo de tus pagos")).toBeVisible();
 	await expect(application).toContainText("Lectura de deudas de la casa y cómo simplificarlas");
 	await expect(application).toContainText("Lectura de tus estados de cuenta");
 	await expect(application).not.toContainText("Lectura de gastos");
