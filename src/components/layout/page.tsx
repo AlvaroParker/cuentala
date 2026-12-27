@@ -34,6 +34,14 @@ export function Page({
 	width = 1184,
 	className,
 }: PageProps) {
+	const backContent = (
+		<>
+			<ArrowLeft aria-hidden size={18} />
+			{back?.label}
+		</>
+	);
+	const backStyle = "px-2 text-base md:px-0 md:text-[.9375rem]";
+	const closeStyle = "size-11 shrink-0 p-0 md:hidden";
 	return (
 		<div data-task={task || undefined}>
 			{back && (
@@ -41,34 +49,37 @@ export function Page({
 					data-page-back=""
 					className="bg-blush flex min-h-[62px] items-center justify-between gap-3 pr-3 pl-3.5 md:mx-auto md:w-[calc(100%-48px)] md:max-w-[1184px] md:bg-transparent md:px-0 md:pt-[18px] lg:w-[calc(100%-64px)]"
 				>
-					{"onClick" in back ? (
-						<Button
-							variant="text"
-							className="px-2 text-base md:px-0 md:text-[.9375rem]"
-							onClick={back.onClick}
-						>
-							<ArrowLeft aria-hidden size={18} />
-							{back.label}
-						</Button>
+					{"href" in back ? (
+						<>
+							<ButtonLink variant="text" className={backStyle} href={back.href}>
+								{backContent}
+							</ButtonLink>
+							<ButtonLink
+								aria-label="Cerrar y volver al resumen"
+								href="/"
+								variant="ghost"
+								size="sm"
+								className={closeStyle}
+							>
+								<X aria-hidden size={20} />
+							</ButtonLink>
+						</>
 					) : (
-						<ButtonLink
-							variant="text"
-							className="px-2 text-base md:px-0 md:text-[.9375rem]"
-							href={back.href}
-						>
-							<ArrowLeft aria-hidden size={18} />
-							{back.label}
-						</ButtonLink>
+						<>
+							<Button variant="text" data-dialog-close className={backStyle} onClick={back.onClick}>
+								{backContent}
+							</Button>
+							<Button
+								aria-label="Cerrar"
+								variant="ghost"
+								size="sm"
+								className={closeStyle}
+								onClick={back.onClick}
+							>
+								<X aria-hidden size={20} />
+							</Button>
+						</>
 					)}
-					<ButtonLink
-						aria-label="Cerrar y volver al resumen"
-						href="/"
-						variant="ghost"
-						size="sm"
-						className="size-11 shrink-0 p-0 md:hidden"
-					>
-						<X aria-hidden size={20} />
-					</ButtonLink>
 				</div>
 			)}
 			<div

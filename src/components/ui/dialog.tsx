@@ -10,6 +10,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { Page } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/util/cn";
 
@@ -47,7 +48,8 @@ interface DialogProps {
 	focusTitle?: boolean;
 	/** Put the primary action first. On desktop it appears at the right. */
 	actions?: ReactNode;
-	size?: "default" | "lg" | "wide";
+	/** A page editor stays in the normal flow so the app shell and navigation still work. */
+	size?: "default" | "lg" | "wide" | "page";
 	children: ReactNode;
 	description?: string;
 	onClose: () => void;
@@ -139,12 +141,13 @@ export function Dialog({
 		}
 
 		if (!dialog.open) {
-			if (typeof dialog.showModal === "function") dialog.showModal();
+			if (size === "page") dialog.setAttribute("open", "");
+			else if (typeof dialog.showModal === "function") dialog.showModal();
 			else dialog.setAttribute("open", "");
 		}
 
 		const previousBodyOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
+		if (size !== "page") document.body.style.overflow = "hidden";
 		const first =
 			dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]") ??
 			dialog.querySelector<HTMLElement>("[data-dialog-close]");
@@ -176,7 +179,31 @@ export function Dialog({
 			if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
 			else focusFallback(fallbackFocus);
 		};
-	}, [fallbackFocus, open]);
+	}, [fallbackFocus, open, size]);
+
+	if (size === "page") {
+		return (
+			<dialog
+				ref={dialogRef}
+				aria-labelledby={titleId}
+				className="static m-0 w-full max-w-none border-0 bg-transparent p-0 text-inherit"
+				onCancel={(event) => {
+					event.preventDefault();
+					onClose();
+				}}
+			>
+				{open && (
+					<Page
+						title={<span id={titleId}>{title}</span>}
+						back={{ label: "Volver", onClick: onClose }}
+						width={680}
+					>
+						{children}
+					</Page>
+				)}
+			</dialog>
+		);
+	}
 
 	return (
 		<dialog
