@@ -174,7 +174,9 @@ test("someone who left agrees on the last bill and settles without household acc
 
 	await page.goto("/");
 	await page
-		.getByRole("link", { name: `Hay una propuesta de la salida de ${displayName}` })
+		.getByText(`Hay una propuesta de la salida de ${displayName} por responder.`, { exact: true })
+		.locator("..")
+		.getByRole("link", { name: "Ver la propuesta" })
 		.click();
 	await page.getByRole("button", { name: "Acepto recibir $5.000" }).click();
 	await expect(page.getByRole("listitem", { name: bill })).toContainText("Acordada");
@@ -257,24 +259,21 @@ test("an agreement is undone after someone left only when the same people accept
 	}
 	const accept = async ({ page }: typeof leaver, path: string) => {
 		await page.goto(path);
-		await page.getByRole("button", { exact: true, name: "Revisar y aceptar" }).click();
+		await page.getByRole("button", { exact: true, name: "Aceptar acuerdo" }).click();
 		const dialog = page.getByRole("dialog");
 		await dialog.getByRole("button", { name: /^Aceptar/ }).click();
 		await expect(dialog).toBeHidden();
 	};
 	await leaver.page.goto("/settlements");
-	await leaver.page
-		.getByText(/Ver de qué deudas sale/)
-		.filter({ hasText: last.displayName })
-		.click();
-	await leaver.page.getByRole("button", { name: /Proponer pago/ }).click();
+	await leaver.page.getByRole("button", { name: "Proponer acuerdo" }).click();
+	await expect(leaver.page.getByRole("dialog")).toContainText(last.displayName);
 	await leaver.page.getByRole("button", { name: "Proponer y aceptar" }).click();
 	await expect(leaver.page.getByRole("heading", { level: 1 })).toContainText("Faltan respuestas");
 	const path = new URL(leaver.page.url()).pathname;
 	for (const person of [middle, last]) await accept(person, path);
 	await leaver.page.reload();
 	await leaver.page.getByLabel("Fecha de la transferencia").fill("2026-03-06");
-	await leaver.page.getByRole("button", { name: "Revisar pago" }).click();
+	await leaver.page.getByRole("button", { name: "Ya transferí $10.000" }).click();
 	const payment = leaver.page.getByRole("dialog");
 	await expect(payment).toContainText(`Transferiste $10.000 a ${last.displayName}`);
 	await payment.getByRole("button", { name: "Registrar y aplicar" }).click();
