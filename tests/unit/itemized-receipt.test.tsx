@@ -67,8 +67,8 @@ describe("ItemizedReceipt", () => {
 		expect(screen.getByRole("tab", { name: /Toda la compra/ })).toHaveFocus();
 		await user.keyboard("{ArrowRight}");
 
-		expect(screen.getByRole("tab", { name: /Tu parte/ })).toHaveFocus();
-		const own = screen.getByRole("tabpanel", { name: /Tu parte/ });
+		expect(screen.getByRole("tab", { name: /Lo tuyo/ })).toHaveFocus();
+		const own = screen.getByRole("tabpanel", { name: /Lo tuyo/ });
 		expect(within(own).getAllByRole("listitem")).toHaveLength(1);
 		expect(own).toHaveTextContent("Pan$1.800 entre 2 personas$900");
 		expect(own).not.toHaveTextContent("Café");
@@ -83,6 +83,28 @@ describe("ItemizedReceipt", () => {
 		expect(screen.getByText(/Sin descuento global/)).toBeVisible();
 		expect(screen.queryByText(/antes/i)).not.toBeInTheDocument();
 		expect(screen.queryByText("Descuento global")).not.toBeInTheDocument();
+	});
+
+	it("expands each person's own products and charges only on request", async () => {
+		const user = userEvent.setup();
+		render(
+			receipt([
+				{ label: "Arroz", netAmountMinor: 2400 },
+				{ label: "Pan", netAmountMinor: 600, participantIds: ["p_beto"] },
+				{ label: "Despacho", type: "charge", netAmountMinor: 1000 },
+			]),
+		);
+		const totals = screen.getByRole("region", { name: "Total de la compra" });
+		expect(within(totals).queryByText("Arroz")).not.toBeInTheDocument();
+		await user.click(within(totals).getByText("Por persona"));
+		await within(totals).findAllByText("Arroz");
+		const ana = within(totals).getByRole("heading", { name: /Ana/ }).closest("section")!;
+		expect(ana).toHaveTextContent("Arroz$1.200");
+		expect(ana).toHaveTextContent("Despacho$500");
+		expect(ana).not.toHaveTextContent("Pan");
+		expect(
+			within(totals).getByRole("heading", { name: /Beto/ }).closest("section"),
+		).toHaveTextContent("Pan$600");
 	});
 
 	it("shows the whole purchase to someone who shares none of its products", () => {
@@ -102,6 +124,9 @@ describe("ItemizedReceipt", () => {
 			}),
 		);
 		await user.click(screen.getByText("Té"));
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Este detalle no coincide con los montos registrados del gasto.",
+		);
 		expect(screen.getByText(/Faltan asignaciones/)).toBeVisible();
 		expect(screen.queryByText(/Ningún producto/)).not.toBeInTheDocument();
 		expect(screen.queryByText(/no se divide exacto/)).not.toBeInTheDocument();
@@ -117,8 +142,8 @@ describe("ItemizedReceipt", () => {
 			]),
 		);
 
-		await user.click(screen.getByRole("tab", { name: /Tu parte/ }));
-		const own = screen.getByRole("tabpanel", { name: /Tu parte/ });
+		await user.click(screen.getByRole("tab", { name: /Lo tuyo/ }));
+		const own = screen.getByRole("tabpanel", { name: /Lo tuyo/ });
 		const [bread, tea, coffee] = within(own).getAllByRole("listitem");
 		await user.click(within(bread).getByText("Pan"));
 		await user.click(within(tea).getByText("Té"));

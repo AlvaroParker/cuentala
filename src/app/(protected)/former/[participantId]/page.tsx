@@ -1,12 +1,20 @@
-import { ArrowLeft } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Page } from "@/components/layout/page";
+import { PersonColorProvider } from "@/components/ui/avatar";
+import { personColors } from "@/lib/util/person-colors";
+import "@/components/departures/print-statement.css";
 import type { Metadata } from "next";
-import Link from "next/link";
+
 import { notFound } from "next/navigation";
 import { Agreements } from "@/components/departures/agreements";
-import { Balances } from "@/components/departures/balances";
+import { Balances, FormerPayments } from "@/components/departures/balances";
 import { Charges } from "@/components/departures/charges";
 import { DepartureFacts } from "@/components/departures/departure-facts";
-import { FinalStatements } from "@/components/departures/final-statements";
+import {
+	FinalStatements,
+	StatementDocument,
+	statementKey,
+} from "@/components/departures/final-statements";
 import { Transfers } from "@/components/departures/transfers";
 import { RedirectPayment } from "@/components/settlements/redirect-payment";
 import { requireAccountPage } from "@/lib/auth/page";
@@ -19,13 +27,14 @@ export const metadata: Metadata = { title: "Tu cuenta al salir" };
 
 interface FormerPageProps {
 	params: Promise<{ participantId: string }>;
+	searchParams: Promise<{ estado?: string }>;
 }
 
 /**
  * Everything someone who left can still see of a household: what is open between them and others,
  * and how to settle it. Their id has to match the signed-in account on every request.
  */
-export default async function FormerPage({ params }: FormerPageProps) {
+export default async function FormerPage({ params, searchParams }: FormerPageProps) {
 	const { account } = await requireAccountPage();
 	const found = await findFormerActor(account.id, (await params).participantId);
 	if (found.err) throw new Error("Could not load the former membership.");
@@ -42,6 +51,21 @@ export default async function FormerPage({ params }: FormerPageProps) {
 	const { agreements, charges, people, transfers } = accounts;
 	const names = { people, subjectId: participantId, viewerId: participantId };
 	const scope = { kind: "former", participantId } as const;
+	const { estado } = await searchParams;
+	if (estado) {
+		const statement = statements.find((s) => statementKey(s) === estado);
+		if (!statement) notFound();
+		return (
+			<main>
+				<StatementDocument
+					accounts={accounts}
+					names={names}
+					statement={statement}
+					back={`/former/${encodeURIComponent(participantId)}`}
+				/>
+			</main>
+		);
+	}
 	// An approved redirect no longer applies after leaving. The sender may already have
 	// sent the money, so they still need to review it before paying either recipient.
 	const pending = await Promise.all(
@@ -71,53 +95,61 @@ export default async function FormerPage({ params }: FormerPageProps) {
 		}),
 	);
 	return (
-		<main className="mx-auto max-w-4xl px-4 pt-3 pb-12 text-sm leading-6 [overflow-wrap:anywhere] sm:px-7 sm:pt-6 lg:px-10">
-			<Link
-				className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-2"
-				href="/households"
+		<main>
+			<PersonColorProvider
+				colors={personColors(
+					participantId,
+					people.map((person) => person.id),
+				)}
 			>
-				<ArrowLeft aria-hidden size={16} /> Tus casas
-			</Link>
-			<h1 className="font-display mt-2 text-4xl font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
-				Tu cuenta al salir de {householdName}
-			</h1>
-			<p className="text-ink-muted mt-3 max-w-prose">
-				Ya no tienes acceso a la casa. Aquí solo ves lo que hay entre tú y cada persona.
-			</p>
-			<DepartureFacts
-				accessEndedAt={accessEndedAt}
-				canManage
-				departure={departure}
-				events={events}
-				former
-				names={names}
-			/>
-			{pending}
-			<Balances
-				accounts={accounts}
-				departureOn={departure?.departureOn ?? null}
-				linksExpenses={false}
-				names={names}
-				transferFrom={{ maxDay: santiagoDay(new Date()), participantId }}
-			/>
-			<Agreements agreements={agreements} left names={names} participantId={participantId} />
-			<Charges
-				charges={charges}
-				defaultOthers={people.filter(({ canAgree }) => canAgree).map(({ id }) => id)}
-				departure={departure}
-				kinds={[]}
-				names={names}
-				people={people}
-				scope={scope}
-			/>
-			<Transfers names={names} participantId={participantId} transfers={transfers} />
-			<FinalStatements
-				accounts={accounts}
-				names={names}
-				review={review}
-				scope={scope}
-				statements={statements}
-			/>
+				<Page
+					back={{ href: "/households", label: "Volver" }}
+					title={`Tu cuenta en ${householdName}`}
+					description="Ya no tienes acceso a la casa. Aquí solo ves lo que hay entre tú y cada persona."
+				>
+					{pending}
+					<div className="grid items-start gap-8 [overflow-wrap:anywhere] md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+						<div className="grid min-w-0 gap-9">
+							<Balances
+								accounts={accounts}
+								departureOn={departure?.departureOn ?? null}
+								linksExpenses={false}
+								names={names}
+							/>
+							<Charges
+								charges={charges}
+								defaultOthers={people.filter(({ canAgree }) => canAgree).map(({ id }) => id)}
+								departure={departure}
+								kinds={[]}
+								names={names}
+								people={people}
+								scope={scope}
+							/>
+							<Transfers names={names} participantId={participantId} transfers={transfers} />
+							<Agreements
+								agreements={agreements}
+								left
+								names={names}
+								participantId={participantId}
+							/>
+						</div>
+						<div className="grid min-w-0 gap-5">
+							<FormerPayments accounts={accounts} names={names} maxDay={santiagoDay(new Date())} />
+							<FinalStatements review={review} scope={scope} statements={statements} />
+							<Disclosure summary="Sobre tu salida">
+								<DepartureFacts
+									accessEndedAt={accessEndedAt}
+									canManage
+									departure={departure}
+									events={events}
+									former
+									names={names}
+								/>
+							</Disclosure>
+						</div>
+					</div>
+				</Page>
+			</PersonColorProvider>
 		</main>
 	);
 }

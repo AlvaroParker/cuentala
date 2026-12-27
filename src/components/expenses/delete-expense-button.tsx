@@ -11,6 +11,7 @@ import {
 } from "@/components/expenses/review/review-parts";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { Button } from "@/components/ui/button";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteExpenseVersion, reviewDeletion } from "@/lib/api/expense-review";
@@ -50,10 +51,12 @@ function ImpactSkeleton({ people }: { people: ExpenseFacts["people"] }) {
 }
 
 export function DeleteExpenseButton({
+	quiet = false,
 	expenseId,
 	householdName,
 	initial,
 }: {
+	quiet?: boolean;
 	expenseId: string;
 	householdName: string;
 	initial: Pick<ExpenseDeletionReview, "before" | "version">;
@@ -135,7 +138,7 @@ export function DeleteExpenseButton({
 				fail(result.val);
 				return;
 			}
-			router.replace("/expenses");
+			router.replace("/expenses?aviso=eliminado");
 			router.refresh();
 		});
 	}
@@ -149,21 +152,48 @@ export function DeleteExpenseButton({
 					trigger.remember(event);
 					start();
 				}}
-				variant="danger"
+				variant={quiet ? "text" : "secondary"}
+				className={quiet ? "text-danger justify-self-start" : undefined}
+				size="sm"
+				aria-label="Eliminar gasto"
 			>
-				<Trash2 aria-hidden size={16} /> Eliminar gasto
+				<Trash2 aria-hidden size={17} /> {quiet ? "Eliminar gasto" : "Eliminar"}
 			</Button>
 			<Dialog
+				actions={
+					<div className="-mt-4 w-full md:[&_.flex-col-reverse]:flex-row!">
+						<ReviewActions
+							cancelLabel={final ? "Cerrar" : "Cancelar"}
+							confirmLabel={final ? null : review || loading ? "Eliminar gasto" : "Reintentar"}
+							disabled={loading || Boolean(review && payments > 0 && !decision)}
+							error={error}
+							onCancel={() => setOpen(false)}
+							onConfirm={() => {
+								if (review) remove(review);
+								else {
+									retrying.current = true;
+									// The retry button becomes disabled while the next preview loads.
+									panel.current?.focus();
+									void load();
+								}
+							}}
+							pending={pending}
+							pendingLabel="Eliminando gasto…"
+							variant={review || loading ? "danger" : "primary"}
+						/>
+					</div>
+				}
 				description={purchaseDescription(current, householdName)}
 				onClose={() => {
 					if (!pending) setOpen(false);
 				}}
 				open={open}
+				size="lg"
 				scrollableReview
 				title="¿Eliminar este gasto?"
 			>
 				<div
-					className="focus-visible:outline-accent grid min-w-0 gap-5 focus-visible:outline-2"
+					className="focus-visible:outline-accent grid min-w-0 gap-3 focus-visible:outline-2"
 					ref={panel}
 					tabIndex={-1}
 				>
@@ -172,6 +202,13 @@ export function DeleteExpenseButton({
 							Todavía no se elimina. Revisa el gasto actual antes de confirmar.
 						</StaleNotice>
 					) : null}
+					<p className="text-ink-muted text-sm empty:hidden">
+						{final
+							? null
+							: payments > 0
+								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y las boletas. Cuentala no devuelve plata."
+								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su boleta y su historial."}
+					</p>
 					{review ? (
 						review.people.length > 0 ? (
 							<ImpactList
@@ -198,7 +235,7 @@ export function DeleteExpenseButton({
 									[
 										"credit",
 										"Guardar como saldo a favor",
-										"Cada persona usará su saldo automáticamente en próximos gastos con quien recibió el pago. Si restauras este gasto, solo se descontará el saldo que quede.",
+										"Se usará automáticamente en próximos gastos con quien recibió el pago. Al restaurar, solo se descuenta lo que quede.",
 									],
 									[
 										"cancel",
@@ -207,51 +244,23 @@ export function DeleteExpenseButton({
 									],
 								] as const
 							).map(([value, title, description]) => (
-								<label
+								<ChoiceField
+									type="radio"
 									key={value}
-									className="border-line has-checked:border-accent has-checked:bg-accent/5 flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm leading-5"
-								>
-									<input
-										type="radio"
-										name="payments"
-										value={value}
-										checked={decision === value}
-										onChange={() => setDecision(value)}
-										className="accent-accent mt-0.5 size-4 shrink-0"
-									/>
-									<span>
-										<strong className="block">{title}</strong>
-										<span className="text-ink-muted">{description}</span>
-									</span>
-								</label>
+									id={`delete-${expenseId}-${value}`}
+									name="payments"
+									// The dialog can open inside the edit form. Naming no form keeps Enter here
+									// from saving those edits.
+									form={`delete-${expenseId}-payments`}
+									label={title}
+									hint={description}
+									value={value}
+									checked={decision === value}
+									onChange={() => setDecision(value)}
+								/>
 							))}
 						</fieldset>
 					) : null}
-					<ReviewActions
-						cancelLabel={final ? "Cerrar" : "Cancelar"}
-						confirmLabel={final ? null : review || loading ? "Eliminar gasto" : "Reintentar"}
-						disabled={loading || Boolean(review && payments > 0 && !decision)}
-						error={error}
-						onCancel={() => setOpen(false)}
-						onConfirm={() => {
-							if (review) remove(review);
-							else {
-								retrying.current = true;
-								// The retry button becomes disabled while the next preview loads.
-								panel.current?.focus();
-								void load();
-							}
-						}}
-						pending={pending}
-						pendingLabel="Eliminando gasto…"
-						variant={review || loading ? "danger" : "primary"}
-					>
-						{final
-							? null
-							: payments > 0
-								? "Solo se elimina este gasto. Los demás pagos no cambian. Se conservan el historial y los comprobantes. Depto no devuelve dinero."
-								: "El gasto dejará de contar en las listas y los saldos. Conservaremos su comprobante y su historial."}
-					</ReviewActions>
 				</div>
 			</Dialog>
 		</ReviewTaps>

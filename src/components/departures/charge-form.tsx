@@ -1,11 +1,14 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { BRAND } from "@/lib/const/brand";
 import { LeavePrompt } from "@/components/departures/leave-prompt";
 import { debtSentence, ErrorMessage, nameOf, type Names } from "@/components/departures/parts";
 import type { DialogGuard } from "@/components/departures/use-dialog-guard";
 import { Button } from "@/components/ui/button";
-import { Field, SelectField } from "@/components/ui/field";
+import { ChoiceField } from "@/components/ui/choice-field";
+import { SplitBar } from "@/components/ui/split-bar";
+import { Field, FieldShell, fieldDescription, SelectField } from "@/components/ui/field";
 import type { AccountPerson, DepartureCharge } from "@/lib/types/departure";
 import type { DepartureBill } from "@/lib/types/household-bills";
 import { parseClpAmount } from "@/lib/util/clp-amount";
@@ -17,7 +20,8 @@ import {
 	reimbursement,
 	withCreditor,
 } from "@/lib/util/departure";
-import { formatExpenseDate as date, formatMoney as money } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatExpenseDate, formatMoney as money } from "@/lib/util/format";
 import { joinNames } from "@/lib/util/departure";
 
 export interface ChargeFormProps {
@@ -38,12 +42,12 @@ export interface ChargeFormProps {
 	people: AccountPerson[];
 }
 
-const radio = "accent-accent size-5 shrink-0";
+const radio =
+	"border-control checked:border-ink bg-surface size-6 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] checked:border-[7px] forced-colors:appearance-auto";
 const choice =
-	"border-line-strong has-checked:border-accent has-checked:bg-accent/8 flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2";
-const note =
-	"border-line bg-paper-strong/55 rounded-xl border p-3 text-pretty [overflow-wrap:anywhere]";
-const row = "flex items-baseline justify-between gap-4 py-1";
+	"flex min-h-11 min-w-0 cursor-pointer items-center gap-3 font-bold [overflow-wrap:anywhere]";
+const note = "bg-peach rounded-2xl p-4 text-pretty [overflow-wrap:anywhere]";
+const row = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1";
 
 function amountText(value: number | null | undefined) {
 	return value ? value.toLocaleString("es-CL") : "";
@@ -80,8 +84,7 @@ function useProblems(problems: Problems) {
 }
 
 /**
- * The fields scroll between the title and what sending does, so changing an answer never moves the
- * control that changed it, and the consequence is always next to the button.
+ * Only the actions stay pinned. The split, consequences and any errors scroll together.
  */
 function ChargeShell({
 	action,
@@ -111,7 +114,7 @@ function ChargeShell({
 	}, [error]);
 	return (
 		<form
-			className={`flex min-h-80 min-w-0 flex-col text-sm leading-5 [@media(max-height:30rem)]:h-auto ${size}`}
+			className={`flex min-h-[320px] min-w-0 flex-col text-sm leading-5 [@media(max-height:30rem)]:h-auto ${size}`}
 			noValidate
 			onBlur={(event) => onVisit(event.target.id)}
 			onSubmit={(event) => {
@@ -120,37 +123,40 @@ function ChargeShell({
 			}}
 		>
 			<div
-				className="min-h-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain px-1 pb-4 [overflow-anchor:none]"
+				className="min-h-0 min-w-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain pb-4 [overflow-anchor:none] [&_:focus-visible]:-outline-offset-2"
 				data-charge-fields
 				inert={guard.confirming}
 			>
-				<fieldset className="grid min-w-0 gap-5" disabled={pending}>
+				<fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" disabled={pending}>
 					{original ? <p className={note}>{original.message}</p> : null}
 					{children}
 				</fieldset>
+				<div aria-live="polite" className="mt-3 grid gap-1 text-pretty [overflow-wrap:anywhere]">
+					{consequence}
+				</div>
+				{error && (
+					<div className="mt-3 outline-none" ref={alert} tabIndex={-1}>
+						<ErrorMessage>{error}</ErrorMessage>
+					</div>
+				)}
 			</div>
-			<div className="border-line-strong grid shrink-0 gap-3 border-t pt-3">
+			<div className="border-line-strong shrink-0 border-t pt-3">
 				{guard.confirming ? (
 					<LeavePrompt guard={guard} />
 				) : (
-					<>
-						<div aria-live="polite" className="grid gap-1 text-pretty [overflow-wrap:anywhere]">
-							{consequence}
-						</div>
-						{error ? (
-							<div className="outline-none" ref={alert} tabIndex={-1}>
-								<ErrorMessage>{error}</ErrorMessage>
-							</div>
-						) : null}
-						<div className="flex flex-wrap justify-end gap-2">
-							<Button disabled={pending} onClick={guard.dismiss} variant="secondary">
-								Cancelar
-							</Button>
-							<Button disabled={pending || blocked || original?.blocked} type="submit">
-								{pending ? action.pending : action.label}
-							</Button>
-						</div>
-					</>
+					<div className="flex flex-col gap-2 md:flex-row-reverse">
+						<Button
+							loading={pending}
+							loadingLabel={action.pending}
+							disabled={blocked || original?.blocked}
+							type="submit"
+						>
+							{action.label}
+						</Button>
+						<Button disabled={pending} onClick={guard.dismiss} variant="secondary">
+							Cancelar
+						</Button>
+					</div>
 				)}
 			</div>
 		</form>
@@ -179,7 +185,7 @@ function unableToAgree(correcting: DepartureCharge | undefined, able: Set<string
 	return missing.length ? (
 		<p className={note}>
 			{joinNames(missing.map((id) => nameOf(names, id)))} ya no{" "}
-			{missing.length === 1 ? "puede" : "pueden"} responder en Depto y no{" "}
+			{missing.length === 1 ? "puede" : "pueden"} responder en {BRAND.name} y no{" "}
 			{missing.length === 1 ? "está" : "están"} en esta propuesta. Revisa los montos.
 		</p>
 	) : null;
@@ -188,8 +194,8 @@ function unableToAgree(correcting: DepartureCharge | undefined, able: Set<string
 function SubjectUnable({ names }: { names: Names }) {
 	return (
 		<p className="text-pending-strong font-semibold">
-			{nameOf(names, names.subjectId)} no puede responder en Depto, así que no se puede acordar nada
-			en su nombre.
+			{nameOf(names, names.subjectId)} no puede responder en {BRAND.name}, así que no se puede
+			acordar nada en su nombre.
 		</p>
 	);
 }
@@ -259,7 +265,7 @@ export function BillForm({
 		!start || !end
 			? "Elige el primer y el último día que cobra."
 			: gone
-				? `Empieza después de la salida, el ${date(departureOn)}. No hay días que repartir.`
+				? `Empieza después de la salida, el ${formatExpenseDate(departureOn)}. No hay días que repartir.`
 				: backwards;
 	const proration =
 		totalMinor && !periodProblem
@@ -277,10 +283,10 @@ export function BillForm({
 	const firstOther = `charge-other-${others[0]?.id}`;
 	const problems: Problems = [
 		["charge-label", label.trim() ? undefined : "Escribe qué cuenta es."],
+		...(arrived ? ([["charge-total", amountProblem(total)]] as Problems) : []),
 		[periodField, periodProblem],
 		...((arrived
 			? [
-					["charge-total", amountProblem(total)],
 					["charge-creditor", creditorId ? undefined : "Elige quién la pagó."],
 					[firstOther, othersIds.length ? undefined : "Elige al menos a una persona más."],
 				]
@@ -296,6 +302,12 @@ export function BillForm({
 	};
 	const unable = arrived && !able.has(names.subjectId);
 
+	const totalField = {
+		id: "charge-total",
+		label: "Total de la cuenta",
+		error: shown("charge-total"),
+		hint: bill ? "Es el monto de la boleta. Para corregirlo, vuelve a Cuentas del mes." : undefined,
+	};
 	function answer(next: boolean) {
 		return ({ target }: { target: HTMLInputElement }) => {
 			const scrolled = target.closest("[data-charge-fields]")?.scrollTop;
@@ -370,15 +382,18 @@ export function BillForm({
 			onVisit={leave}
 			original={original}
 			pending={pending}
-			size="h-[min(46rem,calc(100dvh-7.75rem))] sm:h-[min(46rem,calc(100dvh-9.5rem))]"
+			size="h-[min(46rem,calc(90dvh-9.5rem))] md:h-[min(46rem,calc(90dvh-10rem))]"
 		>
 			{/* Reduced motion gives everything a tiny transition. The height has to apply at once. */}
-			<div className="grid min-w-0 content-start gap-5 transition-none" style={{ minHeight }}>
+			<div
+				className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 transition-none"
+				style={{ minHeight }}
+			>
 				{arrived ? unableToAgree(correcting, able, names) : null}
 				{!bill ? (
 					<fieldset>
-						<legend className="mb-2 font-medium">¿Ya llegó la cuenta?</legend>
-						<div className="grid grid-cols-2 gap-2">
+						<legend className="mb-2 min-h-6 font-bold">¿Ya llegó la cuenta?</legend>
+						<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
 							<label className={choice}>
 								<input
 									checked={arrived}
@@ -405,7 +420,6 @@ export function BillForm({
 				<Field
 					autoComplete="off"
 					error={shown("charge-label")}
-					hint="Así aparecerá en la lista."
 					id="charge-label"
 					label="¿Qué cuenta es?"
 					maxLength={120}
@@ -413,8 +427,29 @@ export function BillForm({
 					placeholder="Luz de junio"
 					value={label}
 				/>
-				<div className="grid gap-2">
-					<div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+				{arrived && (
+					<div className="@container">
+						<FieldShell {...totalField} large>
+							<span className="font-display relative flex min-w-0 items-baseline text-[min(2.625rem,20cqw)] leading-[1.15] md:text-[3.125rem]">
+								<span aria-hidden>$</span>
+								<input
+									id="charge-total"
+									aria-describedby={fieldDescription(totalField)}
+									aria-invalid={!!totalField.error}
+									className="w-0 min-w-0 flex-1"
+									autoComplete="off"
+									inputMode="numeric"
+									onChange={(event) => setTotal(event.target.value)}
+									placeholder="0"
+									readOnly={!!bill}
+									value={total}
+								/>
+							</span>
+						</FieldShell>
+					</div>
+				)}
+				<div className="grid gap-1">
+					<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
 						<Field
 							{...period}
 							aria-invalid={Boolean(shownPeriod)}
@@ -433,7 +468,7 @@ export function BillForm({
 						/>
 					</div>
 					<p
-						className={`min-h-10 text-xs sm:min-h-5 ${shownPeriod ? "text-danger" : "text-ink-muted"}`}
+						className={`min-h-5 text-sm ${shownPeriod ? "text-danger" : "text-ink-muted"}`}
 						id="charge-period-message"
 					>
 						{shownPeriod ??
@@ -450,25 +485,9 @@ export function BillForm({
 				</div>
 				{arrived ? (
 					<>
-						<Field
-							autoComplete="off"
-							error={shown("charge-total")}
-							hint={
-								bill
-									? "Es el monto de la boleta. Para corregirlo, vuelve a Cuentas del mes."
-									: "En pesos enteros, sin decimales."
-							}
-							id="charge-total"
-							inputMode="numeric"
-							label="Total de la cuenta"
-							onChange={(event) => setTotal(event.target.value)}
-							placeholder="30.000"
-							readOnly={Boolean(bill)}
-							value={total}
-						/>
 						<SelectField
 							error={shown("charge-creditor")}
-							hint="Las demás personas le deberán su parte."
+
 							id="charge-creditor"
 							label="¿Quién la pagó?"
 							onChange={(event) => setCreditorId(event.target.value)}
@@ -481,24 +500,32 @@ export function BillForm({
 								</option>
 							))}
 						</SelectField>
+						<BillSplit
+							creditorId={creditorId}
+							departureOn={departureOn}
+							names={names}
+							problem={periodProblem}
+							proration={proration}
+							totalMinor={totalMinor}
+						/>
 						<fieldset aria-describedby="charge-others-message" className="grid gap-2">
-							<legend className="mb-2 font-medium">¿Quién más usó el servicio?</legend>
-							{others.map(({ id }) => (
-								<label className={choice} key={id}>
-									<input
-										checked={selected.includes(id)}
-										className={radio}
+							<legend className="font-bold">¿Quién más usó el servicio?</legend>
+							<div className="flex flex-wrap gap-x-6">
+								{others.map(({ id }) => (
+									<ChoiceField
+										className="items-center"
+										key={id}
 										id={`charge-other-${id}`}
+										label={nameOf(names, id)}
+										checked={selected.includes(id)}
 										onChange={({ target }) =>
 											setSelected((ids) =>
 												target.checked ? [...ids, id] : ids.filter((other) => other !== id),
 											)
 										}
-										type="checkbox"
 									/>
-									<span className="min-w-0 [overflow-wrap:anywhere]">{nameOf(names, id)}</span>
-								</label>
-							))}
+								))}
+							</div>
 							<p
 								className={`text-xs ${shownOthers ? "text-danger" : "text-ink-muted"}`}
 								id="charge-others-message"
@@ -512,7 +539,7 @@ export function BillForm({
 								<p className="text-pending-strong [overflow-wrap:anywhere]">
 									{joinNames(left.map(({ name }) => name))} también{" "}
 									{left.length === 1 ? "comparte" : "comparten"} esta cuenta, pero no{" "}
-									{left.length === 1 ? "puede" : "pueden"} aceptar en Depto. El reparto no{" "}
+									{left.length === 1 ? "puede" : "pueden"} aceptar en {BRAND.name}. El reparto no{" "}
 									{left.length === 1 ? "le" : "les"} cobra.
 								</p>
 							) : null}
@@ -522,12 +549,12 @@ export function BillForm({
 								</p>
 							) : null}
 						</fieldset>
-						<details>
+						<details className="border-line border-t">
 							<summary className="text-accent-strong cursor-pointer py-2 font-semibold">
 								Fecha{kinds.length ? " y categoría" : ""} del gasto
 								<span className="text-ink-muted block font-normal">
 									{[
-										(expenseOn || end) && date(expenseOn || end),
+										(expenseOn || end) && shortDate(expenseOn || end),
 										kinds.length
 											? (kinds.find(({ id }) => id === kindId)?.name ?? "Otros gastos")
 											: "",
@@ -562,14 +589,6 @@ export function BillForm({
 								) : null}
 							</div>
 						</details>
-						<BillSplit
-							creditorId={creditorId}
-							departureOn={departureOn}
-							names={names}
-							problem={periodProblem}
-							proration={proration}
-							totalMinor={totalMinor}
-						/>
 					</>
 				) : null}
 			</div>
@@ -594,7 +613,7 @@ function Owed({
 	parts: BillProration["parts"];
 }) {
 	return (
-		<p className="flex items-baseline justify-between gap-4 font-semibold">
+		<p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold">
 			<span className="min-w-0">
 				Reembolso para {creditorId === names.viewerId ? "ti" : nameOf(names, creditorId)}
 			</span>
@@ -621,7 +640,7 @@ function BillSplit({
 	proration: BillProration | null;
 	totalMinor: number | null;
 }) {
-	const box = "border-line bg-paper-strong/55 min-h-40 rounded-xl border p-4";
+	const box = "min-w-0";
 	if (!proration)
 		return (
 			<section className={box}>
@@ -648,14 +667,26 @@ function BillSplit({
 	const paid = `${me ? "Pagaste" : "Pagó"} ${money(totalMinor ?? 0)}`;
 	return (
 		<section className={box}>
-			<h3 className="font-semibold">Consumo de cada persona</h3>
-			<p className="text-ink-muted mt-1">
-				{nameOf(names, names.subjectId)}: {proration.daysPresent} de {proration.daysTotal} días,
-				entre {proration.peopleCount} personas. El último día en la casa, el {date(departureOn)},
-				también cuenta. El resto se divide en partes iguales.
+			<h3 className="font-bold">
+				{names.subjectId === names.viewerId
+					? "Estuviste"
+					: `${nameOf(names, names.subjectId)} estuvo`}{" "}
+				{proration.daysPresent} de {proration.daysTotal} días, entre {proration.peopleCount}{" "}
+				personas.
+			</h3>
+			<SplitBar
+				className="mt-3"
+				parts={proration.parts.map(({ participantId, amountMinor }) => ({
+					participantId,
+					name: nameOf(names, participantId),
+					amountMinor,
+				}))}
+			/>
+			<p className="text-ink-muted mt-2">
+				El último día en la casa, el {formatExpenseDate(departureOn)}, también cuenta. El resto se
+				divide en partes iguales.
 			</p>
-			{amounts(proration.parts)}
-			<div className="border-line-strong mt-3 border-t pt-3">
+			<div className="border-line mt-3 border-t pt-3">
 				{creditorId ? (
 					<>
 						<Owed creditorId={creditorId} names={names} parts={proration.parts} />
@@ -747,7 +778,7 @@ export function AdjustmentForm({
 			onVisit={visit}
 			original={original}
 			pending={pending}
-			size="h-[min(37rem,calc(100dvh-7.75rem))] sm:h-[min(37rem,calc(100dvh-9.5rem))]"
+			size="h-[min(37rem,calc(90dvh-10rem))]"
 		>
 			{unableToAgree(correcting, able, names)}
 			<Field
@@ -763,7 +794,7 @@ export function AdjustmentForm({
 			/>
 			<fieldset>
 				<legend className="mb-2 font-medium">¿En qué dirección?</legend>
-				<div className="grid grid-cols-2 gap-2">
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
 					<label className={choice}>
 						<input
 							checked={!receives}

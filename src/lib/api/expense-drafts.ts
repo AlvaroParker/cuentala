@@ -170,7 +170,7 @@ export function discardDraft(id: string, version: number): DraftResult<null> {
 }
 
 export const DRAFT_RECEIPT_UNCONFIRMED =
-	"No pudimos confirmar el cambio. Revisa el comprobante en el borrador guardado antes de cambiarlo o publicar.";
+	"No pudimos confirmar el cambio. Revisa la boleta en el borrador guardado antes de cambiarla o publicar.";
 
 /** Only the reviewed draft's next version can confirm this file change. */
 async function checkedReceipt(

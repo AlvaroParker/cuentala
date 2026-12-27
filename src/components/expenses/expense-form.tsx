@@ -1,15 +1,17 @@
 "use client";
 
-import { FilePenLine, Save } from "lucide-react";
+import { Check, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import { changedFields, hasUnsentReceipt } from "@/components/expenses/draft-content";
 import {
 	draftContentFromFields,
 	ExpenseFields,
 	useExpenseFields,
 	usePresetRoster,
 } from "@/components/expenses/expense-fields";
+import { Page } from "@/components/layout/page";
 import type { ReceiptEditorHandle } from "@/components/expenses/receipt-editor";
 import {
 	CorrectionDialog,
@@ -23,6 +25,8 @@ import {
 	useReceiptUpload,
 } from "@/components/expenses/review/receipt-replacement";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
+import { useHydrated } from "@/components/ui/use-hydrated";
+import { SavingLabel } from "@/components/expenses/draft-saving-label";
 import { AttachmentInput } from "@/components/ui/attachment-input";
 import { Button } from "@/components/ui/button";
 import { createDraft, type CreatedDraft, uploadDraftReceipt } from "@/lib/api/expense-drafts";
@@ -32,7 +36,7 @@ import { RECEIPT_CONTENT_TYPES } from "@/lib/const/receipts";
 import { useUnsavedChanges } from "@/lib/hooks/use-unsaved-changes";
 import type { PresetCatalog } from "@/lib/split-presets";
 import type { ExpenseCreateInput, ExpenseDetail, ExpenseInput } from "@/lib/types/expense";
-import { expenseDraftPath } from "@/lib/types/expense-draft";
+import { EMPTY_DRAFT_CONTENT, expenseDraftPath } from "@/lib/types/expense-draft";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { ExpenseSelectionError, UnavailableSelection } from "@/lib/types/expense-review";
 import type { Participant } from "@/lib/types/participant";
@@ -44,6 +48,8 @@ import { receiptFileError } from "@/lib/util/receipt-file";
 import { editableReceipt, toItemizationInput } from "@/lib/util/receipt-lines";
 
 interface ExpenseFormProps {
+	deleteAction?: ReactNode;
+	viewerId?: string;
 	canEditFinancials?: boolean;
 	defaultDate: string;
 	expense?: ExpenseDetail;
@@ -96,6 +102,8 @@ function changedDraft(
 
 export function ExpenseForm({
 	canEditFinancials = true,
+	deleteAction,
+	viewerId,
 	defaultDate,
 	expense: initialExpense,
 	expenseKinds,
@@ -105,6 +113,7 @@ export function ExpenseForm({
 	presets,
 }: ExpenseFormProps) {
 	const router = useRouter();
+	const hydrated = useHydrated();
 	const { participants, payers, include } = usePresetRoster(loaded, eligiblePayers);
 	// The editable fields and the version used to save them must come from the same read.
 	const [expense] = useState(initialExpense);
@@ -134,7 +143,7 @@ export function ExpenseForm({
 				? (expense.itemization?.defaultParticipantIds ??
 					expense.shares.map((share) => share.participant.id))
 				: participants.map((participant) => participant.id),
-			payerId: expense?.payer.id ?? "",
+			payerId: expense?.payer.id ?? payers.find((person) => person.id === viewerId)?.id ?? "",
 			sendEmailNotifications: true,
 			shareAmounts:
 				recordedShares ??
@@ -148,7 +157,12 @@ export function ExpenseForm({
 			recordedShares: expense?.itemization ? recordedShares : undefined,
 		},
 	);
-	const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
+	const [errors, updateErrors] = useState<Record<string, string[] | undefined>>({});
+	const focusRequested = useRef(false);
+	function setErrors(next: typeof errors) {
+		focusRequested.current = Object.keys(next).length > 0;
+		updateErrors(next);
+	}
 	const [message, setFormError] = useState("");
 	const [refused, setRefused] = useState<(UnavailableSelection & { payerName?: string }) | null>(
 		null,
@@ -182,6 +196,7 @@ export function ExpenseForm({
 	const [pending, startTransition] = useTransition();
 	// What is sent is fixed when saving starts. Nothing written later would reach the saved record.
 	const locked = pending || leaving || saved !== null;
+	const formRef = useRef<HTMLFormElement>(null);
 	const alert = useRef<HTMLParagraphElement>(null);
 	const correction = useCorrectionReview(expense, fields.names);
 	const duplicates = useDuplicateReview();
@@ -191,9 +206,32 @@ export function ExpenseForm({
 	// Saving disables whatever had focus, which would leave a keyboard user nowhere.
 	useEffect(() => {
 		if (pending || !formError || correction.dialog.view) return;
+		if (
+			!invalidSelection &&
+			formRef.current?.querySelector<HTMLElement>(
+				'[aria-invalid="true"]:is(input,textarea,select):not(:disabled)',
+			)
+		)
+			return;
 		if (invalidSelection || document.activeElement === document.body) alert.current?.focus();
 		if (invalidSelection || saved?.href) alert.current?.scrollIntoView?.({ block: "center" });
 	}, [formError, invalidSelection, pending, correction.dialog.view, saved]);
+
+	useEffect(() => {
+		if (pending || !focusRequested.current || correction.dialog.view) return;
+		focusRequested.current = false;
+		const form = formRef.current;
+		const field =
+			form?.querySelector<HTMLElement>(
+				'[aria-invalid="true"]:is(input,textarea,select):not(:disabled), fieldset[aria-invalid="true"] button, #shareAllocations[aria-invalid="true"], #itemization[aria-invalid="true"]',
+			) ?? (errors.receipt ? form?.querySelector<HTMLElement>("#receipt + div button") : null);
+		if (field) {
+			const options = field.closest("details");
+			if (options) options.open = true;
+			field.focus();
+			field.scrollIntoView?.({ block: "center" });
+		}
+	}, [errors, pending, correction.dialog.view]);
 
 	function leaveTo(href: string) {
 		setLeaving(true);
@@ -205,22 +243,28 @@ export function ExpenseForm({
 	const [fieldsSaved, setFieldsSaved] = useState(false);
 	const receiptEditor = useRef<ReceiptEditorHandle>(null);
 	const content = draftContentFromFields(fields);
-	const [initialContent] = useState(content);
+	const [initialContent] = useState(() => ({ ...EMPTY_DRAFT_CONTENT, ...content }));
 	const receiptLines = ({ amountMinor, itemization, participantIds }: typeof content) =>
 		JSON.stringify([amountMinor, itemization, [...(participantIds ?? [])].sort()]);
 	const linesChanged =
 		Boolean(fields.itemization) &&
 		(fields.hasAmountErrors || receiptLines(content) !== receiptLines(initialContent));
-	const hasReceiptWork =
-		linesChanged || fields.extras.unusedReceipt !== undefined || fields.extras.pastedText !== "";
+	// Compare what would be saved, so restoring a choice (even in a different order) is clean.
+	const unsaved =
+		draftUnconfirmed ||
+		receipt !== null ||
+		hasUnsentReceipt(fields.extras) ||
+		fields.hasAmountErrors ||
+		fields.amountValue === "0" ||
+		Object.keys(changedFields({ ...EMPTY_DRAFT_CONTENT, ...content }, initialContent)).length > 0;
 	const confirmLeaving = useUnsavedChanges(
-		!leaving && (saved ? Boolean(saved.another) : hasReceiptWork || draftUnconfirmed),
+		!leaving && (saved ? Boolean(saved.another) : unsaved),
 		pending,
 	);
 
 	function attachReceipt(file: File) {
 		setReceipt(file);
-		setErrors((current) => ({ ...current, receipt: undefined }));
+		updateErrors((current) => ({ ...current, receipt: undefined }));
 	}
 
 	function resetErrors(): boolean {
@@ -296,11 +340,16 @@ export function ExpenseForm({
 		duplicates.close();
 		setFieldsSaved(edited);
 		if (receipt) settleReceipt(id, await receiptUpload.upload(id, receipt, replaces), edited);
-		else leaveTo(`/expenses/${id}`);
+		else leaveTo(savedPath(id, edited));
+	}
+
+	/** The expense says what was saved. Attaching only a file is not a correction. */
+	function savedPath(id: string, edited: boolean) {
+		return `/expenses/${id}${edited ? `?aviso=${expense ? "corregido" : "anotado"}` : ""}`;
 	}
 
 	function settleReceipt(id: string, step: ReceiptUploadStep, edited: boolean) {
-		if (step.kind === "attached") leaveTo(`/expenses/${id}`);
+		if (step.kind === "attached") leaveTo(savedPath(id, edited));
 		// While the question is open, the failure shows there and the person can try again.
 		if (step.kind !== "failed" || receiptUpload.dialog.question) return;
 		if (!edited) setFormError(step.message);
@@ -308,8 +357,8 @@ export function ExpenseForm({
 			leaveReceiptFor(
 				id,
 				step.unconfirmed
-					? "No pudimos confirmar si el comprobante se subió. Abre el gasto y revisa qué archivo tiene antes de volver a subirlo."
-					: "El comprobante no se subió. Abre el gasto para volver a intentarlo.",
+					? "No pudimos confirmar si la boleta se subió. Abre el gasto y revisa qué archivo tiene antes de volver a subirlo."
+					: "La boleta no se subió. Abre el gasto para volver a intentarlo.",
 			);
 	}
 
@@ -318,9 +367,9 @@ export function ExpenseForm({
 		receiptUpload.close();
 		setReceipt(null);
 		const message = receiptUpload.unconfirmed
-			? "No pudimos confirmar si el comprobante se subió. Abre el gasto para revisar qué archivo tiene."
+			? "No pudimos confirmar si la boleta se subió. Abre el gasto para revisar qué archivo tiene."
 			: current
-				? `Conserva el comprobante «${current.filename}» y no subimos «${file.name}».`
+				? `Conserva la boleta «${current.filename}» y no subimos «${file.name}».`
 				: `No subimos «${file.name}».`;
 		if (fieldsSaved) leaveReceiptFor(expenseId, message);
 		else if (receiptUpload.unconfirmed) setFormError(message);
@@ -360,12 +409,21 @@ export function ExpenseForm({
 	}
 
 	function submit() {
-		if (!resetErrors()) return;
-		if (!Number.isSafeInteger(fields.amountMinor) || fields.amountMinor <= 0) {
-			setErrors({ amountMinor: ["Ingresa un monto válido en pesos enteros."] });
-			document.getElementById("amountMinor")?.focus();
+		if (readingReceipt) return;
+		const required: Record<string, string[]> = {};
+		if (!fields.amountMinor) required.amountMinor = ["Escribe cuánto costó."];
+		if (!fields.name.trim()) required.name = ["Ponle un nombre para reconocerlo después."];
+		if (!fields.payerId) required.paidByParticipantId = ["Elige quién pagó."];
+		if (!fields.participantIds.length)
+			required.participantIds = ["Selecciona al menos una persona."];
+		if (!fields.kindId) required.kindId = ["Elige una categoría."];
+		if (!fields.expenseDate) required.expenseDate = ["Elige una fecha."];
+		if (Object.keys(required).length) {
+			setFormError("");
+			setErrors(required);
 			return;
 		}
+		if (!resetErrors()) return;
 		// Lines nobody touched are not sent, so an older receipt that does not add up can be renamed.
 		const allowUnfinished = Boolean(expense?.itemization) && !linesChanged;
 		if (fields.itemization && !receiptEditor.current?.check({ allowUnfinished })) return;
@@ -460,16 +518,32 @@ export function ExpenseForm({
 		});
 	}
 
-	return (
+	const form = (
 		<form
-			className="max-w-full min-w-0"
+			className="min-w-0"
+			noValidate
+			ref={formRef}
+			onChange={(event) => {
+				const control = event.target;
+				if (!(control instanceof HTMLElement)) return;
+				const key = control.closest("fieldset[id]")?.id ?? control.id;
+				if (errors[key])
+					updateErrors((previous) => {
+						const next = { ...previous };
+						delete next[key];
+						return next;
+					});
+			}}
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (!locked) submit();
 			}}
 		>
 			<ExpenseFields
-				autoFocusName
+				autoFocusAmount
+				viewerId={viewerId}
+				expense={expense}
+				notes={deleteAction}
 				disabled={locked}
 				errors={{ ...errors, ...membership }}
 				expenseKinds={expenseKinds}
@@ -501,7 +575,6 @@ export function ExpenseForm({
 				)}
 				presets={presets}
 				presetsDisabled={pending || Boolean(saved)}
-				previousShares={recordedShares}
 				receiptEditorRef={receiptEditor}
 				receiptOriginal={
 					receipt
@@ -515,25 +588,47 @@ export function ExpenseForm({
 							: null
 				}
 				receipt={
-					<AttachmentInput
-						accept={RECEIPT_CONTENT_TYPES}
-						disabled={locked}
-						file={receipt}
-						hint="JPG, PNG, WebP o PDF · máximo 10 MB"
-						id="receipt"
-						onReadingChange={setReadingReceipt}
-						label="Comprobante (opcional)"
-						onChange={attachReceipt}
-						onClear={() => {
-							setReceipt(null);
-							setErrors((current) => ({ ...current, receipt: undefined }));
-						}}
-					/>
+					<>
+						{expense?.receiptFilename && (
+							<div className="border-line flex min-w-0 items-center gap-3 border-y py-3">
+								<Paperclip size={18} aria-hidden />
+								<div className="min-w-0">
+									<a
+										href={`/api/expenses/${expense.id}/receipt`}
+										target="_blank"
+										rel="noreferrer"
+										className="font-bold underline"
+									>
+										{expense.receiptFilename}
+									</a>
+									<p className="text-ink-muted text-sm">
+										El archivo se guarda aparte de los demás cambios.
+									</p>
+								</div>
+							</div>
+						)}
+						<AttachmentInput
+							compact
+							chooseLabel={expense?.receiptFilename ? "Cambiar boleta" : "Adjuntar boleta"}
+							accept={RECEIPT_CONTENT_TYPES}
+							disabled={locked}
+							file={receipt}
+							hint="JPG, PNG, WebP o PDF · máximo 10 MB"
+							id="receipt"
+							onReadingChange={setReadingReceipt}
+							label="Boleta (opcional)"
+							onChange={attachReceipt}
+							onClear={() => {
+								setReceipt(null);
+								updateErrors((current) => ({ ...current, receipt: undefined }));
+							}}
+						/>
+					</>
 				}
 			>
 				{formError ? (
 					<p
-						className="border-danger/20 bg-danger/8 text-danger rounded-xl border px-4 py-3 text-sm leading-6 [overflow-wrap:anywhere] outline-none"
+						className="bg-blush text-danger-strong rounded-xl px-4 py-3 text-sm leading-6 [overflow-wrap:anywhere] outline-none"
 						ref={alert}
 						role="alert"
 						tabIndex={-1}
@@ -554,69 +649,82 @@ export function ExpenseForm({
 							Revisar borradores en otra pestaña
 						</a>
 					</p>
-				) : !expense && !saved ? (
-					<p className="text-ink-muted text-sm leading-6">
-						El borrador es privado y puedes guardarlo incompleto. No modifica saldos ni envía
-						correos hasta que lo publiques. Si ya hay una compra parecida, te preguntaremos antes de
-						registrar el gasto.
-					</p>
 				) : null}
-				<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
-					<Button
-						disabled={pending}
-						onClick={() => {
-							if (confirmLeaving()) router.back();
-						}}
-						variant={expense ? "secondary" : "ghost"}
-					>
-						Cancelar
-					</Button>
-					{saved?.href ? (
-						<Link
-							className="bg-accent text-accent-foreground inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
-							href={saved.href}
-							rel={saved.another ? "noreferrer" : undefined}
-							target={saved.another ? "_blank" : undefined}
-						>
-							{saved.label}
-							{saved.another ? " en otra pestaña" : ""}
-						</Link>
-					) : null}
-					{expense ? null : (
+				<div className="grid min-w-0 gap-2">
+					<div className="flex min-w-0 flex-wrap items-stretch gap-3 md:flex-col-reverse md:gap-2">
+						{(expense || saved || draftUnconfirmed) && (
+							<Button
+								className="px-4 max-[340px]:px-2"
+								disabled={pending}
+								onClick={() => {
+									if (confirmLeaving()) router.back();
+								}}
+								variant="secondary"
+							>
+								Cancelar
+							</Button>
+						)}
+						{saved?.href ? (
+							<Link
+								className="bg-accent text-accent-foreground inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
+								href={saved.href}
+								rel={saved.another ? "noreferrer" : undefined}
+								target={saved.another ? "_blank" : undefined}
+							>
+								{saved.label}
+								{saved.another ? " en otra pestaña" : ""}
+							</Link>
+						) : null}
+						{expense ? null : (
+							<Button
+								className="px-[18px] max-[340px]:px-2"
+								aria-label={
+									pending && saving === "draft"
+										? "Guardando…"
+										: saved?.another
+											? "Guardar como otro borrador"
+											: "Guardar borrador"
+								}
+								disabled={readingReceipt || (saved?.another ? pending : locked)}
+								onClick={saveAsDraft}
+								variant="secondary"
+							>
+								{pending && saving === "draft" ? (
+									"Guardando…"
+								) : saved?.another ? (
+									"Guardar como otro borrador"
+								) : (
+									<>
+										<span className="md:hidden">Borrador</span>
+										<span className="hidden md:inline">Guardar borrador</span>
+									</>
+								)}
+							</Button>
+						)}
+						{/* Keep the trigger focusable while saving so the review can restore focus. */}
 						<Button
-							className="sm:min-w-52"
-							disabled={readingReceipt || (saved?.another ? pending : locked)}
-							onClick={saveAsDraft}
-							variant="secondary"
+							aria-disabled={pending}
+							className="flex-1 px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 max-[340px]:gap-1 max-[340px]:px-1"
+							disabled={!hydrated || leaving || Boolean(saved) || readingReceipt}
+							onClick={trigger.remember}
+							type="submit"
 						>
-							<FilePenLine aria-hidden size={18} />{" "}
-							{pending && saving === "draft"
-								? "Guardando…"
-								: saved?.another
-									? "Guardar como otro borrador"
-									: "Guardar borrador"}
+							<SavingLabel saving={pending && saving === "expense"}>
+								<Check aria-hidden size={18} />
+								{expense ? "Guardar cambios" : "Guardar gasto"}
+							</SavingLabel>
 						</Button>
+						{(receiptProgress ?? receiptUpload.progress) !== null ? (
+							<span className="text-ink-muted self-center text-sm">
+								Subiendo boleta {receiptProgress ?? receiptUpload.progress}%
+							</span>
+						) : null}
+					</div>
+					{!expense && !saved && !draftUnconfirmed && (
+						<p className="text-ink-muted hidden text-center text-sm md:block">
+							Un borrador no cambia los saldos.
+						</p>
 					)}
-					{/* Keep the trigger focusable while saving so the review can restore focus. */}
-					<Button
-						aria-disabled={pending}
-						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-55 sm:min-w-48"
-						disabled={leaving || Boolean(saved) || readingReceipt}
-						onClick={trigger.remember}
-						type="submit"
-					>
-						<Save aria-hidden size={18} />{" "}
-						{pending && saving === "expense"
-							? "Guardando…"
-							: expense
-								? "Guardar cambios"
-								: "Guardar gasto"}
-					</Button>
-					{(receiptProgress ?? receiptUpload.progress) !== null ? (
-						<span className="text-ink-muted self-center text-sm">
-							Subiendo comprobante {receiptProgress ?? receiptUpload.progress}%
-						</span>
-					) : null}
 				</div>
 			</ExpenseFields>
 			<ReviewTaps value={trigger.lastTap}>
@@ -662,5 +770,20 @@ export function ExpenseForm({
 				)}
 			</ReviewTaps>
 		</form>
+	);
+	if (expense) return form;
+	function back() {
+		if (pending || !confirmLeaving()) return;
+		if (window.history.length > 1) router.back();
+		else router.push("/expenses");
+	}
+	return (
+		<Page
+			task
+			title="Agregar gasto"
+			back={hydrated ? { label: "Volver", onClick: back } : { label: "Volver", href: "/expenses" }}
+		>
+			{form}
+		</Page>
 	);
 }

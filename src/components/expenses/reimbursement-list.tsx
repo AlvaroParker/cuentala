@@ -1,17 +1,9 @@
 "use client";
 
-import {
-	CheckCircle2,
-	Clock3,
-	ImagePlus,
-	LoaderCircle,
-	LockKeyhole,
-	PencilLine,
-	Paperclip,
-} from "lucide-react";
+import { ImagePlus, LoaderCircle, PencilLine, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
 	PaymentProofViewer,
 	PreviousPaymentProofs,
@@ -19,8 +11,12 @@ import {
 import { BankAccountCopyAction } from "@/components/payments/bank-account-copy-action";
 import { UnappliedMoneyNotice } from "@/components/transfers/notice";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
+import { Notice } from "@/components/ui/notice";
+import { SplitBar } from "@/components/ui/split-bar";
+import { SectionHeading } from "@/components/layout/page";
+import { PersonShare, remainingMinor, splitLabel, splitParts } from "./expense-summary";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
@@ -47,6 +43,9 @@ import type { UnappliedMoney } from "@/lib/types/transfer";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 
 interface ReimbursementListProps {
+	heading?: React.ReactNode;
+	actions?: React.ReactNode;
+	children?: React.ReactNode;
 	amountMinor: number;
 	currency: string;
 	currentUser: { participantId: string };
@@ -64,12 +63,10 @@ interface ReimbursementListProps {
 	unapplied?: UnappliedMoney | null;
 }
 
-/** What the share still owes: zero once it is paid. */
-function remainingMinor(share: ExpenseShare): number {
-	return share.remainingMinor ?? (share.status === "pending" ? share.shareAmountMinor : 0);
-}
-
 export function ReimbursementList({
+	heading,
+	children,
+	actions,
 	amountMinor,
 	currency,
 	currentUser,
@@ -312,208 +309,250 @@ export function ReimbursementList({
 
 	const paymentButtonLabel = paymentShare
 		? paymentShare.status === "pending"
-			? file
-				? "Marcar pagado y subir comprobante"
-				: "Marcar pagado sin comprobante"
+			? "Marcar pagado"
 			: paymentShare.paymentProof
 				? "Reemplazar comprobante"
 				: "Guardar comprobante"
 		: "Guardar";
 
+	const ownShare = shares.find((share) => share.participant.id === currentUser.participantId);
+	const reuseButton = useRef<HTMLButtonElement>(null);
+	// Consume the preview shortcut once. If the money is no longer reusable, the
+	// fresh detail has no such button, so we never start a new payment instead.
+	useEffect(() => {
+		const url = new URL(window.location.href);
+		if (url.searchParams.get("reutilizar") !== "1") return;
+		url.searchParams.delete("reutilizar");
+		window.history.replaceState(null, "", url);
+		reuseButton.current?.focus({ preventScroll: true });
+		reuseButton.current?.click();
+	}, []);
 	return (
-		<section
-			aria-labelledby="division-title"
-			className="border-line bg-paper focus-visible:outline-accent mt-9 min-w-0 scroll-mt-4 rounded-[1.75rem] border p-5 focus-visible:outline-2 focus-visible:outline-offset-4 sm:p-7"
-			id="division"
-			tabIndex={-1}
-		>
-			<div className="mb-5 flex items-center justify-between gap-4 max-[299px]:flex-wrap">
-				<div>
-					<h2 className="font-display text-2xl font-semibold" id="division-title">
+		<div className="grid min-w-0 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+			<div className="min-w-0">
+				{heading}
+				<section
+					id="division"
+					tabIndex={-1}
+					aria-labelledby="division-title"
+					className="min-w-0 scroll-mt-4"
+				>
+					<h2
+						id="division-title"
+						className={
+							itemized ? "font-display mb-2 text-[1.5625rem] md:text-[1.75rem]" : "sr-only"
+						}
+					>
 						División y reembolsos
 					</h2>
-					<p className="text-ink-muted mt-1 text-xs">
-						El hogar puede ver los comprobantes que adjuntes aquí.
+					{!itemized && <SplitBar currency={currency} variant="thin" parts={splitParts(shares)} />}
+					<p className="mt-2.5 text-[.9375rem] font-bold">{splitLabel(splitMode, itemized)}</p>
+					{!canPay && (
+						<Notice tone="pending" role="status" className="my-3">
+							Este gasto se registró en {currency}. Solo puedes modificar partes y registrar pagos
+							en pesos chilenos (CLP).
+						</Notice>
+					)}
+					<ul>
+						{shares.map((share) => {
+							const privateProofs = transferProofs.filter((proof) => proof.shareId === share.id);
+							const ownsShare = share.participant.id === currentUser.participantId;
+							const linked = Boolean(share.settledMinor);
+							const fullyOffset = linked && share.settledMinor === share.shareAmountMinor;
+							const manageable =
+								share.status !== "settled" &&
+								share.shareAmountMinor > 0 &&
+								ownsShare &&
+								!fullyOffset;
+							const amountEditable =
+								splitMode === "open" &&
+								share.status === "pending" &&
+								!share.reimbursedMinor &&
+								ownsShare;
+							return (
+								<li className="border-line min-w-0 border-b" key={share.id}>
+									<PersonShare share={share} viewer={currentUser.participantId} currency={currency}>
+										{linked ? (
+											<p className="text-ink-muted mt-1 text-sm">
+												{formatMoney(share.settledMinor!, currency)} por acuerdo
+												{(ownsShare || share.paidToParticipantId === currentUser.participantId) && (
+													<Link
+														className="text-accent-strong ml-2 underline"
+														href="/settlements#agreements"
+													>
+														Ver acuerdos
+													</Link>
+												)}
+												{share.paidAt && (
+													<span className="text-ink-faint mt-1 block text-sm">
+														Saldado · anotado el {formatDateTime(share.paidAt)}
+													</span>
+												)}
+											</p>
+										) : null}
+									</PersonShare>
+									<div className="-mt-1.5 mb-2 flex min-w-0 flex-wrap items-center gap-x-[18px] empty:hidden min-[340px]:ml-[52px]">
+										{privateProofs.length > 0 ? (
+											<div className="grid min-w-0 justify-items-start">
+												<p className="text-ink-muted text-sm leading-5">
+													Solo visibles para quien transfirió y quien recibió el pago
+												</p>
+												{privateProofs.map(({ transferId, id, filename }) => (
+													<a
+														className="text-accent inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+														href={`/api/transfers/${encodeURIComponent(transferId)}/proofs/${id}`}
+														key={id}
+														rel="noreferrer"
+														target="_blank"
+													>
+														<Paperclip aria-hidden className="shrink-0" size={14} />
+														<span className="min-w-0 [overflow-wrap:anywhere]">
+															Ver comprobante de transferencia {filename}
+															<span className="sr-only"> en otra pestaña</span>
+														</span>
+													</a>
+												))}
+											</div>
+										) : null}
+										{share.paymentProof ? (
+											<PaymentProofViewer proof={share.paymentProof} share={share} />
+										) : share.status === "paid" && !fullyOffset && privateProofs.length === 0 ? (
+											<p className="text-ink-faint flex items-center gap-2 text-sm">
+												<Paperclip aria-hidden size={14} />{" "}
+												{ownsShare || share.paidToParticipantId === currentUser.participantId
+													? "Sin comprobante de pago"
+													: "Sin comprobante compartido con la casa"}
+											</p>
+										) : null}
+
+										{canPay && (manageable || amountEditable) ? (
+											<div className="flex flex-wrap gap-x-[18px]">
+												{amountEditable ? (
+													<Button
+														aria-label={`Cambiar monto: ${share.participant.name}`}
+														disabled={pending}
+														onClick={(event) => {
+															gesture.remember(event);
+															openAmountDialog(share);
+														}}
+														variant="text"
+													>
+														<PencilLine aria-hidden size={16} /> Cambiar monto
+													</Button>
+												) : null}
+												{manageable && share.status === "paid" ? (
+													<>
+														<Button
+															aria-label={`${share.paymentProof ? "Reemplazar" : "Agregar"} comprobante: ${share.participant.name}`}
+															disabled={pending}
+															onClick={(event) => {
+																gesture.remember(event);
+																openPaymentDialog(share);
+															}}
+															variant="text"
+														>
+															<ImagePlus aria-hidden size={16} />
+															{share.paymentProof ? "Reemplazar" : "Agregar comprobante"}
+														</Button>
+														<Button
+															aria-label={`Marcar pendiente: ${share.participant.name}`}
+															disabled={pending}
+															onClick={(event) => {
+																gesture.remember(event);
+																setError("");
+																setDialog({ action: "revert", share });
+															}}
+															variant="text"
+														>
+															Marcar pendiente
+														</Button>
+													</>
+												) : manageable ? (
+													<Button
+														variant="text"
+														aria-label={`Marcar pagado: ${share.participant.name}`}
+														disabled={pending}
+														onClick={(event) => {
+															gesture.remember(event);
+															openPaymentDialog(share);
+														}}
+													>
+														Marcar pagado
+													</Button>
+												) : null}
+											</div>
+										) : null}
+									</div>
+								</li>
+							);
+						})}
+					</ul>
+					<p className="text-ink-muted mt-2 text-sm">
+						Toda la casa puede ver los comprobantes que adjuntes aquí.
 					</p>
-				</div>
-				<span className="text-ink-muted text-xs">
-					{itemized
-						? "Por producto"
-						: splitMode === "open"
-							? "Cuenta abierta"
-							: splitMode === "custom"
-								? "Montos específicos"
-								: `Exacta entre ${shares.length}`}
-				</span>
+					<PreviousPaymentProofs expenseId={expenseId} proofs={previousProofs} />
+
+					{error && !dialog && (
+						<Notice className="mt-4" tone="danger" role="alert">
+							{error}
+						</Notice>
+					)}
+				</section>
+				{children}
 			</div>
-			{!canPay ? (
-				<p className="text-ink-muted mb-3 text-sm" role="status">
-					Este gasto se registró en {currency}. Solo puedes modificar partes y registrar pagos en
-					pesos chilenos (CLP).
-				</p>
-			) : null}
-			<div className="divide-line divide-y">
-				{shares.map((share) => {
-					const privateProofs = transferProofs.filter((proof) => proof.shareId === share.id);
-					const ownsShare = share.participant.id === currentUser.participantId;
-					const linked = Boolean(share.settledMinor);
-					const fullyOffset = linked && share.settledMinor === share.shareAmountMinor;
-					const manageable =
-						share.status !== "settled" && share.shareAmountMinor > 0 && ownsShare && !fullyOffset;
-					const amountEditable =
-						splitMode === "open" &&
-						share.status === "pending" &&
-						!share.reimbursedMinor &&
-						ownsShare;
-					return (
-						<div className="grid min-h-20 gap-3 py-4" key={share.id}>
-							<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-								<div className="min-w-0">
-									<p className="font-semibold">{share.participant.name}</p>
-									{share.status === "settled" ? (
-										<Badge tone="settled">
-											<LockKeyhole aria-hidden size={13} /> Pagó el gasto
-										</Badge>
-									) : share.shareAmountMinor === 0 ? (
-										<Badge tone="neutral">Sin monto asignado</Badge>
-									) : share.status === "paid" ? (
-										<Badge tone="paid">
-											<CheckCircle2 aria-hidden size={13} /> {linked ? "Saldado" : "Reembolsado"}
-										</Badge>
-									) : (
-										<Badge tone="pending">
-											<Clock3 aria-hidden size={13} /> Pendiente
-										</Badge>
-									)}
-									{linked ? (
-										<p className="text-ink-muted mt-1 text-sm">
-											{formatMoney(share.settledMinor!, currency)} por acuerdo
-											{(ownsShare || share.paidToParticipantId === currentUser.participantId) && (
-												<Link
-													className="text-accent-strong ml-2 underline"
-													href="/settlements#agreements"
-												>
-													Ver acuerdos
-												</Link>
-											)}
-											{share.paidAt && (
-												<span className="text-ink-faint mt-1 block text-xs">
-													Saldado el {formatDateTime(share.paidAt)}
-												</span>
-											)}
-										</p>
-									) : share.paidAt ? (
-										<p className="text-ink-faint mt-1 text-xs">
-											Marcado {formatDateTime(share.paidAt)}
-										</p>
-									) : null}
-								</div>
-								<strong className="font-display min-w-0 text-xl [overflow-wrap:anywhere]">
-									{formatMoney(share.shareAmountMinor, currency)}
-									{share.status === "pending" && !!share.reimbursedMinor && (
-										<small className="block">
-											Pendiente {formatMoney(share.remainingMinor ?? 0, currency)}
-										</small>
-									)}
-								</strong>
-							</div>
-
-							{privateProofs.length > 0 ? (
-								<div className="grid min-w-0 justify-items-start">
-									<p className="text-ink-muted text-xs leading-5">
-										Solo visibles para quien transfirió y quien recibió el pago
-									</p>
-									{privateProofs.map(({ transferId, id, filename }) => (
-										<a
-											className="text-accent inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
-											href={`/api/transfers/${encodeURIComponent(transferId)}/proofs/${id}`}
-											key={id}
-											rel="noreferrer"
-											target="_blank"
-										>
-											<Paperclip aria-hidden className="shrink-0" size={14} />
-											<span className="min-w-0 [overflow-wrap:anywhere]">
-												Ver comprobante de transferencia {filename}
-												<span className="sr-only"> en otra pestaña</span>
-											</span>
-										</a>
-									))}
-								</div>
-							) : null}
-							{share.paymentProof ? (
-								<PaymentProofViewer proof={share.paymentProof} share={share} />
-							) : share.status === "paid" && !fullyOffset && privateProofs.length === 0 ? (
-								<p className="text-ink-faint flex items-center gap-2 text-xs">
-									<Paperclip aria-hidden size={14} />{" "}
-									{ownsShare || share.paidToParticipantId === currentUser.participantId
-										? "Sin comprobante de pago"
-										: "Sin comprobante compartido con el hogar"}
-								</p>
-							) : null}
-
-							{canPay && (manageable || amountEditable) ? (
-								<div className="flex flex-wrap justify-end gap-2">
-									{amountEditable ? (
-										<Button
-											aria-label={`Cambiar monto: ${share.participant.name}`}
-											disabled={pending}
-											onClick={(event) => {
-												gesture.remember(event);
-												openAmountDialog(share);
-											}}
-											variant="secondary"
-										>
-											<PencilLine aria-hidden size={16} /> Cambiar monto
-										</Button>
-									) : null}
-									{manageable && share.status === "paid" ? (
-										<>
-											<Button
-												aria-label={`${share.paymentProof ? "Reemplazar" : "Agregar"} comprobante: ${share.participant.name}`}
-												disabled={pending}
-												onClick={(event) => {
-													gesture.remember(event);
-													openPaymentDialog(share);
-												}}
-												variant="secondary"
-											>
-												<ImagePlus aria-hidden size={16} />
-												{share.paymentProof ? "Reemplazar" : "Agregar comprobante"}
-											</Button>
-											<Button
-												aria-label={`Marcar pendiente: ${share.participant.name}`}
-												disabled={pending}
-												onClick={(event) => {
-													gesture.remember(event);
-													setError("");
-													setDialog({ action: "revert", share });
-												}}
-												variant="ghost"
-											>
-												Marcar pendiente
-											</Button>
-										</>
-									) : manageable ? (
-										<Button
-											aria-label={`Marcar pagado: ${share.participant.name}`}
-											disabled={pending}
-											onClick={(event) => {
-												gesture.remember(event);
-												openPaymentDialog(share);
-											}}
-										>
-											Marcar pagado
-										</Button>
-									) : null}
-								</div>
-							) : null}
-						</div>
-					);
-				})}
-			</div>
-			<PreviousPaymentProofs expenseId={expenseId} proofs={previousProofs} />
-
+			{actions && (
+				<aside className="grid min-w-0 gap-5">
+					{canPay && ownShare?.paidToParticipantId && remainingMinor(ownShare) > 0 && (
+						<Panel className="grid gap-4">
+							<SectionHeading>
+								Te toca {formatMoney(remainingMinor(ownShare), currency)}
+							</SectionHeading>
+							{payeeBankTransferDetails && (
+								<BankAccountCopyAction details={payeeBankTransferDetails} />
+							)}
+							{ownShare.paymentEffect?.kind === "reuse" ? (
+								<Button
+									ref={reuseButton}
+									disabled={pending}
+									onClick={(event) => {
+										gesture.remember(event);
+										openPaymentDialog(ownShare);
+									}}
+								>
+									Marcar pagado
+								</Button>
+							) : (
+								<ButtonLink
+									href={`/transfers/new?to=${encodeURIComponent(ownShare.paidToParticipantId)}`}
+									arrow
+								>
+									Registrar pago a {payeeName}
+								</ButtonLink>
+							)}
+						</Panel>
+					)}
+					{actions}
+				</aside>
+			)}
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending || !amountValue.trim()}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (gesture.accept(event)) submitAmount();
+							}}
+						>
+							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
+							Guardar monto
+						</Button>
+						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 				description={
 					amountShare
 						? `El saldo que no asigne ${amountShare.participant.name} quedará en la parte de ${payeeName}. Total: ${formatMoney(amountMinor, currency)}.`
@@ -543,25 +582,28 @@ export function ReimbursementList({
 							{error}
 						</p>
 					) : null}
-					<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-						<Button disabled={pending} onClick={() => setDialog(null)} variant="ghost">
-							Cancelar
-						</Button>
-						<Button
-							disabled={pending || !amountValue.trim()}
-							onPointerDown={gesture.onPointerDown}
-							onClick={(event) => {
-								if (gesture.accept(event)) submitAmount();
-							}}
-						>
-							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
-							Guardar monto
-						</Button>
-					</div>
 				</div>
 			</Dialog>
 
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending || readingProof || (paymentShare?.status === "paid" && !file)}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (gesture.accept(event)) submitPayment();
+							}}
+						>
+							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
+							{paymentButtonLabel}
+						</Button>
+						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 				description={
 					paymentShare
 						? paymentShare.status === "paid"
@@ -573,14 +615,14 @@ export function ReimbursementList({
 				}
 				onClose={() => !pending && setDialog(null)}
 				open={Boolean(paymentShare)}
-				title={paymentShare?.status === "paid" ? "Comprobante de pago" : "Registrar pago"}
+				title={paymentShare?.status === "paid" ? "Comprobante de pago" : "Marcar pagado"}
 			>
 				<div className="grid gap-5">
 					{paymentShare?.status === "pending" ? (
 						<p className="text-ink-muted text-sm leading-6">
 							{paymentShare.paymentEffect?.kind === "reuse"
-								? `Volveremos a aplicar ${formatMoney(paymentShare.paymentEffect.amountMinor, currency)} del dinero que ya registraste. No se sumará otra transferencia.`
-								: `Registraremos una nueva transferencia por ${formatMoney(remainingMinor(paymentShare), currency)}. Depto no mueve dinero.`}
+								? `Volveremos a aplicar ${formatMoney(paymentShare.paymentEffect.amountMinor, currency)} de la plata que ya registraste. No se sumará otra transferencia.`
+								: `Registraremos una nueva transferencia por ${formatMoney(remainingMinor(paymentShare), currency)}. Cuentala no mueve plata.`}
 						</p>
 					) : null}
 					{unapplied &&
@@ -622,25 +664,29 @@ export function ReimbursementList({
 							{error}
 						</p>
 					) : null}
-					<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-						<Button disabled={pending} onClick={() => setDialog(null)} variant="ghost">
-							Cancelar
-						</Button>
-						<Button
-							disabled={pending || readingProof || (paymentShare?.status === "paid" && !file)}
-							onPointerDown={gesture.onPointerDown}
-							onClick={(event) => {
-								if (gesture.accept(event)) submitPayment();
-							}}
-						>
-							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
-							{paymentButtonLabel}
-						</Button>
-					</div>
 				</div>
 			</Dialog>
 
 			<Dialog
+				size="lg"
+				actions={
+					<>
+						<Button
+							disabled={pending}
+							onPointerDown={gesture.onPointerDown}
+							onClick={(event) => {
+								if (revertShare && gesture.accept(event)) markPending(revertShare);
+							}}
+							variant="danger"
+						>
+							{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
+							Dejar pendiente
+						</Button>
+						<Button disabled={pending} onClick={() => setDialog(null)} variant="secondary">
+							Cancelar
+						</Button>
+					</>
+				}
 				description={
 					revertShare
 						? `Volverás a deber ${formatMoney(revertShare.paymentEffect?.amountMinor ?? revertShare.shareAmountMinor, currency)} a ${payeeName}. El pago y sus comprobantes se conservan en el historial.`
@@ -655,29 +701,7 @@ export function ReimbursementList({
 						{error}
 					</p>
 				) : null}
-				<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-					<Button disabled={pending} onClick={() => setDialog(null)} variant="ghost">
-						Cancelar
-					</Button>
-					<Button
-						disabled={pending}
-						onPointerDown={gesture.onPointerDown}
-						onClick={(event) => {
-							if (revertShare && gesture.accept(event)) markPending(revertShare);
-						}}
-						variant="danger"
-					>
-						{pending ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : null}
-						Dejar pendiente
-					</Button>
-				</div>
 			</Dialog>
-
-			{error && !dialog ? (
-				<p className="text-danger mt-4 text-sm" role="alert">
-					{error}
-				</p>
-			) : null}
-		</section>
+		</div>
 	);
 }

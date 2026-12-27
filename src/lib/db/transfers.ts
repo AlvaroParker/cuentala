@@ -148,9 +148,10 @@ export async function readTransferSnapshot(
 				        a.amount_minor AS amountMinor, a.applied_at AS appliedAt,
 				        a.reversed_at AS releasedAt, a.reversed_by_user_id AS releasedByUserId,
 				        a.release_reason AS releaseReason, d.decision, e.deleted_at IS NOT NULL AS held,
-				        e.expense_date AS expenseDate, s.reimbursed_minor AS reimbursedMinor,
+				        e.expense_date AS expenseDate, k.icon_key AS iconKey, s.reimbursed_minor AS reimbursedMinor,
 				        s.remaining_minor AS remainingMinor, ${shareSettlementSql} AS settledMinor
 				 FROM reimbursement_allocations a JOIN expenses e ON e.id = a.expense_id
+				 LEFT JOIN expense_kinds k ON k.id=e.kind_id AND k.household_id=e.household_id
 				 LEFT JOIN payment_decisions d ON d.allocation_id=a.id
 				 LEFT JOIN expense_shares s ON s.id = a.share_id AND s.expense_id = e.id AND a.reversed_at IS NULL
 				 WHERE e.household_id = ? AND a.reimbursement_id = ? ORDER BY a.id`,
@@ -172,16 +173,26 @@ export async function readTransferSnapshot(
 	type Row = Omit<TransferAllocation, "held"> & {
 		held: number;
 		expenseDate: string;
+		iconKey: string | null;
 		remainingMinor: number | null;
 		settledMinor: number;
 		reimbursedMinor: number | null;
 	};
 	const shares: TransferDetail["shares"] = {};
 	const applications = (allocations.results as unknown as Row[]).map(
-		({ expenseDate, remainingMinor, reimbursedMinor, settledMinor, held, ...allocation }) => {
+		({
+			expenseDate,
+			iconKey,
+			remainingMinor,
+			reimbursedMinor,
+			settledMinor,
+			held,
+			...allocation
+		}) => {
 			if (remainingMinor !== null && reimbursedMinor !== null)
 				shares[allocation.shareId] = {
 					expenseDate,
+					iconKey,
 					remainingMinor,
 					reimbursedMinor,
 					...(settledMinor && { settledMinor }),

@@ -1,12 +1,18 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+	joinHousehold,
 	pressHistoryButton,
 	publishCurrentDraft,
 	saveNewExpense,
+	selectExpenseParticipants,
 	signIn,
 	uniqueName,
 } from "./helpers";
-import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
+import {
+	expectMinimumTouchTarget,
+	expectNoAccessibilityViolations,
+	expectNoHorizontalOverflow,
+} from "./ui-quality";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -38,18 +44,20 @@ async function checkPage(page: Page, context: string) {
 }
 
 async function expectPeople(page: Page, amounts: Record<string, string>) {
-	// Phones keep the amounts behind a button. Wide screens always show them.
-	const toggle = editor(page).getByRole("button", { name: "Por persona" });
-	if (await toggle.isVisible()) await toggle.click();
-	const totals = editor(page).getByLabel("Lo que le toca a cada persona").filter({ visible: true });
+	const totals = page.getByRole("list", { name: "Reparto" });
 	for (const [name, amount] of Object.entries(amounts))
-		await expect(totals.locator("div").filter({ hasText: name })).toContainText(amount);
-	if (await toggle.isVisible()) await toggle.click();
+		await expect(totals.getByRole("listitem").filter({ hasText: name })).toContainText(amount);
 }
 
 async function choosePeople(page: Page, names: string[]) {
 	const picker = page.getByRole("dialog");
-	for (const name of names) await picker.getByRole("checkbox", { name }).press("Space");
+	await expect(picker.getByText("3 personas elegidas")).toBeVisible();
+	await expect(picker.getByText("Alvaro (tú)")).toBeVisible();
+	for (const name of ["Alvaro", "Camila", "Trinidad"]) {
+		const input = picker.getByRole("checkbox", { name });
+		await expect(input).toBeChecked();
+		if (!names.includes(name)) await input.press("Space");
+	}
 	await page.keyboard.press("Enter");
 	await expect(picker).toHaveCount(0);
 }
@@ -58,24 +66,27 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	const name = uniqueName("Supermercado");
 	await signIn(page);
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(name);
+	await page.getByLabel("¿Qué pagaron?").fill(name);
 	await page.locator("#receipt").setInputFiles(originalImage);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 
 	// One line cannot be read. The rest goes in and that one stays to be corrected.
-	await editor(page).getByRole("button", { name: "Pegar líneas" }).click();
-	const paste = page.getByRole("textbox", { name: "Pega o escribe una línea por producto" });
+	await editor(page).getByRole("button", { name: "Pegar lista" }).click();
+	const paste = page.getByRole("textbox", { name: "Una línea por producto" });
 	await paste.fill([...groceries, "Pan sin precio"].join("\n"));
 	await expect(page.getByText("Falta el precio al final, como 1.290.")).toBeVisible();
 	await checkPage(page, "paste preview");
 	await page.getByRole("button", { name: "Agregar 39 líneas" }).click();
 	await expect(paste).toHaveValue("Pan sin precio");
 	await page.getByRole("button", { exact: true, name: "Descartar" }).click();
-	await expect(page.getByLabel("Total de la boleta (CLP)")).toHaveValue("54980");
+	await expect(page.getByLabel("Total de la boleta")).toHaveValue("54.980");
 	await expect(editor(page).getByText("Cuadra con el total")).toBeVisible();
 
 	// Several lines for two people, and one product for a single person.
+	await expect(editor(page).getByRole("checkbox")).toHaveCount(0);
+	await editor(page).getByRole("button", { name: "Elegir varios" }).click();
 	await editor(page).getByRole("checkbox", { name: "Seleccionar producto 1: Producto 1" }).check();
 	await editor(page)
 		.getByRole("checkbox", { name: "Seleccionar producto 6: Producto 6" })
@@ -94,6 +105,10 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.keyboard.press("Enter");
 	await choosePeople(page, ["Alvaro", "Camila"]);
 	await expect(editor(page).getByRole("checkbox", { name: /producto 6:/ })).toBeFocused();
+	const done = editor(page).getByRole("button", { name: "Listo" });
+	await expectMinimumTouchTarget(done, "finish selecting receipt lines");
+	await done.click();
+	await expect(editor(page).getByRole("checkbox")).toHaveCount(0);
 	await editor(page).getByRole("button", { name: "Personas del producto 38: todos" }).click();
 	await choosePeople(page, ["Trinidad"]);
 	await expect(
@@ -118,24 +133,30 @@ test("turns a pasted supermarket receipt into exact shares, through a draft", as
 	await page.getByRole("button", { name: "Quitar producto 39: Servilletas" }).click();
 	// Undo must not displace the paste action on a phone with an original attached.
 	await expect(editor(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
-	await editor(page).getByRole("button", { name: "Pegar líneas" }).click();
+	await editor(page).getByRole("button", { name: "Pegar lista" }).click();
 	await expect(paste).toBeVisible();
-	await editor(page).getByRole("button", { name: "Pegar líneas" }).click();
+	await page.keyboard.press("Escape");
+	await expect(paste).toBeHidden();
 	await page.getByRole("button", { name: "Guardar y revisar" }).click();
 
 	await expect(page.getByRole("heading", { name: "Así quedará dividido" })).toBeVisible();
 	await publishCurrentDraft(page);
 	const detail = page.getByRole("region", { name: "Detalle de la compra" });
 	await expect(detail.getByText("38 productos y 1 cargo")).toBeVisible();
-	await expect(detail.getByText("Cuadra exacto: las partes de todos suman $54.980.")).toBeVisible();
+	await expect(
+		detail
+			.getByRole("region", { name: "Total de la compra" })
+			.getByText("$54.980", { exact: true }),
+	).toBeVisible();
+	await expect(detail.getByText(/no coincide con los montos/)).toHaveCount(0);
 	await expect(page.getByRole("link", { name: /Ver boleta\.png/ })).toBeVisible();
 });
 
 test("edits a recorded receipt without overwriting a newer version", async ({ page }) => {
 	await signIn(page);
 	await page.locator('a[href="/expenses/new"]:visible').first().click();
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Feria"));
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Feria"));
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await page.getByRole("radio", { name: /Por productos/ }).check();
 	// Other tests add people to this home, and the amounts below are for three.
 	const people = page.getByRole("group", { name: "¿Entre quiénes se divide?" });
@@ -154,13 +175,14 @@ test("edits a recorded receipt without overwriting a newer version", async ({ pa
 	await pressHistoryButton(page, -1);
 	await question;
 	await expect(page.getByLabel("Nombre del producto 2")).toHaveValue("Palta");
-	await editor(page).getByRole("button", { name: "Usar $9.000 como total" }).click();
+	await expect(page.getByLabel("Total de la boleta")).toHaveValue("9.000");
 	await saveNewExpense(page);
 	const expenseUrl = page.url();
 
 	await page.goto(`${expenseUrl}/edit`);
 	const other = await page.context().newPage();
 	await other.goto(`${expenseUrl}/edit`);
+	await other.getByText("Más opciones", { exact: true }).click();
 	await other.getByLabel("Descripción (opcional)").fill("Puesto 12");
 	await other.getByRole("button", { name: "Guardar cambios" }).click();
 	await other.waitForURL(expenseUrl);
@@ -182,4 +204,30 @@ test("edits a recorded receipt without overwriting a newer version", async ({ pa
 	await page.waitForURL(expenseUrl);
 	await expect(page.getByText("Solo Camila")).toBeVisible();
 	await expect(page.getByText("Puesto 12")).toBeVisible();
+});
+
+test("asks before another house replaces unsaved products", async ({ browser, isMobile, page }) => {
+	test.skip(isMobile, "The mobile form replaces the house menu with Volver.");
+	await signIn(page);
+	const guest = await joinHousehold(browser, page, "Con dos casas");
+	const home = await guest.page.request.post("/api/households", { data: { name: "Casa del sur" } });
+	expect(home.status()).toBe(201);
+	await guest.page.goto("/expenses/new");
+	await guest.page.getByRole("radio", { name: /Por productos/ }).check();
+	const product = guest.page.getByLabel(/^Nombre del producto/).first();
+	await product.fill("Palta");
+
+	const menu = guest.page.getByRole("button", { name: /^Casa actual: Casa del sur/ });
+	const other = guest.page.getByRole("menuitemradio", { name: /Casa E2E/ });
+	guest.page.once("dialog", (dialog) => dialog.dismiss());
+	await menu.click();
+	await other.click();
+	await expect(product).toHaveValue("Palta");
+	await expect(menu).toBeVisible();
+
+	guest.page.once("dialog", (dialog) => dialog.accept());
+	await other.click();
+	await expect(guest.page).toHaveURL("/");
+	await expect(guest.page.getByRole("button", { name: /^Casa actual: Casa E2E/ })).toBeVisible();
+	await guest.context.close();
 });

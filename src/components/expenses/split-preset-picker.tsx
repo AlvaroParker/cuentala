@@ -164,9 +164,9 @@ export function SplitPresetPicker({
 		setCorrected(null);
 	}
 
-	function show() {
+	function show(id?: string) {
 		const current = catalog.presets.find((p) => p.id === applied?.id);
-		setSelectedId((current ?? suggestion?.preset ?? catalog.presets[0])?.id ?? "");
+		setSelectedId(id ?? (current ?? suggestion?.preset ?? catalog.presets[0])?.id ?? "");
 		setOpen(true);
 		if (unavailable) void refresh();
 	}
@@ -259,31 +259,50 @@ export function SplitPresetPicker({
 	} as CSSProperties;
 
 	return (
-		<div className="border-line flex min-w-0 flex-wrap items-center justify-between gap-3 border-y py-4 sm:col-span-2">
-			<div
-				aria-live="polite"
-				className="min-w-0 flex-1 basis-52 text-sm leading-5 text-pretty [overflow-wrap:anywhere]"
-			>
-				<strong>{applied?.name ?? suggestion?.preset.name ?? "Divisiones guardadas"}</strong>
-				{applied ? (
-					<p className={`mt-1 ${applied.state === "stale" ? "text-danger" : "text-ink-muted"}`}>
-						{appliedLabels[applied.state](formatMoney(applied.amountMinor))}
-					</p>
-				) : (
-					<p className="text-ink-muted mt-1">
-						{unavailable
-							? "No se cargó la lista. Puedes volver a intentarlo o dividir el gasto a mano."
-							: suggestion
-								? suggestionLabel(suggestion.reason)
-								: "Revisa un reparto antes de aplicarlo."}
-					</p>
-				)}
-				{applied && suggestion && suggestion.preset.id !== applied.id ? (
-					<p className="text-ink-muted mt-1">
-						{suggestionLabel(suggestion.reason)}: {suggestion.preset.name}
-					</p>
-				) : null}
-			</div>
+		<div className="flex min-w-0 flex-wrap items-center gap-1.5">
+			{catalog.presets.length > 0 && (
+				<>
+					<span className="text-ink-muted text-sm">Guardadas:</span>
+					{catalog.presets.map((preset) => (
+						<Button
+							key={preset.id}
+							variant="ghost"
+							size="sm"
+							className="bg-paper-strong hover:bg-blush px-[15px] md:px-[18px]"
+							disabled={disabled}
+							onClick={() => show(preset.id)}
+						>
+							{preset.name}
+						</Button>
+					))}
+				</>
+			)}
+			{(applied || suggestion || unavailable) && (
+				<div
+					aria-live="polite"
+					className="min-w-0 basis-full text-sm leading-5 text-pretty [overflow-wrap:anywhere]"
+				>
+					<strong>{applied?.name ?? suggestion?.preset.name ?? "Divisiones guardadas"}</strong>
+					{applied ? (
+						<p className={`mt-1 ${applied.state === "stale" ? "text-danger" : "text-ink-muted"}`}>
+							{appliedLabels[applied.state](formatMoney(applied.amountMinor))}
+						</p>
+					) : (
+						<p className="text-ink-muted mt-1">
+							{unavailable
+								? "No se cargó la lista. Puedes volver a intentarlo o dividir el gasto a mano."
+								: suggestion
+									? suggestionLabel(suggestion.reason)
+									: "Revisa un reparto antes de aplicarlo."}
+						</p>
+					)}
+					{applied && suggestion && suggestion.preset.id !== applied.id ? (
+						<p className="text-ink-muted mt-1">
+							{suggestionLabel(suggestion.reason)}: {suggestion.preset.name}
+						</p>
+					) : null}
+				</div>
+			)}
 			<div className="flex max-w-full flex-wrap gap-2">
 				{applied ? (
 					<Button
@@ -298,11 +317,11 @@ export function SplitPresetPicker({
 						Ajustar montos
 					</Button>
 				) : null}
-				<Button disabled={disabled} variant="secondary" onClick={show}>
+				<Button disabled={disabled} variant="text" onClick={() => show()}>
 					{unavailable ? "Reintentar carga" : "Ver divisiones"}
 				</Button>
 			</div>
-			<Dialog open={open} title="Vista previa" onClose={() => close()}>
+			<Dialog size="lg" open={open} title="Vista previa" onClose={() => close()}>
 				<div
 					className="flex h-[min(calc(20rem+var(--people)*4.25rem),calc(100dvh-6rem))] min-h-80 min-w-0 flex-col gap-3 text-sm [overflow-wrap:anywhere] [overflow-anchor:none] max-[300px]:h-[calc(100dvh-8rem)] sm:h-[min(calc(18rem+var(--people)*4.25rem),calc(100dvh-9.5rem))]"
 					style={size}
@@ -374,11 +393,11 @@ export function SplitPresetPicker({
 											>
 												<dt className="min-w-0 flex-1 basis-24 leading-5 [overflow-wrap:anywhere]">
 													{names.get(participantId) ?? "Persona no encontrada"}
-													<span className="text-ink-muted block text-xs">
+													<span className="text-ink-muted block text-sm">
 														{describeMemberRule(selected, value)}
 													</span>
 												</dt>
-												<dd className="ml-auto text-right font-semibold tabular-nums max-[225px]:text-xs max-[225px]:tracking-tight">
+												<dd className="ml-auto text-right font-semibold tabular-nums max-[225px]:text-sm max-[225px]:tracking-tight">
 													{share ? formatMoney(share.shareAmountMinor) : "—"}
 												</dd>
 											</div>
@@ -394,13 +413,13 @@ export function SplitPresetPicker({
 								<span>
 									Total entre {formatCount(snapshot.participantIds.length, "persona", "personas")}
 								</span>
-								<span className="ml-auto tabular-nums max-[225px]:text-xs max-[225px]:tracking-tight">
+								<span className="ml-auto tabular-nums max-[225px]:text-sm max-[225px]:tracking-tight">
 									{formatMoney(amountMinor)}
 								</span>
 							</p>
 							<p className="text-ink-muted leading-5 text-pretty">
 								{openAccount
-									? `Con «${selected.name}», la cuenta abierta pasará a montos específicos. Las demás personas ya no podrán ajustar su parte.`
+									? `Con «${selected.name}», la cuenta abierta pasará a montos distintos. Las demás personas ya no podrán ajustar su parte.`
 									: `«${selected.name}» reemplazará las personas y los montos del formulario.`}
 								{clearPayments ? (
 									<strong className="text-ink"> Se desmarcarán los reembolsos iniciales.</strong>

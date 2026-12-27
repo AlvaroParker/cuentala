@@ -1,0 +1,18 @@
+/* Without scripts the browser cannot replace the loading skeleton with the streamed page.
+   Expose only these three account views, never hidden form fields or other routes. */
+@media (scripting: none) {
+	/* Override Tailwind's important hidden rule in the same layer. */
+	@layer base {
+		[hidden]:has(> main.settings-readable) {
+			display: contents !important;
+		}
+	}
+	body:has(main.settings-readable) main[aria-busy="true"],
+	main.settings-readable button,
+	main.settings-readable #exportar form {
+		display: none;
+	}
+	main.settings-readable {
+		padding-bottom: var(--mobile-navigation-offset, 0px);
+	}
+}

@@ -238,27 +238,18 @@ function confirmLabel(released: number, competing: boolean, replaces: boolean): 
 }
 
 function ReviewedCorrection({
-	error,
 	expenseId,
-	onClose,
-	onConfirm,
-	pending,
+	competing,
 	view: { comparison, file, outside, recheck, rechecked, unconfirmed, review },
 }: {
-	error: string;
 	expenseId: string;
-	onClose: () => void;
-	onConfirm: () => void;
-	pending: boolean;
+	competing: FactChange[];
 	view: Extract<CorrectionView, { kind: "review" }>;
 }) {
-	const competing = outside ? competingChanges(outside, review, comparison) : [];
 	const named = new Set(competing.map((change) => change.key));
 	const fields = describeFieldChanges(review.before, review.after, comparison).filter(
 		(change) => !named.has(change.key),
 	);
-	const released = review.people.reduce((sum, person) => sum + person.paymentMinor, 0);
-	const replaces = Boolean(file && review.attachment);
 	const refreshed = useRef<HTMLParagraphElement>(null);
 	useLayoutEffect(() => {
 		if (rechecked && !outside) refreshed.current?.focus();
@@ -278,7 +269,7 @@ function ReviewedCorrection({
 							? "Algunos de estos cambios pueden ser de tu intento anterior, que no pudimos confirmar."
 							: "Tu corrección todavía no se guarda."}{" "}
 					{comparison.attemptedReceipt && review.before.receiptLines
-						? "En cada producto verás primero lo que intentaste guardar y luego lo que encontramos en el recibo."
+						? "En cada producto verás primero lo que intentaste guardar y luego lo que encontramos en la boleta."
 						: "Abajo ves cómo quedaría sobre la última versión que revisaste."}
 				</StaleNotice>
 			) : rechecked && !recheck ? (
@@ -299,16 +290,31 @@ function ReviewedCorrection({
 			) : null}
 			{fields.length > 0 ? (
 				<section aria-labelledby="correction-title" className="min-w-0">
-					<h3 className="mb-1 font-semibold" id="correction-title">
+					<h3 className="mb-1 font-bold" id="correction-title">
 						Lo que corriges
 					</h3>
-					<FieldChanges changes={fields} />
+					{fields.some((field) => field.key === "amount") && (
+						<div className="bg-blush mb-3 grid min-w-0 gap-1 rounded-[20px] px-5 py-4 [overflow-wrap:anywhere]">
+							<p className="text-[.9375rem]">{review.after.name}</p>
+							<p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+								<span className="sr-only">Total anterior</span>
+								<s className="text-ink-muted">
+									{formatMoney(review.before.amountMinor, review.before.currency)}
+								</s>
+								<span className="sr-only">Nuevo total</span>
+								<strong className="text-xl">
+									{formatMoney(review.after.amountMinor, review.after.currency)}
+								</strong>
+							</p>
+						</div>
+					)}
+					<FieldChanges changes={fields.filter((field) => field.key !== "amount")} />
 				</section>
 			) : null}
 			{file ? (
 				<section aria-labelledby="receipt-title" className="min-w-0">
 					<h3 className="mb-1 font-semibold" id="receipt-title">
-						{review.attachment ? "Reemplazas el comprobante" : "Adjuntas un comprobante"}
+						{review.attachment ? "Reemplazas la boleta" : "Adjuntas una boleta"}
 					</h3>
 					{review.attachment ? (
 						<ReceiptReplacement current={review.attachment} expenseId={expenseId} file={file} />
@@ -324,22 +330,6 @@ function ReviewedCorrection({
 			) : (
 				<p className="text-sm leading-6">Las partes, los pagos y los saldos quedan igual.</p>
 			)}
-			<ReviewActions
-				cancelLabel="Seguir editando"
-				confirmLabel={
-					recheck ? "Volver a revisar" : confirmLabel(released, competing.length > 0, replaces)
-				}
-				error={error}
-				onCancel={onClose}
-				onConfirm={onConfirm}
-				pending={pending}
-				pendingLabel={recheck ? "Revisando…" : "Guardando cambios…"}
-				variant={released > 0 || replaces ? "danger" : "primary"}
-			>
-				{released > 0
-					? "El saldo a favor se descontará automáticamente de próximos gastos entre las mismas personas."
-					: null}
-			</ReviewActions>
 		</>
 	);
 }
@@ -364,9 +354,55 @@ export function CorrectionDialog({
 	pending: boolean;
 	view: CorrectionView | null;
 }) {
-	const before = view?.kind === "review" ? view.review.before : view?.before;
+	const review = view?.kind === "review" ? view.review : undefined;
+	const before = review?.before ?? (view?.kind === "conflict" ? view.before : undefined);
+	const competing =
+		view?.kind === "review" && view.outside
+			? competingChanges(view.outside, view.review, view.comparison)
+			: [];
+	const released = review?.people.reduce((sum, person) => sum + person.paymentMinor, 0) ?? 0;
+	const replaces = view?.kind === "review" && Boolean(view.file && review?.attachment);
+	const recheck = view?.kind === "review" && view.recheck;
+	const actions =
+		view?.kind === "review" ? (
+			<ReviewActions
+				inFooter
+				cancelLabel="Seguir editando"
+				confirmLabel={
+					recheck ? "Volver a revisar" : confirmLabel(released, competing.length > 0, replaces)
+				}
+				error={error}
+				onCancel={onClose}
+				onConfirm={onConfirm}
+				pending={pending}
+				pendingLabel={recheck ? "Revisando…" : "Guardando cambios…"}
+				variant={released > 0 || replaces ? "danger" : "primary"}
+			>
+				{released > 0
+					? "El saldo a favor se descontará automáticamente de próximos gastos entre las mismas personas."
+					: null}
+			</ReviewActions>
+		) : view ? (
+			<ReviewActions
+				inFooter
+				cancelLabel="Seguir editando"
+				confirmLabel="Cargar la versión actual"
+				error=""
+				onCancel={onClose}
+				onConfirm={onReload}
+				pending={false}
+				pendingLabel=""
+			>
+				{view.unconfirmed
+					? "El intento anterior puede haberse guardado. Algunos de estos cambios pueden ser tuyos."
+					: "No guardamos nada."}{" "}
+				Si cargas la versión actual, se descarta lo que escribiste en este formulario.
+			</ReviewActions>
+		) : null;
 	return (
 		<Dialog
+			size="lg"
+			actions={actions}
 			description={before ? purchaseDescription(before, householdName) : undefined}
 			onClose={() => {
 				if (!pending) onClose();
@@ -377,33 +413,12 @@ export function CorrectionDialog({
 		>
 			<div className="grid min-w-0 gap-5">
 				{view?.kind === "review" ? (
-					<ReviewedCorrection
-						error={error}
-						expenseId={expenseId}
-						onClose={onClose}
-						onConfirm={onConfirm}
-						pending={pending}
-						view={view}
-					/>
+					<ReviewedCorrection expenseId={expenseId} view={view} competing={competing} />
 				) : view ? (
 					<>
 						<StaleNotice changes={view.outside} expenseId={expenseId}>
 							{view.message}
 						</StaleNotice>
-						<ReviewActions
-							cancelLabel="Seguir editando"
-							confirmLabel="Cargar la versión actual"
-							error=""
-							onCancel={onClose}
-							onConfirm={onReload}
-							pending={false}
-							pendingLabel=""
-						>
-							{view.unconfirmed
-								? "El intento anterior puede haberse guardado. Algunos de estos cambios pueden ser tuyos."
-								: "No guardamos nada."}{" "}
-							Si cargas la versión actual, se descarta lo que escribiste en este formulario.
-						</ReviewActions>
 					</>
 				) : null}
 			</div>

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Recuperar cuenta" };
 export default async function RecoverPage() {
 	const signedIn = Boolean((await auth())?.user);
 	const back = signedIn
-		? { href: "/settings#contrasena", label: "Volver a Ajustes" }
+		? { href: "/settings/account#contrasena", label: "Volver a Ajustes" }
 		: { href: "/login", label: "Volver a ingresar" };
 	if (isAccountMailAvailable()) return <PasswordRecoveryForm back={back} />;
 	return (

@@ -14,6 +14,7 @@ import {
 } from "@/lib/db/expenses";
 import { getBindings } from "@/lib/db/bindings";
 import { findExpenseNotificationRecipients } from "@/lib/db/participants";
+import { getAccountMailConfig } from "@/lib/email/account-links";
 import { type ExpenseEmailConfig, sendExpenseCreatedEmails } from "@/lib/email/expense-created";
 import type { ExpenseCreateInput, ExpenseDetail } from "@/lib/types/expense";
 import type { ExpenseQuery } from "@/lib/types/expense";
@@ -78,14 +79,12 @@ async function sendCreationNotification(
 		dependencies.database,
 	);
 	if (recipients.err) return "failed";
-	const defaultBindings = dependencies.email ? null : getBindings();
-	const email =
-		dependencies.email ??
-		({
-			apiKey: defaultBindings?.RESEND_API_KEY,
-			appBaseUrl: defaultBindings?.APP_BASE_URL || "https://depto.parker.ci",
-			from: defaultBindings?.RESEND_FROM_EMAIL || "La cuenta <info@depto.parker.ci>",
-		} satisfies ExpenseEmailConfig);
+	let email = dependencies.email;
+	if (!email) {
+		const config = getAccountMailConfig(getBindings());
+		if (!config) return "skipped";
+		email = { apiKey: config.apiKey, appBaseUrl: config.origin, from: config.from };
+	}
 	const delivery = await sendExpenseCreatedEmails(
 		actor.householdId,
 		expense,

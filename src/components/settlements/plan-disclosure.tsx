@@ -1,20 +1,23 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Disclosure } from "@/components/ui/disclosure";
 
 /** Keep the first line of an expanded breakdown above the mobile navigation. */
 export function PlanDisclosure({
 	children,
-	section,
+	summary,
 	open = false,
 }: {
 	children: ReactNode;
-	section: string;
+	summary: string;
 	open?: boolean;
 }) {
 	return (
-		<details
-			data-statement={section}
+		<Disclosure
+			summary={summary}
+			className="mt-8"
+			data-statement="debts"
 			open={open}
 			onToggle={({ currentTarget }) => {
 				const summary = currentTarget.querySelector("summary");
@@ -24,6 +27,6 @@ export function PlanDisclosure({
 			}}
 		>
 			{children}
-		</details>
+		</Disclosure>
 	);
 }

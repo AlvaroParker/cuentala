@@ -33,10 +33,11 @@ describe("bank account copy action", () => {
 		expect(screen.getByRole("status")).toHaveTextContent("Datos bancarios copiados");
 	});
 
-	it("shows a disabled state when details are unavailable", () => {
+	it("says that details are unavailable without offering to copy them", () => {
 		render(<BankAccountCopyAction details={null} />);
 
-		expect(screen.getByRole("button", { name: "Datos bancarios no registrados" })).toBeDisabled();
+		expect(screen.getByText("Datos bancarios no registrados")).toBeVisible();
+		expect(screen.queryByRole("button")).not.toBeInTheDocument();
 	});
 
 	it("announces clipboard failures", async () => {

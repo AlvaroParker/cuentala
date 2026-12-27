@@ -1,6 +1,14 @@
 "use client";
 
-import { CheckCircle2, ChevronDown, Info } from "lucide-react";
+import { Ban } from "lucide-react";
+import { paymentIcon } from "@/components/transfers/payment-icon";
+import { Avatar } from "@/components/ui/avatar";
+import { SectionHeading } from "@/components/layout/page";
+import { Panel } from "@/components/ui/panel";
+import { Notice as Status } from "@/components/ui/notice";
+import { Disclosure } from "@/components/ui/disclosure";
+import { ListRow, RowList, IconDisc } from "@/components/ui/list-row";
+import { shortDate } from "@/components/payments/short-date";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -41,8 +49,7 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 	const router = useRouter();
 	// An object, so that doing the same thing twice is announced twice.
 	const [status, setStatus] = useState(initialStatus);
-	const StatusIcon = status?.informational ? Info : CheckCircle2;
-	const statusRef = useRef<HTMLParagraphElement>(null);
+	const statusRef = useRef<HTMLDivElement>(null);
 	const gesture = useConfirmationGesture();
 	const [correction, setCorrection] = useState<string | null>(null);
 	const [refreshing, startRefresh] = useTransition();
@@ -109,90 +116,98 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 		refresh();
 	}
 
+	const unused = unappliedMinor - (transfer.creditMinor ?? 0);
 	return (
-		<div aria-busy={refreshing}>
-			<header className="mt-4 min-w-0">
-				<h1 className="[overflow-wrap:anywhere]">
-					<span className="text-ink-muted block text-base font-normal">
-						{sent ? `Transferiste a ${name}` : `${name} te transfirió`}
-					</span>
-					<span
-						className={cn(
-							"font-display mt-1 block text-5xl font-semibold tracking-[-0.03em] tabular-nums",
-							voided && "text-ink-faint line-through",
-						)}
-					>
-						{originalMinor === null ? <span className="text-2xl">Al menos </span> : null}
-						{total}
-					</span>
-				</h1>
-				<p className="text-ink-muted mt-3 text-sm leading-6 [overflow-wrap:anywhere]">
-					{transfer.paidOn ? `Hecha el ${formatExpenseDate(transfer.paidOn)}` : "Sin fecha de pago"}
-					{" · "}Registrada el {formatDateTime(transfer.recordedAt)}
-					{userNames[transfer.recordedByUserId] &&
-					userNames[transfer.recordedByUserId] !== debtor.name
-						? ` por ${userNames[transfer.recordedByUserId]}`
-						: ""}
+		<div
+			aria-busy={refreshing}
+			className="grid grid-cols-1 items-start gap-8 [overflow-wrap:anywhere] md:grid-cols-[minmax(0,1fr)_320px] md:gap-9 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14"
+		>
+			<div className="min-w-0">
+				<p className="font-display mb-7 text-[2.0625rem] leading-[1.08] md:hidden" aria-hidden>
+					Pago
 				</p>
-				{originalMinor === undefined || originalMinor === transfer.amountMinor ? null : (
-					<p className="text-ink-muted mt-2 max-w-xl text-sm leading-6">
-						{originalMinor === null
-							? `No conservamos el monto original de este pago. Solo tenemos registro de ${recorded}, pero pudo ser mayor.`
-							: `Este pago se confirmó por ${total}, pero solo conservamos el registro de ${recorded}. No sabemos qué pasó con el resto, así que no se puede aplicar a ningún gasto.`}
-					</p>
+				{status && (
+					<div ref={statusRef} tabIndex={-1} role="status" className="mb-7 outline-none">
+						<Status tone={status.informational ? "info" : "success"}>
+							<strong>{status.message}</strong>
+						</Status>
+					</div>
 				)}
-				{counterparty.member ? null : <Badge className="mt-3">{name} ya no está en el hogar</Badge>}
-			</header>
-
-			{status ? (
-				<p
-					className={cn(
-						"mt-5 flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm leading-5 [overflow-wrap:anywhere] outline-none",
-						status.informational
-							? "border-line bg-paper text-ink"
-							: "border-positive/20 bg-positive/8 text-positive-strong",
-					)}
-					ref={statusRef}
-					role="status"
-					tabIndex={-1}
-				>
-					<StatusIcon aria-hidden className="mt-0.5 shrink-0" size={16} /> {status.message}
-				</p>
-			) : null}
-
-			<div className="mt-5 grid gap-3 empty:hidden">
-				{unsupportedCurrency ? <UnsupportedCurrencyNotice /> : null}
-				{voided ? (
-					<Notice>
-						<p>
-							<strong>Anulada.</strong>{" "}
-							{userNames[transfer.voidedByUserId ?? ""] ?? "Alguien que ya no está"} indicó el{" "}
-							{formatDateTime(transfer.voidedAt!)} que esta transferencia no se hizo. No paga ningún
-							gasto. El registro y sus comprobantes se conservan como antecedente.
+				<Panel tone={sent ? "plum" : "blush"}>
+					<h1 className={cn("font-bold", sent && "text-surface")}>
+						<span className="flex items-center gap-3.5">
+							<Avatar participantId={counterparty.id} name={name} size={48} />
+							<span className="min-w-0 text-lg leading-[1.3]">
+								{sent ? `Le transferiste a ${name}` : `${name} te transfirió`}
+								<span
+									className={cn(
+										"block text-[.9375rem] font-normal",
+										sent ? "text-blush" : "text-ink-muted",
+									)}
+								>
+									{transfer.paidOn
+										? `Hecha el ${formatExpenseDate(transfer.paidOn)}`
+										: "Sin fecha de pago"}
+								</span>
+							</span>
+						</span>
+						<span
+							className={cn(
+								"font-display mt-3 block text-[3.125rem] leading-none md:text-[4rem]",
+								voided && "line-through",
+							)}
+						>
+							{originalMinor === null && <span className="text-2xl">Al menos </span>}
+							{total}
+						</span>
+					</h1>
+					{originalMinor === undefined || originalMinor === transfer.amountMinor ? null : (
+						<p className="mt-2 text-sm leading-6">
+							{originalMinor === null
+								? `No conservamos el monto original de este pago. Solo tenemos registro de ${recorded}, pero pudo ser mayor.`
+								: `Este pago se confirmó por ${total}, pero solo conservamos el registro de ${recorded}. No sabemos qué pasó con el resto, así que no se puede aplicar a ningún gasto.`}
 						</p>
-					</Notice>
-				) : null}
-				{!unsupportedCurrency && !voided && transfer.creditMinor ? (
-					<p className="text-positive-strong text-sm">
-						<strong>
-							{formatMoney(transfer.creditMinor)}{" "}
-							{sent ? "a tu favor" : `a favor de ${debtor.name}`}.
-						</strong>{" "}
-						Se descontarán automáticamente de próximos gastos entre ustedes.
-					</p>
-				) : null}
-				{!voided && retired ? (
-					<p className="text-ink-muted text-sm">
-						Pago archivado. Se conservan el historial y los comprobantes.
-					</p>
-				) : null}
-			</div>
+					)}
+					{counterparty.member ? null : (
+						<Badge className="mt-3">{name} ya no está en la casa</Badge>
+					)}
+				</Panel>
+				<div className="mt-7 grid gap-3 empty:hidden">
+					{!voided && !unsupportedCurrency && unused > 0 && (
+						<Notice>
+							<strong>{formatMoney(unused)} no están pagando nada.</strong>
+							<p>El dinero ya se registró. Revisa el historial antes de anotar otro pago.</p>
+						</Notice>
+					)}
+					{unsupportedCurrency ? <UnsupportedCurrencyNotice /> : null}
+					{voided ? (
+						<Notice>
+							<p>
+								<strong>Anulada.</strong>{" "}
+								{userNames[transfer.voidedByUserId ?? ""] ?? "Alguien que ya no está"} indicó el{" "}
+								{formatDateTime(transfer.voidedAt!)} que esta transferencia no se hizo. No paga
+								ningún gasto. El registro y sus comprobantes se conservan como antecedente.
+							</p>
+						</Notice>
+					) : null}
+					{!unsupportedCurrency && !voided && transfer.creditMinor ? (
+						<p className="text-positive-strong">
+							<strong>
+								{formatMoney(transfer.creditMinor)}{" "}
+								{sent ? "a tu favor" : `a favor de ${debtor.name}`}.
+							</strong>{" "}
+							Se descontarán automáticamente de próximos gastos entre ustedes.
+						</p>
+					) : null}
+					{!voided && retired ? (
+						<p className="text-ink-muted">
+							Pago archivado. Se conservan el historial y los comprobantes.
+						</p>
+					) : null}
+				</div>
 
-			<div className="border-line bg-paper mt-5 min-w-0 rounded-[1.75rem] border px-5 sm:px-8">
-				<section aria-labelledby="transfer-pays" className="py-6">
-					<h2 className="font-display text-2xl font-semibold" id="transfer-pays">
-						Qué paga
-					</h2>
+				<section aria-labelledby="transfer-pays" className="mt-8">
+					<SectionHeading id="transfer-pays">Qué paga</SectionHeading>
 					{transfer.redirectId && (
 						<p className="mt-2 text-sm leading-6">
 							{byAgreement
@@ -214,69 +229,51 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 							</Button>
 						</div>
 					) : null}
+
 					{active.length ? (
-						<ul className="divide-line mt-2 divide-y">
-							{active.map((allocation) => {
-								const share = shares[allocation.shareId];
+						<RowList className="mt-3">
+							{active.map((a) => {
+								const share = shares[a.shareId];
+								const later =
+									share &&
+									!a.held &&
+									!a.appliedAt &&
+									transfer.paidOn &&
+									share.expenseDate > transfer.paidOn;
 								return (
-									<li
-										className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3"
-										key={allocation.id}
-									>
-										<div className="min-w-0">
-											{allocation.held ? (
-												<p className="text-sm leading-5 font-medium [overflow-wrap:anywhere]">
-													{allocation.expenseName}
-												</p>
-											) : (
-												<Link
-													className="decoration-line-strong hover:decoration-ink text-sm leading-5 font-medium [overflow-wrap:anywhere] underline underline-offset-4"
-													href={`/expenses/${encodeURIComponent(allocation.expenseId)}`}
-												>
-													{allocation.expenseName}
-												</Link>
-											)}
-											<p className="text-ink-muted mt-1 text-xs leading-5 tabular-nums">
-												{share ? formatExpenseDate(share.expenseDate) : null}
-												{allocation.held
+									<ListRow
+										key={a.id}
+										leading={<IconDisc icon={paymentIcon(share?.iconKey)} />}
+										title={a.expenseName}
+										href={a.held ? undefined : `/expenses/${encodeURIComponent(a.expenseId)}`}
+										amount={unsupportedCurrency ? undefined : formatMoney(a.amountMinor)}
+										description={
+											<>
+												{share && shortDate(share.expenseDate)}
+												{a.held
 													? " · Gasto eliminado"
 													: unsupportedCurrency || !share
 														? null
 														: share.remainingMinor
 															? ` · Quedan ${formatMoney(share.remainingMinor)} por pagar`
 															: " · Pagado por completo"}
-											</p>
-											{share &&
-											!allocation.held &&
-											!allocation.appliedAt &&
-											transfer.paidOn &&
-											share.expenseDate > transfer.paidOn ? (
-												<p className="text-ink-muted text-xs leading-5">
-													Compra posterior a la transferencia. La deuda baja desde el día de la
-													compra.
-												</p>
-											) : null}
-										</div>
-										<p className="text-right text-sm leading-5 font-semibold tabular-nums">
-											{unsupportedCurrency ? null : formatMoney(allocation.amountMinor)}
-										</p>
-									</li>
+												{later && (
+													<span className="block">
+														Compra posterior a la transferencia. La deuda baja desde el día de la
+														compra.
+													</span>
+												)}
+											</>
+										}
+									/>
 								);
 							})}
-						</ul>
+						</RowList>
 					) : byAgreement ? null : (
-						<p className="text-ink-muted mt-2 text-sm leading-6">Ahora no paga ningún gasto.</p>
+						<p className="text-ink-muted mt-2">Ahora no paga ningún gasto.</p>
 					)}
 					{released.length ? (
-						<details className="group border-line mt-2 border-t">
-							<summary className="text-ink-muted hover:text-ink flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-								<ChevronDown
-									aria-hidden
-									className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
-									size={16}
-								/>
-								Lo que pagó antes ({released.length})
-							</summary>
+						<Disclosure className="mt-7" summary={`Lo que pagó antes (${released.length})`}>
 							<ul className="divide-line divide-y">
 								{released.map((allocation) => (
 									<li
@@ -284,10 +281,8 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 										key={allocation.id}
 									>
 										<div className="min-w-0">
-											<p className="text-sm leading-5 font-medium [overflow-wrap:anywhere]">
-												{allocation.expenseName}
-											</p>
-											<p className="text-ink-muted text-xs leading-5 [overflow-wrap:anywhere]">
+											<p className="font-bold [overflow-wrap:anywhere]">{allocation.expenseName}</p>
+											<p className="text-ink-muted text-sm leading-5 [overflow-wrap:anywhere]">
 												{allocation.decision === "archive"
 													? "Pago archivado"
 													: allocation.decision === "cancel"
@@ -310,9 +305,35 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 									</li>
 								))}
 							</ul>
-						</details>
+						</Disclosure>
 					) : null}
 				</section>
+			</div>
+			<div className="grid min-w-0 gap-7">
+				<dl className="order-2 grid gap-2 text-[.9375rem]">
+					<div className="flex flex-wrap justify-between gap-x-3">
+						<dt className="text-ink-muted">Anotado</dt>
+						<dd className="font-semibold">{formatDateTime(transfer.recordedAt)}</dd>
+					</div>
+					{userNames[transfer.recordedByUserId] && (
+						<div className="flex flex-wrap justify-between gap-x-3">
+							<dt className="text-ink-muted">Por</dt>
+							<dd className="font-semibold">{userNames[transfer.recordedByUserId]}</dd>
+						</div>
+					)}
+					<div className="text-ink-muted text-sm">
+						<dt className="sr-only">Origen</dt>
+						<dd>
+							{ORIGINS[transfer.source]}.
+							{transfer.evidence === "recorded"
+								? null
+								: " Es anterior al historial de transferencias, así que la reconstruimos a partir de los pagos que ya estaban registrados."}
+							{transfer.evidence === "reconstructed_unverified" && unsupportedCurrency
+								? " El pago original pudo cubrir más de lo que se ve aquí."
+								: null}
+						</dd>
+					</div>
+				</dl>
 				<TransferProofs
 					canAdd={sent && !voided && !retired && !unsupportedCurrency}
 					onAdded={() => finish("Comprobante guardado.")}
@@ -325,40 +346,24 @@ export function TransferDetailView({ initialStatus, sent, transfer }: TransferDe
 				!heldMinor &&
 				!unsupportedCurrency &&
 				!missingBalance ? (
-					<section aria-labelledby="transfer-void" className="border-line border-t py-6">
-						<h2 className="text-sm font-semibold" id="transfer-void">
-							¿La registraste por error?
+					<section aria-labelledby="transfer-void" className="border-line order-3 border-t pt-3">
+						<h2 className="text-ink-muted text-[.9375rem]" id="transfer-void">
+							¿Lo anotaste por error? Anúlalo solo si la plata nunca se movió.
 						</h2>
-						<p className="text-ink-muted mt-1 text-sm leading-6">
-							Anúlala si el dinero nunca se movió. Verás qué vuelves a deber antes de confirmar.
-						</p>
 						<Button
-							className="text-danger-strong mt-3"
+							className="text-danger"
 							disabled={refreshing}
 							onClick={(event) => {
 								gesture.remember(event);
 								setCorrection(review);
 							}}
-							variant="secondary"
+							variant="text"
 						>
-							Anular transferencia
+							<Ban aria-hidden size={17} /> Anular pago
 						</Button>
 					</section>
 				) : null}
 			</div>
-
-			<p className="text-ink-muted mt-5 flex items-start gap-2 text-xs leading-5">
-				<Info aria-hidden className="mt-0.5 shrink-0" size={14} />
-				<span>
-					{ORIGINS[transfer.source]}.
-					{transfer.evidence === "recorded"
-						? null
-						: " Es anterior al historial de transferencias, así que la reconstruimos a partir de los pagos que ya estaban registrados."}
-					{transfer.evidence === "reconstructed_unverified" && unsupportedCurrency
-						? " El pago original pudo cubrir más de lo que se ve aquí."
-						: null}
-				</span>
-			</p>
 
 			<ReviewTaps.Provider value={gesture.lastTap}>
 				<VoidDialog

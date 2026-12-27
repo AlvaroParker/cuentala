@@ -110,18 +110,47 @@ test("explains a stored receipt and the signed-in person's own part of it", asyn
 		],
 		1_000,
 	);
-	await expect(detail.getByText("Cuadra exacto: las partes de todos suman $9.000.")).toBeVisible();
+	await expect(
+		detail.getByRole("region", { name: "Total de la compra" }).getByText("$9.000", { exact: true }),
+	).toBeVisible();
+	await expect(detail.getByText(/Cuadra exacto|no coincide con los montos/)).toHaveCount(0);
 	const bread = detail.getByRole("listitem").filter({ hasText: "Pan marraqueta" });
 	await expectMinimumTouchTarget(bread.locator("summary"), "receipt product");
+	await expect(bread.locator("summary")).toContainText("$3.600");
+	await expect(bread.getByText("Antes", { exact: true })).toBeHidden();
 	await bread.locator("summary").press("Enter");
+	await expect(bread.getByText("Antes", { exact: true })).toBeVisible();
+	await expect(bread.getByText("−$400", { exact: true })).toBeVisible();
 	await expect(bread.getByText("Camila (tú)")).toBeVisible();
 	await expect(bread).toContainText("Camila (tú)$1.800");
 	await expectNoHorizontalOverflow(page, "whole purchase");
 	await expectNoAccessibilityViolations(page, "whole purchase");
 
-	await detail.getByRole("tab", { name: "Tu parte $1.800" }).click();
-	const own = detail.getByRole("tabpanel", { name: /Tu parte/ });
+	await detail.getByRole("tab", { name: "Lo tuyo $1.800" }).click();
+	const own = detail.getByRole("tabpanel", { name: /Lo tuyo/ });
 	await expect(own.getByRole("listitem")).toHaveCount(1);
 	await expect(own).toContainText("Participas en 1 de 2 productos.");
 	await expectNoAccessibilityViolations(page, "own part of the purchase");
+
+	await detail.getByRole("tab", { name: /Toda la compra/ }).click();
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.evaluate(() => {
+		document.documentElement.style.fontSize = "200%";
+	});
+	const name = bread.getByText("Pan marraqueta", { exact: true });
+	// The old fixed price columns left the name without a track at 200% text.
+	const lines = await name.evaluate((element) => {
+		const range = document.createRange();
+		range.selectNodeContents(element);
+		return range.getClientRects().length;
+	});
+	expect(lines).toBeGreaterThan(0);
+	expect(lines).toBeLessThanOrEqual(2);
+	await expectNoHorizontalOverflow(page, "receipt with 200% text");
+	const title = await page.getByRole("heading", { level: 1 }).innerText();
+	await page.goto(`/expenses?q=${encodeURIComponent(title)}`);
+	await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText("Por productos");
+	const preview = page.getByRole("complementary", { name: "Detalle del gasto" });
+	await expect(preview).toContainText("Por productos");
+	await expect(preview.getByText("$9.000", { exact: true })).toBeVisible();
 });

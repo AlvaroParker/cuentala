@@ -75,13 +75,22 @@ test("the household reviews a notice, takes the bill to its expense and reviews 
 	// Creating a house selects it in this browser. The link must still open the connected one.
 	const other = await page.request.post("/api/households", { data: { name: "Otra casa" } });
 	const { householdId } = (await other.json()).household;
+	async function checkHousehold(name: string) {
+		// Subpages use a back bar on mobile. The switcher is on the Casa hub.
+		if ((page.viewportSize()?.width ?? 0) < 768) {
+			await page.getByRole("link", { name: "Volver", exact: true }).click();
+			await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+		}
+		await expect(currentHouseholdLink(page, name)).toBeVisible();
+	}
 	try {
 		await page.goto("/household/bills");
-		await expect(currentHouseholdLink(page, "Otra casa")).toBeVisible();
+		await expect(page.getByRole("heading", { name: /Cuentas de /, level: 1 })).toBeVisible();
 		await expect(button).toHaveCount(0);
+		await checkHousehold("Otra casa");
 		expect(await openOnThisOrigin(page, reviewUrl)).toBe("/household/bills?month=2024-01#avisos");
-		await expect(currentHouseholdLink(page, "Casa E2E")).toBeVisible();
 		await expect(button).toBeVisible();
+		await checkHousehold("Casa E2E");
 	} finally {
 		await page.request.post("/api/households/leave", { data: { householdId } });
 	}
@@ -111,7 +120,7 @@ test("the household reviews a notice, takes the bill to its expense and reviews 
 	await save.click();
 	await expect(dialog.getByRole("alert")).toContainText("cambió");
 	await dialog.getByRole("button", { name: "Actualizar lista" }).click();
-	await expect(button).toContainText("22.300");
+	await expect(button).toHaveAccessibleName(/22\.300/);
 	await expect(row).toContainText("Por recibir");
 	await select();
 	await save.click();
@@ -147,7 +156,7 @@ test("the household reviews a notice, takes the bill to its expense and reviews 
 	await expect(button).toHaveCount(0);
 	await expect(row).toContainText("$22.300");
 	await expectNoHorizontalOverflow(page, "reviewed bills");
-	await page.goto("/settings");
+	await page.goto("/settings/data");
 	const application = page.getByRole("listitem").filter({ hasText: "Buzón de boletas" }).first();
 	await expect(application).toContainText("Lectura de las cuentas del mes");
 	await expect(application).toContainText("Envío de avisos de boletas para revisión");

@@ -244,7 +244,7 @@ export const PaymentSchema = z.object({
 		.describe(
 			"Indica si el pago original incluyó un comprobante. Un reintento no agrega ni sustituye archivos.",
 		),
-	recordedMinor: money.describe("Monto del pago que Depto tiene registrado."),
+	recordedMinor: money.describe("Monto del pago que Cuentala tiene registrado."),
 	unappliedMinor: money.describe("Parte de recordedMinor que ya no cubre ningún gasto."),
 	unsupportedCurrency: z
 		.boolean()

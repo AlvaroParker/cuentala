@@ -22,6 +22,14 @@ vi.mock("next/navigation", () => ({
 // jsdom cannot send a file. What matters here is whether the form decides to.
 vi.mock("@/lib/api/receipts", () => ({ sendReceiptFile: vi.fn(), uploadReceipt: vi.fn() }));
 
+function payerOption(id: string) {
+	const group = screen.getByRole("group", { name: "¿Quién pagó?" });
+	const radio = within(group)
+		.getAllByRole("radio")
+		.find((input) => input.getAttribute("value") === id);
+	if (!radio) throw new Error(`Missing payer ${id}`);
+	return radio;
+}
 const CAMILA = "participant_camila";
 const participants: Participant[] = [
 	{ id: "participant_alvaro", name: "Alvaro", slug: "alvaro", sortOrder: 1 },
@@ -67,14 +75,120 @@ describe("expense form amounts", () => {
 		vi.unstubAllGlobals();
 	});
 
-	const total = () => screen.getByLabelText("Monto (CLP)");
+	const total = () => screen.getByLabelText("Monto en pesos");
 	const part = (name: string) => screen.getByLabelText(`Monto de ${name}`);
+
+	it("does not make hand-written or pasted punctuation into automatic separators", async () => {
+		const user = userEvent.setup();
+		renderForm();
+		await user.type(total(), "1234");
+		expect(total()).toHaveValue("1.234");
+		await user.keyboard(".567");
+		expect(total()).toHaveValue("1234.567");
+		expect(total()).toBeInvalid();
+		await user.clear(total());
+		await user.paste("39.990,00");
+		await user.tab();
+		expect(total()).toHaveValue("39.990,00");
+		expect(total()).toBeInvalid();
+	});
+
+	it("keeps the preview and saved pesos in household order after multiple picker changes", async () => {
+		const people = Array.from({ length: 7 }, (_, i) => ({
+			id: `person-${i}`,
+			name: `Persona ${i} con dos apellidos muy largos`,
+			slug: `persona-${i}`,
+			sortOrder: i,
+		}));
+		const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("offline"));
+		vi.stubGlobal("fetch", fetcher);
+		const user = userEvent.setup();
+		renderForm(undefined, undefined, people);
+		await user.type(total(), "10001");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Feria");
+		const choose = async (title: string) => {
+			await user.click(within(screen.getByRole("group", { name: title })).getByRole("button"));
+			return within(screen.getByRole("dialog", { name: title }));
+		};
+		const payer = await choose("¿Quién pagó?");
+		await user.click(payer.getByRole("radio", { name: people[6].name }));
+		await user.click(payer.getByRole("button", { name: "Listo" }));
+		const group = await choose("¿Entre quiénes se divide?");
+		for (const person of people.slice(2))
+			await user.click(group.getByRole("checkbox", { name: person.name }));
+		await user.click(group.getByRole("button", { name: "Listo" }));
+		const preview = within(screen.getByRole("list", { name: "Reparto" })).getAllByRole("listitem");
+		expect(preview).toHaveLength(2);
+		expect(preview[0]).toHaveTextContent(people[0].name + "$5.001");
+		expect(preview[1]).toHaveTextContent(people[1].name + "$5.000");
+		await user.click(screen.getByRole("radio", { name: "Montos distintos" }));
+		await user.clear(part(people[0].name));
+		await user.type(part(people[0].name), "4998");
+		expect(screen.queryByRole("list", { name: "Reparto" })).not.toBeInTheDocument();
+		expect(screen.getByRole("list", { name: "Reparto incompleto" })).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Repartir lo que falta" }));
+		const balanced = within(screen.getByRole("list", { name: "Reparto" })).getAllByRole("listitem");
+		expect(balanced[0]).toHaveTextContent("$5.000");
+		expect(balanced[1]).toHaveTextContent("$5.001");
+		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
+		await screen.findByText(/No pudimos confirmar si el gasto se guardó/);
+		expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({
+			amountMinor: 10001,
+			paidByParticipantId: people[6].id,
+			participantIds: [people[0].id, people[1].id],
+			shareAllocations: [
+				{ participantId: people[0].id, shareAmountMinor: 5000 },
+				{ participantId: people[1].id, shareAmountMinor: 5001 },
+			],
+		});
+	});
+
+	it("follows receipt lines and discounts until a total is supplied and saves the previewed total", async () => {
+		const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("offline"));
+		vi.stubGlobal("fetch", fetcher);
+		const user = userEvent.setup();
+		render(
+			<ExpenseForm
+				defaultDate="2026-12-20"
+				viewerId={CAMILA}
+				participants={participants}
+				expenseKinds={expenseKinds}
+			/>,
+		);
+		expect(payerOption(CAMILA)).toBeChecked();
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Feria");
+		await user.click(screen.getByRole("radio", { name: "Por productos" }));
+		const receiptTotal = screen.getByLabelText("Total de la boleta");
+		await user.type(screen.getByLabelText("Nombre del producto 1"), "Verduras");
+		const price = screen.getByLabelText("Precio del producto 1");
+		await user.type(price, "6540");
+		expect(price).toHaveValue("6.540");
+		expect(receiptTotal).toHaveValue("6.540");
+		expect(screen.queryByRole("button", { name: "Elegir varios" })).not.toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Descuento de la boleta" }));
+		await user.type(screen.getByLabelText("Descuento de la boleta"), "1000");
+		expect(receiptTotal).toHaveValue("5.540");
+		await user.clear(receiptTotal);
+		await user.type(receiptTotal, "23400");
+		await user.clear(price);
+		await user.type(price, "7540");
+		expect(receiptTotal).toHaveValue("23.400");
+		expect(screen.getByText("Faltan $16.860 por anotar")).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Usar $6.540 como total" }));
+		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
+		await screen.findByText(/No pudimos confirmar si el gasto se guardó/);
+		expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({
+			amountMinor: 6540,
+			paidByParticipantId: CAMILA,
+			itemization: { discountMinor: 1000, items: [{ label: "Verduras", netAmountMinor: 7540 }] },
+		});
+	});
 
 	/** Alvaro paid and shares with Camila. */
 	async function startSplit() {
 		const user = userEvent.setup();
 		renderForm();
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), "participant_alvaro");
+		await user.click(payerOption("participant_alvaro"));
 		const recipients = screen.getByRole("group", { name: "¿Entre quiénes se divide?" });
 		await user.click(within(recipients).getByRole("checkbox", { name: "Trinidad" }));
 		return user;
@@ -106,12 +220,12 @@ describe("expense form amounts", () => {
 			participants[1],
 			{ ...participants[2], name: "Camila" },
 		]);
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), "participant_alvaro");
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Feria");
+		await user.click(payerOption("participant_alvaro"));
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Feria");
 		await user.type(total(), "3000");
 		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
 		await waitFor(() => expect(screen.getByText(message)).toHaveFocus());
-		await user.type(screen.getByLabelText("Nombre del gasto"), " libre");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), " libre");
 		const warning = /Camila \(2\) ya no está en la casa/;
 		expect(screen.getByText(warning)).toBeVisible();
 		await user.clear(total());
@@ -127,7 +241,7 @@ describe("expense form amounts", () => {
 		await user.click(within(recipients).getByRole("checkbox", { name: "Camila (2)" }));
 		expect(screen.queryByText(warning)).not.toBeInTheDocument();
 		expect(screen.queryByText(message)).not.toBeInTheDocument();
-		expect(total()).toHaveValue("3000");
+		expect(total()).toHaveValue("3.000");
 	});
 
 	// The total is unreadable after each of these prefixes until the last digit arrives.
@@ -136,14 +250,14 @@ describe("expense form amounts", () => {
 		["halfway through the total", "30.", "000"],
 		["over a pasted total that needs correcting", "30.000,00", "{Backspace>3/}"],
 	])("splits the whole total when the mode is chosen %s", async (_moment, before, after) => {
-		for (const mode of [/Cuenta abierta/, /Montos específicos/]) {
+		for (const mode of [/Cuenta abierta/, /Montos distintos/]) {
 			const user = await startSplit();
 			if (before) await user.type(total(), before);
 			await user.click(screen.getByRole("radio", { name: mode }));
-			await user.type(total(), after);
+			await user.type(total(), "{End}" + after);
 			expect(total()).toHaveValue("30.000");
-			expect(part("Camila")).toHaveValue("15000");
-			expect(part("Alvaro")).toHaveValue("15000");
+			expect(part("Camila")).toHaveValue("15.000");
+			expect(part("Alvaro")).toHaveValue("15.000");
 			cleanup();
 		}
 	});
@@ -158,20 +272,20 @@ describe("expense form amounts", () => {
 		await user.clear(total());
 		await user.type(total(), "30.000");
 		expect(part("Camila")).toHaveValue("5.000");
-		expect(part("Alvaro")).toHaveValue("25000");
+		expect(part("Alvaro")).toHaveValue("25.000");
 
-		await user.type(part("Camila"), ",5");
+		await user.type(part("Camila"), "{End},5");
 		await user.type(total(), "0");
-		expect(part("Camila")).toHaveValue("5.000,5");
+		expect(part("Camila")).toHaveValue("5000,5");
 	});
 
 	it("asks to fix a paid mark that a lower total leaves at $0", async () => {
 		const fetcher = vi.fn();
 		vi.stubGlobal("fetch", fetcher);
 		const user = await startSplit();
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Pan");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Pan");
 		await user.type(total(), "2");
-		const paid = screen.getByRole("group", { name: "¿Quién ya pagó su parte?" });
+		const paid = screen.getByRole("group", { name: "¿Alguien ya pagó su parte?" });
 		await user.click(within(paid).getByRole("checkbox", { name: /Camila/ }));
 		await user.clear(total());
 		await user.type(total(), "1");
@@ -184,10 +298,10 @@ describe("expense form amounts", () => {
 
 	it("returns to the total when zero cannot be saved", async () => {
 		const user = await startSplit();
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Pan");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Pan");
 		await user.type(total(), "0");
 		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
-		expect(total()).toHaveAccessibleDescription(/Ingresa un monto válido/);
+		expect(total()).toHaveAccessibleDescription(/Escribe cuánto costó/);
 		expect(total()).toHaveFocus();
 	});
 });
@@ -221,7 +335,7 @@ describe("saving a new draft", () => {
 	async function writeDraft() {
 		const user = userEvent.setup();
 		const { container } = renderForm();
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Feria");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Feria");
 		await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
 		return user;
 	}
@@ -247,7 +361,7 @@ describe("saving a new draft", () => {
 			new Promise((resolve) => (finishUpload = () => resolve(Ok({ draft: uploadedDraft() })))),
 		);
 		const user = await writeDraft();
-		const name = screen.getByLabelText("Nombre del gasto");
+		const name = screen.getByLabelText("¿Qué pagaron?");
 		await user.click(save());
 		expect(name).toBeDisabled();
 		answerCreation(Response.json({ draft: storedDraft() }, { status: 201 }));
@@ -298,7 +412,7 @@ describe("saving a new draft", () => {
 			const list = screen.getByRole("link", { name: /Revisar borradores en otra pestaña/ });
 			expect(list).toHaveAttribute("href", "/expenses/drafts");
 			expect(list).toHaveAttribute("target", "_blank");
-			await waitFor(() => expect(screen.getByLabelText("Nombre del gasto")).toBeEnabled());
+			await waitFor(() => expect(screen.getByLabelText("¿Qué pagaron?")).toBeEnabled());
 			await user.click(save());
 			await waitFor(() => expect(navigate).toHaveBeenCalledWith("/expenses/drafts/draft-1"));
 			expect(sendReceiptFile).toHaveBeenCalledExactlyOnceWith(
@@ -409,7 +523,7 @@ describe("expense form with saved divisions", () => {
 		vi.stubGlobal("fetch", fetcher);
 		const user = userEvent.setup();
 		const view = render(form(catalogOf(food, internet)));
-		await user.type(screen.getByLabelText("Monto (CLP)"), "10.000");
+		await user.type(screen.getByLabelText("Monto en pesos"), "10.000");
 		await user.click(screen.getByRole("button", { name: "Ver divisiones" }));
 		await user.selectOptions(screen.getByLabelText("División guardada"), "internet");
 		return { user, ...view };
@@ -434,19 +548,19 @@ describe("expense form with saved divisions", () => {
 		);
 		const user = userEvent.setup();
 		render(form(catalog, [alvaro, camila, former]));
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Internet");
-		await user.type(screen.getByLabelText("Monto (CLP)"), "10000");
-		const payer = screen.getByLabelText("¿Quién pagó?");
-		await user.selectOptions(payer, former.id);
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Internet");
+		await user.type(screen.getByLabelText("Monto en pesos"), "10000");
+
+		await user.click(payerOption(former.id));
 		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
 		const warning = /Camila \(2\) ya no está en la casa. Elige a otra/;
 		expect(await screen.findByText(warning)).toBeVisible();
 		await user.click(screen.getByRole("button", { name: "Ver divisiones" }));
 		await user.click(applyButton());
-		expect(screen.getByLabelText("Monto de Camila (1)")).toHaveValue("3000");
-		expect(payer).toHaveValue(former.id);
+		expect(screen.getByLabelText("Monto de Camila (1)")).toHaveValue("3.000");
+		expect(payerOption(former.id)).toBeChecked();
 		expect(screen.getByText(warning)).toBeVisible();
-		await user.selectOptions(payer, camila.id);
+		await user.click(payerOption(camila.id));
 		expect(screen.queryByText(warning)).not.toBeInTheDocument();
 	});
 
@@ -460,16 +574,17 @@ describe("expense form with saved divisions", () => {
 		);
 		const user = userEvent.setup();
 		render(form(catalog, available));
-		await user.type(screen.getByLabelText("Monto (CLP)"), "10000");
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), participants[2].id);
+		await user.type(screen.getByLabelText("Monto en pesos"), "10000");
+		await user.click(payerOption(participants[2].id));
 		await user.click(screen.getByRole("button", { name: "Ver divisiones" }));
 		expect(screen.getByRole("region", { name: "Reparto por persona" })).toHaveTextContent(
 			/Camila \(1\).*\$7\.000.*Camila \(2\).*\$3\.000/,
 		);
 		await user.click(applyButton());
-		expect(screen.getByLabelText("Monto de Camila (1)")).toHaveValue("7000");
-		expect(screen.getByLabelText("Monto de Camila (2)")).toHaveValue("3000");
-		const marks = within(screen.getByRole("group", { name: "¿Quién ya pagó su parte?" }));
+		expect(screen.getByLabelText("Monto de Camila (1)")).toHaveValue("7.000");
+		expect(screen.getByLabelText("Monto de Camila (2)")).toHaveValue("3.000");
+		await user.click(screen.getByText("Más opciones"));
+		const marks = within(screen.getByRole("group", { name: "¿Alguien ya pagó su parte?" }));
 		expect(marks.getByRole("checkbox", { name: /Camila \(2\).*3\.000/ })).toBeVisible();
 	});
 
@@ -477,13 +592,13 @@ describe("expense form with saved divisions", () => {
 		const user = userEvent.setup();
 		vi.stubGlobal("fetch", async () => json(200, catalogOf(internet)));
 		render(form(null));
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Antes del corte");
-		await user.type(screen.getByLabelText("Monto (CLP)"), "10000");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Antes del corte");
+		await user.type(screen.getByLabelText("Monto en pesos"), "10000");
 		await user.click(screen.getByRole("button", { name: "Reintentar carga" }));
 		expect(await screen.findByText("$7.000")).toBeInTheDocument();
 		await user.keyboard("{Escape}");
 		expect(screen.getByRole("radio", { name: /Partes iguales/ })).toBeChecked();
-		expect(screen.getByLabelText("Nombre del gasto")).toHaveValue("Antes del corte");
+		expect(screen.getByLabelText("¿Qué pagaron?")).toHaveValue("Antes del corte");
 	});
 
 	it("lets a member review a repaired division before copying any amounts", async () => {
@@ -497,8 +612,8 @@ describe("expense form with saved divisions", () => {
 		vi.stubGlobal("fetch", fetcher);
 		const user = userEvent.setup();
 		render(form(broken, [alvaro, participants[2]]));
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Pan");
-		await user.type(screen.getByLabelText("Monto (CLP)"), "10000");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Pan");
+		await user.type(screen.getByLabelText("Monto en pesos"), "10000");
 		await user.click(screen.getByRole("button", { name: "Ver divisiones" }));
 		expect(screen.getByRole("alert")).toHaveTextContent(/Camila.*administra/);
 		expect(applyButton()).toBeDisabled();
@@ -508,10 +623,10 @@ describe("expense form with saved divisions", () => {
 		expect(screen.queryByRole("checkbox", { name: "Camila" })).not.toBeInTheDocument();
 		await user.click(applyButton());
 		expect(JSON.parse(fetcher.mock.lastCall![1].body)).toMatchObject({ version: 2 });
-		expect(part(camila)).toHaveValue("4000");
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), camila.id);
-		expect(screen.getByLabelText("¿Quién pagó?")).toHaveValue(camila.id);
-		expect(screen.getByLabelText("Nombre del gasto")).toHaveValue("Pan");
+		expect(part(camila)).toHaveValue("4.000");
+		await user.click(payerOption(camila.id));
+		expect(payerOption(camila.id)).toBeChecked();
+		expect(screen.getByLabelText("¿Qué pagaron?")).toHaveValue("Pan");
 	});
 
 	it("ignores an old refresh after switching divisions and keeps an empty list refreshable", async () => {
@@ -540,11 +655,11 @@ describe("expense form with saved divisions", () => {
 		);
 		const user = userEvent.setup();
 		render(form(catalogOf(food)));
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), participants[2].id);
-		await user.type(screen.getByLabelText("Monto (CLP)"), "9000");
+		await user.click(payerOption(participants[2].id));
+		await user.type(screen.getByLabelText("Monto en pesos"), "9000");
 		await user.click(screen.getByRole("radio", { name: /Por productos/ }));
 		await user.type(screen.getByLabelText("Precio del producto 1"), "9000");
-		const paid = within(screen.getByRole("group", { name: "¿Quién ya pagó su parte?" }));
+		const paid = within(screen.getByRole("group", { name: "¿Alguien ya pagó su parte?" }));
 		const mark = () => paid.getByRole("checkbox", { name: /Camila/ });
 		await user.click(mark());
 		await user.click(screen.getByRole("radio", { name: /Partes iguales/ }));
@@ -566,7 +681,7 @@ describe("expense form with saved divisions", () => {
 		const amounts = await screen.findByRole("group", { name: "Montos por persona" });
 		await waitFor(() => expect(amounts).toHaveFocus());
 		expect(amounts).toHaveAccessibleDescription("Copiados de «Internet».");
-		expect(part(alvaro)).toHaveValue("7000");
+		expect(part(alvaro)).toHaveValue("7.000");
 		expect(screen.getByText("Sugerida para la casa: Fruta y verdura")).toBeInTheDocument();
 
 		await user.click(screen.getByRole("button", { name: "Ver divisiones" }));
@@ -578,7 +693,7 @@ describe("expense form with saved divisions", () => {
 		await user.click(screen.getByRole("button", { name: "Ajustar montos" }));
 		expect(part(alvaro)).toHaveFocus();
 
-		const total = screen.getByLabelText("Monto (CLP)");
+		const total = screen.getByLabelText("Monto en pesos");
 		await user.clear(total);
 		await user.type(total, "12.000");
 		expect(screen.getByText(/Se aplicó sobre \$10\.000/)).toBeInTheDocument();
@@ -597,7 +712,7 @@ describe("expense form with saved divisions", () => {
 		await user.keyboard("{Escape}");
 		expect(amounts).toHaveAccessibleDescription("Copiados de «Internet» y ajustados a mano.");
 		expect(part(alvaro)).toHaveValue("9.000");
-		expect(part(camila)).toHaveValue("3000");
+		expect(part(camila)).toHaveValue("3.000");
 	});
 
 	it("shows the current amounts when the division changed, without touching the expense", async () => {
@@ -620,7 +735,7 @@ describe("expense form with saved divisions", () => {
 		expect(screen.getByRole("radio", { name: /Partes iguales/ })).toBeChecked();
 
 		await user.click(applyButton());
-		await waitFor(() => expect(part(alvaro)).toHaveValue("2000"));
+		await waitFor(() => expect(part(alvaro)).toHaveValue("2.000"));
 		expect(JSON.parse(fetcher.mock.lastCall![1].body)).toMatchObject({ version: 2 });
 	});
 });
@@ -680,20 +795,20 @@ describe("expense form payer and share recipients", () => {
 			/>,
 		);
 		expect(screen.queryByRole("button", { name: "Ver divisiones" })).not.toBeInTheDocument();
-		const totals = within(screen.getByLabelText("Lo que le toca a cada persona"));
-		expect(totals.getByRole("term", { name: "Camila" }).parentElement).toHaveTextContent("$50");
+		const totals = within(screen.getByRole("list", { name: "Reparto" }));
+		expect(totals.getByText("Camila").parentElement).toHaveTextContent("$50");
 	});
 
 	it("keeps an equal-split payer outside the recipients and auto-adds them for an open split", () => {
 		renderForm();
-		const payer = screen.getByLabelText("¿Quién pagó?");
+
 		const recipients = screen.getByRole("group", { name: "¿Entre quiénes se divide?" });
 		const alvaroRecipient = within(recipients).getByRole("checkbox", { name: "Alvaro" });
 
-		fireEvent.change(payer, { target: { value: "participant_alvaro" } });
+		fireEvent.click(payerOption("participant_alvaro"));
 		fireEvent.click(alvaroRecipient);
 		expect(alvaroRecipient).not.toBeChecked();
-		expect(payer).toHaveValue("participant_alvaro");
+		expect(payerOption("participant_alvaro")).toBeChecked();
 
 		fireEvent.click(screen.getByRole("radio", { name: /Cuenta abierta/ }));
 		expect(alvaroRecipient).toBeChecked();
@@ -722,10 +837,10 @@ describe("expense form payer and share recipients", () => {
 		};
 		renderForm(expense, [participants[0], participants[2]], participants.slice(1));
 
-		const payer = screen.getByLabelText("¿Quién pagó?");
-		expect(payer).toHaveValue("participant_alvaro");
-		expect(within(payer).getByRole("option", { name: "Alvaro" })).toBeInTheDocument();
-		expect(within(payer).queryByRole("option", { name: "Camila" })).not.toBeInTheDocument();
+		const payer = screen.getByRole("group", { name: "¿Quién pagó?" });
+		expect(payerOption("participant_alvaro")).toBeChecked();
+		expect(within(payer).getByRole("radio", { name: "Alvaro" })).toBeInTheDocument();
+		expect(within(payer).queryByRole("radio", { name: "Camila" })).not.toBeInTheDocument();
 		expect(screen.getByRole("radio", { name: /Cuenta abierta/ })).toBeDisabled();
 		expect(screen.getByText(/elige primero a una persona activa/)).toBeInTheDocument();
 		const recipients = screen.getByRole("group", { name: "¿Entre quiénes se divide?" });
@@ -737,11 +852,9 @@ describe("expense form payer and share recipients", () => {
 		const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("offline"));
 		vi.stubGlobal("fetch", fetcher);
 		renderForm();
-		fireEvent.change(screen.getByLabelText("Nombre del gasto"), { target: { value: "Pan" } });
-		fireEvent.change(screen.getByLabelText("Monto (CLP)"), { target: { value: "3000" } });
-		fireEvent.change(screen.getByLabelText("¿Quién pagó?"), {
-			target: { value: "participant_alvaro" },
-		});
+		fireEvent.change(screen.getByLabelText("¿Qué pagaron?"), { target: { value: "Pan" } });
+		fireEvent.change(screen.getByLabelText("Monto en pesos"), { target: { value: "3000" } });
+		fireEvent.click(payerOption("participant_alvaro"));
 		const save = async () => {
 			const calls = fetcher.mock.calls.length;
 			fireEvent.click(await screen.findByRole("button", { name: "Guardar gasto" }));
@@ -755,7 +868,7 @@ describe("expense form payer and share recipients", () => {
 		const key = await save();
 		expect(key).toEqual(expect.any(String));
 		expect(await save()).toBe(key);
-		fireEvent.change(screen.getByLabelText("Monto (CLP)"), { target: { value: "3500" } });
+		fireEvent.change(screen.getByLabelText("Monto en pesos"), { target: { value: "3500" } });
 		expect(await save()).not.toBe(key);
 	});
 });
@@ -772,17 +885,17 @@ describe("a new expense with pasted lines", () => {
 		vi.unstubAllGlobals();
 	});
 
-	const paste = () => screen.getByRole("textbox", { name: /Pega o escribe una línea/ });
+	const paste = () => screen.getByRole("textbox", { name: /Una línea por producto/ });
 	const body = () =>
 		JSON.parse(String((fetcher.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body));
 
 	async function start(text: string) {
 		const user = userEvent.setup();
 		renderForm();
-		await user.type(screen.getByLabelText("Nombre del gasto"), "Feria");
-		await user.selectOptions(screen.getByLabelText("¿Quién pagó?"), "participant_alvaro");
+		await user.type(screen.getByLabelText("¿Qué pagaron?"), "Feria");
+		await user.click(payerOption("participant_alvaro"));
 		await user.click(screen.getByRole("radio", { name: /Por productos/ }));
-		await user.click(screen.getByRole("button", { name: /^Pegar\s*líneas/ }));
+		await user.click(screen.getByRole("button", { name: /^Pegar lista/ }));
 		await user.click(paste());
 		await user.paste(text);
 		return user;
@@ -795,7 +908,7 @@ describe("a new expense with pasted lines", () => {
 		await user.type(screen.getByLabelText("Descuento de la boleta"), "750");
 		await user.click(screen.getByRole("radio", { name: /Partes iguales/ }));
 		const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
-		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+		await user.click(screen.getByRole("button", { name: "Volver" }));
 		expect(ask).toHaveBeenCalledOnce();
 		await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
 		expect(ask).toHaveBeenLastCalledWith(expect.stringContaining("sin el descuento"));
@@ -824,12 +937,13 @@ describe("a new expense with pasted lines", () => {
 		await user.click(screen.getByLabelText("Precio del producto 1"));
 		await user.keyboard("{Enter}");
 		expect(screen.getByLabelText("Nombre del producto 2")).toHaveValue("");
+		await user.click(screen.getByRole("button", { name: "Elegir varios" }));
 		await user.click(screen.getByLabelText("Seleccionar todas las líneas"));
 		await user.click(screen.getByRole("button", { name: /Asignar/ }));
-		const picker = within(
-			screen.getByText("1 línea para…").closest<HTMLElement>('[role="dialog"]')!,
-		);
-		await user.click(picker.getByLabelText("Camila"));
+		const picker = within(screen.getByText("1 línea para…").closest("dialog")!);
+		expect(picker.getByRole("checkbox", { name: "Camila" })).toBeChecked();
+		await user.click(picker.getByRole("checkbox", { name: "Alvaro" }));
+		await user.click(picker.getByRole("checkbox", { name: "Trinidad" }));
 		await user.keyboard("{Enter}");
 		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
 		expect(body().itemization.items).toMatchObject([{ label: "Pan", participantIds: [CAMILA] }]);
@@ -838,6 +952,7 @@ describe("a new expense with pasted lines", () => {
 	it("cancels a staged assignment when its keyboard anchor is deselected", async () => {
 		const user = await start("Pan 1.000\nTé 2.000\nTotal 3.000");
 		await user.click(screen.getByRole("button", { name: "Agregar 2 líneas" }));
+		await user.click(screen.getByRole("button", { name: "Elegir varios" }));
 		await user.click(screen.getByLabelText("Seleccionar todas las líneas"));
 		const tea = screen.getByLabelText("Seleccionar producto 2: Té");
 		tea.focus();
@@ -846,10 +961,10 @@ describe("a new expense with pasted lines", () => {
 		await user.click(tea);
 		expect(screen.queryByText("2 líneas para…")).not.toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: /Asignar/ }));
-		const picker = within(
-			screen.getByText("1 línea para…").closest<HTMLElement>('[role="dialog"]')!,
-		);
-		await user.click(picker.getByLabelText("Camila"));
+		const picker = within(screen.getByText("1 línea para…").closest("dialog")!);
+		expect(picker.getByRole("checkbox", { name: "Camila" })).toBeChecked();
+		await user.click(picker.getByRole("checkbox", { name: "Alvaro" }));
+		await user.click(picker.getByRole("checkbox", { name: "Trinidad" }));
 		await user.keyboard("{Enter}");
 		await user.click(screen.getByRole("button", { name: "Guardar gasto" }));
 		const [first, second] = body().itemization.items;
@@ -865,7 +980,7 @@ describe("a new expense with pasted lines", () => {
 		expect(screen.getByText(/conservar el orden/)).toBeVisible();
 		fireEvent.change(paste(), { target: { value: text.replace("1,500", "1.500") } });
 		await user.click(screen.getByRole("button", { name: "Agregar 2 líneas" }));
-		expect(screen.getByLabelText("Lo que le toca a cada persona")).toHaveTextContent(
+		expect(screen.getByRole("list", { name: "Reparto" })).toHaveTextContent(
 			/Camila\$999.*Trinidad\$1\.000/,
 		);
 	});
@@ -897,9 +1012,11 @@ describe("a new expense with pasted lines", () => {
 		"brings back the text of a closed panel before «%s»",
 		async (button) => {
 			const user = await start("Pan 10.000");
-			await user.type(screen.getByLabelText("Total de la boleta (CLP)"), "9000");
-			await user.click(screen.getByRole("button", { name: /^Pegar\s*líneas/ }));
-			expect(screen.queryByRole("textbox", { name: /Pega o escribe/ })).not.toBeInTheDocument();
+			await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" }));
+			await user.type(screen.getByLabelText("Total de la boleta"), "9000");
+			expect(
+				screen.queryByRole("textbox", { name: /Una línea por producto/ }),
+			).not.toBeInTheDocument();
 			await user.click(screen.getByRole("button", { name: button }));
 			expect(paste()).toHaveFocus();
 			expect(paste()).toHaveValue("Pan 10.000");
@@ -964,6 +1081,28 @@ describe("expense form with receipt lines", () => {
 		version: 4,
 	};
 
+	it("only counts the outstanding part and defers a revised debt to review", () => {
+		render(
+			<ExpenseForm
+				defaultDate={expense.expenseDate}
+				expense={{
+					...expense,
+					shares: [
+						expense.shares[0],
+						{ ...expense.shares[1], remainingMinor: 301, reimbursedMinor: 200, settledMinor: 100 },
+					],
+				}}
+				viewerId={participants[0].id}
+				expenseKinds={expenseKinds}
+				participants={participants}
+			/>,
+		);
+		expect(screen.getByText("Camila te debe").parentElement).toHaveTextContent("$301");
+		fireEvent.click(payerOption(CAMILA));
+		expect(screen.getByText("Al revisar verás cómo quedan los pagos.")).toBeInTheDocument();
+		expect(screen.queryByText("Camila te debe")).not.toBeInTheDocument();
+	});
+
 	function save() {
 		// An answer that never came would keep every later form in this file saving.
 		const request = vi.fn(() => Promise.reject(new TypeError("offline")));
@@ -1007,7 +1146,7 @@ describe("expense form with receipt lines", () => {
 		expect(screen.getByLabelText("Descuento de la boleta")).toHaveValue(shown);
 		expect(Boolean(screen.queryByText("Cuadra con el total"))).toBe(balanced);
 		expect(Boolean(screen.queryByText("Las líneas superan el total por $100"))).toBe(!balanced);
-		fireEvent.change(screen.getByLabelText("Nombre del gasto"), { target: { value: "Verduras" } });
+		fireEvent.change(screen.getByLabelText("¿Qué pagaron?"), { target: { value: "Verduras" } });
 		expect(save()).toEqual({
 			action: "correct",
 			changes: { details: { name: "Verduras" } },
@@ -1044,13 +1183,13 @@ describe("expense form with receipt lines", () => {
 		// A cleared row still has a position in the editor, but isn't sent as a product.
 		await user.clear(screen.getByLabelText("Nombre del producto 1"));
 		await user.clear(screen.getByLabelText("Precio del producto 1"));
-		fireEvent.change(screen.getByLabelText("Total de la boleta (CLP)"), {
+		fireEvent.change(screen.getByLabelText("Total de la boleta"), {
 			target: { value: "1001" },
 		});
 		await user.click(screen.getByRole("button", { name: /Personas del producto 2/ }));
 		const done = screen.getByText("Listo");
-		const picker = within(done.closest<HTMLElement>('[role="dialog"]')!);
-		fireEvent.click(picker.getByLabelText("Camila (2)"));
+		const picker = within(done.closest("dialog")!);
+		fireEvent.click(picker.getByRole("checkbox", { name: "Camila (2)" }));
 		fireEvent.click(done);
 		await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 		const dialog = await screen.findByRole("dialog", { name: "Revisa la corrección" });
@@ -1096,9 +1235,9 @@ describe("expense form with receipt lines", () => {
 		vi.stubGlobal("fetch", request);
 		const user = userEvent.setup();
 		renderForm(opened);
-		const total = screen.getByLabelText("Monto (CLP)");
+		const total = screen.getByLabelText("Monto en pesos");
 		fireEvent.change(total, { target: { value: "2000" } });
-		fireEvent.change(screen.getByLabelText("Nombre del gasto"), { target: { value: "Asado" } });
+		fireEvent.change(screen.getByLabelText("¿Qué pagaron?"), { target: { value: "Asado" } });
 		const save = screen.getByRole("button", { name: "Guardar cambios" });
 		save.focus();
 		await user.keyboard("{Enter}");
@@ -1139,7 +1278,7 @@ describe("expense form with receipt lines", () => {
 			vi.stubGlobal("fetch", request);
 			const user = userEvent.setup();
 			const { container } = renderForm(expense);
-			fireEvent.change(screen.getByLabelText("Nombre del gasto"), {
+			fireEvent.change(screen.getByLabelText("¿Qué pagaron?"), {
 				target: { value: "Verduras" },
 			});
 			await user.upload(container.querySelector<HTMLInputElement>("#receipt")!, file);
@@ -1163,11 +1302,11 @@ describe("expense form with receipt lines", () => {
 			submit.focus();
 			await user.keyboard("{Enter}");
 
-			const dialog = await screen.findByRole("dialog", { name: "El comprobante cambió" });
+			const dialog = await screen.findByRole("dialog", { name: "La boleta cambió" });
 			expect(dialog).toHaveTextContent("de-camila.pdf");
 			expect(uploadReceipt).not.toHaveBeenCalled();
 			vi.mocked(uploadReceipt).mockResolvedValueOnce(Ok(expense));
-			await user.click(within(dialog).getByRole("button", { name: "Reemplazar comprobante" }));
+			await user.click(within(dialog).getByRole("button", { name: "Reemplazar boleta" }));
 			await waitFor(() =>
 				expect(uploadReceipt).toHaveBeenCalledWith(expense.id, file, newer, expect.any(Function)),
 			);
@@ -1194,7 +1333,7 @@ describe("expense form with receipt lines", () => {
 			const submit = screen.getByRole("button", { name: "Guardar cambios" });
 			submit.focus();
 			await user.keyboard("{Enter}");
-			await user.click(await screen.findByRole("button", { name: "Reemplazar comprobante" }));
+			await user.click(await screen.findByRole("button", { name: "Reemplazar boleta" }));
 			await user.click(await screen.findByRole("button", { name: "No adjuntar" }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 			submit.focus();
@@ -1219,9 +1358,9 @@ describe("expense form with receipt lines", () => {
 			(await screen.findByRole("button", { name: "Guardar cambios" })).focus();
 			await user.keyboard("{Enter}");
 			expect(uploadReceipt).not.toHaveBeenCalled();
-			const dialog = await screen.findByRole("dialog", { name: "¿Adjuntar el comprobante?" });
+			const dialog = await screen.findByRole("dialog", { name: "¿Adjuntar la boleta?" });
 			expect(dialog).toHaveTextContent("boleta.pdf");
-			await user.click(within(dialog).getByRole("button", { name: "Adjuntar comprobante" }));
+			await user.click(within(dialog).getByRole("button", { name: "Adjuntar boleta" }));
 			expect(uploadReceipt).toHaveBeenCalledExactlyOnceWith(
 				expense.id,
 				file,
@@ -1241,22 +1380,20 @@ describe("expense form with receipt lines", () => {
 			await screen.findByText(/No pudimos confirmar si los cambios/);
 			(await screen.findByRole("button", { name: "Guardar cambios" })).focus();
 			await user.keyboard("{Enter}");
-			const dialog = within(
-				await screen.findByRole("dialog", { name: "¿Adjuntar el comprobante?" }),
-			);
+			const dialog = within(await screen.findByRole("dialog", { name: "¿Adjuntar la boleta?" }));
 			vi.mocked(uploadReceipt)
 				.mockResolvedValueOnce(Err({ code: "NETWORK_ERROR", message: "Sin respuesta." }))
 				.mockResolvedValueOnce(
 					Err({ code: "RECEIPT_NOT_SAVED", message: "No se guardó.", httpStatus: 503 }),
 				);
-			await user.click(dialog.getByRole("button", { name: "Adjuntar comprobante" }));
-			await dialog.findByText(/No pudimos confirmar si el comprobante/);
-			(await dialog.findByRole("button", { name: "Adjuntar comprobante" })).focus();
+			await user.click(dialog.getByRole("button", { name: "Adjuntar boleta" }));
+			await dialog.findByText(/No pudimos confirmar si la boleta/);
+			(await dialog.findByRole("button", { name: "Adjuntar boleta" })).focus();
 			await user.keyboard("{Enter}");
 			expect(uploadReceipt).toHaveBeenCalledTimes(2);
 			await user.keyboard("{Escape}");
 			expect(await screen.findByRole("alert")).toHaveTextContent(
-				"No pudimos confirmar si el comprobante se subió",
+				"No pudimos confirmar si la boleta se subió",
 			);
 		});
 
@@ -1280,9 +1417,9 @@ describe("expense form with receipt lines", () => {
 			expect(confirm.getByText(/intento anterior/i)).toBeVisible();
 			(await confirm.findByRole("button", { name: "Volver a revisar" })).focus();
 			await user.keyboard("{Enter}");
-			expect(
-				await screen.findByRole("dialog", { name: "El comprobante cambió" }),
-			).toHaveTextContent("de-camila.pdf");
+			expect(await screen.findByRole("dialog", { name: "La boleta cambió" })).toHaveTextContent(
+				"de-camila.pdf",
+			);
 			expect(request.mock.calls.filter(([, init]) => init.method === "PATCH")).toHaveLength(1);
 			expect(uploadReceipt).not.toHaveBeenCalled();
 		});
@@ -1302,7 +1439,7 @@ describe("expense form with receipt lines", () => {
 				within(review).getByRole("button", { name: "Guardar y reemplazar archivo" }),
 			);
 
-			const dialog = await screen.findByRole("dialog", { name: "El comprobante cambió" });
+			const dialog = await screen.findByRole("dialog", { name: "La boleta cambió" });
 			expect(uploadReceipt).toHaveBeenCalledExactlyOnceWith(
 				expense.id,
 				file,
@@ -1310,13 +1447,13 @@ describe("expense form with receipt lines", () => {
 				expect.any(Function),
 			);
 			// The last action is at the same spot in both bottom sheets.
-			fireEvent.click(within(dialog).getByRole("button", { name: "Reemplazar comprobante" }), {
+			fireEvent.click(within(dialog).getByRole("button", { name: "Reemplazar boleta" }), {
 				detail: 1,
 			});
 			expect(uploadReceipt).toHaveBeenCalledOnce();
-			await user.click(within(dialog).getByRole("button", { name: "Conservar el actual" }));
+			await user.click(within(dialog).getByRole("button", { name: "Conservar la actual" }));
 			expect(screen.getByRole("alert")).toHaveTextContent(
-				"El gasto se guardó. Conserva el comprobante «de-camila.pdf» y no subimos «boleta.pdf».",
+				"El gasto se guardó. Conserva la boleta «de-camila.pdf» y no subimos «boleta.pdf».",
 			);
 			expect(screen.getByRole("link", { name: "Ir al gasto" })).toBeInTheDocument();
 		});
@@ -1326,11 +1463,9 @@ describe("expense form with receipt lines", () => {
 		const itemization = structuredClone(expense.itemization!);
 		itemization.items[0].participantIds = [...itemization.defaultParticipantIds!];
 		renderForm({ ...expense, itemization });
-		fireEvent.click(screen.getByLabelText("Camila"));
-		fireEvent.click(screen.getByLabelText("Trinidad"));
-		expect(screen.getByLabelText("Lo que le toca a cada persona")).toHaveTextContent(
-			"Alvaro$500Camila$501",
-		);
+		fireEvent.click(screen.getByRole("checkbox", { name: "Camila" }));
+		fireEvent.click(screen.getByRole("checkbox", { name: "Trinidad" }));
+		expect(screen.getByRole("list", { name: "Reparto" })).toHaveTextContent("Alvaro$500Camila$501");
 		expect(save().changes.division).toMatchObject({
 			participantIds: ["participant_alvaro", "participant_trinidad"],
 			itemization: { items: [{ participantIds: ["participant_alvaro", CAMILA] }] },
@@ -1339,13 +1474,15 @@ describe("expense form with receipt lines", () => {
 
 	it("keeps recorded shares exact until a line changes, and then sends the lines", () => {
 		renderForm(expense);
-		const people = screen.getByLabelText("Lo que le toca a cada persona");
+		const people = screen.getByRole("list", { name: "Reparto" });
 		expect(people).toHaveTextContent("Alvaro$500Camila$501");
 		// The name of a product decides nothing, so it does not look like a new division either.
 		fireEvent.change(screen.getByLabelText("Nombre del producto 1"), { target: { value: "Té" } });
 		expect(people).toHaveTextContent("Alvaro$500Camila$501");
 		fireEvent.change(screen.getByLabelText("Precio del producto 1"), { target: { value: "2000" } });
-		expect(people).toHaveTextContent("Alvaro$1.000antes $500Camila$1.000antes $501");
+		expect(screen.getByRole("list", { name: "Reparto incompleto" })).toHaveTextContent(
+			"Alvaro$1.000antes $500Camila$1.000antes $501",
+		);
 		cleanup();
 
 		renderForm(expense);

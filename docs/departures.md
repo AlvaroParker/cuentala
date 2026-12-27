@@ -1,13 +1,13 @@
 # Salir de una casa y quedar al día
 
-Cuando alguien deja la casa, sus deudas no desaparecen. Depto permite indicar su último día, revisar
+Cuando alguien deja la casa, sus deudas no desaparecen. Cuentala permite indicar su último día, revisar
 lo pendiente, acordar las cuentas que faltan y pagar aunque ya no tenga acceso a la casa.
 
 ## Dos fechas distintas
 
 - **Último día en la casa** (`departures.departure_on`): lo indica la propia persona o alguien que
   administra. Sirve para repartir cuentas y fechar el estado final. No quita el acceso.
-- **Término del acceso** (`participants.left_at`): lo registra Depto al salir o quitar a alguien.
+- **Término del acceso** (`participants.left_at`): lo registra Cuentala al salir o quitar a alguien.
 
 Una puede ocurrir mucho antes que la otra. Ninguna se deduce de la otra. La migración no inventa
 salidas para quienes ya no estaban: aparecen sin último día hasta que alguien lo indique.
@@ -105,30 +105,30 @@ el mismo acuerdo. La página lo advierte antes de confirmar.
 
 ## Dinero que no está pagando nada
 
-| Situación                                                                | Qué muestra Depto                          | Cómo resolverlo                                                                                                                                                |
-| ------------------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Una transferencia quedó sin aplicar, por ejemplo al deshacer un acuerdo. | El monto disponible y quién lo tiene.      | Quien la hizo la usa en lo que le deba a la misma persona, sin transferir otra vez. Si no le debe nada, quien la recibió devuelve el dinero en su banco.       |
-| Un gasto eliminado conservó dinero reservado.                            | El monto retenido.                         | Alguien de la casa puede restaurar el gasto. Mientras tanto, ese dinero no cubre otra deuda.                                                                   |
-| Al eliminar un gasto se conservó saldo a favor.                          | El crédito que queda disponible.           | Depto lo descuenta de los próximos gastos entre las mismas personas, incluidas las cuentas de salida. Una restauración recupera solo el crédito que no se usó. |
-| El pago se anuló o archivó.                                              | El movimiento en su historial.             | Ese monto no se puede volver a usar.                                                                                                                           |
-| Se transfirió por un acuerdo que no llegó a aplicarse.                   | Que el acuerdo no tiene efecto y el monto. | Quien pagó identifica la transferencia existente o registra el envío sin aplicarlo. Revisen su estado en Transferencias antes de volver a pagar.               |
+| Situación                                                                | Qué muestra Cuentala                       | Cómo resolverlo                                                                                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Una transferencia quedó sin aplicar, por ejemplo al deshacer un acuerdo. | El monto disponible y quién lo tiene.      | Quien la hizo la usa en lo que le deba a la misma persona, sin transferir otra vez. Si no le debe nada, quien la recibió devuelve el dinero en su banco.          |
+| Un gasto eliminado conservó dinero reservado.                            | El monto retenido.                         | Alguien de la casa puede restaurar el gasto. Mientras tanto, ese dinero no cubre otra deuda.                                                                      |
+| Al eliminar un gasto se conservó saldo a favor.                          | El crédito que queda disponible.           | Cuentala lo descuenta de los próximos gastos entre las mismas personas, incluidas las cuentas de salida. Una restauración recupera solo el crédito que no se usó. |
+| El pago se anuló o archivó.                                              | El movimiento en su historial.             | Ese monto no se puede volver a usar.                                                                                                                              |
+| Se transfirió por un acuerdo que no llegó a aplicarse.                   | Que el acuerdo no tiene efecto y el monto. | Quien pagó identifica la transferencia existente o registra el envío sin aplicarlo. Revisen su estado en Transferencias antes de volver a pagar.                  |
 
-Al registrar una transferencia nueva, Depto avisa si la misma persona ya tiene dinero disponible.
+Al registrar una transferencia nueva, Cuentala avisa si la misma persona ya tiene dinero disponible.
 
-Una devolución hecha en el banco no se registra en Depto. La transferencia original sigue apareciendo
+Una devolución hecha en el banco no se registra en Cuentala. La transferencia original sigue apareciendo
 con dinero disponible, aunque ya se haya devuelto. Revisen el saldo antes de devolver dinero,
-especialmente si hay crédito que Depto aplicará automáticamente.
+especialmente si hay crédito que Cuentala aplicará automáticamente.
 
 ## Gastos antiguos en otra moneda
 
-Se muestran con su monto y su moneda, aparte de los totales en pesos. Con ellos Depto rechaza lo que
+Se muestran con su monto y su moneda, aparte de los totales en pesos. Con ellos Cuentala rechaza lo que
 tendría que sumar o convertir: guardar un estado final, registrar o aplicar una transferencia entre esas
 dos personas y deshacer un acuerdo que los incluya. No se convierten ni se tratan como pesos.
 
 ## Estado final
 
 Es una copia numerada de lo pendiente: deudas en ambos sentidos, transferencias relacionadas,
-acuerdos vigentes o en curso, cuentas por acordar y el mes de la salida. No se edita ni se borra. Depto
+acuerdos vigentes o en curso, cuentas por acordar y el mes de la salida. No se edita ni se borra. Cuentala
 muestra junto a cada línea cuánto queda hoy. Si una deuda se termina de pagar después de perder
 el acceso, se conservan también los abonos anteriores de esa deuda, aunque no se haya guardado
 un estado antes de saldarla. El saldo pendiente no los vuelve a sumar. Si vuelves a la casa y sales
@@ -173,13 +173,13 @@ se deshabilita, la página deja de funcionar. También funciona si la casa se ce
 
 - Quien no tiene cuenta, o la tiene deshabilitada, no puede aceptar ni usar esta página. Tampoco se
   puede deshacer un acuerdo suyo hasta que recupere la cuenta.
-- Como en el resto de Depto, solo quien debe registra su pago. Quien recibe no puede marcarlo.
+- Como en el resto de Cuentala, solo quien debe registra su pago. Quien recibe no puede marcarlo.
 - No se envían avisos de las propuestas. Se ven en **Resumen** y en **Tus casas**.
 - Una casa necesita su última persona administradora. Las reglas para salir no cambian.
 
 ## API web
 
-Todas las rutas usan la sesión web. Las escrituras exigen el mismo origen que el resto de Depto.
+Todas las rutas usan la sesión web. Las escrituras exigen el mismo origen que el resto de Cuentala.
 
 | Ruta de integrante                        | Uso                                                                                                                               |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |

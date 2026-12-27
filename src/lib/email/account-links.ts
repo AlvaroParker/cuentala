@@ -1,4 +1,6 @@
+import { BRAND } from "@/lib/const/brand";
 import type { IssuedAccountLink } from "@/lib/db/account-links";
+import { emailAction, emailLayout } from "@/lib/email/template";
 import type { AppBindings } from "@/lib/db/bindings";
 import { normalizeApplicationOrigin } from "@/lib/oauth/validation";
 import { escapeHtml } from "@/lib/util/escape-html";
@@ -34,7 +36,7 @@ const CONTENT = {
 		ignore: "Si no lo pediste, ignora este correo. Tu contraseña no cambia.",
 		lead: "Recibimos una solicitud para cambiar la contraseña de tu cuenta",
 		path: "/reset-password",
-		subject: "Cambia tu contraseña de La cuenta",
+		subject: `Cambia tu contraseña de ${BRAND.name}`,
 	},
 	verify_email: {
 		action: "Verificar correo",
@@ -42,7 +44,7 @@ const CONTENT = {
 		ignore: "Si no reconoces esta cuenta, ignora este correo.",
 		lead: "Confirma que este es el correo de tu cuenta",
 		path: "/verify-email",
-		subject: "Verifica tu correo en La cuenta",
+		subject: `Verifica tu correo en ${BRAND.name}`,
 	},
 } as const;
 
@@ -61,14 +63,13 @@ export function buildAccountLinkMessage(link: IssuedAccountLink, config: Account
 		content.expiry,
 		content.ignore,
 	].join("\n");
-	const html = `
-		<div style="font-family:ui-sans-serif,system-ui,sans-serif;color:#292923;line-height:1.6;max-width:560px">
+	const html = emailLayout(`
 			<p>Hola ${escapeHtml(link.displayName)}:</p>
 			<p>${content.lead} <strong>${escapeHtml(link.username)}</strong>.</p>
-			<p style="margin:24px 0"><a href="${escapeHtml(url)}" style="background:#a94f35;color:#fff;text-decoration:none;border-radius:10px;padding:11px 16px;display:inline-block">${content.action}</a></p>
+			${emailAction(url, content.action)}
 			<p>${content.expiry}</p>
 			<p>${content.ignore}</p>
-		</div>`;
+		`);
 	return { from: config.from, html, subject: content.subject, text, to: [link.email] };
 }
 

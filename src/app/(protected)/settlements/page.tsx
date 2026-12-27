@@ -1,6 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/components/layout/page";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { SettlementSimulationView } from "@/components/settlements/settlement-simulation";
@@ -17,29 +16,21 @@ export default async function SettlementsPage() {
 	if (result.err) throw new Error("Could not load settlement simulation.");
 	if (!result.val) redirect("/households");
 	return (
-		<HouseholdMain
-			accountId={actor.userId}
-			householdId={actor.householdId}
-			className="mx-auto max-w-3xl px-4 pt-3 pb-10 text-sm leading-6 [overflow-wrap:anywhere] sm:px-7 sm:pt-6 lg:px-10 max-lg:[&_a]:scroll-mb-28 max-lg:[&_summary]:scroll-mb-28"
-		>
-			<Link
-				className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-2"
-				href="/"
+		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
+			<Page
+				title="Simplificar deudas"
+				back={{ href: "/household", label: "Volver" }}
+				className="[overflow-wrap:anywhere] max-md:[&_a]:scroll-mb-28 max-md:[&_summary]:scroll-mb-28"
 			>
-				<ArrowLeft aria-hidden size={16} />
-				Resumen
-			</Link>
-			<h1 className="font-display mt-2 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
-				Simplificar deudas
-			</h1>
-			<p className="text-ink-muted mt-4 max-w-prose">
-				Revisa cómo podrían pagar las deudas de hoy. La simulación no cambia los saldos. Para
-				cambiar a quién le pagas o compensar deudas, todos los involucrados tienen que aceptar.
-			</p>
-			<AgreementHistory agreements={result.val.agreements} />
-			<StatementContents label="Detalle de la simulación">
-				<SettlementSimulationView simulation={result.val} viewerId={actor.participantId} />
-			</StatementContents>
+				<StatementContents label="Detalle de la simulación">
+					<SettlementSimulationView simulation={result.val} viewerId={actor.participantId} />
+				</StatementContents>
+				<AgreementHistory
+					agreements={result.val.agreements}
+					names={result.val.names}
+					viewerId={actor.participantId}
+				/>
+			</Page>
 		</HouseholdMain>
 	);
 }

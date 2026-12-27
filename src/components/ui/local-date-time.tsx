@@ -1,14 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { dateTimeFormat } from "@/lib/util/format";
 
 const subscribe = () => () => undefined;
 
 function format(value: string, timeZone?: string): string {
 	return new Intl.DateTimeFormat("es-CL", {
-		dateStyle: "medium",
-		hourCycle: "h23",
-		timeStyle: "short",
+		...dateTimeFormat,
 		timeZone,
 	}).format(new Date(value));
 }

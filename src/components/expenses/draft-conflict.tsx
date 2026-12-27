@@ -1,5 +1,7 @@
 "use client";
 
+import { Check } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
 import { useEffect, useId, useRef, useState } from "react";
 import {
 	changedLineOrder,
@@ -22,7 +24,8 @@ import type { Participant } from "@/lib/types/participant";
 import { productPart } from "@/lib/types/product";
 import { sameLineContent } from "@/lib/util/draft-lines";
 import { draftShares } from "@/lib/util/expense-shares";
-import { formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney } from "@/lib/util/format";
 import { comparableName, participantNames } from "@/lib/util/participant-names";
 import { describeProduct } from "@/lib/util/product-measure";
 import {
@@ -77,15 +80,15 @@ function describer(
 		if (itemization) {
 			const { discountMinor, items } = itemization;
 			if (itemizationProblem(itemization))
-				return `Boleta sin terminar con ${items.length} ${items.length === 1 ? "línea" : "líneas"}`;
+				return `Por productos · Boleta sin terminar con ${items.length} ${items.length === 1 ? "línea" : "líneas"}`;
 			const total = items.reduce((sum, item) => sum + BigInt(item.netAmountMinor ?? 0), 0n);
-			return `Boleta con ${items.length} ${items.length === 1 ? "línea" : "líneas"} por ${formatMoney(total - BigInt(discountMinor ?? 0))}`;
+			return `Por productos · Boleta con ${items.length} ${items.length === 1 ? "línea" : "líneas"} por ${formatMoney(total - BigInt(discountMinor ?? 0))}`;
 		}
 		if (splitMode === "equal") return "Partes iguales";
 		const amounts = shareAllocations
 			.map((share) => `${people([share.participantId])} ${formatMoney(share.shareAmountMinor)}`)
 			.join(", ");
-		return `${splitMode === "open" ? "Cuenta abierta" : "Montos específicos"}: ${amounts || "sin montos"}`;
+		return `${splitMode === "open" ? "Cuenta abierta" : "Montos distintos"}: ${amounts || "sin montos"}`;
 	}
 
 	const priceOf = (item: DraftItem) => {
@@ -210,7 +213,7 @@ function describer(
 			case "expenseDate":
 				if (!content.expenseDate) return "Sin fecha";
 				return ExpenseDateSchema.safeParse(content.expenseDate).success
-					? formatExpenseDate(content.expenseDate)
+					? shortDate(content.expenseDate)
 					: `${content.expenseDate} (fecha no válida)`;
 			case "initialPaidParticipantIds":
 				return paid(content);
@@ -418,6 +421,8 @@ export function DraftConflict({
 }: DraftConflictProps) {
 	const id = useId();
 	const panel = useRef<HTMLElement>(null);
+	const reopen = useRef<HTMLButtonElement>(null);
+	const [open, setOpen] = useState(true);
 	const [choices, setChoices] = useState<Record<string, "mine" | "theirs">>({});
 	const [unanswered, setUnanswered] = useState(false);
 	const {
@@ -451,8 +456,10 @@ export function DraftConflict({
 	const other = latest.updatedByName;
 
 	useEffect(() => {
-		if (focusOnMount) panel.current?.focus();
-	}, [focusOnMount]);
+		// The original save action stays disabled until the comparison is resolved.
+		if (!open) reopen.current?.focus();
+		else if (focusOnMount) panel.current?.focus();
+	}, [focusOnMount, open]);
 
 	function save() {
 		const missing = questions.findIndex((key) => !choices[key]);
@@ -471,7 +478,7 @@ export function DraftConflict({
 		...onlyTheirs.flatMap((group) => describe(group, theirs, mine)),
 		...(sameReceipt(latest, base)
 			? []
-			: [{ label: "Comprobante", value: latest.receipt?.filename ?? "Sin comprobante" }]),
+			: [{ label: "Boleta", value: latest.receipt?.filename ?? "Sin boleta" }]),
 		...(latest.visibility === base.visibility
 			? []
 			: [
@@ -482,106 +489,136 @@ export function DraftConflict({
 				]),
 	];
 	return (
-		<section
-			aria-labelledby={`${id}-title`}
-			className="border-pending/30 bg-pending/8 grid min-w-0 gap-5 rounded-2xl border p-4 text-sm leading-6 outline-none sm:p-5"
-			id={DRAFT_CONFLICT_ID}
-			ref={panel}
-			tabIndex={-1}
-		>
-			<div>
-				<h2 className="text-base font-semibold [overflow-wrap:anywhere]" id={`${id}-title`}>
-					{other} guardó cambios mientras editabas
-				</h2>
-				<p className="text-ink-muted">
-					{overlapping.length > 0
-						? "Las dos versiones cambian lo mismo. Elige cuál guardar en cada caso."
-						: checkingPayment
-							? "Tu decisión sobre quién ya pagó sigue sin confirmar. Guárdala con esta versión o descártala."
-							: edited
-								? "Las dos versiones cambian cosas distintas, así que se pueden guardar juntas."
-								: "Carga la versión guardada para seguir."}
-				</p>
-				{note ? <p className="mt-1">{note}</p> : null}
-			</div>
-
-			{overlapping.map((group, index) => {
-				const question = questions[index];
-				const missing = unanswered && !choices[question];
-				return (
-					<fieldset
-						aria-describedby={missing ? `${id}-${index}-error` : undefined}
-						className="min-w-0"
-						key={group.label}
-					>
-						<legend className="font-semibold">{group.label}</legend>
-						<div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
-							{(["theirs", "mine"] as const).map((side) => {
-								const selected = choices[question] === side;
-								const rows =
-									side === "mine" ? describe(group, mine, theirs) : describe(group, theirs, mine);
-								return (
-									<label
-										className={`bg-paper flex min-h-12 min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${selected ? "border-accent" : "border-line-strong hover:border-ink/40"}`}
-										key={side}
-									>
-										<input
-											checked={selected}
-											className="accent-accent focus-visible:outline-accent mt-1 size-4 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-											disabled={pending}
-											id={`${id}-${index}-${side}`}
-											name={`${id}-${index}`}
-											onChange={() => setChoices((current) => ({ ...current, [question]: side }))}
-											type="radio"
-										/>
-										<span className="min-w-0">
-											<span className="text-ink-muted block [overflow-wrap:anywhere]">
-												{side === "mine" ? "Tu cambio" : `Guardado por ${other}`}
-											</span>
-											{rows.map((change) => (
-												<ChangeText
-													change={change}
-													key={change.label}
-													labeled={change.label !== group.label}
-												/>
-											))}
-										</span>
-									</label>
-								);
-							})}
-						</div>
-						{missing ? (
-							<p className="text-danger mt-1" id={`${id}-${index}-error`} role="alert">
-								Elige una opción para guardar.
-							</p>
-						) : null}
-					</fieldset>
-				);
-			})}
-
-			<ChangeList
-				changes={onlyMine.flatMap((group) => describe(group, mine, theirs))}
-				title="Se guardará lo que cambiaste tú:"
-			/>
-			<ChangeList changes={theirChanges} title={`Se mantendrá lo que cambió ${other}:`} />
-
-			{edited && latest.visibility === "household" && base.visibility === "private" ? (
-				<p className="font-semibold">
-					El borrador ahora es compartido. Si guardas, toda la casa podrá ver tus cambios.
-				</p>
-			) : null}
-			<div className="flex flex-col gap-3 sm:flex-row">
-				{edited ? (
-					<Button disabled={pending} onClick={save}>
-						<SavingLabel saving={saving}>
-							{overlapping.length > 0 ? "Guardar lo elegido" : "Guardar mis cambios"}
-						</SavingLabel>
-					</Button>
-				) : null}
-				<Button disabled={pending} onClick={onDiscard} variant="secondary">
-					{edited ? "Descartar mis cambios" : "Cargar versión guardada"}
+		<>
+			{!open && (
+				<Button
+					ref={reopen}
+					id={DRAFT_CONFLICT_ID}
+					variant="secondary"
+					onClick={() => setOpen(true)}
+				>
+					Elegir qué guardar
 				</Button>
-			</div>
-		</section>
+			)}
+			<Dialog
+				open={open}
+				size="wide"
+				title={`${other} cambió este borrador`}
+				onClose={() => {
+					if (!pending) setOpen(false);
+				}}
+				actions={
+					<>
+						{edited ? (
+							<Button disabled={pending} onClick={save}>
+								<SavingLabel saving={saving}>
+									<Check aria-hidden size={18} />
+									{overlapping.length > 0 ? "Guardar lo elegido" : "Guardar mis cambios"}
+								</SavingLabel>
+							</Button>
+						) : null}
+						<Button disabled={pending} onClick={onDiscard} variant="secondary">
+							{edited ? "Descartar mis cambios" : "Cargar versión guardada"}
+						</Button>
+					</>
+				}
+			>
+				<section
+					aria-labelledby={`${id}-title`}
+					data-dialog-initial-focus
+					className="grid min-w-0 gap-3 text-[.9375rem] leading-[1.4] outline-none"
+					id={DRAFT_CONFLICT_ID}
+					ref={panel}
+					tabIndex={-1}
+				>
+					<div>
+						<h2 className="sr-only" id={`${id}-title`}>
+							{other} guardó cambios mientras editabas
+						</h2>
+						<p className="text-ink-muted">
+							{overlapping.length > 0
+								? "Lo guardó mientras escribías. Elige con qué te quedas en cada dato distinto."
+								: checkingPayment
+									? "Tu decisión sobre quién ya pagó sigue sin confirmar. Guárdala con esta versión o descártala."
+									: edited
+										? "Las dos versiones cambian cosas distintas, así que se pueden guardar juntas."
+										: "Carga la versión guardada para seguir."}
+						</p>
+						{note ? <p className="mt-1">{note}</p> : null}
+					</div>
+
+					{overlapping.map((group, index) => {
+						const question = questions[index];
+						const missing = unanswered && !choices[question];
+						return (
+							<fieldset
+								aria-describedby={missing ? `${id}-${index}-error` : undefined}
+								className="border-line min-w-0 border-b pb-3"
+								key={group.label}
+							>
+								<legend className="font-semibold">{group.label}</legend>
+								<div className="mt-2 grid min-w-0 grid-cols-2 gap-2 max-[340px]:grid-cols-1">
+									{(["mine", "theirs"] as const).map((side) => {
+										const selected = choices[question] === side;
+										const rows =
+											side === "mine"
+												? describe(group, mine, theirs)
+												: describe(group, theirs, mine);
+										return (
+											<label
+												className={`has-focus-visible:outline-danger relative flex min-h-14 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[14px] border px-3 py-2 font-bold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-3 ${selected ? "border-ink bg-blush" : "bg-paper-strong hover:border-ink border-transparent"}`}
+												key={side}
+											>
+												<input
+													checked={selected}
+													className="absolute inset-0 size-full cursor-pointer opacity-0"
+													disabled={pending}
+													id={`${id}-${index}-${side}`}
+													name={`${id}-${index}`}
+													onChange={() =>
+														setChoices((current) => ({ ...current, [question]: side }))
+													}
+													type="radio"
+												/>
+												<span className="min-w-0">
+													<span className="text-ink-muted block text-sm [overflow-wrap:anywhere]">
+														{side === "mine" ? "Tu cambio" : `Guardado por ${other}`}
+													</span>
+													{rows.map((change) => (
+														<ChangeText
+															change={change}
+															key={change.label}
+															labeled={change.label !== group.label}
+														/>
+													))}
+												</span>
+												{selected && <Check size={17} aria-hidden />}
+											</label>
+										);
+									})}
+								</div>
+								{missing ? (
+									<p className="text-danger mt-1" id={`${id}-${index}-error`} role="alert">
+										Elige una opción para guardar.
+									</p>
+								) : null}
+							</fieldset>
+						);
+					})}
+
+					<ChangeList
+						changes={onlyMine.flatMap((group) => describe(group, mine, theirs))}
+						title="Se guardará lo que cambiaste tú:"
+					/>
+					<ChangeList changes={theirChanges} title={`Se mantendrá lo que cambió ${other}:`} />
+
+					{edited && latest.visibility === "household" && base.visibility === "private" ? (
+						<p className="font-semibold">
+							El borrador ahora es compartido. Si guardas, toda la casa podrá ver tus cambios.
+						</p>
+					) : null}
+				</section>
+			</Dialog>
+		</>
 	);
 }

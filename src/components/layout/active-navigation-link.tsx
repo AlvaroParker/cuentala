@@ -10,13 +10,28 @@ interface ActiveNavigationLinkProps extends ComponentProps<typeof Link> {
 	navigationHrefs: readonly string[];
 }
 
+/** Pages reached from a section whose own path does not start with it. */
+const parents = [
+	["/settlements", "/household"],
+	["/transfers", "/"],
+	["/statements", "/"],
+	["/households", "/settings"],
+	["/departures", "/settings"],
+	["/former", "/settings"],
+];
+
 export function getActiveNavigationHref(
 	pathname: string,
 	navigationHrefs: readonly string[],
 ): string | undefined {
-	return navigationHrefs
+	const match = navigationHrefs
 		.filter((href) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)))
 		.sort((first, second) => second.length - first.length)[0];
+	if (match) return match;
+	const parent = parents.find(
+		([path]) => pathname === path || pathname.startsWith(`${path}/`),
+	)?.[1];
+	return parent && navigationHrefs.includes(parent) ? parent : undefined;
 }
 
 export function ActiveNavigationLink({

@@ -1,9 +1,9 @@
 "use client";
 
-import { Mail } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState, useTransition } from "react";
-import { AuthCard, authLinkClassName, AuthText } from "@/components/auth/auth-card";
+import { AuthCard, AuthFooter, authLinkClassName, AuthText } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -36,6 +36,14 @@ export function PasswordRecoveryForm({ back }: { back: { href: string; label: st
 		});
 	}
 
+	const footer = (
+		<AuthFooter>
+			<Link className={authLinkClassName} href={back.href}>
+				<ArrowLeft aria-hidden size={18} />
+				{back.label}
+			</Link>
+		</AuthFooter>
+	);
 	if (step === "requested") {
 		return (
 			<AuthCard focusTitle key="requested" title="Revisa tu correo">
@@ -43,7 +51,7 @@ export function PasswordRecoveryForm({ back }: { back: { href: string; label: st
 					Si esa cuenta existe y tiene un correo verificado, recibirás un enlace para elegir otra
 					contraseña. Vence en 30 minutos.
 				</AuthText>
-				<h2 className="mt-7 text-sm font-semibold">Si no llega en unos minutos</h2>
+				<h2 className="text-[1.0625rem] font-bold">Si no llega en unos minutos</h2>
 				<ul className="text-ink-muted mt-2 grid list-disc gap-2 pl-5 text-sm leading-6">
 					<li>Busca en la carpeta de spam y confirma que escribiste bien tus datos.</li>
 					<li>
@@ -55,14 +63,10 @@ export function PasswordRecoveryForm({ back }: { back: { href: string; label: st
 						invitó puede ayudarte a contactar a esa persona.
 					</li>
 				</ul>
-				<div className="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-					<Button onClick={() => setStep("retry")} variant="secondary">
-						Intentar de nuevo
-					</Button>
-					<Link className={`${authLinkClassName} justify-center`} href={back.href}>
-						{back.label}
-					</Link>
-				</div>
+				<Button className="mt-[22px] w-full" onClick={() => setStep("retry")} variant="secondary">
+					Intentar de nuevo
+				</Button>
+				{footer}
 			</AuthCard>
 		);
 	}
@@ -70,10 +74,9 @@ export function PasswordRecoveryForm({ back }: { back: { href: string; label: st
 	return (
 		<AuthCard focusTitle={step === "retry"} key="form" title="Recupera tu cuenta">
 			<AuthText>
-				Te enviaremos un enlace para elegir otra contraseña. Solo podemos enviarlo a un correo que
-				hayas verificado antes.
+				Escribe tu usuario o tu correo. Te enviaremos un enlace si verificaste ese correo antes.
 			</AuthText>
-			<form className="mt-7 grid gap-5" method="post" noValidate onSubmit={submit} ref={formRef}>
+			<form className="grid gap-3" method="post" noValidate onSubmit={submit} ref={formRef}>
 				<Field
 					autoCapitalize="none"
 					autoComplete="username"
@@ -88,14 +91,11 @@ export function PasswordRecoveryForm({ back }: { back: { href: string; label: st
 					spellCheck={false}
 				/>
 				{error ? <FormAlert>{error}</FormAlert> : null}
-				<Button className="w-full" disabled={pending} type="submit">
-					<Mail aria-hidden size={18} />
-					{pending ? "Enviando…" : "Enviar enlace"}
+				<Button arrow className="w-full" loading={pending} loadingLabel="Enviando…" type="submit">
+					Enviar enlace
 				</Button>
 			</form>
-			<Link className={`${authLinkClassName} mt-4`} href={back.href}>
-				{back.label}
-			</Link>
+			{footer}
 		</AuthCard>
 	);
 }

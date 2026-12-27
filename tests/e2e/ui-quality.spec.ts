@@ -13,6 +13,7 @@ const coreRoutes = [
 	"/expenses",
 	"/expenses/new",
 	"/household",
+	"/household/information",
 	"/settings",
 	"/transfers",
 	"/transfers/new",
@@ -40,7 +41,7 @@ test("reserves only the space occupied by mobile navigation", async ({ page }) =
 		{ height: 700, width: 300 },
 		{ height: 700, width: 320 },
 		{ height: 800, width: 360 },
-		{ height: 1024, width: 768 },
+		{ height: 1024, width: 767 },
 	]) {
 		await page.setViewportSize(viewport);
 		const navigation = page.getByRole("navigation", { name: "Principal" });
@@ -56,6 +57,19 @@ test("reserves only the space occupied by mobile navigation", async ({ page }) =
 
 		expect(spacing.paddingBottom).toBeGreaterThanOrEqual(spacing.occupiedHeight - 1);
 		expect(spacing.paddingBottom).toBeLessThanOrEqual(spacing.occupiedHeight + 32);
+	}
+	for (const width of [768, 800, 1023, 1280]) {
+		await page.setViewportSize({ height: 900, width });
+		await expect(page.locator("[data-mobile-navigation]")).toBeHidden();
+		await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link")).toHaveCount(
+			4,
+		);
+		expect(
+			await page
+				.locator("html")
+				.evaluate((el) => getComputedStyle(el).getPropertyValue("--mobile-navigation-offset")),
+		).toBe("");
+		await expectNoHorizontalOverflow(page, `Top navigation at ${width}`);
 	}
 });
 
@@ -81,14 +95,44 @@ test("reflows navigation at a 200% zoom-equivalent width without hiding labels",
 	expect(rowPositions).toHaveLength(2);
 });
 
+test("keeps the house menu and navigation reachable with 200% text", async ({ page }) => {
+	await signIn(page);
+	await page.locator("html").evaluate((root) => (root.style.fontSize = "200%"));
+	const trigger = page.getByRole("button", { name: /^Casa actual:/ });
+	for (const width of [280, 390, 768, 800, 1024]) {
+		await page.setViewportSize({ width, height: 844 });
+		const navigation = page.getByRole("navigation", { name: "Principal" });
+		await expect(navigation).toBeVisible();
+		await expectNoHorizontalOverflowWithin(navigation, `Navigation with enlarged text at ${width}`);
+		await expectNoHorizontalOverflow(page, `Dashboard with enlarged text at ${width}`);
+		await expect
+			.poll(() =>
+				navigation.evaluate((bar) => {
+					if (!bar.hasAttribute("data-mobile-navigation")) return true;
+					const reserved = Number.parseFloat(
+						getComputedStyle(document.documentElement).scrollPaddingBottom,
+					);
+					return Math.abs(reserved - bar.getBoundingClientRect().height) <= 1;
+				}),
+			)
+			.toBe(true);
+		await trigger.press("ArrowUp");
+		const signOut = page.getByRole("menuitem", { name: "Cerrar sesión" });
+		await expect(signOut).toBeFocused();
+		await expect(signOut).toBeInViewport();
+		await page.keyboard.press("Escape");
+		await expect(trigger).toBeFocused();
+	}
+});
+
 test("keeps standalone navigation and filter actions at least 44px tall", async ({ page }) => {
 	await page.setViewportSize({ height: 800, width: 360 });
 	await signIn(page);
 
 	await page.goto("/expenses/new");
 	await expectMinimumTouchTarget(
-		page.getByRole("link", { name: "Volver a gastos" }),
-		"new-expense back link",
+		page.getByRole("button", { name: "Volver", exact: true }),
+		"new-expense back action",
 	);
 
 	await page.goto("/");
@@ -97,13 +141,13 @@ test("keeps standalone navigation and filter actions at least 44px tall", async 
 		"dashboard expenses link",
 	);
 
-	await page.goto("/expenses");
+	await page.goto("/expenses?pending=mine");
 	await expectMinimumTouchTarget(
 		page.getByRole("button", { name: /Quitar Estado:/ }),
 		"active filter removal",
 	);
 	await expectMinimumTouchTarget(
-		page.getByRole("button", { name: "Limpiar todos" }),
+		page.getByRole("button", { name: "Limpiar todo" }),
 		"clear filters action",
 	);
 });
@@ -113,9 +157,10 @@ test("wraps long expense content without horizontal scrolling", async ({ page })
 	await signIn(page);
 	await page.goto("/expenses/new");
 	const name = `Compra-${"ExtraordinariamenteLarga".repeat(5)}`.slice(0, 120);
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("888888888888888");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("888888888888888");
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
+	await page.getByText("Más opciones", { exact: true }).click();
 	await page.getByLabel("Descripción (opcional)").fill("DetalleSinEspacios".repeat(30));
 	await page.getByRole("button", { name: "Guardar gasto" }).click();
 	await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -237,9 +282,10 @@ test("bounds long dialogs and keeps their controls reachable on narrow phones", 
 
 	await page.goto("/household");
 	await expectNoHorizontalOverflow(page, "/household at 200x700");
+	await page.goto("/household/information");
 	await page.getByRole("button", { name: "Agregar dato", exact: true }).click();
-	const householdDialog = page.getByRole("dialog", { name: "Agregar dato de la casa" });
-	await expectNoHorizontalOverflowWithin(householdDialog, "household editor dialog at 200x700");
+	const householdEditor = page.getByRole("form", { name: "Agregar dato" });
+	await expectNoHorizontalOverflowWithin(householdEditor, "household editor at 200x700");
 });
 
 test("has no automated accessibility violations on representative responsive routes", async ({
@@ -256,6 +302,8 @@ test("has no automated accessibility violations on representative responsive rou
 	] as const) {
 		await page.setViewportSize(scenario);
 		await page.goto(scenario.path);
+		if (scenario.path === "/expenses/new")
+			await expect(page.getByRole("button", { name: "Guardar gasto" })).toBeEnabled();
 		await expectNoAccessibilityViolations(
 			page,
 			`${scenario.path} at ${scenario.width}x${scenario.height}`,

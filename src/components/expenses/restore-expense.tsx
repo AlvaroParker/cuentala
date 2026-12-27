@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, RotateCcw, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2, RotateCcw } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { Notice } from "@/components/ui/notice";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ReviewActions } from "@/components/expenses/review/review-parts";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/api/client";
 import { UNSUPPORTED_RESTORATION_CURRENCY } from "@/lib/const/currencies";
@@ -16,6 +17,8 @@ import type {
 	RestorationReview,
 	RestoreExpenseResponse,
 } from "@/lib/types/expense-history";
+import { shortDate } from "@/components/payments/short-date";
+import { santiagoDate } from "@/lib/util/calendar";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";
 
@@ -124,7 +127,7 @@ export function RestoreExpense({
 	}
 	if (deletedAt && currency !== "CLP") {
 		return (
-			<p className="bg-paper-strong mt-6 rounded-xl p-4 text-sm leading-6">
+			<p className="bg-peach mb-6 rounded-2xl p-4 text-sm leading-6">
 				Este gasto sigue eliminado. {UNSUPPORTED_RESTORATION_CURRENCY.message}
 			</p>
 		);
@@ -133,24 +136,14 @@ export function RestoreExpense({
 
 	const owedMinor = review.debts.reduce((sum, debt) => sum + debt.addedMinor, 0);
 	return (
-		<section
-			aria-labelledby="deleted-expense-title"
-			className="border-line-strong bg-paper-strong/60 mt-8 grid min-w-0 gap-5 rounded-2xl border p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6"
-		>
-			<div className="min-w-0">
-				<h2
-					className="font-display flex items-center gap-2.5 text-xl font-semibold"
-					id="deleted-expense-title"
-				>
-					<Trash2 aria-hidden className="text-ink-muted shrink-0" size={18} /> Este gasto está
-					eliminado
-				</h2>
-				<p className="text-ink-muted mt-2 max-w-prose text-sm leading-6 [overflow-wrap:anywhere]">
+		<>
+			<Notice tone="pending" className="mb-[26px]" title="Este gasto está eliminado">
+				<p>
 					{deletedAt ? (
 						<>
 							{deletedBy ? `${deletedBy} lo eliminó` : "Se eliminó"} el{" "}
-							<time className="whitespace-nowrap" dateTime={deletedAt}>
-								{formatDateTime(deletedAt)}
+							<time className="tabular-nums" dateTime={deletedAt} title={formatDateTime(deletedAt)}>
+								{shortDate(santiagoDate(deletedAt))}
 							</time>{" "}
 							y ya no cuenta en los saldos.{" "}
 						</>
@@ -159,29 +152,45 @@ export function RestoreExpense({
 						? `Restaurarlo suma ${formatMoney(owedMinor, currency)} a las deudas.`
 						: "Si lo restauras, no vuelve ninguna deuda pendiente."}
 				</p>
-			</div>
-			<Button
-				className="sm:justify-self-end"
-				onClick={(event) => {
-					trigger.remember(event);
-					setError(null);
-					setOpen(true);
-				}}
-			>
-				<RotateCcw aria-hidden size={16} /> Revisar y restaurar
-			</Button>
-
+				<Button
+					size="sm"
+					className="mt-3"
+					onClick={(event) => {
+						trigger.remember(event);
+						setError(null);
+						setOpen(true);
+					}}
+				>
+					<RotateCcw aria-hidden size={16} /> Revisar y restaurar
+				</Button>
+			</Notice>
 			<Dialog
+				actions={
+					<div className="-mt-4 w-full md:[&_.flex-col-reverse]:flex-row!">
+						<ReviewTaps value={trigger.lastTap}>
+							<ReviewActions
+								cancelLabel="Cancelar"
+								confirmLabel={unavailable ? "Volver a gastos eliminados" : "Restaurar gasto"}
+								error={stale ? "" : (error?.message ?? "")}
+								onCancel={() => setOpen(false)}
+								onConfirm={unavailable ? () => router.push("/expenses/deleted") : restore}
+								pending={busy}
+								pendingLabel={refreshing ? "Actualizando…" : "Restaurando…"}
+							/>
+						</ReviewTaps>
+					</div>
+				}
+				size="lg"
 				description={`“${expenseName}” volverá a los gastos de la casa.`}
 				onClose={() => !busy && setOpen(false)}
 				open={open}
 				scrollableReview
 				title="¿Restaurar este gasto?"
 			>
-				<div className="grid min-w-0 gap-5">
+				<div className="grid min-w-0 gap-3">
 					{stale ? (
 						<p
-							className="bg-warning/8 text-warning-strong focus-visible:outline-ink rounded-xl p-3 text-sm leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2"
+							className="bg-peach text-ink focus-visible:outline-ink rounded-xl p-3 text-sm leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2"
 							ref={notice}
 							role="alert"
 							tabIndex={-1}
@@ -199,24 +208,12 @@ export function RestoreExpense({
 								: "ya no participan en la casa."}
 						</p>
 					) : null}
-					<dl className="border-line divide-line min-w-0 divide-y border-y text-sm">
-						<ReviewAmount
-							label={`Total que pagó ${review.payer.name}`}
-							value={formatMoney(review.expenseTotalMinor, currency)}
-						/>
-						<ReviewAmount
-							label="Su parte del gasto"
-							value={
-								review.payer.shareMinor === null
-									? "Fuera de la división"
-									: formatMoney(review.payer.shareMinor, currency)
-							}
-						/>
-						<ReviewAmount
-							label="Deudas que vuelven a contar"
-							value={formatMoney(owedMinor, currency)}
-						/>
-					</dl>
+					<p className="text-ink-muted text-sm">
+						{review.payer.name} pagó {formatMoney(review.expenseTotalMinor, currency)}.{" "}
+						{review.payer.shareMinor === null
+							? "No participa en la división."
+							: `Su parte es ${formatMoney(review.payer.shareMinor, currency)}.`}
+					</p>
 					{review.payments.length ? (
 						<div className="min-w-0 text-sm">
 							<h3 className="font-semibold [overflow-wrap:anywhere]">
@@ -240,57 +237,47 @@ export function RestoreExpense({
 					) : null}
 					{review.debts.length ? (
 						<div className="min-w-0 text-sm">
-							<h3 className="font-semibold">Deudas totales, hoy y al restaurar</h3>
-							<dl className="divide-line mt-1 divide-y">
-								{review.debts.map((debt) => (
-									<div
-										className="relative flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 py-2.5"
-										key={`${debt.from.id}-${debt.to.id}`}
-									>
-										<dt className="min-w-0 [overflow-wrap:anywhere]">
-											{debtLabel(debt, currentParticipantId)}
-										</dt>
-										<dd className="ml-auto text-right [overflow-wrap:anywhere] tabular-nums">
-											<span className="sr-only">Hoy: </span>
-											<span className="text-ink-muted">
-												{formatMoney(debt.resultingMinor - debt.addedMinor, currency)}
-											</span>
-											<ArrowRight
-												aria-hidden
-												className="text-ink-faint mx-1.5 inline-block align-[-0.125em]"
-												size={14}
-											/>
-											<span className="sr-only">. Al restaurar: </span>
-											<strong className="font-semibold">
-												{formatMoney(debt.resultingMinor, currency)}
+							<h3 className="flex flex-wrap justify-between gap-x-2 text-base font-bold">
+								Deudas que vuelven a contar <span>{formatMoney(owedMinor, currency)}</span>
+							</h3>
+							<ul className="border-line divide-line mt-1 divide-y border-y">
+								{review.debts
+									.toSorted(
+										(a, b) =>
+											Number(b.from.id === currentParticipantId) -
+											Number(a.from.id === currentParticipantId),
+									)
+									.map((debt) => (
+										<li
+											key={debt.from.id}
+											className="flex flex-wrap items-center gap-3 py-3 [overflow-wrap:anywhere]"
+										>
+											<Avatar participantId={debt.from.id} name={debt.from.name} size={40} />
+											<div className="min-w-0 flex-1 basis-32">
+												<strong className="text-base">
+													{debtLabel(debt, currentParticipantId)}
+												</strong>
+												<p className="text-ink-muted">
+													Hoy {formatMoney(debt.resultingMinor - debt.addedMinor, currency)}. Al
+													restaurar {formatMoney(debt.resultingMinor, currency)}
+												</p>
+											</div>
+											<strong className="ml-auto text-base">
+												+{formatMoney(debt.addedMinor, currency)}
 											</strong>
-											<span className="text-ink-muted ml-2 inline-block">
-												(+{formatMoney(debt.addedMinor, currency)})
-											</span>
-										</dd>
-									</div>
-								))}
-							</dl>
+										</li>
+									))}
+							</ul>
 						</div>
 					) : null}
-					<ReviewTaps value={trigger.lastTap}>
-						<ReviewActions
-							cancelLabel="Cancelar"
-							confirmLabel={unavailable ? "Volver a gastos eliminados" : "Restaurar gasto"}
-							error={stale ? "" : (error?.message ?? "")}
-							onCancel={() => setOpen(false)}
-							onConfirm={unavailable ? () => router.push("/expenses/deleted") : restore}
-							pending={busy}
-							pendingLabel={refreshing ? "Actualizando…" : "Restaurando…"}
-						>
-							{review.debts.length ? null : "Las deudas no cambian. "}
-							Se conservan los comprobantes y el historial. Los pagos revertidos siguen anulados.
-							Restaurar el gasto no transfiere dinero.
-						</ReviewActions>
-					</ReviewTaps>
+					<p className="text-ink-muted text-sm">
+						{review.debts.length ? null : "Las deudas no cambian. "}
+						Se conservan la boleta, los comprobantes de pago y el historial. Los pagos revertidos
+						siguen anulados. Restaurar no mueve plata.
+					</p>
 				</div>
 			</Dialog>
-		</section>
+		</>
 	);
 }
 
@@ -304,25 +291,27 @@ function RestoredExpense({
 }) {
 	const restored = outcome.status === "restored";
 	return (
-		<section className="border-positive/25 bg-positive/8 mt-8 grid min-w-0 gap-4 rounded-2xl border p-5 sm:p-6">
+		<section className="bg-mint mb-6 grid min-w-0 gap-4 rounded-2xl px-[17px] py-[15px]">
 			<div
 				className="focus-visible:outline-positive rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
 				role="status"
 			>
-				<h2 className="font-display text-positive-strong flex items-center gap-2.5 text-xl font-semibold">
+				<h2 className="flex items-center gap-2.5 text-[.9375rem] font-bold">
 					<CheckCircle2 aria-hidden className="shrink-0" size={18} />
-					{restored ? "Gasto restaurado" : "Este gasto ya estaba activo"}
-				</h2>
-				<p className="mt-2 text-sm leading-6">
 					{restored
-						? "Vuelve a contar en los saldos de la casa."
-						: "Ya cuenta en los saldos de la casa. Este intento no cambió nada."}
-				</p>
+						? "Gasto restaurado. Vuelve a contar en los saldos."
+						: "Este gasto ya estaba activo"}
+				</h2>
+				{!restored && (
+					<p className="mt-2 text-sm leading-6">
+						Ya cuenta en los saldos de la casa. Este intento no cambió nada.
+					</p>
+				)}
 			</div>
 			{outcome.debts.length ? (
 				<div className="min-w-0 text-sm">
 					<h3 className="font-semibold">Deudas actualizadas</h3>
-					<dl className="divide-positive/15 mt-1 max-w-xl divide-y">
+					<dl className="divide-positive/15 mt-1 divide-y">
 						{outcome.debts.map((debt) => (
 							<div
 								className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 py-2.5"
@@ -340,18 +329,12 @@ function RestoredExpense({
 				</div>
 			) : null}
 			<div className="flex flex-wrap gap-2">
-				<Link
-					className="border-line-strong bg-paper inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold"
-					href={`/expenses/${expenseId}`}
-				>
+				<ButtonLink size="sm" href={`/expenses/${expenseId}`}>
 					Ver gasto
-				</Link>
-				<Link
-					className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold"
-					href="/"
-				>
+				</ButtonLink>
+				<ButtonLink variant="text" href="/">
 					Ir a mi resumen
-				</Link>
+				</ButtonLink>
 			</div>
 		</section>
 	);

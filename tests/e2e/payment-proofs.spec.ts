@@ -8,10 +8,10 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 	const expenseName = uniqueName("Pago con respaldo");
 	await signIn(page, "camila");
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(expenseName);
-	await page.getByLabel("Monto (CLP)").fill("9000");
+	await page.getByLabel("¿Qué pagaron?").fill(expenseName);
+	await page.getByLabel("Monto en pesos").fill("9000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await saveNewExpense(page);
 
 	// Leave a second confirmation open against the original, unpaid share.
@@ -34,7 +34,7 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 		},
 		{ times: 1 },
 	);
-	await page.getByLabel("Comprobante", { exact: true }).setInputFiles({
+	await page.getByLabel("Boleta", { exact: true }).setInputFiles({
 		buffer: Buffer.from(PNG_BYTES),
 		mimeType: "image/png",
 		name: "compra.png",
@@ -63,10 +63,16 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 			}),
 		{ times: 1 },
 	);
-	await page.getByRole("button", { name: "Marcar pagado y subir comprobante" }).click();
+	await page
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.click();
 	await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Este intento no guardó");
 	await expect(page.getByRole("dialog").getByText("transferencia.png")).toBeVisible();
-	await page.getByRole("button", { name: "Marcar pagado y subir comprobante" }).press("Enter");
+	await page
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.press("Enter");
 
 	const proofLink = page.getByRole("link", { name: "Ver comprobante de pago de Camila" });
 	await expect(proofLink).toBeVisible();
@@ -74,7 +80,10 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 	expect(href).toMatch(/\/expense-shares\/[^/]+\/proof$/);
 	expect(await page.evaluate(async (url) => (await fetch(url)).status, href!)).toBe(200);
 
-	await stale.getByRole("button", { name: "Marcar pagado y subir comprobante" }).click();
+	await stale
+		.getByRole("dialog", { name: "Marcar pagado" })
+		.getByRole("button", { name: "Marcar pagado", exact: true })
+		.click();
 	await expect(stale.getByText(/El pago o su comprobante cambió/)).toBeVisible();
 	await expect(stale.getByText("transferencia.png")).toBeVisible();
 	await stale.getByRole("button", { name: "Marcar pendiente: Camila" }).click();
@@ -109,7 +118,7 @@ test("uploads, views, and replaces proof, and keeps earlier files after reopenin
 	await page.getByRole("button", { name: "Dejar pendiente" }).click();
 	await expect(proofLink).not.toBeVisible();
 	await page.getByRole("button", { name: "Marcar pagado: Camila" }).click();
-	await expect(page.getByRole("dialog")).toContainText("del dinero que ya registraste");
+	await expect(page.getByRole("dialog")).toContainText("de la plata que ya registraste");
 	await page.keyboard.press("Escape");
 
 	await page.getByText("Comprobantes anteriores (2)").click();
@@ -127,10 +136,10 @@ test("asks for a new review when the expense is edited while its payment is open
 }) => {
 	await signIn(page, "camila");
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Pago con monto corregido"));
-	await page.getByLabel("Monto (CLP)").fill("9000");
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Pago con monto corregido"));
+	await page.getByLabel("Monto en pesos").fill("9000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila", "Trinidad"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	await saveNewExpense(page);
 	await page.getByRole("button", { name: "Marcar pagado: Camila" }).click();
 	const dialog = page.getByRole("dialog");
@@ -141,7 +150,7 @@ test("asks for a new review when the expense is edited while its payment is open
 		const payerPage = await payerContext.newPage();
 		await signIn(payerPage, "alvaro");
 		await payerPage.goto(`${page.url()}/edit`);
-		await payerPage.getByLabel("Monto (CLP)").fill("12000");
+		await payerPage.getByLabel("Monto en pesos").fill("12000");
 		await payerPage.getByRole("button", { name: "Guardar cambios" }).click();
 		await payerPage.getByRole("dialog").getByRole("button", { name: "Guardar cambios" }).click();
 		await payerPage.waitForURL(page.url());
@@ -150,10 +159,11 @@ test("asks for a new review when the expense is edited while its payment is open
 	}
 
 	// Nothing is recorded at the old amount, and the open dialog shows what is owed now.
-	const confirm = dialog.getByRole("button", { name: "Marcar pagado sin comprobante" });
+	const confirm = dialog.getByRole("button", { name: "Marcar pagado", exact: true });
 	await confirm.click();
 	await expect(dialog.getByRole("alert")).toContainText("No registramos ningún pago");
 	await expect(dialog).toContainText("Camila debe $4.000 a Alvaro.");
-	await confirm.click();
+	// An immediate second tap in the same place is ignored, so the new amount is not taken by accident.
+	await confirm.press("Enter");
 	await expect(page.getByRole("button", { name: "Marcar pendiente: Camila" })).toBeVisible();
 });

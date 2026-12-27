@@ -42,7 +42,7 @@ export async function GET(request: Request) {
 	const archive = new Response(makeZip(files), {
 		headers: {
 			"Cache-Control": "private, no-store",
-			"Content-Disposition": `attachment; filename="depto-${file}.zip"`,
+			"Content-Disposition": `attachment; filename="cuentala-${file}.zip"`,
 			"Content-Type": "application/zip",
 			"X-Content-Type-Options": "nosniff",
 		},

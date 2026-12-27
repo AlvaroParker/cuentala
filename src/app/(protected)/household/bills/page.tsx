@@ -23,17 +23,14 @@ export default async function BillsPage({
 	const [inbox, providers, kinds, observations] = await Promise.all([
 		listHouseholdBills(actor.householdId, month),
 		canManage ? listHouseholdInformation(actor.householdId) : null,
-		canManage ? listExpenseKinds(actor.householdId) : null,
+		listExpenseKinds(actor.householdId),
 		listBillObservations(actor, month),
 	]);
 	if (inbox.err || providers?.err || kinds?.err) throw new Error("Could not load bills.");
 	return (
-		<HouseholdMain
-			accountId={actor.userId}
-			householdId={actor.householdId}
-			className="mx-auto max-w-6xl px-4 py-5 sm:px-7 lg:px-12 lg:py-9"
-		>
+		<HouseholdMain accountId={actor.userId} householdId={actor.householdId}>
 			<BillsInbox
+				icons={Object.fromEntries(kinds.ok ? kinds.val.map((k) => [k.id, k.iconKey]) : [])}
 				key={actor.householdId + month}
 				inbox={inbox.val}
 				observations={observations.err ? null : observations.val}

@@ -10,7 +10,7 @@ test("fits core routes at 360px and exposes keyboard-focusable controls", async 
 		await expectNoHorizontalOverflow(page, `${path} in the legacy 360px mobile check`);
 	}
 	await page.goto("/expenses/new");
+	await expect(page.getByLabel("Monto en pesos")).toBeFocused();
 	await page.keyboard.press("Tab");
-	await expect(page.locator(":focus")).toBeVisible();
-	await expect(page.getByLabel("Nombre del gasto")).toBeVisible();
+	await expect(page.getByLabel("¿Qué pagaron?")).toBeFocused();
 });

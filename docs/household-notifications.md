@@ -99,7 +99,7 @@ anterior, conserva la migración. Las preferencias quedan guardadas.
 ## Dependencias de otras funciones
 
 - **Verificación de correo:** necesita el flujo que escribe `verified_email` y la sección
-  `/settings#correo`. Sin él nadie recibe resúmenes.
+  `/settings/account#correo`. Sin él nadie recibe resúmenes.
 - **Cambios financieros:** las correcciones leen `expense_history` (`action`, `before_json`,
   `after_json` y una sola `occurred_at` por cambio). Los reembolsos leen `expense_shares.remaining_minor`
   y `created_at`. Si cambia alguno, o se agregan borradores de gastos, revisa

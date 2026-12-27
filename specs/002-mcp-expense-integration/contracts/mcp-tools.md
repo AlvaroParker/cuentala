@@ -85,7 +85,7 @@ An assistant that only handles bills should:
    connection does not need to renew itself.
 2. Request the same `scope` at `/oauth/authorize`. The person sees each permission and chooses the
    household.
-3. Disconnect the previous application in **Ajustes → Aplicaciones conectadas** if it was replaced.
+3. Disconnect the previous application in **Ajustes → Asistentes de IA** if it was replaced.
 
 The client is part of the identity of a notice. A newly registered client does not recognize
 notices sent by the previous one, so send only invoices that are still missing. A client already

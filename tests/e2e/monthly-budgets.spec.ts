@@ -13,14 +13,20 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	const month = testInfo.project.name === "chromium" ? "2035-12" : "2036-12";
 	await signIn(page);
 	await page.goto("/household");
-	await page.getByRole("link", { name: "Presupuestos" }).click();
+	await page.getByRole("link", { name: /^Presupuesto/ }).click();
+	await expect(page.getByRole("button", { name: "Toda la casa" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.getByRole("button", { name: "Mi parte" }).click();
+	await expect(page).toHaveURL(/scope=personal/);
 	await page.getByRole("button", { name: /Cambiar mes/ }).click();
 	await page.getByLabel("Mes del presupuesto").fill(month);
 	await page.getByRole("button", { name: "Ver presupuesto" }).click();
 	await expect(page).toHaveURL(new RegExp(month));
-	const open = page.getByRole("button", { name: "Nuevo límite" });
+	const open = page.getByRole("button", { name: /Fijar (un|otro) límite/ });
 	const dialog = page.getByRole("dialog");
-	const amount = dialog.getByLabel("Límite mensual en CLP");
+	const amount = dialog.getByLabel(/límite mensual/i);
 	const submit = dialog.getByRole("button", { name: "Guardar límite" });
 	await open.focus();
 	await page.keyboard.press("Enter");
@@ -35,9 +41,9 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	await amount.fill(String(Number.MAX_SAFE_INTEGER));
 	await expectNoHorizontalOverflowWithin(dialog, "large budget input");
 	await submit.click();
-	await expect(page.getByText("Disponible $9.007.199.254.740.991")).toBeVisible();
+	await expect(page.getByText("Quedan $9.007.199.254.740.991")).toBeVisible();
 	await expectNoHorizontalOverflow(page, "large personal limit");
-	await page.getByRole("button", { name: "Casa", exact: true }).click();
+	await page.getByRole("button", { name: "Toda la casa", exact: true }).click();
 	await expect(page).toHaveURL(/scope=household/);
 	await expect(page.getByText(/9.007.199/)).toHaveCount(0);
 	await open.click();
@@ -49,24 +55,26 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	await amount.fill("40000");
 	await submit.click();
 	await expect(dialog.getByRole("alert")).toContainText("El presupuesto cambió");
-	await expect(amount).toHaveValue("40000");
+	await expect(amount).toHaveValue("40.000");
 	await page.reload();
-	await expect(page.getByText("Disponible $45.000")).toBeVisible();
+	await expect(page.getByText("Quedan $45.000")).toBeVisible();
 	await page.getByRole("button", { name: "Editar límite de Agua" }).click();
 	await amount.fill("50000");
 	await submit.click();
-	await expect(page.getByText("Disponible $50.000")).toBeVisible();
+	await expect(page.getByText("Quedan $50.000")).toBeVisible();
 	await page.getByRole("button", { name: "Mes siguiente" }).click();
 	await expect(page).toHaveURL(new RegExp(Number(month.slice(0, 4)) + 1 + "-01&scope=household"));
-	await expect(page.getByText("Disponible $50.000")).toHaveCount(0);
+	await expect(page.getByText("Quedan $50.000")).toHaveCount(0);
 	await page.context().clearCookies();
 	await signIn(page, "camila");
 	await page.goto("/household/budgets?month=" + month + "&scope=household");
-	await expect(page.getByText("Disponible $50.000")).toBeVisible();
-	await expect(page.getByRole("button", { name: /Editar límite|Nuevo límite/ })).toHaveCount(0);
+	await expect(page.getByText("Quedan $50.000")).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /Editar límite|Fijar (un|otro) límite/ }),
+	).toHaveCount(0);
 	expect((await page.request.put(endpoint, { data })).status()).toBe(403);
 	await expectNoAccessibilityViolations(page, "shared monthly budgets");
-	await page.getByRole("button", { name: "Personal" }).click();
+	await page.getByRole("button", { name: "Mi parte" }).click();
 	await expect(page).toHaveURL(/scope=personal/);
 	await expect(page.getByText(/9.007.199/)).toHaveCount(0);
 	await expect(open).toBeVisible();
@@ -139,6 +147,7 @@ test("a pending bill warns before a category goes over its limit", async ({ page
 	await page.goto(`/household/budgets?month=${month}&scope=personal`);
 	await expect(over).toContainText("Exceso proyectado de $1.600");
 	await expect(over).toContainText("Disponible $20.000 antes de sumar las cuentas");
+	await over.locator("summary").click();
 	await expect(over.getByRole("term")).toHaveText([
 		"Gastado",
 		"+ Cuentas por sumar",
@@ -150,6 +159,7 @@ test("a pending bill warns before a category goes over its limit", async ({ page
 	await expect(overPartial).toContainText("Exceso proyectado de al menos $1.600");
 	await expect(overPartial).toContainText("= Cierre parcial");
 	await expect(unknown).toContainText("Disponible $20.000 antes de sumar las cuentas");
+	await unknown.locator("summary").click();
 	await expect(unknown.getByRole("definition")).toHaveText(["$0", "$15.000", "$15.000", "$20.000"]);
 	await expect(unknown).not.toContainText("Exceso");
 	await expect(exceeded).toContainText("Exceso de $5.000");
@@ -162,7 +172,7 @@ test("a pending bill warns before a category goes over its limit", async ({ page
 	await expectNoHorizontalOverflow(page, "projected budget overage");
 	await page.setViewportSize(viewport);
 
-	await page.getByRole("button", { name: "Casa", exact: true }).click();
+	await page.getByRole("button", { name: "Toda la casa", exact: true }).click();
 	await expect(page).toHaveURL(/scope=household/);
 	await expect(over).toContainText("Exceso proyectado de $1.600");
 	await expect(page.getByText("Tu parte estimada")).toHaveCount(0);

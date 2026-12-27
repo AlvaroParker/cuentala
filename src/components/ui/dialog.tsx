@@ -10,7 +10,9 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { Page } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/util/cn";
 
 const focusableSelector = [
 	"a[href]",
@@ -42,6 +44,12 @@ function focusFallback(preferred?: RefObject<HTMLElement | null>): void {
 }
 
 interface DialogProps {
+	/** Start a review at its title, before any warnings or decisions. */
+	focusTitle?: boolean;
+	/** Put the primary action first. On desktop it appears at the right. */
+	actions?: ReactNode;
+	/** A page editor stays in the normal flow so the app shell and navigation still work. */
+	size?: "default" | "lg" | "wide" | "page";
 	children: ReactNode;
 	description?: string;
 	onClose: () => void;
@@ -54,6 +62,9 @@ interface DialogProps {
 }
 
 export function Dialog({
+	actions,
+	focusTitle = false,
+	size = "default",
 	children,
 	description,
 	fallbackFocus,
@@ -64,10 +75,11 @@ export function Dialog({
 }: DialogProps) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const headingRef = useRef<HTMLDivElement>(null);
+	const footerRef = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
 	// A review can receive End on its close button as soon as showModal focuses it.
 	// Keep the scrolling region in place before the first ResizeObserver delivery.
-	const [pinHeading, setPinHeading] = useState(scrollableReview);
+	const [pinHeading, setPinHeading] = useState(scrollableReview || Boolean(actions));
 	const returnFocusRef = useRef<HTMLElement | null>(null);
 	const titleId = useId();
 	const descriptionId = useId();
@@ -129,12 +141,13 @@ export function Dialog({
 		}
 
 		if (!dialog.open) {
-			if (typeof dialog.showModal === "function") dialog.showModal();
+			if (size === "page") dialog.setAttribute("open", "");
+			else if (typeof dialog.showModal === "function") dialog.showModal();
 			else dialog.setAttribute("open", "");
 		}
 
 		const previousBodyOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
+		if (size !== "page") document.body.style.overflow = "hidden";
 		const first =
 			dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]") ??
 			dialog.querySelector<HTMLElement>("[data-dialog-close]");
@@ -143,15 +156,42 @@ export function Dialog({
 		// With large text or a long recipient, let the heading scroll away instead of
 		// shrinking the form to a sliver. Recheck when the content or viewport changes.
 		const heading = headingRef.current;
+		const footer = footerRef.current;
 		const observer =
 			heading && typeof ResizeObserver !== "undefined"
-				? new ResizeObserver(() => setPinHeading(heading.offsetHeight < dialog.clientHeight / 2))
+				? new ResizeObserver(() => {
+						// A review has a keyboard-scrollable body. On a short phone, keep both
+						// decisions and Close in reach if the body can still show at least 6em of content.
+						const line = Number.parseFloat(getComputedStyle(dialog).fontSize);
+						const limit =
+							scrollableReview && footer
+								? dialog.clientHeight * 0.9 - 6 * line
+								: dialog.clientHeight / 2;
+						setPinHeading(heading.offsetHeight + (footer?.offsetHeight ?? 0) < limit);
+					})
 				: null;
 		if (heading) observer?.observe(heading);
+		if (footer) observer?.observe(footer);
 		observer?.observe(dialog);
+
+		// A message can appear below the visible part of a long dialog, behind pinned actions.
+		const content = contentRef.current;
+		const readAlerts = () =>
+			Array.from(content?.querySelectorAll('[role="alert"]') ?? []).filter(
+				(alert) => alert.textContent,
+			);
+		let shown = new Set(readAlerts().map((alert) => alert.textContent));
+		const alerts = new MutationObserver(() => {
+			const current = readAlerts();
+			const added = current.find((alert) => !shown.has(alert.textContent));
+			shown = new Set(current.map((alert) => alert.textContent));
+			added?.scrollIntoView?.({ block: "nearest" });
+		});
+		if (content) alerts.observe(content, { characterData: true, childList: true, subtree: true });
 
 		return () => {
 			observer?.disconnect();
+			alerts.disconnect();
 			if (dialog.open) {
 				if (typeof dialog.close === "function") dialog.close();
 				else dialog.removeAttribute("open");
@@ -160,14 +200,38 @@ export function Dialog({
 			if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
 			else focusFallback(fallbackFocus);
 		};
-	}, [fallbackFocus, open]);
+	}, [fallbackFocus, open, scrollableReview, size]);
+
+	if (size === "page") {
+		return (
+			<dialog
+				ref={dialogRef}
+				aria-labelledby={titleId}
+				className="static m-0 w-full max-w-none border-0 bg-transparent p-0 text-inherit"
+				onCancel={(event) => {
+					event.preventDefault();
+					onClose();
+				}}
+			>
+				{open && (
+					<Page
+						title={<span id={titleId}>{title}</span>}
+						back={{ label: "Volver", onClick: onClose }}
+						width={680}
+					>
+						{children}
+					</Page>
+				)}
+			</dialog>
+		);
+	}
 
 	return (
 		<dialog
 			aria-describedby={description ? descriptionId : undefined}
 			aria-labelledby={titleId}
 			aria-modal="true"
-			className="backdrop:bg-ink/45 fixed inset-0 z-50 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit backdrop:backdrop-blur-[2px]"
+			className="backdrop:bg-ink/50 fixed inset-0 z-50 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit"
 			onCancel={(event) => {
 				event.preventDefault();
 				onClose();
@@ -177,51 +241,70 @@ export function Dialog({
 		>
 			{open ? (
 				<div
-					className="flex h-full min-h-0 items-end justify-center pt-[env(safe-area-inset-top)] sm:items-center sm:p-6"
+					className="flex h-full min-h-0 items-end justify-center pt-[env(safe-area-inset-top)] md:items-center md:p-6"
 					onMouseDown={(event) => event.currentTarget === event.target && onClose()}
 				>
 					<div
-						className={`animate-rise border-line bg-paper flex max-h-full w-full min-w-0 flex-col overscroll-contain rounded-t-3xl border shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg sm:rounded-3xl ${pinHeading ? "overflow-clip" : "overflow-y-auto"}`}
+						className={cn(
+							"animate-rise shadow-dialog flex max-h-[90%] w-full min-w-0 flex-col overscroll-contain rounded-t-[22px] md:rounded-[22px]",
+							size === "default" ? "bg-paper md:max-w-[460px]" : "bg-surface",
+							size === "lg" && "md:max-w-[520px]",
+							size === "wide" && "md:max-w-[720px]",
+							pinHeading ? "overflow-clip" : "overflow-y-auto",
+						)}
 					>
 						<div
 							ref={headingRef}
-							className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6"
+							className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-4 px-5 pt-[22px] pb-4 md:px-[26px] md:pt-[26px]"
 						>
-							<div className="min-w-0">
-								<h2
-									className="font-display text-ink text-2xl font-semibold [overflow-wrap:anywhere]"
-									id={titleId}
-								>
-									{title}
-								</h2>
-								{description ? (
-									<p
-										className="text-ink-muted mt-1 text-sm [overflow-wrap:anywhere]"
-										id={descriptionId}
-									>
-										{description}
-									</p>
-								) : null}
-							</div>
+							<h2
+								data-dialog-initial-focus={focusTitle || undefined}
+								tabIndex={focusTitle ? -1 : undefined}
+								className="font-display text-ink pt-1.5 text-[min(1.625rem,11vw)] leading-[1.08] wrap-break-word md:text-[1.75rem]"
+								id={titleId}
+							>
+								{title}
+							</h2>
 							<Button
 								aria-label="Cerrar"
-								className="-mt-2 -mr-2 size-11 shrink-0 p-0"
+								className="bg-paper-strong hover:bg-blush size-11 shrink-0 p-0"
+								size="sm"
 								data-dialog-close
 								onClick={onClose}
 								variant="ghost"
 							>
 								<X aria-hidden size={20} />
 							</Button>
+							{description && (
+								<p
+									className="text-ink-muted col-span-full text-[.9375rem] [overflow-wrap:anywhere]"
+									id={descriptionId}
+								>
+									{description}
+								</p>
+							)}
 						</div>
 						<div
 							aria-labelledby={scrollableReview ? titleId : undefined}
-							className={`focus-visible:outline-accent px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-6 sm:pb-6 ${pinHeading ? "min-h-0 overflow-y-auto overscroll-contain" : "shrink-0"}`}
+							className={cn(
+								"px-5 md:px-[26px]",
+								!actions && "pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-[26px]",
+								pinHeading ? "min-h-0 overflow-y-auto overscroll-contain" : "shrink-0",
+							)}
 							ref={contentRef}
 							role={scrollableReview ? "region" : undefined}
 							tabIndex={scrollableReview ? 0 : undefined}
 						>
 							{children}
 						</div>
+						{actions && (
+							<div
+								ref={footerRef}
+								className="flex shrink-0 flex-col gap-2.5 px-5 pt-[22px] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:flex-row-reverse md:flex-wrap md:px-[26px] md:pb-[26px]"
+							>
+								{actions}
+							</div>
+						)}
 					</div>
 				</div>
 			) : null}

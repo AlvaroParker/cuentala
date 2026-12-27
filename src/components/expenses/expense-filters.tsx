@@ -1,9 +1,21 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import {
+	type CSSProperties,
+	type FormEvent,
+	useEffect,
+	useRef,
+	useState,
+	useTransition,
+} from "react";
+import { Button } from "@/components/ui/button";
+import { SelectField } from "@/components/ui/field";
+import { FilterChips } from "@/components/ui/filter-chips";
+import { Panel } from "@/components/ui/panel";
 import { useHydrated } from "@/components/ui/use-hydrated";
+import type { ExpenseChipCounts } from "@/lib/db/expenses";
 import type { ExpenseQuery } from "@/lib/types/expense";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
 import type { Participant } from "@/lib/types/participant";
@@ -11,6 +23,8 @@ import type { Participant } from "@/lib/types/participant";
 const SEARCH_DEBOUNCE_MS = 350;
 
 interface FilterValues {
+	dateFrom: string;
+	dateTo: string;
 	kind: string;
 	payer: string;
 	pending: "" | "false" | "mine" | "true";
@@ -24,6 +38,8 @@ interface ActiveFilter {
 
 function valuesFromQuery(query: ExpenseQuery): FilterValues {
 	return {
+		dateFrom: query.dateFrom ?? "",
+		dateTo: query.dateTo ?? "",
 		kind: query.kind ?? "",
 		payer: query.payer ?? "",
 		pending: query.pending === undefined ? "" : (String(query.pending) as FilterValues["pending"]),
@@ -33,13 +49,17 @@ function valuesFromQuery(query: ExpenseQuery): FilterValues {
 
 export function ExpenseFilters({
 	canFilterMyPending,
+	counts,
+	viewer,
 	expenseKinds,
 	participants,
 	query,
 }: {
 	canFilterMyPending: boolean;
+	counts?: ExpenseChipCounts;
+	viewer?: string;
 	expenseKinds: ExpenseKind[];
-	participants: Participant[];
+	participants: Pick<Participant, "id" | "name">[];
 	query: ExpenseQuery;
 }) {
 	const router = useRouter();
@@ -48,8 +68,31 @@ export function ExpenseFilters({
 	const [values, setValues] = useState(initialValues);
 	const [appliedValues, setAppliedValues] = useState(initialValues);
 	const [pending, startTransition] = useTransition();
-	const valuesRef = useRef(values);
+	// All three counts can shrink during live search. Keep the widest result
+	// seen on this page so that the chip under the pointer stays in place.
+	const digits = Math.max(2, String(counts?.all ?? 0).length);
+	const [countWidth, setCountWidth] = useState(digits);
+	if (digits > countWidth) setCountWidth(digits);
+	const [expanded, setExpanded] = useState(
+		Boolean(
+			query.kind ||
+			query.payer ||
+			query.pending !== undefined ||
+			query.dateFrom ||
+			query.dateTo ||
+			query.q,
+		),
+	);
 	const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const [source, setSource] = useState(query);
+	// Reconcile back/forward navigation without remounting the search control.
+	if (source !== query) {
+		setSource(query);
+		if (!pending && values.q === appliedValues.q) {
+			setValues(initialValues);
+			setAppliedValues(initialValues);
+		}
+	}
 
 	useEffect(
 		() => () => {
@@ -64,14 +107,9 @@ export function ExpenseFilters({
 		searchTimerRef.current = null;
 	}
 
-	function updateValues(nextValues: FilterValues) {
-		valuesRef.current = nextValues;
-		setValues(nextValues);
-	}
-
 	function navigate(nextValues: FilterValues) {
 		clearSearchTimer();
-		updateValues(nextValues);
+		setValues(nextValues);
 		setAppliedValues(nextValues);
 		const params = new URLSearchParams();
 		const search = nextValues.q.trim();
@@ -79,37 +117,43 @@ export function ExpenseFilters({
 		if (nextValues.kind) params.set("kind", nextValues.kind);
 		if (nextValues.payer) params.set("payer", nextValues.payer);
 		params.set("pending", nextValues.pending || "all");
+		if (nextValues.dateFrom) params.set("dateFrom", nextValues.dateFrom);
+		if (nextValues.dateTo) params.set("dateTo", nextValues.dateTo);
 		if (query.pageSize !== 25) params.set("pageSize", String(query.pageSize));
 		const href = params.size ? `/expenses?${params}` : "/expenses";
 		startTransition(() => router.replace(href, { scroll: false }));
 	}
 
 	function updateFilter(key: Exclude<keyof FilterValues, "q">, value: string) {
-		const nextValues = { ...valuesRef.current, [key]: value } as FilterValues;
+		const nextValues = { ...values, [key]: value } as FilterValues;
 		navigate(nextValues);
 	}
 
 	function updateSearch(q: string) {
-		const nextValues = { ...valuesRef.current, q };
-		updateValues(nextValues);
+		const nextValues = { ...values, q };
+		setValues(nextValues);
 		clearSearchTimer();
-		searchTimerRef.current = setTimeout(() => navigate(valuesRef.current), SEARCH_DEBOUNCE_MS);
+		searchTimerRef.current = setTimeout(() => navigate(nextValues), SEARCH_DEBOUNCE_MS);
 	}
 
 	function submitSearch(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		navigate(valuesRef.current);
+		navigate(values);
 	}
 
 	function clearFilter(key: keyof FilterValues) {
-		navigate({ ...valuesRef.current, [key]: "" });
+		navigate({ ...values, [key]: "" });
 	}
 
 	function clearAllFilters() {
-		navigate({ kind: "", payer: "", pending: "", q: "" });
+		navigate({ dateFrom: "", dateTo: "", kind: "", payer: "", pending: "", q: "" });
 	}
 
 	const activeFilters: ActiveFilter[] = [];
+	if (appliedValues.dateFrom)
+		activeFilters.push({ key: "dateFrom", label: `Desde: ${appliedValues.dateFrom}` });
+	if (appliedValues.dateTo)
+		activeFilters.push({ key: "dateTo", label: `Hasta: ${appliedValues.dateTo}` });
 	if (appliedValues.q.trim()) {
 		activeFilters.push({ key: "q", label: `Búsqueda: “${appliedValues.q.trim()}”` });
 	}
@@ -136,103 +180,151 @@ export function ExpenseFilters({
 		});
 	}
 
+	const owed = viewer && values.pending === "true" && values.payer === viewer;
+	const chip = owed ? "owed" : values.pending || "all";
+	function chooseChip(value: string) {
+		navigate({
+			...values,
+			payer: value === "owed" && viewer ? viewer : owed ? "" : values.payer,
+			pending: value === "owed" ? "true" : value === "mine" ? "mine" : "",
+		});
+	}
 	return (
 		<form
-			aria-busy={!hydrated || pending}
-			className="border-line bg-paper mb-6 grid max-w-full min-w-0 gap-3 rounded-2xl border p-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_auto_auto_auto]"
 			method="get"
+			style={{ "--count-width": `${countWidth}ch` } as CSSProperties}
 			onSubmit={submitSearch}
+			aria-busy={!hydrated || pending}
+			className="-mt-0.5 mb-3.5 grid min-w-0 gap-3 md:-mt-1.5 md:mb-[22px]"
 		>
-			<label className="relative min-w-0">
-				<span className="sr-only">Buscar gastos</span>
-				<Search aria-hidden className="text-ink-faint absolute top-3.5 left-3" size={18} />
-				<input
-					className="border-line-strong bg-paper-strong/45 focus:border-accent focus:ring-accent/15 min-h-11 w-full max-w-full min-w-0 rounded-xl border pr-3 pl-10 text-base outline-none focus:ring-2"
-					disabled={!hydrated}
-					name="q"
-					onChange={(event) => updateSearch(event.target.value)}
-					placeholder="Buscar nombre o descripción"
-					value={values.q}
-				/>
-			</label>
-			<label className="min-w-0">
-				<span className="sr-only">Filtrar por categoría</span>
-				<select
-					className="border-line-strong bg-paper focus:border-accent focus:ring-accent/15 min-h-11 w-full max-w-full min-w-0 rounded-xl border px-3 text-base outline-none focus:ring-2"
-					disabled={!hydrated}
-					name="kind"
-					onChange={(event) => updateFilter("kind", event.target.value)}
-					value={values.kind}
-				>
-					<option value="">Cualquier categoría</option>
-					{expenseKinds.map((kind) => (
-						<option key={kind.id} value={kind.id}>
-							{kind.name}
-						</option>
-					))}
-				</select>
-			</label>
-			<label className="min-w-0">
-				<span className="sr-only">Filtrar por quién pagó</span>
-				<select
-					className="border-line-strong bg-paper focus:border-accent focus:ring-accent/15 min-h-11 w-full max-w-full min-w-0 rounded-xl border px-3 text-base outline-none focus:ring-2"
-					disabled={!hydrated}
-					name="payer"
-					onChange={(event) => updateFilter("payer", event.target.value)}
-					value={values.payer}
-				>
-					<option value="">Cualquier persona</option>
-					{participants.map((participant) => (
-						<option key={participant.id} value={participant.id}>
-							Pagó {participant.name}
-						</option>
-					))}
-				</select>
-			</label>
-			<label className="min-w-0">
-				<span className="sr-only">Filtrar por estado</span>
-				<select
-					className="border-line-strong bg-paper focus:border-accent focus:ring-accent/15 min-h-11 w-full max-w-full min-w-0 rounded-xl border px-3 text-base outline-none focus:ring-2"
-					disabled={!hydrated}
-					name="pending"
-					onChange={(event) => updateFilter("pending", event.target.value)}
-					value={values.pending}
-				>
-					<option value="">Cualquier estado</option>
-					<option value="true">Con pendientes</option>
-					{canFilterMyPending ? <option value="mine">Mis pagos pendientes</option> : null}
-					<option value="false">Todo reembolsado</option>
-				</select>
-			</label>
-			{activeFilters.length ? (
-				<div className="border-line col-span-full flex flex-wrap items-center gap-2 border-t pt-3">
-					<span className="text-ink-muted mr-1 text-xs font-semibold max-sm:sr-only">
-						Filtros activos
-					</span>
-					{activeFilters.map((filter) => (
-						<button
-							aria-label={`Quitar ${filter.label}`}
-							className="border-accent/20 bg-accent/8 text-accent-strong hover:bg-accent/14 focus:ring-accent/25 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3 text-left text-xs font-semibold [overflow-wrap:anywhere] transition outline-none focus:ring-2"
+			<div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+				<div className="flex min-w-0 items-center justify-end gap-3 md:order-last md:flex-[1_1_300px] md:flex-wrap">
+					<label className="field border-control bg-surface hover:border-ink flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-xl border px-[13px] md:max-w-[340px] md:basis-[170px]">
+						{pending ? (
+							<LoaderCircle aria-hidden className="animate-spin" size={19} />
+						) : (
+							<Search aria-hidden size={19} />
+						)}
+						<input
+							className="min-w-0 flex-1 bg-transparent py-1 text-base leading-[1.3] placeholder-shown:text-ellipsis"
 							disabled={!hydrated}
+							name="q"
+							aria-label="Buscar gastos"
+							maxLength={120}
+							onChange={(event) => updateSearch(event.target.value)}
+							placeholder="Nombre o descripción"
+							value={values.q}
+						/>
+					</label>
+					<Button
+						aria-controls="expense-options"
+						aria-expanded={expanded}
+						className="max-md:aria-expanded:bg-ink max-md:aria-expanded:text-surface max-md:size-[46px] max-md:min-h-[46px] max-md:shrink-0 max-md:p-0"
+						disabled={!hydrated}
+						size="sm"
+						variant="secondary"
+						onClick={() => setExpanded(!expanded)}
+					>
+						<SlidersHorizontal aria-hidden size={18} />
+						<span className="max-md:sr-only">Filtros</span>
+					</Button>
+				</div>
+				{canFilterMyPending && viewer && (
+					<FilterChips
+						label="Filtrar gastos"
+						className="max-md:[&_button]:gap-1 max-md:[&_button]:px-3 [&_span]:min-w-(--count-width)"
+						options={[
+							{ value: "all", label: "Todos", count: counts?.all, disabled: !hydrated },
+							{ value: "mine", label: "Debes", count: counts?.mine, disabled: !hydrated },
+							{
+								value: "owed",
+								label: "Te deben",
+								count: counts?.owed,
+								disabled: !hydrated || Boolean(values.payer && values.payer !== viewer),
+							},
+						]}
+						value={chip}
+						onChange={chooseChip}
+					/>
+				)}
+			</div>
+			<Panel
+				id="expense-options"
+				hidden={!expanded}
+				className="px-5 py-[18px] md:px-5 md:py-[18px]"
+			>
+				<div className="grid min-w-0 gap-3 md:grid-cols-3">
+					<SelectField
+						label="Categoría"
+						id="filter-kind"
+						aria-label="Filtrar por categoría"
+						disabled={!hydrated}
+						name="kind"
+						onChange={(event) => updateFilter("kind", event.target.value)}
+						value={values.kind}
+					>
+						<option value="">Cualquier categoría</option>
+						{expenseKinds.map((kind) => (
+							<option key={kind.id} value={kind.id}>
+								{kind.name}
+							</option>
+						))}
+					</SelectField>
+					<SelectField
+						id="filter-payer"
+						label="Quién pagó"
+						aria-label="Filtrar por quién pagó"
+						disabled={!hydrated}
+						name="payer"
+						onChange={(event) => updateFilter("payer", event.target.value)}
+						value={values.payer}
+					>
+						<option value="">Cualquier persona</option>
+						{participants.map((participant) => (
+							<option key={participant.id} value={participant.id}>
+								{participant.name}
+							</option>
+						))}
+					</SelectField>
+					<SelectField
+						id="filter-status"
+						label="Estado"
+						aria-label="Filtrar por estado"
+						disabled={!hydrated}
+						name="pending"
+						onChange={(event) => updateFilter("pending", event.target.value)}
+						value={values.pending}
+					>
+						<option value="">Cualquier estado</option>
+						<option value="true">Con pendientes</option>
+						{canFilterMyPending && <option value="mine">Mis pagos pendientes</option>}
+						<option value="false">Todo reembolsado</option>
+					</SelectField>
+				</div>
+			</Panel>
+			{activeFilters.length > 0 && (
+				<div className="flex flex-wrap items-center gap-1.5">
+					<span className="sr-only">Filtros activos</span>
+					{activeFilters.map((filter) => (
+						<Button
 							key={filter.key}
+							aria-label={`Quitar ${filter.label}`}
+							disabled={!hydrated}
+							size="sm"
+							variant="ghost"
+							className="bg-paper-strong hover:bg-blush"
 							onClick={() => clearFilter(filter.key)}
-							type="button"
 						>
 							{filter.label}
-							<X aria-hidden className="shrink-0" size={14} />
-						</button>
+							<X aria-hidden size={16} />
+						</Button>
 					))}
-					<button
-						className="text-ink-muted hover:text-ink focus:ring-line-strong min-h-11 rounded-full px-3 text-xs font-semibold underline decoration-1 underline-offset-4 outline-none focus:ring-2"
-						disabled={!hydrated}
-						onClick={clearAllFilters}
-						type="button"
-					>
-						Limpiar todos
-					</button>
+					<Button disabled={!hydrated} variant="text" onClick={clearAllFilters}>
+						Limpiar todo
+					</Button>
 				</div>
-			) : null}
-			<p aria-live="polite" className="text-ink-faint col-span-full min-h-4 text-right text-xs">
+			)}
+			<p aria-live="polite" className="sr-only">
 				{pending ? "Actualizando resultados…" : ""}
 			</p>
 		</form>

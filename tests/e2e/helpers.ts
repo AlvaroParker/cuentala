@@ -52,13 +52,11 @@ export async function leaveHousehold(page: Page) {
 	await page.goto("/households");
 	await page.getByRole("button", { name: /^Salir de / }).click();
 	await page
-		.getByRole("dialog", { name: "Salir de la casa" })
+		.getByRole("dialog", { name: /^¿Salir de / })
 		.getByRole("button", { name: "Salir de la casa" })
 		.click();
 	await page.getByRole("link", { name: /Sin acceso desde el/ }).click();
-	await expect(
-		page.getByRole("heading", { level: 1, name: /Tu cuenta al salir de/ }),
-	).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: /Tu cuenta en/ })).toBeVisible();
 }
 
 /** The browser's own buttons. `page.goBack()` would wait forever for a navigation that is refused. */
@@ -88,7 +86,12 @@ export async function selectExpenseParticipants(page: Page, names: string[]): Pr
  */
 async function recordPurchase(page: Page, submit: string, confirm: string): Promise<void> {
 	const repeat = page.getByRole("button", { name: confirm });
-	const saved = page.waitForURL(/\/expenses\/(?!new$|drafts)[^/]+$/);
+	// Several flows append "/edit" to this URL. Wait for the single-use notice to be
+	// consumed so the suffix becomes part of the path, not the notice parameter.
+	const saved = page.waitForURL(
+		(url) =>
+			/^\/expenses\/(?!new$|drafts)[^/]+$/.test(url.pathname) && !url.searchParams.has("aviso"),
+	);
 	await page.getByRole("button", { name: submit }).click();
 	const similar = await Promise.race([
 		saved.then(() => false),
@@ -107,16 +110,17 @@ export const saveNewExpense = (page: Page) =>
 export const publishCurrentDraft = (page: Page) =>
 	recordPurchase(page, "Publicar gasto", "Es otra compra, publicar");
 
-/** Admin tools live in the sidebar on desktop, so check the Settings card that every viewport has. */
+/** Household administration is reached through Settings on every viewport. */
 export async function expectHouseholdAdmin(page: Page, admin: boolean): Promise<void> {
 	await page.goto("/settings");
-	await expect(page.getByRole("link", { name: /Administrar usuarios/ })).toHaveCount(admin ? 1 : 0);
+	await expect(page.getByRole("link", { name: /Personas y accesos/ })).toHaveCount(admin ? 1 : 0);
+	await expect(page.getByRole("link", { name: /^Categorías/ })).toHaveCount(admin ? 1 : 0);
 }
 
-/** The current-household link is in the sidebar on desktop and in a top bar on small screens. */
+/** The current household is the button that opens the switcher. */
 export function currentHouseholdLink(page: Page, householdName: string) {
 	return page
-		.getByRole("link", { name: new RegExp(`Casa actual: ${householdName}`) })
+		.getByRole("button", { name: new RegExp(`Casa actual: ${householdName}`) })
 		.filter({ visible: true });
 }
 

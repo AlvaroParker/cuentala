@@ -46,7 +46,7 @@ vi.mock("@/lib/db/bindings", () => ({
 		APP_BASE_URL: "https://expenses.example",
 		DB: state.database,
 		RESEND_API_KEY: state.resendKey,
-		RESEND_FROM_EMAIL: "La cuenta <cuenta@expenses.example>",
+		RESEND_FROM_EMAIL: "Cuentala <cuenta@expenses.example>",
 	}),
 	getDatabase: () => state.database,
 }));

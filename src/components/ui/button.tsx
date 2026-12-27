@@ -1,28 +1,121 @@
-import type { ButtonHTMLAttributes } from "react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/util/cn";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-	variant?: "primary" | "secondary" | "danger" | "ghost";
+interface ActionProps {
+	arrow?: boolean;
+	size?: "sm" | "md";
+	variant?: "primary" | "secondary" | "danger" | "ghost" | "text";
 }
 
-export function Button({ className, type = "button", variant = "primary", ...props }: ButtonProps) {
+const variants = {
+	primary: "bg-accent text-accent-foreground hover:bg-accent-strong",
+	secondary: "bg-blush text-ink hover:bg-blush-strong",
+	danger: "bg-danger text-accent-foreground hover:bg-danger-strong",
+	ghost: "text-ink hover:bg-paper-strong",
+	text: "text-ink hover:underline decoration-2",
+};
+
+export function buttonClassName({
+	size = "md",
+	variant = "primary",
+	className,
+}: ActionProps & { className?: string } = {}) {
+	return cn(
+		"group/action inline-flex min-w-0 max-w-full items-center justify-center gap-[9px] rounded-full text-center font-bold [overflow-wrap:anywhere] active:scale-[.98] disabled:active:scale-100 disabled:not-aria-busy:text-ink-muted",
+		variant === "text" ? "disabled:no-underline" : "disabled:not-aria-busy:bg-paper-strong",
+		variant === "text"
+			? "min-h-11 gap-[7px] text-[.9375rem]"
+			: size === "sm"
+				? "min-h-11 px-[18px] py-2.5 text-[.9375rem]"
+				: "min-h-13 px-[25px] py-[13px] text-base",
+		"leading-[1.2]",
+		variants[variant],
+		className,
+	);
+}
+
+function Arrow() {
+	return (
+		<ArrowRight
+			aria-hidden
+			className="transition-transform duration-200 group-hover/action:translate-x-[3px]"
+			size={19}
+		/>
+	);
+}
+
+export function Button({
+	arrow,
+	children,
+	className,
+	loading,
+	loadingLabel,
+	disabled,
+	size,
+	type = "button",
+	variant,
+	...props
+}: ComponentProps<"button"> & ActionProps & { loading?: boolean; loadingLabel?: string }) {
+	const content = (
+		<>
+			{children}
+			{arrow && <Arrow />}
+		</>
+	);
 	return (
 		<button
-			className={cn(
-				// An enabled action must reach full contrast as soon as it can be used.
-				"inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full px-5 text-center text-sm font-semibold [overflow-wrap:anywhere] transition-[color,background-color,border-color,box-shadow,translate] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55",
-				variant === "primary" &&
-					"bg-accent text-accent-foreground hover:bg-accent-strong focus-visible:outline-accent shadow-[0_8px_24px_-12px_var(--shadow-accent)] hover:-translate-y-0.5",
-				variant === "secondary" &&
-					"border-line-strong bg-paper text-ink hover:border-ink/40 hover:bg-paper-strong focus-visible:outline-ink border",
-				variant === "danger" &&
-					"bg-danger hover:bg-danger-strong focus-visible:outline-danger text-white",
-				variant === "ghost" &&
-					"text-ink-muted hover:bg-ink/6 hover:text-ink focus-visible:outline-ink",
-				className,
-			)}
+			className={buttonClassName({ size, variant, className })}
 			type={type}
+			disabled={disabled || loading}
+			aria-busy={loading}
 			{...props}
-		/>
+		>
+			{loadingLabel ? (
+				<span className="grid min-w-0">
+					<span
+						aria-hidden={loading}
+						className={cn(
+							"col-start-1 row-start-1 inline-flex items-center justify-center gap-[9px]",
+							loading && "invisible",
+						)}
+					>
+						{content}
+					</span>
+					<span
+						aria-hidden={!loading}
+						className={cn(
+							"col-start-1 row-start-1 inline-flex items-center justify-center gap-[9px]",
+							!loading && "invisible",
+						)}
+					>
+						<LoaderCircle aria-hidden size={18} className={loading ? "animate-spin" : undefined} />
+						{loadingLabel}
+					</span>
+				</span>
+			) : (
+				<>
+					{loading && <LoaderCircle aria-hidden size={18} className="animate-spin" />}
+					{content}
+				</>
+			)}
+		</button>
+	);
+}
+
+export function ButtonLink({
+	arrow,
+	children,
+	className,
+	size,
+	variant,
+	...props
+}: ComponentProps<typeof Link> & ActionProps) {
+	return (
+		<Link className={buttonClassName({ size, variant, className })} {...props}>
+			{children}
+			{arrow && <Arrow />}
+		</Link>
 	);
 }

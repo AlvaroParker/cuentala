@@ -15,7 +15,7 @@
 4. Exchange the returned code at `/oauth/token` using the verifier, exact callback, and exact resource.
 5. Call `/api/dashboard` with `Authorization: Bearer ...`.
 6. Rotate the refresh token once and confirm the predecessor is rejected and family reuse revokes the successor.
-7. Open settings, inspect “Aplicaciones conectadas”, disconnect the client, and confirm the access token is rejected.
+7. Open settings, inspect **Asistentes de IA**, disconnect the client, and confirm the access token is rejected.
 
 ## MCP smoke flow
 

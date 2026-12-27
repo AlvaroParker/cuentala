@@ -109,6 +109,21 @@ describe("Dialog", () => {
 		await waitFor(() => expect(status).toHaveFocus());
 	});
 
+	it("brings a new error message into view", async () => {
+		const scroll = vi.fn();
+		HTMLElement.prototype.scrollIntoView = scroll;
+		const dialog = (error: string) => (
+			<Dialog onClose={() => {}} open title="Registrar pago">
+				<p role="alert">Ya estaba aquí</p>
+				<div>{error && <p role="alert">{error}</p>}</div>
+			</Dialog>
+		);
+		const { rerender } = render(dialog(""));
+		rerender(dialog("La deuda cambió."));
+		await waitFor(() => expect(scroll).toHaveBeenCalledOnce());
+		expect(scroll.mock.contexts[0]).toBe(screen.getByText("La deuda cambió."));
+	});
+
 	it("routes the native Escape cancellation through the controlled close callback", async () => {
 		const user = userEvent.setup();
 		render(<DialogHarness />);

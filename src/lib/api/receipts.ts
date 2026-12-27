@@ -12,7 +12,7 @@ import {
 
 const unconfirmed = {
 	code: "RECEIPT_UNCONFIRMED",
-	message: "No pudimos confirmar si el comprobante quedó guardado.",
+	message: "No pudimos confirmar si el archivo quedó guardado.",
 };
 
 /** Reports upload progress for files and multipart forms. Callers check their own success contract. */
@@ -49,7 +49,7 @@ export function sendUpload<T>(
 			} else
 				resolve(
 					Err({
-						...(isApiError(payload) ? payload : { message: "No pudimos subir el comprobante." }),
+						...(isApiError(payload) ? payload : { message: "No pudimos subir el archivo." }),
 						httpStatus: request.status,
 					}),
 				);

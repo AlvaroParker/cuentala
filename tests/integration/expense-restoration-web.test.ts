@@ -550,13 +550,69 @@ describe("web expense history and restoration", () => {
 			database,
 		);
 		expect(result.unwrap().kind).toBe("updated");
-		const [change] = (await view(expense.id)).entries;
+		const [change, registered] = (await view(expense.id)).entries;
+		expect(registered.changes).toContainEqual({
+			label: "División",
+			before: null,
+			after: "Por productos",
+		});
 		expect(change.items).toEqual([
 			expect.objectContaining({
 				before: expect.stringMatching(/Café.*\$1\.000.*\$100/s),
 				after: expect.stringMatching(/Café molido.*\$1\.200.*\$300/s),
 			}),
 		]);
+	});
+
+	it("distinguishes manual amounts on an older history page from products added later", async () => {
+		const expense = (
+			await createExpense(
+				HOME,
+				{
+					...DETAILS,
+					amountMinor: 900,
+					splitMode: "custom",
+					shareAllocations: EVERYONE.map((participantId, i) => ({
+						participantId,
+						shareAmountMinor: [100, 300, 500][i],
+					})),
+				},
+				"alvaro",
+				database,
+			)
+		).unwrap();
+		const update = await updateExpense(
+			HOME,
+			expense.id,
+			{
+				...DETAILS,
+				amountMinor: 900,
+				itemization: { items: [{ id: "cafe", label: "Café", netAmountMinor: 900 }] },
+				resetPaidReimbursements: false,
+			},
+			{ householdRole: "admin", source: "session", userId: "alvaro" },
+			database,
+			new Date("2027-01-01"),
+		);
+		expect(update.unwrap().kind).toBe("updated");
+		const [correction, original] = (await view(expense.id)).entries;
+		expect(correction.changes).toContainEqual({
+			label: "División",
+			before: "Montos distintos",
+			after: "Por productos",
+		});
+		expect(original.changes).toContainEqual({
+			label: "División",
+			before: null,
+			after: "Montos distintos",
+		});
+		expect((await view(expense.id, correction.id)).entries).toEqual([original]);
+		const context = { database, householdId: HOME };
+		const web = (await listExpenses({}, { ...context, includeItemized: true })).unwrap().expenses;
+		expect(web[0]).toMatchObject({ id: expense.id, itemized: true });
+		expect(web[0]).not.toHaveProperty("itemization");
+		const api = (await listExpenses({}, context)).unwrap().expenses;
+		expect(api[0]).not.toHaveProperty("itemized");
 	});
 
 	it("shows partial payments on old shares without inventing earlier events", async () => {

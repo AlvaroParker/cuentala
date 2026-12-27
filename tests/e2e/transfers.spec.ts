@@ -69,22 +69,20 @@ async function startDebt(page: Page, owed: number[], signedIn = false): Promise<
 
 async function openForm(page: Page): Promise<void> {
 	await page.goto("/");
-	await page.getByRole("link", { name: "Registrar otro monto a Trinidad" }).click();
-	await expect(
-		page.getByRole("heading", { name: "¿Cuánto le transferiste a Trinidad?" }),
-	).toBeVisible();
+	await page.getByRole("link", { name: "Registrar pago a Trinidad" }).click();
+	await expect(page.getByRole("heading", { name: /Le debes .* a Trinidad/ })).toBeVisible();
 }
 
 async function reviewOldestFirst(page: Page, amount: string): Promise<void> {
 	await openForm(page);
-	await page.getByLabel("Monto transferido").fill(amount);
+	await page.getByLabel("¿Cuánto transferiste?").fill(amount);
 	await page.getByRole("button", { name: "Ayer" }).click();
-	await page.getByRole("button", { name: "Revisar transferencia" }).click();
+	await page.getByRole("button", { name: /^Revisar pago/ }).click();
 	await expect(page.getByRole("heading", { name: "Revisa antes de registrar" })).toBeFocused();
 	await acknowledgeRepeatedAmount(page);
 }
 
-// A rapid second tap can land on the same spot as “Revisar transferencia”.
+// A rapid second tap can land on the same spot as “Revisar pago”.
 // Use a separate keyboard action to confirm these short reviews.
 async function confirmAmount(page: Page, amount: string) {
 	const button = page.getByRole("button", { name: `Registrar $${amount}` });
@@ -98,7 +96,7 @@ const confirmation = (page: Page) =>
 /** Other tests pay Trinidad too, so an amount may already be recorded and need a confirmation. */
 async function acknowledgeRepeatedAmount(page: Page): Promise<void> {
 	await expect(page.getByRole("heading", { name: "Revisa antes de registrar" })).toBeVisible();
-	if (await confirmation(page).count()) await confirmation(page).check();
+	for (const box of await confirmation(page).all()) await box.check();
 }
 
 /** An amount in the review, by its label. */
@@ -117,13 +115,24 @@ async function asTrinidad(browser: Browser, run: (page: Page) => Promise<void>):
 	await context.close();
 }
 
+// The header can stream in before the renewed session finishes mounting.
+// ArrowDown opens the account menu and leaves an already open menu open.
+async function expectSignedInAs(page: Page, username: string) {
+	await expect(async () => {
+		await page.getByRole("button", { name: /^Casa actual:/ }).press("ArrowDown");
+		await expect(page.getByRole("menu").getByText("@" + username, { exact: true })).toBeVisible({
+			timeout: 1000,
+		});
+	}).toPass({ timeout: 10000 });
+}
+
 test("keeps an open transfer draft only when the same account signs in again", async ({
 	page,
 	context,
 }) => {
 	await startDebt(page, [5_000]);
 	await openForm(page);
-	await page.getByLabel("Monto transferido").fill("3500");
+	await page.getByLabel("¿Cuánto transferiste?").fill("3500");
 	await page.getByLabel("Comprobante (opcional)").setInputFiles({
 		buffer: Buffer.from(PNG_BYTES),
 		mimeType: "image/png",
@@ -134,16 +143,45 @@ test("keeps an open transfer draft only when the same account signs in again", a
 	// An expired session can be renewed in another tab without changing the person or house.
 	await context.clearCookies();
 	await signIn(other, "alvaro");
-	await expect(other.getByText(/@alvaro/)).toBeAttached();
+	await expectSignedInAs(other, "alvaro");
 	await expect(page.getByText("privado.png")).toBeVisible();
-	await expect(page.getByLabel("Monto transferido")).toHaveValue("3500");
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("3.500");
 
 	await context.clearCookies();
 	await signIn(other, "camila");
 	await expect(page).toHaveURL("/");
-	await expect(page.getByText(/@camila/)).toBeAttached();
+	await expectSignedInAs(page, "camila");
 	await expect(page.getByText("privado.png")).toHaveCount(0);
-	await expect(page.getByLabel("Monto transferido")).toHaveCount(0);
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveCount(0);
+});
+
+test("both expense panels start the same transfer for all debts to the payer", async ({
+	page,
+	isMobile,
+}) => {
+	const { creditorId, urls, names } = await startDebt(page, [5_000, 8_171]);
+	const transfer = `/transfers/new?to=${creditorId}`;
+	async function checkTransfer() {
+		const link = page.getByRole("link", { name: "Registrar pago a Trinidad" });
+		await expect(link).toHaveAttribute("href", transfer);
+		await link.click();
+		await expect(page).toHaveURL(transfer);
+		await expect(
+			page.getByRole("heading", { name: "Le debes $13.171 a Trinidad en total" }),
+		).toBeVisible();
+		await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("13.171");
+	}
+	if (!isMobile) {
+		await page.goto(`/expenses?q=${encodeURIComponent(names[1])}`);
+		await expect(page.getByRole("link", { name: "Ver gasto completo" })).toHaveAttribute(
+			"href",
+			urls[1],
+		);
+		await checkTransfer();
+	}
+	await page.goto(urls[1]);
+	await expect(page.getByRole("heading", { name: "Te toca $8.171" })).toBeVisible();
+	await checkTransfer();
 });
 
 test("records a partial transfer once when the answer to the first attempt is lost", async ({
@@ -152,24 +190,37 @@ test("records a partial transfer once when the answer to the first attempt is lo
 }) => {
 	const { names, urls } = await startDebt(page, [5_000, 8_000]);
 	await openForm(page);
-	await page.getByRole("button", { name: "Revisar transferencia" }).click();
-	await expect(page.getByLabel("Monto transferido")).toBeFocused();
-	await page.getByLabel("Monto transferido").fill("0");
-	await page.getByRole("button", { name: "Revisar transferencia" }).click();
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("13.000");
+	if (page.viewportSize()!.width < 768) {
+		await page.evaluate(() =>
+			window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+		);
+		const last = page.getByRole("button", { name: "Pegar imagen" });
+		await expect(last).toBeInViewport({ ratio: 1 });
+		const lastBox = (await last.boundingBox())!;
+		const bar = (await page.locator("[data-sticky-actions]").boundingBox())!;
+		expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(bar.y);
+	}
+	await page.getByLabel("¿Cuánto transferiste?").clear();
+	await page.getByRole("button", { name: /^Revisar pago/ }).click();
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toBeFocused();
+	await page.getByLabel("¿Cuánto transferiste?").fill("0");
+	await page.getByRole("button", { name: /^Revisar pago/ }).click();
 	await expect(page.getByText(/monto mayor que cero/)).toBeVisible();
-	await page.getByLabel("Monto transferido").fill("7.000");
+	await page.getByLabel("¿Cuánto transferiste?").fill("7.000");
 	await page.getByRole("button", { name: "Ayer" }).click();
 	await page.getByLabel("Comprobante (opcional)").setInputFiles({
 		buffer: Buffer.from(PNG_BYTES),
 		mimeType: "image/png",
 		name: "transferencia.png",
 	});
-	await page.getByRole("button", { name: "Revisar transferencia" }).click();
+	await page.getByRole("button", { name: /^Revisar pago/ }).click();
 
 	const lines = page.getByRole("listitem");
-	await expect(lines.filter({ hasText: names[0] })).toContainText("queda al día");
-	await expect(lines.filter({ hasText: names[1] })).toContainText("quedan $6.000");
-	await expect(balance(page, "Le debes antes de registrarla")).toHaveText("$13.000");
+	await expect(lines.filter({ hasText: names[0] })).toContainText("Queda al día");
+	await expect(lines.filter({ hasText: names[0] })).not.toContainText(/debes|10 ene/i);
+	await expect(lines.filter({ hasText: names[1] })).toContainText("Quedan $6.000");
+	await expect(balance(page, "Le debes hoy")).toHaveText("$13.000");
 	await expect(balance(page, "Le deberás después")).toHaveText("$6.000");
 	await expectNoAccessibilityViolations(page, "transfer review");
 
@@ -208,11 +259,16 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	// Reading the plan in the same household must not discard the proof or the retry key.
 	await page.goBack();
 	await page.getByRole("link", { name: "Simplificar deudas" }).click();
-	await page.getByRole("main").getByRole("link", { name: "Resumen", exact: true }).click();
-	await page.getByRole("link", { name: "Registrar otro monto a Trinidad" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Simplificar deudas" })).toBeVisible();
+	// The Next.js development indicator overlaps the first mobile tab.
+	await page
+		.getByRole("navigation", { name: "Principal" })
+		.getByRole("link", { name: "Resumen", exact: true })
+		.press("Enter");
+	await page.getByRole("link", { name: "Registrar pago a Trinidad" }).click();
 	await page.getByRole("button", { name: "Reintentar registro" }).click();
 
-	await expect(page.getByRole("heading", { name: /Transferiste a Trinidad/ })).toContainText(
+	await expect(page.getByRole("heading", { name: /Le transferiste a Trinidad/ })).toContainText(
 		"$7.000",
 	);
 	await expect(page.getByRole("status")).toContainText("ya estaba registrada");
@@ -226,7 +282,7 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	await expect(privateProof(page)).toHaveAttribute("href", proofUrl!);
 	await expect(page.getByText("Sin comprobante de pago")).toHaveCount(0);
 	await page.getByRole("button", { name: "Agregar comprobante: Alvaro" }).click();
-	await expect(page.getByRole("dialog")).toContainText("Todo el hogar podrá ver este archivo");
+	await expect(page.getByRole("dialog")).toContainText("Toda la casa podrá ver este archivo");
 	await page.keyboard.press("Escape");
 	await page.goto("/transfers?filter=sent");
 	await expect(page.getByRole("listitem").filter({ hasText: names[0] })).toHaveCount(1);
@@ -244,7 +300,7 @@ test("records a partial transfer once when the answer to the first attempt is lo
 	const outsiderPage = await outsider.newPage();
 	await signIn(outsiderPage, "camila");
 	await outsiderPage.goto(urls[0]);
-	await expect(outsiderPage.getByText("Sin comprobante compartido con el hogar")).toBeVisible();
+	await expect(outsiderPage.getByText("Sin comprobante compartido con la casa")).toBeVisible();
 	await expect(privateProof(outsiderPage)).toHaveCount(0);
 	expect((await outsiderPage.request.get(proofUrl!)).status()).toBe(404);
 	await outsiderPage.goto(detailUrl);
@@ -276,9 +332,9 @@ test("pays chosen expenses in order and asks again when the debt changes", async
 }) => {
 	const { names, urls } = await startDebt(page, [5_000, 8_000, 3_000]);
 	await openForm(page);
-	await page.getByLabel("Monto transferido").fill("9000");
+	await page.getByLabel("¿Cuánto transferiste?").fill("9000");
 	await page.getByRole("button", { name: "Hoy" }).click();
-	await page.getByRole("radio", { name: /Elegir los gastos/ }).check();
+	await page.getByRole("button", { name: /Elegir gastos/ }).click();
 	const list = page.getByRole("list", { name: "Gastos pendientes" });
 	const third = list.getByRole("checkbox", { name: new RegExp(names[2]) });
 	const before = await pageTop(third);
@@ -295,14 +351,14 @@ test("pays chosen expenses in order and asks again when the debt changes", async
 	await expect(raise).toBeFocused();
 	await expect(order.getByRole("listitem").first()).toContainText(names[2]);
 	await expect(order.getByRole("listitem").nth(1)).toContainText("Paga $6.000, quedan $2.000");
-	await page.getByRole("button", { name: "Revisar transferencia" }).click();
+	await page.getByRole("button", { name: /^Revisar pago/ }).click();
 	await acknowledgeRepeatedAmount(page);
 	const record = page.getByRole("button", { name: "Registrar $9.000" });
 	await expect(record).toBeEnabled();
 
 	await asTrinidad(browser, async (creditor) => {
 		await creditor.goto(`${urls[1]}/edit`);
-		await creditor.getByLabel("Monto (CLP)").fill("14000");
+		await creditor.getByLabel("Monto en pesos").fill("14000");
 		await creditor.getByRole("button", { name: "Guardar cambios" }).click();
 		await creditor
 			.getByRole("dialog", { name: "Revisa la corrección" })
@@ -314,12 +370,12 @@ test("pays chosen expenses in order and asks again when the debt changes", async
 	await record.click();
 	await expect(page.getByRole("alert").filter({ hasText: "No registramos nada" })).toBeFocused();
 	const changed = page.getByRole("listitem").filter({ hasText: names[1] });
-	await expect(changed).toContainText("quedan $1.000");
+	await expect(changed).toContainText("Quedan $1.000");
 	await expect(changed).toContainText("Actualizado");
 	await expect(record).toBeDisabled();
-	await confirmation(page).check();
+	for (const box of await confirmation(page).all()) await box.check();
 	await record.click();
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	await page.goto(urls[0]);
 	await expect(page.getByRole("button", { name: "Marcar pagado: Alvaro" })).toBeVisible();
 });
@@ -332,20 +388,22 @@ test("keeps the entries through Back and a duplicate link, and dates debts from 
 	const amountMinor = 1_000 + Math.floor(Math.random() * 3_000);
 	const amount = new Intl.NumberFormat("es-CL").format(amountMinor);
 	const write = async (value: string) => {
-		await page.getByLabel("Monto transferido").fill(value);
-		await page.getByLabel("Fecha de la transferencia").fill("2026-01-31");
-		await page.getByRole("button", { name: "Revisar transferencia" }).click();
+		await page.getByLabel("¿Cuánto transferiste?").fill(value);
+		await page.getByLabel("¿Qué día?").fill("2026-01-31");
+		await page.getByRole("button", { name: /^Revisar pago/ }).click();
 		await acknowledgeRepeatedAmount(page);
 	};
 	await openForm(page);
 	await write(amount);
 	await confirmAmount(page, amount);
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	const recorded = new URL(page.url()).pathname;
 
 	await openForm(page);
-	await expect(page.getByLabel("Monto transferido")).toHaveValue("");
-	await page.getByRole("radio", { name: /Elegir los gastos/ }).check();
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue(
+		new Intl.NumberFormat("es-CL").format(16000 - amountMinor),
+	);
+	await page.getByRole("button", { name: /Elegir gastos/ }).click();
 	for (const name of names) await page.getByRole("checkbox", { name: new RegExp(name) }).check();
 	await page.setViewportSize({ height: 640, width: 360 });
 	const order = page.getByRole("list", { name: "Orden en que se pagan" });
@@ -355,20 +413,18 @@ test("keeps the entries through Back and a duplicate link, and dates debts from 
 		await page.keyboard.press("Enter");
 		await expect(order.getByRole("listitem").nth(position)).toContainText(names[0]);
 		await expect(lower).toBeFocused();
-		// Clear of the navigation fixed at the bottom.
+		// Clear of the payment summary fixed at the bottom.
 		await expect
 			.poll(async () => {
 				const button = (await lower.boundingBox())!;
-				const navigation = (await page
-					.getByRole("navigation", { name: "Principal" })
-					.boundingBox())!;
+				const navigation = (await page.locator("[data-sticky-actions]").boundingBox())!;
 				return button.y >= 0 && button.y + button.height <= navigation.y;
 			})
 			.toBe(true);
 	}
 	await write(amount);
 	await page
-		.getByRole("link", { name: /Ver la del 31/ })
+		.getByRole("link", { name: /Ver ese pago, del 31/ })
 		.first()
 		.click();
 	await page.waitForURL((url) => url.pathname === recorded);
@@ -376,21 +432,21 @@ test("keeps the entries through Back and a duplicate link, and dates debts from 
 
 	const restored = page.getByRole("button", { name: "Empezar de nuevo" });
 	await expect(restored).toBeVisible();
-	await expect(page.getByLabel("Monto transferido")).toHaveValue(amount);
-	await expect(page.getByLabel("Fecha de la transferencia")).toHaveValue("2026-01-31");
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue(amount);
+	await expect(page.getByLabel("¿Qué día?")).toHaveValue("2026-01-31");
 	await expect(order.getByRole("listitem").last()).toContainText(names[0]);
 	await expectNoHorizontalOverflow(page, "recovered transfer at 360px");
 	await expectNoAccessibilityViolations(page, "recovered transfer");
 	// The amount no longer fits the remaining debt, whatever is chosen.
-	await page.getByLabel("Monto transferido").fill("16.000");
-	await page.getByRole("button", { name: "Revisar transferencia" }).click();
-	await expect(page.getByLabel("Monto transferido")).toBeFocused();
+	await page.getByLabel("¿Cuánto transferiste?").fill("16.000");
+	await page.getByRole("button", { name: /^Revisar pago/ }).click();
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toBeFocused();
 	await expect(
 		page.getByText(`lo supera en $${new Intl.NumberFormat("es-CL").format(amountMinor)}`),
 	).toBeVisible();
 
 	// Going back from the review keeps the same entries, and only part of the money is for later.
-	await page.getByRole("radio", { name: /Los más antiguos primero/ }).check();
+	await page.getByRole("button", { name: /Los más antiguos primero/ }).click();
 	await write("6.000");
 	await expect(page.getByRole("listitem").filter({ hasText: names[0] })).not.toContainText(
 		"Compra posterior",
@@ -403,7 +459,7 @@ test("keeps the entries through Back and a duplicate link, and dates debts from 
 	await pressHistoryButton(page, -1);
 	await page.waitForURL((url) => url.pathname !== "/transfers/new");
 	await pressHistoryButton(page, 1);
-	await expect(page.getByLabel("Monto transferido")).toHaveValue("6.000");
+	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("6.000");
 	await expect(page.getByRole("button", { name: /^Registrar \$/ })).toHaveCount(0);
 });
 
@@ -413,16 +469,18 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	const { names } = await startDebt(page, [5_000, 8_000]);
 	await reviewOldestFirst(page, "2000");
 	await confirmAmount(page, "2.000");
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	await reviewOldestFirst(page, "6000");
 	await confirmAmount(page, "6.000");
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	const detailUrl = page.url();
 
 	// Both share links lead to this same transfer. Follow the February allocation.
 	await page.goto("/statements?month=2026-02");
-	const balances = page.getByText("Ver saldo por persona");
-	await balances.press("Enter");
+	const balances = page.getByText("Ver por gasto", { exact: true });
+	// An uncertain closing balance already opens its explanation, including the allocations.
+	if ((await balances.locator("..").getAttribute("open")) === null) await balances.press("Enter");
+	await expect(balances.locator("..")).toHaveAttribute("open", "");
 	const allocation = (name: string) =>
 		page.getByRole("link", { name: new RegExp("aplicados a " + name + "$") });
 	await allocation(names[1]).press("Enter");
@@ -431,19 +489,20 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	);
 	await expect(page).toHaveURL(detailUrl);
 
-	await page.getByRole("button", { name: "Anular transferencia" }).click();
-	const voiding = page.getByRole("dialog", { name: "Anular transferencia" });
+	await page.getByRole("button", { name: "Anular pago" }).click();
+	const voiding = page.getByRole("dialog", { name: "Anular pago" });
 	// The first transfer also paid part of this expense, and that part stays.
 	await expect(voiding.getByRole("listitem").filter({ hasText: names[0] })).toContainText(
 		"Se mantienen $2.000 de otros pagos",
 	);
-	await voiding.getByRole("button", { name: "Anular transferencia" }).click();
+	await voiding.getByRole("button", { name: "Anular pago" }).click();
 	await expect(page.getByRole("status")).toContainText("Transferencia anulada");
 	await page.getByText("Lo que pagó antes (2)").click();
 	await expect(page.getByText("Se anuló la transferencia")).toHaveCount(2);
 	await page.goto("/");
+	await page.getByText("Deudas por persona", { exact: true }).click();
 	await expect(
-		page.getByRole("button", { name: "Registrar pago total a Trinidad: $11.000" }),
+		page.getByRole("button", { name: "Pago total sin fecha a Trinidad: $11.000" }),
 	).toBeVisible();
 
 	await page.setViewportSize({ height: 800, width: 360 });
@@ -458,13 +517,20 @@ test("keeps credit after deletion and uses it once for the next purchase", async
 	const { urls } = await startDebt(page, [3000]);
 	await reviewOldestFirst(page, "3000");
 	await confirmAmount(page, "3.000");
-	await expect(page.getByRole("status")).toContainText("Transferencia registrada");
+	await expect(page.getByRole("status")).toContainText("Pago registrado");
 	await page.goto(urls[0] + "/edit");
 	await page.getByRole("button", { name: "Eliminar gasto" }).click();
 	const dialog = page.getByRole("dialog");
 	const remove = dialog.getByRole("button", { name: "Eliminar gasto" });
 	await expect(remove).toBeDisabled();
-	await dialog.getByRole("radio", { name: /Guardar como saldo a favor/ }).check();
+	const credited = dialog.getByRole("radio", { name: /Guardar como saldo a favor/ });
+	await credited.check();
+	// The dialog opens over the edit form, and Enter here must not save that form.
+	await page.evaluate(() =>
+		document.addEventListener("submit", () => (document.body.dataset.submitted = "yes"), true),
+	);
+	await credited.press("Enter");
+	expect(await page.evaluate(() => document.body.dataset.submitted)).toBeUndefined();
 	await expectNoHorizontalOverflow(page, "payment decision");
 	await remove.click();
 	await page.waitForURL(/\/expenses$/);
@@ -488,7 +554,8 @@ test("keeps credit after deletion and uses it once for the next purchase", async
 	});
 	await page.goto("/");
 	await expect(credit).toHaveCount(0);
+	await page.getByText("Deudas por persona", { exact: true }).click();
 	await expect(
-		page.getByRole("button", { name: "Registrar pago total a Trinidad: $1.500" }),
+		page.getByRole("button", { name: "Pago total sin fecha a Trinidad: $1.500" }),
 	).toBeVisible();
 });

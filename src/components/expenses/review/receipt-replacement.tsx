@@ -67,7 +67,7 @@ export function useReceiptUpload() {
 			code === "NETWORK_ERROR" ||
 			(httpStatus >= 500 && code !== "RECEIPT_NOT_SAVED");
 		const explained = uncertain
-			? "No pudimos confirmar si el comprobante se subió. Si vuelves a intentarlo, revisaremos primero cuál está guardado."
+			? "No pudimos confirmar si la boleta se subió. Si vuelves a intentarlo, revisaremos primero cuál está guardada."
 			: message;
 		setError(explained);
 		if (uncertain) setUnconfirmedFile(file);
@@ -176,9 +176,34 @@ export function ReceiptReplacementDialog({
 	}, [changedUpload]);
 	return (
 		<Dialog
+			size="lg"
+			actions={
+				question && (
+					<ReviewActions
+						inFooter
+						// After a failure, which file is the current one may not be known.
+						cancelLabel={error ? "Cerrar" : attaching ? "No adjuntar" : "Conservar la actual"}
+						confirmLabel={attaching ? "Adjuntar boleta" : "Reemplazar boleta"}
+						error={error}
+						onCancel={onClose}
+						onConfirm={onConfirm}
+						pending={pending}
+						pendingLabel={
+							progress === null
+								? attaching
+									? "Adjuntando…"
+									: "Reemplazando…"
+								: `Subiendo ${progress}%`
+						}
+						variant={attaching ? "primary" : "danger"}
+					>
+						{note}
+					</ReviewActions>
+				)
+			}
 			description={
 				attaching
-					? "Cuando revisamos el gasto, no tenía comprobante. Decide si quieres adjuntar tu archivo."
+					? "Cuando revisamos el gasto, no tenía boleta. Decide si quieres adjuntar tu archivo."
 					: question?.changed
 						? "Cuando revisamos el gasto, tenía un archivo distinto del que viste."
 						: "Cuando revisamos el gasto, ya tenía un archivo."
@@ -190,10 +215,10 @@ export function ReceiptReplacementDialog({
 			scrollableReview
 			title={
 				attaching
-					? "¿Adjuntar el comprobante?"
+					? "¿Adjuntar la boleta?"
 					: question?.changed
-						? "El comprobante cambió"
-						: "¿Reemplazar el comprobante?"
+						? "La boleta cambió"
+						: "¿Reemplazar la boleta?"
 			}
 		>
 			{question ? (
@@ -203,7 +228,7 @@ export function ReceiptReplacementDialog({
 							attaching
 								? "Archivo que puedes adjuntar"
 								: changedUpload
-									? "El comprobante cambió. Revisa los dos archivos."
+									? "La boleta cambió. Revisa los dos archivos."
 									: "Archivos a comparar"
 						}
 						className="focus-visible:outline-accent min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -228,25 +253,6 @@ export function ReceiptReplacementDialog({
 							</dl>
 						)}
 					</div>
-					<ReviewActions
-						// After a failure, which file is the current one may not be known.
-						cancelLabel={error ? "Cerrar" : attaching ? "No adjuntar" : "Conservar el actual"}
-						confirmLabel={attaching ? "Adjuntar comprobante" : "Reemplazar comprobante"}
-						error={error}
-						onCancel={onClose}
-						onConfirm={onConfirm}
-						pending={pending}
-						pendingLabel={
-							progress === null
-								? attaching
-									? "Adjuntando…"
-									: "Reemplazando…"
-								: `Subiendo ${progress}%`
-						}
-						variant={attaching ? "primary" : "danger"}
-					>
-						{note}
-					</ReviewActions>
 				</div>
 			) : null}
 		</Dialog>

@@ -1,20 +1,18 @@
-import { House, LogIn } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { auth } from "@/auth";
 import { AccountCreationForm } from "@/components/auth/account-creation-form";
-import { SessionUnavailable } from "@/components/auth/auth-card";
+import { ButtonLink, buttonClassName } from "@/components/ui/button";
+import { AuthCard, AuthText, AuthFooter, SessionUnavailable } from "@/components/auth/auth-card";
 import { registrationAccess } from "@/lib/const/registration";
 import { getRegistrationMode } from "@/lib/db/bindings";
 import { findUsableCreationInvitation } from "@/lib/db/household-registration";
 import { hasAnyAccount } from "@/lib/db/users";
 import { InvitationTokenSchema } from "@/lib/types/household";
 
-const LINK_CLASS =
-	"inline-flex min-h-12 items-center justify-center gap-2 rounded-full border px-5 text-center text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2";
-const PRIMARY_LINK_CLASS = `${LINK_CLASS} bg-accent text-accent-foreground hover:bg-accent-strong focus-visible:outline-accent border-transparent`;
-const SECONDARY_LINK_CLASS = `${LINK_CLASS} border-line-strong bg-paper hover:border-ink/40 focus-visible:outline-ink`;
+const PRIMARY_LINK_CLASS = buttonClassName();
+const SECONDARY_LINK_CLASS = buttonClassName({ variant: "secondary" });
 
 /** Signing in leads to "Tus casas", where an existing account creates another household. */
 const LOGIN_HREF = `/login?callbackUrl=${encodeURIComponent("/households")}`;
@@ -29,24 +27,17 @@ function Panel({
 	title: string;
 }) {
 	return (
-		<div className="flex min-h-screen items-center justify-center px-4 py-5 sm:py-12">
-			<section className="animate-rise border-line bg-paper/90 shadow-card w-full max-w-xl rounded-[2rem] border p-5 sm:p-10">
-				<h1 className="font-display text-4xl font-semibold tracking-[-0.03em] text-balance">
-					{title}
-				</h1>
-				<p className="text-ink-muted mt-3 text-sm leading-6 text-pretty [overflow-wrap:anywhere]">
-					{description}
-				</p>
-				{children}
-			</section>
-		</div>
+		<AuthCard title={title} artwork="mudanza">
+			<AuthText>{description}</AuthText>
+			{children}
+		</AuthCard>
 	);
 }
 
 function LoginLink({ className = SECONDARY_LINK_CLASS }: { className?: string }) {
 	return (
 		<Link className={className} href={LOGIN_HREF}>
-			<LogIn aria-hidden size={18} /> Ya tengo una cuenta
+			Ya tengo una cuenta
 		</Link>
 	);
 }
@@ -83,7 +74,7 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 			>
 				<div className="mt-7 grid">
 					<Link className={PRIMARY_LINK_CLASS} href="/households">
-						<House aria-hidden size={18} /> Ir a Tus casas
+						Ir a Tus casas
 					</Link>
 				</div>
 			</Panel>
@@ -131,7 +122,7 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 				<div className="mt-7 grid gap-3">
 					{mode === "public" ? (
 						<Link className={PRIMARY_LINK_CLASS} href="/register">
-							<House aria-hidden size={18} /> Crear una casa
+							Crear una casa
 						</Link>
 					) : null}
 					<LoginLink className={mode === "public" ? SECONDARY_LINK_CLASS : PRIMARY_LINK_CLASS} />
@@ -142,24 +133,26 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 
 	return (
 		<Panel
-			description="Tu cuenta administrará la casa y participará en sus gastos. Después podrás invitar a las demás personas desde Ajustes."
+			description="Tu cuenta la administra y participa en sus gastos. Después invitas a los demás desde Ajustes."
 			title="Crea tu casa"
 		>
-			<p className="text-ink-muted mt-3 text-sm leading-6 text-pretty">
-				{invitation?.val
-					? `Esta invitación sirve una sola vez y vence el ${formatExpiry(invitation.val.expiresAt)} (hora de Santiago).`
-					: "¿Te invitaron a una casa? Abre el enlace que te enviaron para unirte."}
-			</p>
-			<div className="border-line mt-3 grid border-b pb-4 sm:mt-6 sm:pb-6">
-				<LoginLink />
-			</div>
-			<div className="mt-4 sm:mt-6">
-				<AccountCreationForm
-					kind="create"
-					allowWithoutInvitation={mode === "public"}
-					token={token}
-				/>
-			</div>
+			{invitation?.val && (
+				<p className="text-ink-muted mb-4 text-[.9375rem]">
+					Esta invitación sirve una sola vez y vence el {formatExpiry(invitation.val.expiresAt)}{" "}
+					(hora de Santiago).
+				</p>
+			)}
+			<AccountCreationForm kind="create" allowWithoutInvitation={mode === "public"} token={token} />
+			<AuthFooter>
+				{!invitation?.val && (
+					<p className="text-ink-muted text-[.9375rem]">
+						¿Te invitaron a una casa? Abre el enlace que te enviaron para unirte.
+					</p>
+				)}
+				<ButtonLink arrow variant="text" href={LOGIN_HREF}>
+					Ya tengo una cuenta
+				</ButtonLink>
+			</AuthFooter>
 		</Panel>
 	);
 }

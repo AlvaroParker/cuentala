@@ -76,6 +76,11 @@ export async function previewBulkPayment(
 	return safeDbCall(async () => {
 		const membership = actor ? actorParticipantIdSql(actor, "?1", "?4") : null;
 		const identity = actor ? [actor.userId] : [];
+		// The bulk preview is also returned verbatim by MCP. Only web sessions need icons.
+		const icon =
+			actor && "source" in actor && actor.source === "session"
+				? ", (SELECT k.icon_key FROM expense_kinds k WHERE k.id=e.kind_id AND k.household_id=e.household_id) AS iconKey"
+				: "";
 		const [targets, pending] = await database.batch([
 			database
 				.prepare(
@@ -92,7 +97,7 @@ export async function previewBulkPayment(
 			database
 				.prepare(
 					`SELECT s.id AS shareId, e.id AS expenseId, e.version AS expenseVersion, e.name,
-					        e.expense_date AS expenseDate, s.remaining_minor AS remainingMinor
+					        e.expense_date AS expenseDate, s.remaining_minor AS remainingMinor${icon}
 					 ${PENDING_OBLIGATIONS}
 					   ${membership ? `AND ?2 IN (${membership})` : ""}
 					 ORDER BY e.expense_date DESC, e.created_at DESC, e.id DESC`,

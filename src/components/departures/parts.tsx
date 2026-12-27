@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { AccountTransfer } from "@/lib/types/departure";
-import { cn } from "@/lib/util/cn";
+import { comparableName, withoutDepartureNote } from "@/lib/util/participant-names";
+import { Notice } from "@/components/ui/notice";
 import { formatMoney as money } from "@/lib/util/format";
 
 /** How much of an older payment was rebuilt, kept short: the full story is on the transfer. */
@@ -18,24 +19,15 @@ export function reconstructionNote({
 		: `${rebuilt}. Solo hay registro de ${money(amountMinor)}.`;
 }
 
-export const heading = "font-display text-2xl font-semibold leading-tight";
-export const panel = "border-line bg-paper rounded-2xl border px-4 sm:px-6";
-export const disclosure =
-	"text-accent-strong cursor-pointer py-3 font-semibold hover:underline focus-visible:outline-accent";
+export const disclosure = "min-h-12 cursor-pointer py-3 font-bold hover:underline";
 export const linkStyle =
 	"text-accent-strong font-semibold underline decoration-line-strong underline-offset-4 hover:decoration-accent focus-visible:outline-accent";
 
 export function ErrorMessage({ children, className }: { children: ReactNode; className?: string }) {
 	return (
-		<p
-			className={cn(
-				"border-danger/20 bg-danger/8 text-danger-strong rounded-xl border px-4 py-3",
-				className,
-			)}
-			role="alert"
-		>
+		<Notice tone="danger" role="alert" className={className}>
 			{children}
-		</p>
+		</Notice>
 	);
 }
 
@@ -46,14 +38,52 @@ export interface Names {
 	viewerId: string;
 }
 
-export function nameOf({ people, viewerId }: Names, id: string): string {
+export function nameOf({ people, viewerId, subjectId }: Names, id: string): string {
 	if (id === viewerId) return "Tú";
-	return people.find((person) => person.id === id)?.name ?? "Alguien de la casa";
+	const full = people.find((person) => person.id === id)?.name ?? "Alguien de la casa";
+	// The departure header already states when this person lost access.
+	if (id !== subjectId) return full;
+	const name = withoutDepartureNote(full);
+	if (name === full) return name;
+	return people.some(
+		(person) => person.id !== id && comparableName(person.name) === comparableName(name),
+	)
+		? full
+		: name;
 }
 
-/** "A Ana", or "A ti" for whoever is reading. */
-export function toName(names: Names, id: string): string {
-	return id === names.viewerId ? "A ti" : `A ${nameOf(names, id)}`;
+/** Keep roster numbering and distinguish a former namesake from a current one. */
+export function rowName(names: Names, id: string) {
+	const full = nameOf(names, id);
+	const name = withoutDepartureNote(full);
+	return full === name ? (
+		name
+	) : (
+		<>
+			{name} <span className="sr-only">(exintegrante)</span>
+		</>
+	);
+}
+
+/** A different former participant has no page-level note of their own. */
+export function formerParty(names: Names, id: string) {
+	if (id === names.subjectId || id === names.viewerId) return null;
+	const full = nameOf(names, id);
+	const name = withoutDepartureNote(full);
+	return name === full ? null : `${name} ya no está en la casa`;
+}
+
+export function paymentTitle(
+	names: Names,
+	{ debtorId, creditorId }: Pick<AccountTransfer, "debtorId" | "creditorId">,
+) {
+	if (debtorId === names.viewerId) return <>Le pagaste a {rowName(names, creditorId)}</>;
+	if (creditorId === names.viewerId) return <>{rowName(names, debtorId)} te pagó</>;
+	return (
+		<>
+			{rowName(names, debtorId)} le pagó a {rowName(names, creditorId)}
+		</>
+	);
 }
 
 const owes = {

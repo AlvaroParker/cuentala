@@ -1,7 +1,12 @@
 "use client";
 
-import { Copy, Link2, LoaderCircle, Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Copy, Link2, UserPlus } from "lucide-react";
+import { type ReactNode, useRef, useState, useTransition } from "react";
+import { Page, SectionHeading } from "@/components/layout/page";
+import { Dialog } from "@/components/ui/dialog";
+import { IconDisc, RowList } from "@/components/ui/list-row";
+import { Panel } from "@/components/ui/panel";
+import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { createInvitation, revokeInvitation } from "@/lib/api/households";
@@ -11,9 +16,15 @@ import { formatDateTime } from "@/lib/util/format";
 
 interface HouseholdInvitationsProps {
 	initialInvitations: HouseholdInvitationSummary[];
+	children: ReactNode;
+	householdName: string;
 }
 
-export function HouseholdInvitations({ initialInvitations }: HouseholdInvitationsProps) {
+export function HouseholdInvitations({
+	initialInvitations,
+	children,
+	householdName,
+}: HouseholdInvitationsProps) {
 	const [invitations, setInvitations] = useState(initialInvitations);
 	const [role, setRole] = useState<HouseholdRole>("member");
 	const [link, setLink] = useState<{ id: string; url: string } | null>(null);
@@ -21,6 +32,16 @@ export function HouseholdInvitations({ initialInvitations }: HouseholdInvitation
 	const [error, setError] = useState("");
 	const [pending, startTransition] = useTransition();
 
+	const [open, setOpen] = useState(false);
+	const feedback = useRef<HTMLParagraphElement>(null);
+	/** The link cannot be shown again, so Escape or a tap outside keeps it for the next opening. */
+	function close() {
+		if (!pending) {
+			setOpen(false);
+			setError("");
+			setMessage("");
+		}
+	}
 	function create() {
 		setError("");
 		setMessage("");
@@ -33,9 +54,6 @@ export function HouseholdInvitations({ initialInvitations }: HouseholdInvitation
 			const { token, ...summary } = result.val.invitation;
 			setInvitations((current) => [summary, ...current]);
 			setLink({ id: summary.id, url: `${window.location.origin}/invitations/${token}` });
-			setMessage(
-				"Comparte este enlace solo con la persona invitada. Sirve una vez durante 7 días.",
-			);
 		});
 	}
 
@@ -50,7 +68,9 @@ export function HouseholdInvitations({ initialInvitations }: HouseholdInvitation
 			}
 			setInvitations((current) => current.filter((invitation) => invitation.id !== id));
 			setLink((current) => (current?.id === id ? null : current));
+
 			setMessage("La invitación fue anulada.");
+			feedback.current?.focus();
 		});
 	}
 
@@ -64,91 +84,134 @@ export function HouseholdInvitations({ initialInvitations }: HouseholdInvitation
 	}
 
 	return (
-		<section
-			aria-labelledby="household-invitations-title"
-			className="border-line bg-paper/85 shadow-card mt-6 max-w-full min-w-0 rounded-3xl border p-4 sm:p-7"
-		>
-			<div className="flex min-w-0 flex-wrap items-start gap-4">
-				<span className="bg-accent/10 text-accent-strong grid size-11 shrink-0 place-items-center rounded-2xl">
-					<Link2 aria-hidden size={21} />
-				</span>
-				<div className="min-w-0 flex-1 basis-32">
-					<h2
-						className="font-display scroll-mt-8 text-2xl font-semibold [overflow-wrap:anywhere]"
-						id="household-invitations-title"
-						tabIndex={-1}
-					>
-						Invitar con enlace
-					</h2>
-					<p className="text-ink-muted mt-1 text-sm leading-6">
-						Al abrir el enlace, la persona invitada puede usar su cuenta o crear una.
-					</p>
-				</div>
-			</div>
-			<div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-				<SelectField
+		<Page
+			title="Personas y accesos"
+			back={{ href: "/settings", label: "Volver" }}
+			description={`Quién participa en ${householdName}.`}
+			actions={
+				<Button
+					className="max-md:w-full"
+					id="household-invitations-title"
+					ref={focusLinkedSection}
 					disabled={pending}
+					onClick={() => {
+						setOpen(true);
+						setError("");
+						setMessage("");
+						setRole("member");
+					}}
+				>
+					<UserPlus aria-hidden size={19} />
+					Invitar personas
+				</Button>
+			}
+		>
+			{children}
+			<section className="mt-9" aria-labelledby={invitations.length ? "pending-links" : undefined}>
+				{invitations.length > 0 && (
+					<>
+						<SectionHeading id="pending-links">Invitaciones sin usar</SectionHeading>
+						<RowList className="mt-1.5">
+							{invitations.map((invitation) => (
+								<li
+									className="flex items-center gap-3 px-1 py-[13px] md:px-2.5"
+									key={invitation.id}
+								>
+									<IconDisc icon={Link2} size={42} />
+									<div className="min-w-0 flex-1">
+										<p className="font-bold">
+											Enlace para {HOUSEHOLD_ROLE_LABELS[invitation.role].toLowerCase()}
+										</p>
+										<p className="text-ink-muted text-sm">
+											Vence el {formatDateTime(invitation.expiresAt)}
+										</p>
+									</div>
+									<Button
+										aria-label="Anular invitación"
+										disabled={pending}
+										onClick={() => revoke(invitation.id)}
+										variant="text"
+									>
+										Anular
+									</Button>
+								</li>
+							))}
+						</RowList>
+					</>
+				)}
+				<p role="status" ref={feedback} tabIndex={-1} className="text-positive mt-2 empty:sr-only">
+					{!open && message}
+				</p>
+				{!open && error && (
+					<p className="text-danger" role="alert">
+						{error}
+					</p>
+				)}
+			</section>
+			<Dialog
+				size="lg"
+				title="Invitar con un enlace"
+				description="Quien lo abra puede usar su cuenta o crear una."
+				open={open}
+				onClose={close}
+				actions={
+					link ? (
+						<Button
+							variant="secondary"
+							onClick={() => {
+								setLink(null);
+								close();
+							}}
+						>
+							Listo
+						</Button>
+					) : (
+						<>
+							<Button loading={pending} loadingLabel="Creando…" onClick={create}>
+								<Link2 aria-hidden size={18} />
+								Crear enlace
+							</Button>
+							<Button disabled={pending} variant="secondary" onClick={close}>
+								Cancelar
+							</Button>
+						</>
+					)
+				}
+			>
+				<SelectField
+					disabled={pending || !!link}
 					id="invitation-role"
-					label="Rol de la persona invitada"
+					label="Rol"
 					onChange={(event) => setRole(event.target.value === "admin" ? "admin" : "member")}
 					value={role}
 				>
 					<option value="member">{HOUSEHOLD_ROLE_LABELS.member}</option>
 					<option value="admin">{HOUSEHOLD_ROLE_LABELS.admin}</option>
 				</SelectField>
-				<Button disabled={pending} onClick={create}>
-					{pending ? (
-						<LoaderCircle aria-hidden className="animate-spin" size={16} />
-					) : (
-						<Link2 aria-hidden size={16} />
-					)}
-					Crear enlace
-				</Button>
-			</div>
-			{link ? (
-				<div className="border-line bg-paper-strong/60 mt-4 flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border p-3">
-					<code className="min-w-0 flex-1 basis-48 text-xs break-all">{link.url}</code>
-					<Button onClick={copy} variant="secondary">
-						<Copy aria-hidden size={16} /> Copiar
-					</Button>
-				</div>
-			) : null}
-			<div className="mt-3 min-h-5">
-				{message ? (
-					<p className="text-ink-muted text-sm" role="status">
-						{message}
-					</p>
-				) : null}
-			</div>
-			{error ? (
-				<p className="text-danger mt-1 text-sm" role="alert">
-					{error}
+				{link && (
+					<Panel tone="blush" className="mt-3.5 px-[18px] py-4 md:px-[18px] md:py-4">
+						<strong role="status">Enlace listo</strong>
+						<code className="mt-1 mb-2.5 block font-sans text-[.9375rem] [overflow-wrap:anywhere]">
+							{link.url}
+						</code>
+						<Button size="sm" onClick={copy}>
+							<Copy size={17} aria-hidden />
+							Copiar enlace
+						</Button>
+					</Panel>
+				)}
+				<p className="text-ink-muted mt-3 text-sm">
+					Sirve una sola vez, durante 7 días. Compártelo solo con esa persona.
 				</p>
-			) : null}
-			{invitations.length ? (
-				<ul className="mt-4 grid gap-2">
-					{invitations.map((invitation) => (
-						<li
-							className="border-line flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-sm"
-							key={invitation.id}
-						>
-							<span className="min-w-0">
-								{HOUSEHOLD_ROLE_LABELS[invitation.role]} · vence{" "}
-								{formatDateTime(invitation.expiresAt)}
-							</span>
-							<Button
-								aria-label="Anular invitación"
-								className="size-11 p-0"
-								disabled={pending}
-								onClick={() => revoke(invitation.id)}
-								variant="ghost"
-							>
-								<Trash2 aria-hidden size={16} />
-							</Button>
-						</li>
-					))}
-				</ul>
-			) : null}
-		</section>
+				<p role="status" className="text-positive mt-1 text-sm">
+					{message}
+				</p>
+				{error && (
+					<p role="alert" className="text-danger text-sm">
+						{error}
+					</p>
+				)}
+			</Dialog>
+		</Page>
 	);
 }

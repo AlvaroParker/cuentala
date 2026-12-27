@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
@@ -8,6 +8,7 @@ import { HOUSEHOLD_COOKIE, resolveSessionHousehold } from "@/lib/auth/household"
 import type { SessionActor } from "@/lib/types/actor";
 import type { HouseholdMembership } from "@/lib/types/household";
 import type { SessionUser } from "@/lib/types/user";
+import { householdDestination, REQUEST_PATH_HEADER } from "@/lib/util/request";
 
 type SignedInContext = {
 	account: SessionUser;
@@ -71,7 +72,11 @@ export const getPageContext = cache(async (): Promise<PageContext> => {
 export async function requireHouseholdPage(): Promise<Extract<PageContext, { kind: "household" }>> {
 	const context = await getPageContext();
 	if (context.kind === "anonymous") redirect("/login");
-	if (context.kind !== "household") redirect("/households");
+	if (context.kind === "no_household") redirect("/households");
+	if (context.kind === "household_required") {
+		const next = householdDestination((await headers()).get(REQUEST_PATH_HEADER));
+		redirect(next === "/" ? "/households" : `/households?${new URLSearchParams({ next })}`);
+	}
 	return context;
 }
 

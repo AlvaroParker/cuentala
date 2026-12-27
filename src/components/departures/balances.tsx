@@ -1,32 +1,22 @@
 import Link from "next/link";
-import {
-	heading,
-	linkStyle,
-	nameOf,
-	type Names,
-	panel,
-	toName,
-} from "@/components/departures/parts";
-import { type Recipient, TransferForm } from "@/components/departures/transfer-form";
+import { formerParty, nameOf, rowName, type Names, linkStyle } from "@/components/departures/parts";
+import { TransferForm } from "@/components/departures/transfer-form";
+import { SectionHeading } from "@/components/layout/page";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Avatar } from "@/components/ui/avatar";
+import { Panel } from "@/components/ui/panel";
+import { RowList } from "@/components/ui/list-row";
+import { shortDate } from "@/components/payments/short-date";
+import { BRAND } from "@/lib/const/brand";
 import { Badge } from "@/components/ui/badge";
 import type { DepartureAccounts, AccountLine } from "@/lib/types/departure";
-import {
-	expenseCountLabel,
-	formatExpenseDate as date,
-	formatMoney as money,
-} from "@/lib/util/format";
+import { expenseCountLabel, formatMoney as money } from "@/lib/util/format";
 
 interface BalancesProps {
-	departureOn: string | null;
-	/** Expenses are only linked for people who can open them. */
 	linksExpenses: boolean;
 	names: Names;
 	accounts: DepartureAccounts;
-	/**
-	 * Set only for someone who left: current members pay from their own dashboard. maxDay is today in
-	 * Chile, the latest day a transfer can have.
-	 */
-	transferFrom?: { maxDay: string; participantId: string };
+	departureOn: string | null;
 }
 
 const sum = (lines: AccountLine[]) =>
@@ -34,14 +24,62 @@ const sum = (lines: AccountLine[]) =>
 
 const isForeign = ({ currency }: AccountLine) => currency !== "CLP";
 
-/** What is open with each person. Opposite directions are listed apart and never netted. */
-export function Balances({
-	departureOn,
-	linksExpenses,
-	names,
+/** Former members can record their own payments only, and only in pesos. */
+export function FormerPayments({
 	accounts,
-	transferFrom,
-}: BalancesProps) {
+	names,
+	maxDay,
+}: Pick<BalancesProps, "accounts" | "names"> & { maxDay: string }) {
+	const open = accounts.lines.filter((line) => line.remainingMinor > 0);
+	const debts = Map.groupBy(
+		open.filter((line) => line.debtorId === names.subjectId),
+		(line) => line.creditorId,
+	);
+	return (
+		<>
+			{Array.from(debts, ([id, lines]) => {
+				const name = nameOf(names, id);
+				const inactive = formerParty(names, id);
+				const mixed = open.some(
+					(line) => isForeign(line) && (line.debtorId === id || line.creditorId === id),
+				);
+				return (
+					<Panel key={id}>
+						<SectionHeading>Pagarle a {rowName(names, id)}</SectionHeading>
+						{inactive && <p className="text-ink-muted mt-1 text-sm">{inactive}</p>}
+						{mixed ? (
+							<p className="text-pending mt-3">
+								No se puede registrar una transferencia aquí mientras haya gastos pendientes en otra
+								moneda entre ustedes.
+							</p>
+						) : (
+							<>
+								<TransferForm
+									availableMinor={accounts.transfers
+										.filter(
+											({ creditorId, debtorId }) =>
+												creditorId === id && debtorId === names.subjectId,
+										)
+										.reduce((total, { unappliedMinor }) => total + unappliedMinor, 0)}
+									maxDay={maxDay}
+									owedMinor={sum(lines)}
+									participantId={names.subjectId}
+									recipient={{ id, name }}
+								/>
+								<p className="text-ink-muted mt-3 text-center text-sm">
+									{BRAND.name} no mueve plata.
+								</p>
+							</>
+						)}
+					</Panel>
+				);
+			})}
+		</>
+	);
+}
+
+/** What is open with each person. Opposite directions are listed apart and never netted. */
+export function Balances({ departureOn, linksExpenses, names, accounts }: BalancesProps) {
 	const { subjectId, viewerId } = names;
 	const own = subjectId === viewerId;
 	const open = accounts.lines.filter(({ remainingMinor }) => remainingMinor > 0);
@@ -50,7 +88,7 @@ export function Balances({
 			mine: "debtorId",
 			other: "creditorId",
 			title: own ? "Debes" : "Debe",
-			tone: "text-accent-strong",
+			tone: "text-danger",
 		},
 		{
 			mine: "creditorId",
@@ -60,92 +98,96 @@ export function Balances({
 		},
 	] as const;
 	return (
-		<section aria-labelledby="balances-title" className="mt-8">
-			<h2 className={heading} id="balances-title">
-				Lo que queda pendiente
-			</h2>
+		<section aria-labelledby="balances-title" className="min-w-0">
+			<SectionHeading id="balances-title">Lo pendiente</SectionHeading>
 			{open.length === 0 ? (
 				<p className="text-ink-muted mt-2 max-w-prose">
 					{own ? "No debes nada y nadie te debe." : "No debe nada y nadie le debe."} Si falta una
 					cuenta por llegar o un ajuste, propónelo más abajo.
 				</p>
 			) : (
-				<div className="mt-4 grid gap-4 md:grid-cols-2 md:items-start">
+				<div className="mt-2 grid gap-2">
 					{directions.map(({ mine, other, title, tone }) => {
 						const lines = open.filter((line) => line[mine] === subjectId);
+						if (!lines.length) return null;
 						const pesos = lines.filter((line) => !isForeign(line));
 						// Amounts in different currencies are never added up.
 						const groups = Map.groupBy(lines, (line) => `${line[other]}\n${line.currency}`);
 						return (
-							<div className={panel} key={mine}>
-								<h3 className="flex items-baseline justify-between gap-4 py-4 text-base">
-									<span className="font-semibold">{title}</span>
-									<strong
-										className={`font-display shrink-0 text-2xl whitespace-nowrap ${pesos.length ? tone : "text-ink-muted"}`}
-									>
-										{money(sum(pesos))}
-									</strong>
-								</h3>
-								{[...groups].map(([key, owed]) => {
-									const { [other]: id, currency } = owed[0];
-									// No payment in pesos can tell what it would do to a debt in another currency.
-									const mixed = accounts.lines.some(
-										(line) =>
-											isForeign(line) &&
-											line.remainingMinor > 0 &&
-											(line.debtorId === id || line.creditorId === id),
-									);
-									return (
-										<div className="border-line border-t py-4" key={key}>
-											<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-												<p className="min-w-0 flex-1 basis-32 font-semibold [overflow-wrap:anywhere]">
-													{mine === "debtorId" ? toName(names, id) : nameOf(names, id)}
-												</p>
-												<strong className="shrink-0 whitespace-nowrap">
-													{money(sum(owed), currency)}
-												</strong>
-											</div>
-											<details>
-												<summary className="text-accent-strong cursor-pointer py-2 font-semibold">
-													{expenseCountLabel(owed.length)}
-												</summary>
-												<ul className="divide-line divide-y">
-													{owed.map((line) => (
-														<Line
-															departureOn={departureOn}
-															key={line.shareId}
-															line={line}
-															linked={linksExpenses}
-															shareLabel={line.debtorId === viewerId ? "Tu parte" : "Su parte"}
-														/>
-													))}
-												</ul>
-											</details>
-											{transferFrom && mine === "debtorId" && mixed ? (
-												<p className="text-ink-muted">
-													No se puede registrar una transferencia aquí mientras haya gastos
-													pendientes en otra moneda entre ustedes.
-												</p>
-											) : transferFrom && mine === "debtorId" ? (
-												<TransferForm
-													availableMinor={accounts.transfers
-														.filter(
-															({ creditorId, debtorId }) =>
-																creditorId === id && debtorId === subjectId,
-														)
-														.reduce((total, { unappliedMinor }) => total + unappliedMinor, 0)}
-													maxDay={transferFrom.maxDay}
-													owedMinor={sum(owed)}
-													participantId={transferFrom.participantId}
-													recipient={{ id, name: nameOf(names, id) } satisfies Recipient}
-												/>
-											) : null}
-										</div>
-									);
-								})}
-								{lines.length === 0 ? (
-									<p className="border-line text-ink-muted border-t py-4">Nada pendiente.</p>
-								) : null}
+							<div key={mine}>
+								{new Set(pesos.map((line) => line[other])).size > 1 && (
+									<h3 className="flex flex-wrap justify-between gap-x-2 py-2 font-bold">
+										<span>{title}</span>
+										<strong className={tone}>{money(sum(pesos))}</strong>
+									</h3>
+								)}
+								<RowList>
+									{Array.from(groups, ([key, owed]) => {
+										const { [other]: id, currency } = owed[0];
+										const debtor = owed[0].debtorId,
+											creditor = owed[0].creditorId;
+										const label =
+											debtor === viewerId ? (
+												<>Le debes a {rowName(names, creditor)}</>
+											) : creditor === viewerId ? (
+												<>{rowName(names, debtor)} te debe</>
+											) : (
+												<>
+													{rowName(names, debtor)} le debe a {rowName(names, creditor)}
+												</>
+											);
+										const person = id === viewerId ? subjectId : id;
+										const inactive = formerParty(names, id);
+										return (
+											<li key={key} className="py-2">
+												<Disclosure
+													className="border-none"
+													summary={
+														<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+															<Avatar
+																size={42}
+																name={nameOf(names, person)}
+																participantId={person}
+															/>
+															<span className="min-w-0 flex-1 basis-[min(8rem,calc(100%-54px))]">
+																{label}
+																<span className="text-ink-muted block text-sm font-normal">
+																	{inactive && <span className="block">{inactive}</span>}
+																	{owed.length === 1
+																		? `${owed[0].name} · ${shortDate(owed[0].expenseDate)}`
+																		: expenseCountLabel(owed.length)}
+																</span>
+															</span>
+															<strong
+																className={
+																	creditor === viewerId
+																		? "text-positive"
+																		: debtor === viewerId
+																			? "text-danger"
+																			: "text-ink"
+																}
+															>
+																{money(sum(owed), currency)}
+															</strong>
+														</span>
+													}
+												>
+													<ul className="divide-line divide-y text-sm">
+														{owed.map((line) => (
+															<Line
+																key={line.shareId}
+																departureOn={departureOn}
+																line={line}
+																linked={linksExpenses}
+																shareLabel={line.debtorId === viewerId ? "Tu parte" : "Su parte"}
+															/>
+														))}
+													</ul>
+												</Disclosure>
+											</li>
+										);
+									})}
+								</RowList>
 							</div>
 						);
 					})}
@@ -157,7 +199,7 @@ export function Balances({
 					su monto original.
 				</p>
 			) : null}
-			{!transferFrom && own && open.length ? (
+			{linksExpenses && own && open.length ? (
 				<p className="text-ink-muted mt-3">
 					Mientras estés en la casa, paga y registra desde{" "}
 					<Link className={linkStyle} href="/">
@@ -183,8 +225,8 @@ function Line({
 }) {
 	const { currency } = line;
 	return (
-		<li className="flex items-start justify-between gap-4 py-3">
-			<div className="min-w-0">
+		<li className="flex flex-wrap items-start justify-between gap-x-4 py-3">
+			<div className="min-w-0 flex-1 basis-40">
 				{linked ? (
 					<Link
 						className="decoration-line-strong hover:decoration-accent font-semibold underline underline-offset-4"
@@ -197,7 +239,7 @@ function Line({
 					<p className="font-semibold">{line.name}</p>
 				)}
 				<p className="text-ink-muted">
-					{date(line.expenseDate)} · Total {money(line.totalMinor, currency)} · {shareLabel}{" "}
+					{shortDate(line.expenseDate)} · Total {money(line.totalMinor, currency)} · {shareLabel}{" "}
 					{money(line.shareMinor, currency)}
 					{line.paidMinor > 0 ? ` · Pagado ${money(line.paidMinor, currency)}` : ""}
 					{line.settledMinor > 0
@@ -212,9 +254,7 @@ function Line({
 					</Badge>
 				) : null}
 			</div>
-			<span className="shrink-0 font-semibold whitespace-nowrap">
-				{money(line.remainingMinor, currency)}
-			</span>
+			<span className="font-semibold tabular-nums">{money(line.remainingMinor, currency)}</span>
 		</li>
 	);
 }

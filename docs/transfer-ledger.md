@@ -1,6 +1,6 @@
 # Registro de transferencias
 
-Depto guarda cada pago entre dos personas como una **transferencia** y anota a qué gastos se aplicó.
+Cuentala guarda cada pago entre dos personas como una **transferencia** y anota a qué gastos se aplicó.
 No mueve dinero: registra lo que alguien informó. Las partes de cada gasto siguen siendo la fuente
 de los saldos, y el registro explica qué transferencias los respaldan.
 
@@ -22,12 +22,12 @@ pagar todas tus partes pendientes con una persona, si hay dinero sin aplicar deb
 hiciste otra transferencia. Reintentar un pago ya registrado con la misma confirmación no lo duplica.
 
 `created_at` es el momento en que se registró el pago. `paid_on` es el día en que se movió el dinero
-y solo existe si alguien lo indicó. Depto nunca lo estima.
+y solo existe si alguien lo indicó. Cuentala nunca lo estima.
 
 Para registrar un monto exacto por MCP, revisa el dinero sin aplicar en `get_my_debt_breakdown`
 con `direction: owed_by_caller`. Si hay dinero disponible, confirma que el usuario hizo otra
 transferencia. Envía el monto revisado en `confirmedUnappliedMinor`, incluso si es cero.
-Si cambió, Depto rechaza el pago y pide una nueva revisión. Reintentar la misma operación ya
+Si cambió, Cuentala rechaza el pago y pide una nueva revisión. Reintentar la misma operación ya
 registrada devuelve el pago original.
 
 ## Pagos al editar, eliminar y restaurar
@@ -45,9 +45,9 @@ cada monto de ese gasto. El resto del pago sigue cubriendo sus gastos originales
 Una corrección conserva lo pagado entre las mismas personas hasta el nuevo monto de la parte.
 El excedente queda a favor de quien lo pagó. No se modifica ningún otro gasto.
 Si vuelves a marcar como pagada la misma
-parte por el mismo monto, Depto reutiliza las transferencias que se liberaron al volverla a pendiente
+parte por el mismo monto, Cuentala reutiliza las transferencias que se liberaron al volverla a pendiente
 si todo ese dinero sigue disponible. Si después o en ese mismo instante hubo una liberación manual,
-una corrección del gasto o una anulación, Depto registra un pago nuevo. También lo hace si el monto
+una corrección del gasto o una anulación, Cuentala registra un pago nuevo. También lo hace si el monto
 de una cuenta abierta se editó después de reabrirla, aunque haya vuelto al mismo valor.
 
 Antes de cambiar el estado de una parte, la revisión muestra si se registrará una transferencia
@@ -100,20 +100,20 @@ abrirla ahí. Ser administrador no da acceso.
 1. **Registrar otro monto**, en el resumen, abre el formulario para esa persona. Pide el monto y el
    día en que se transfirió. Paga primero los gastos más antiguos, o los que elijas y en tu orden.
 2. La revisión muestra cuánto paga de cada gasto y cuánto sigue pendiente. Si cambian los saldos,
-   las transferencias parecidas o el dinero sin aplicar, Depto pide revisar de nuevo antes de guardar.
+   las transferencias parecidas o el dinero sin aplicar, Cuentala pide revisar de nuevo antes de guardar.
 3. Si se corta la conexión, vuelve a intentarlo desde el mismo formulario. No se registra dos veces.
 4. Si sales del formulario con Atrás o con un enlace, al volver encuentras lo que escribiste.
    **Reintentar registro** usa los datos y el comprobante originales aunque el saldo actual sea menor
    o ya no debas nada. Solo se conservan en esa pestaña hasta que se confirma el registro, recargas
    la página, cambias de casa o cierras sesión.
-5. No se puede registrar más de lo que debes. Si el monto lo supera, Depto muestra por cuánto y pide
+5. No se puede registrar más de lo que debes. Si el monto lo supera, Cuentala muestra por cuánto y pide
    comprobarlo en el banco, sin proponer un monto menor.
 6. Si el pago cubre una compra posterior a la transferencia, la revisión lo señala. La transferencia
    conserva su fecha, pero esa deuda baja desde el día de la compra.
 7. **Pagos** permite ver **Todos**, **Enviados** y **Recibidos**. En el detalle puedes
    consultar el historial, agregar un comprobante o anular una transferencia que nunca se hizo.
 
-Si ya transferiste dinero que no paga ningún gasto, Depto lo avisa en todas las formas de pagar. En
+Si ya transferiste dinero que no paga ningún gasto, Cuentala lo avisa en todas las formas de pagar. En
 **Registrar otro monto** y **Registrar pago total** pide confirmar que se trata de otra transferencia.
 También avisa si ya registraste el mismo monto a la misma persona para el mismo día.
 
@@ -130,7 +130,7 @@ compatible con `0029`. La primera consulta debe devolver cero. Si hay aplicacion
 detén la migración y revisa su origen antes de reconstruir el registro.
 
 La segunda cuenta las aplicaciones revertidas antes de esta migración. Si hay alguna, recuerda a
-quienes la registraron que comprueben si después volvieron a anotar el mismo pago. Depto conserva
+quienes la registraron que comprueben si después volvieron a anotar el mismo pago. Cuentala conserva
 ambos registros y no puede saber cuántas transferencias se hicieron en el banco.
 
 ```sql
@@ -159,7 +159,7 @@ no solo las tablas de esta migración:
 - **Se pierde todo lo escrito después del marcador**, en todas las casas: gastos, pagos, correcciones,
   cuentas, sesiones y permisos de MCP.
 - También se pierden las claves de reintento posteriores. Si alguien repite un pago hecho después del
-  marcador, Depto lo registrará como nuevo.
+  marcador, Cuentala lo registrará como nuevo.
 - R2 no retrocede. Los archivos subidos después del marcador quedan sin referencia, y los que se
   borraron no vuelven.
 - La base queda sin `0030`. El Worker nuevo no funciona con ella, así que publica a la vez la versión
@@ -237,25 +237,25 @@ por `evidence`:
   cuánto cubría. El monto original pudo ser mayor.
 
 Al reintentar uno de esos pagos completos, la respuesta separa lo confirmado (`amountPaidMinor`) de
-lo que Depto todavía conoce (`recordedMinor`). Si se confirmaron $900 y solo quedan $500, informa
+lo que Cuentala todavía conoce (`recordedMinor`). Si se confirmaron $900 y solo quedan $500, informa
 ambos montos y `reconstructed_unverified`. No explica la diferencia, porque nada indica qué pasó con
 ella. `recordedMinor` se divide en `appliedMinor`, `heldMinor` y `unappliedMinor`.
 
 En la lista y el detalle, `amountMinor` representa el monto documentado. Para un pago incompleto,
 `originalAmountMinor` muestra el monto confirmado si se conoce en pesos. Si es `null`, solo se
-conoce el mínimo documentado. Al revisar posibles duplicados, Depto compara el monto confirmado
+conoce el mínimo documentado. Al revisar posibles duplicados, Cuentala compara el monto confirmado
 cuando se conoce. La diferencia nunca queda disponible para pagar otro gasto.
 
 Algunas confirmaciones antiguas sumaban gastos de distintas monedas. Aunque solo sobrevivan
 asignaciones en pesos, el historial puede mostrar que la misma persona pagó en otra moneda a la
-misma contraparte en ese instante. En ese caso Depto omite el total original en pesos, conserva
+misma contraparte en ese instante. En ese caso Cuentala omite el total original en pesos, conserva
 el monto documentado y señala `unsupportedCurrency` al reintentar la confirmación.
 
 Los pagos que se reabrieron o recalcularon antes de `0030` no se reconstruyen. Los montos exactos ya
 tenían su transferencia. Si alguno se revirtió antes, su dinero aparece sin aplicar y sin motivo.
 Si después marcaste el gasto como pagado, ambos registros pueden corresponder a la misma
 transferencia. Revisa el comprobante y el historial antes de aplicar ese dinero a otra deuda.
-Si el historial indica que se reabrió una parte o se reemplazó un comprobante, Depto pide revisar
+Si el historial indica que se reabrió una parte o se reemplazó un comprobante, Cuentala pide revisar
 el pago actual antes de aceptar cambios, incluso si la parte sigue teniendo el mismo identificador.
 
 Reconstruir una transferencia no agrega eventos al historial del gasto, porque no es algo que ocurrió
@@ -308,7 +308,7 @@ y no acepta tokens. El contrato está en
   Si hay un pago acordado pendiente, debe aclarar si lo envió antes de registrar otro pago
   a cualquiera de los dos destinatarios.
 - Si hay una deuda pendiente en otra moneda entre las dos personas, en cualquier dirección,
-  Depto rechaza la revisión, el registro y la aplicación de dinero con `422 UNSUPPORTED_CURRENCY`,
+  Cuentala rechaza la revisión, el registro y la aplicación de dinero con `422 UNSUPPORTED_CURRENCY`,
   aunque se hayan elegido solo gastos en CLP. Los reintentos de operaciones ya confirmadas siguen
   devolviendo el resultado original.
 - Una transferencia vinculada a un gasto en otra moneda queda disponible solo para consulta.
@@ -350,7 +350,7 @@ y no acepta tokens. El contrato está en
   reutiliza una transferencia si la parte se reabrió, debe el mismo monto y nadie lo editó desde
   entonces. **Registrar pago total** nunca reutiliza dinero: siempre crea otra transferencia.
 - Envía siempre lo que la persona revisó: el `id` de la parte y cuánto debía, o cero si ya estaba
-  pagada. Así Depto rechaza un cambio pedido sobre otra versión, también al reabrir o cambiar un
+  pagada. Así Cuentala rechaza un cambio pedido sobre otra versión, también al reabrir o cambiar un
   comprobante.
 
 ## Para un estado de cuenta

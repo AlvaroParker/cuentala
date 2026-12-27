@@ -1,11 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Paperclip } from "lucide-react";
+import { ExternalLink, Paperclip, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AttachmentInput } from "@/components/ui/attachment-input";
 import { Button } from "@/components/ui/button";
+import { HeroAmount } from "@/components/ui/panel";
+import { MoneyInput } from "@/components/ui/money-input";
+import { MonthStepper } from "@/components/ui/month-stepper";
+import { BRAND } from "@/lib/const/brand";
+import { parseClpAmount } from "@/lib/util/clp-input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { monthLabel, shortDate } from "./bill-display";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api/client";
@@ -31,7 +38,9 @@ function Candidates({
 	bill,
 	names,
 	link,
+	cancel,
 }: {
+	cancel: () => void;
 	bill: MonthlyBill;
 	names: ReadonlyMap<string, string>;
 	link: (id: string, version: number) => void;
@@ -50,6 +59,12 @@ function Candidates({
 	} | null>(null);
 	const [error, setError] = useState("");
 	const { month, page } = query;
+	const [choosing, setChoosing] = useState(false);
+	function step(delta: number) {
+		const date = new Date(month + "-01T00:00:00Z");
+		date.setUTCMonth(date.getUTCMonth() + delta);
+		move(date.toISOString().slice(0, 7), 1);
+	}
 	useEffect(() => {
 		const controller = new AbortController();
 		const params = new URLSearchParams({
@@ -86,21 +101,30 @@ function Candidates({
 		if (selected) link(selected.id, selected.version);
 	}
 	return (
-		<form onSubmit={submit} className="grid min-w-0 gap-3 pb-4">
-			<Field
-				type="month"
-				id="expenseMonth"
-				label="Mes del gasto"
-				min="1000-01"
-				max="9999-12"
-				value={month}
-				onChange={(event) => move(event.target.value, 1)}
-			/>
+		<form onSubmit={submit} className="grid min-w-0 gap-3">
 			<p className="text-ink-muted">
-				Elige el gasto que corresponde a esta cuenta. Puede ser de otro mes.
+				Elige el gasto que corresponde a {bill.label}. Puede ser de otro mes.
 			</p>
+			<MonthStepper
+				className="justify-self-start md:w-fit"
+				label={monthLabel(month)}
+				previous={month === "1000-01" ? null : () => step(-1)}
+				next={month === "9999-12" ? null : () => step(1)}
+				onChoose={() => setChoosing((v) => !v)}
+			/>
+			{choosing && (
+				<Field
+					type="month"
+					id="expenseMonth"
+					label="Mes del gasto"
+					min="1000-01"
+					max="9999-12"
+					value={month}
+					onChange={(event) => move(event.target.value, 1)}
+				/>
+			)}
 			<div aria-busy={loading} className="grid min-w-0 gap-3">
-				<p role="status" ref={status} tabIndex={-1}>
+				<p className="min-h-5 scroll-mb-36" role="status" ref={status} tabIndex={-1}>
 					{loading
 						? "Buscando gastos…"
 						: ready && !ready.expenses.length
@@ -111,6 +135,19 @@ function Candidates({
 								? "Página " + page
 								: ""}
 				</p>
+				{loading && !shown?.expenses.length && (
+					<div aria-hidden className="divide-line border-line divide-y border-y">
+						{[0, 1, 2].map((i) => (
+							<div key={i} className="flex min-h-[72px] items-center gap-3">
+								<Skeleton className="size-6 shrink-0 rounded-full" />
+								<div className="grid flex-1 gap-2">
+									<Skeleton className="h-4 w-3/5" />
+									<Skeleton className="h-3.5 w-4/5" />
+								</div>
+							</div>
+						))}
+					</div>
+				)}
 				{error && (
 					<div className="grid gap-2">
 						<p className="text-danger" role="alert">
@@ -141,16 +178,16 @@ function Candidates({
 									type="radio"
 									value={e.id}
 									name="expense"
-									className="accent-accent size-5 shrink-0"
+									className="border-control checked:border-ink size-6 shrink-0 cursor-pointer appearance-none rounded-full border checked:border-[7px] forced-colors:appearance-auto"
 									disabled={e.linked || e.currency !== "CLP"}
 									required
 								/>
 								<span className="grid min-w-0 gap-1">
-									<span className="font-semibold">
+									<span className="font-bold">
 										{e.name} · {formatMoney(e.amountMinor, e.currency)}
 									</span>
-									<span className="text-ink-muted">
-										{formatExpenseDate(e.expenseDate)} · {names.get(e.payerId) ?? e.payer}
+									<span className="text-ink-muted text-sm">
+										{formatExpenseDate(e.expenseDate)} · Pagó {names.get(e.payerId) ?? e.payer}
 									</span>
 									{e.linked ? (
 										<span>Ya vinculado</span>
@@ -195,20 +232,26 @@ function Candidates({
 						</Button>
 					</div>
 				)}
-				{ready && ready.expenses.length > 0 && (
-					<Button
-						type="submit"
-						disabled={ready.expenses.every((e) => e.linked || e.currency !== "CLP")}
-					>
-						Vincular gasto
+				<div className="bg-surface sticky bottom-0 flex flex-col gap-3 pt-3 md:flex-row-reverse">
+					{ready && ready.expenses.length > 0 && (
+						<Button
+							type="submit"
+							disabled={ready.expenses.every((e) => e.linked || e.currency !== "CLP")}
+						>
+							Vincular gasto
+						</Button>
+					)}
+					<Button variant="secondary" onClick={cancel}>
+						Cancelar
 					</Button>
-				)}
+				</div>
 			</div>
 		</form>
 	);
 }
 
 export function BillDetail({
+	initial,
 	applied,
 	opened,
 	latest,
@@ -218,6 +261,7 @@ export function BillDetail({
 	close,
 	saved,
 }: {
+	initial?: "invoice" | "pay";
 	applied?: AppliedNotice;
 	/** The bill as the person opened it. Every write names this revision. */
 	opened: MonthlyBill;
@@ -237,19 +281,31 @@ export function BillDetail({
 	const changed = bill !== latest;
 	const [generation, setGeneration] = useState(0);
 	const [file, setFile] = useState<File | null>(null);
-	const [matching, setMatching] = useState(false);
+	const [mode, setMode] = useState<"detail" | "invoice" | "pay" | "match">(initial ?? "detail");
+	const [amount, setAmount] = useState(bill.actualAmountMinor);
+	const [raw, setRaw] = useState<string>();
+	const [amountError, setAmountError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const headingRef = useRef<HTMLHeadingElement>(null);
+
 	const footerRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		if (generation) headingRef.current?.focus();
+		if (generation) {
+			const title = footerRef.current?.closest("dialog")?.querySelector("h2");
+			if (title) {
+				title.tabIndex = -1;
+				title.focus();
+			}
+		}
 	}, [generation]);
 	function reload() {
 		if (!latest) return close();
 		setPinned(latest);
 		setFile(null);
-		setMatching(false);
+		setMode("detail");
+		setAmount(latest.actualAmountMinor);
+		setRaw(undefined);
+		setAmountError("");
 		setError("");
 		setGeneration((n) => n + 1);
 	}
@@ -302,11 +358,16 @@ export function BillDetail({
 	function receive(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
+		if (raw || amount === null || parseClpAmount(String(data.get("amount"))) !== amount) {
+			setAmountError("Ingresa un monto en pesos enteros desde $0.");
+			document.getElementById("actual")?.focus();
+			return;
+		}
 		change(
 			{
 				...ref,
 				action: "invoice",
-				actualAmountMinor: Number(data.get("amount")),
+				actualAmountMinor: amount,
 				dueDate: String(data.get("dueDate")) || null,
 			},
 			"Boleta guardada.",
@@ -339,137 +400,218 @@ export function BillDetail({
 			"Archivo guardado.",
 		);
 	}
+	function switchMode(next: typeof mode) {
+		setError("");
+		setMode(next);
+		setGeneration((n) => n + 1);
+	}
+	const total = actualAmountMinor ?? expectedAmountMinor;
+	const title =
+		mode === "match"
+			? "Vincular un gasto"
+			: mode === "invoice"
+				? actualAmountMinor === null
+					? "Agregar boleta"
+					: "Corregir boleta"
+				: bill.label;
+	const showPayment = mode === "detail" || mode === "pay";
 	return (
 		<Dialog
-			title="Detalle de la cuenta"
+			title={title}
+			size={mode === "detail" ? "wide" : mode === "invoice" ? "default" : "lg"}
 			open
+			scrollableReview
 			onClose={() => {
 				if (!busy) close();
 			}}
+			actions={
+				mode === "invoice" ? (
+					<Button
+						type="submit"
+						form="receive-bill"
+						loading={busy}
+						loadingLabel="Guardando…"
+						className="w-full"
+					>
+						Guardar boleta
+					</Button>
+				) : undefined
+			}
 		>
 			<fieldset
-				className="divide-line grid min-w-0 divide-y text-sm leading-6 [overflow-wrap:anywhere]"
+				className="grid min-w-0 gap-[18px] text-[.9375rem] leading-[1.4] [overflow-wrap:anywhere]"
 				disabled={busy}
 				key={generation}
 			>
-				<div className="pb-4">
-					<h3 className="text-xl font-semibold" ref={headingRef} tabIndex={-1}>
-						{bill.label}
-					</h3>
-					{bill.providerName && <p>{bill.providerName}</p>}
-					{bill.customerReference && <p>N.º de cliente · {bill.customerReference}</p>}
-					{bill.responsibleId && (
-						<p>Responsable · {names.get(bill.responsibleId) ?? "Integrante (ya salió)"}</p>
-					)}
-					{bill.paymentUrl && (
-						<a
-							className={textLink}
-							href={bill.paymentUrl}
-							rel="noopener noreferrer"
-							target="_blank"
-						>
-							Ir al sitio de pago <ExternalLink size={15} aria-hidden />
-						</a>
-					)}
-				</div>
-				<section className="pt-4">
-					<h3 className="font-semibold">
-						{actualAmountMinor === null
-							? "Boleta por recibir"
-							: "Boleta recibida · " + formatMoney(actualAmountMinor)}
-					</h3>
-					{expectedAmountMinor !== null && (
-						<p className="text-ink-muted">Estimado · {formatMoney(expectedAmountMinor)}</p>
-					)}
-					{!changed && applied && (
+				{mode === "invoice" && (
+					<form id="receive-bill" onSubmit={receive} className="grid min-w-0 gap-4">
 						<p className="text-ink-muted">
-							Último aviso usado · {formatMoney(applied.amountMinor)} de{" "}
-							<bdi>{applied.clientName}</bdi> (conexión de{" "}
-							<bdi>{names.get(applied.submitterId) ?? applied.submitter}</bdi>). Lo revisó{" "}
-							<bdi>{names.get(applied.reviewerId) ?? applied.reviewer}</bdi> el{" "}
-							{formatExpenseDate(santiagoDate(new Date(applied.reviewedAt)))}.
+							{actualAmountMinor === null
+								? "Llegó la boleta de " +
+									bill.label +
+									". Escribe el monto final" +
+									(expectedAmountMinor !== null ? " y reemplaza la estimación." : ".")
+								: "Corrige el monto o el vencimiento de " + bill.label + "."}
 						</p>
-					)}
-					<p>
-						{bill.dueDate ? "Vencimiento · " + formatExpenseDate(bill.dueDate) : "Sin vencimiento"}
-					</p>
-					{invoice && (
-						<a href={fileUrl} target="_blank" rel="noopener" className={textLink}>
-							<Paperclip className="shrink-0" size={16} aria-hidden />
-							<span className="min-w-0">{invoice.filename}</span>
-						</a>
-					)}
-					<details>
-						<summary className={disclosure}>
-							{actualAmountMinor === null ? "Registrar boleta" : "Corregir boleta"}
-						</summary>
-						<form className="grid min-w-0 gap-4 pb-4" onSubmit={receive}>
-							<Field
-								type="number"
-								id="actual"
-								name="amount"
-								label="Monto de la boleta en CLP"
-								inputMode="numeric"
-								min={0}
-								max={Number.MAX_SAFE_INTEGER}
-								defaultValue={actualAmountMinor ?? ""}
-								required
-							/>
-							<Field
-								type="date"
-								id="dueDate"
-								name="dueDate"
-								label="Fecha de vencimiento"
-								defaultValue={bill.dueDate ?? ""}
-								min="1000-01-01"
-								max="9999-12-31"
-							/>
-							<Button type="submit">Guardar boleta</Button>
-						</form>
-					</details>
-					{actualAmountMinor !== null && (
-						<details>
-							<summary className={disclosure}>
-								{invoice ? "Cambiar o quitar archivo" : "Adjuntar archivo"}
-							</summary>
-							<div className="grid min-w-0 gap-3 pb-4">
-								<AttachmentInput
-									accept={RECEIPT_CONTENT_TYPES}
-									disabled={busy}
-									file={file}
-									hint="JPG, PNG, WebP o PDF de hasta 10 MB."
-									label="Archivo de la boleta"
-									onChange={setFile}
-									onClear={() => setFile(null)}
-								/>
-								<Button onClick={attach} disabled={!file}>
-									{invoice ? "Reemplazar archivo" : "Guardar archivo"}
-								</Button>
-								{invoice && (
-									<Button
-										variant="secondary"
-										onClick={() => save(fileUrl, { method: "DELETE" }, "Archivo eliminado.")}
-									>
-										Quitar archivo
-									</Button>
-								)}
-							</div>
-						</details>
-					)}
-				</section>
-				<section className="pt-4">
-					<h3 className="font-semibold">
-						{paidOn ? "Proveedor pagado · " + formatExpenseDate(paidOn) : "Por pagar al proveedor"}
-					</h3>
-					<details>
-						<summary className={disclosure}>
-							{paidOn ? "Corregir pago" : "Marcar pago al proveedor"}
-						</summary>
-						<form className="grid min-w-0 gap-4 pb-4" onSubmit={payment}>
-							<p className="text-ink-muted">
-								Registra un pago que ya hiciste fuera de Depto. Esto no mueve dinero ni salda
-								reembolsos.
+						<MoneyInput
+							id="actual"
+							name="amount"
+							variant="large"
+							label="Monto de la boleta en CLP"
+							value={amount}
+							unreadable={raw}
+							error={amountError}
+							onValueChange={(v, text) => {
+								setAmount(v);
+								setRaw(text);
+								setAmountError("");
+							}}
+							required
+						/>
+						<Field
+							type="date"
+							id="dueDate"
+							name="dueDate"
+							label="Fecha de vencimiento"
+							defaultValue={bill.dueDate ?? ""}
+							min="1000-01-01"
+							max="9999-12-31"
+						/>
+					</form>
+				)}
+				{mode === "match" && (
+					<Candidates
+						bill={bill}
+						names={names}
+						cancel={() => switchMode("detail")}
+						link={(expenseId, version) =>
+							change({ ...ref, action: "link", expenseId, version }, "Gasto vinculado.")
+						}
+					/>
+				)}
+				{showPayment && (
+					<div>
+						<p className="text-ink-muted first-letter:uppercase">
+							{monthLabel(month)}
+							{bill.providerName && (
+								<>
+									{" "}
+									· <span>{bill.providerName}</span>
+								</>
+							)}
+							{bill.customerReference && <> · N.º de cliente {bill.customerReference}</>}
+						</p>
+						{total !== null && (
+							<HeroAmount className="mt-3.5 mb-1 text-[2.625rem] md:text-[2.625rem]">
+								{formatMoney(total)}
+							</HeroAmount>
+						)}
+						<p className="text-pending font-semibold">
+							{actualAmountMinor === null
+								? expectedAmountMinor === null
+									? "Boleta por recibir"
+									: "Estimado"
+								: "Boleta recibida"}
+							{bill.dueDate
+								? (bill.dueDate < today ? ", venció el " : ", vence el ") +
+									shortDate(bill.dueDate, today)
+								: ", sin vencimiento"}
+							.{" "}
+							{bill.responsibleId &&
+								(bill.responsibleId === viewerId
+									? "Te toca a ti."
+									: "Le toca a " +
+										(names.get(bill.responsibleId) ?? "un integrante que salió") +
+										".")}
+						</p>
+					</div>
+				)}
+				{mode === "detail" && (
+					<section className="border-line border-t pt-[18px]">
+						<h3 className="font-display text-2xl">Boleta</h3>
+						{expectedAmountMinor !== null && actualAmountMinor !== null && (
+							<p className="text-ink-muted text-sm">
+								Estimado · {formatMoney(expectedAmountMinor)}
 							</p>
+						)}
+						{!changed && applied && (
+							<p className="text-ink-muted">
+								Último aviso usado · {formatMoney(applied.amountMinor)} de{" "}
+								<bdi>{applied.clientName}</bdi> (conexión de{" "}
+								<bdi>{names.get(applied.submitterId) ?? applied.submitter}</bdi>). Lo revisó{" "}
+								<bdi>{names.get(applied.reviewerId) ?? applied.reviewer}</bdi> el{" "}
+								{formatExpenseDate(santiagoDate(new Date(applied.reviewedAt)))}.
+							</p>
+						)}
+
+						<div className="mt-2.5 flex flex-wrap items-start gap-x-3 gap-y-1">
+							<Button size="sm" variant="secondary" onClick={() => switchMode("invoice")}>
+								<Pencil size={17} aria-hidden />
+								{actualAmountMinor === null ? "Agregar boleta" : "Corregir boleta"}
+							</Button>
+							{invoice && (
+								<a href={fileUrl} target="_blank" rel="noopener" className={textLink}>
+									<Paperclip className="shrink-0" size={16} aria-hidden />
+									<span>{invoice.filename}</span>
+								</a>
+							)}
+							{bill.paymentUrl && (
+								<a
+									className={textLink}
+									href={bill.paymentUrl}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									<ExternalLink size={16} aria-hidden />
+									Ir al sitio de pago
+								</a>
+							)}
+							{actualAmountMinor !== null && (
+								<details>
+									<summary className={disclosure}>
+										{invoice ? "Cambiar o quitar archivo" : "Adjuntar archivo"}
+									</summary>
+									<div className="grid min-w-0 gap-3 pb-4">
+										<AttachmentInput
+											accept={RECEIPT_CONTENT_TYPES}
+											disabled={busy}
+											file={file}
+											hint="JPG, PNG, WebP o PDF de hasta 10 MB."
+											label="Archivo de la boleta"
+											onChange={setFile}
+											onClear={() => setFile(null)}
+										/>
+										<Button onClick={attach} disabled={!file}>
+											{invoice ? "Reemplazar archivo" : "Guardar archivo"}
+										</Button>
+										{invoice && (
+											<Button
+												variant="secondary"
+												onClick={() => save(fileUrl, { method: "DELETE" }, "Archivo eliminado.")}
+											>
+												Quitar archivo
+											</Button>
+										)}
+									</div>
+								</details>
+							)}
+						</div>
+					</section>
+				)}
+				{showPayment && (
+					<section className="border-line border-t pt-[18px]">
+						<div className="flex flex-wrap items-start justify-between gap-2">
+							<h3 className="font-display text-2xl">Pago al proveedor</h3>
+							<span
+								className={paidOn ? "text-positive font-semibold" : "text-pending font-semibold"}
+							>
+								{paidOn ? "Pagado el " + shortDate(paidOn, today) : "Por pagar"}
+							</span>
+						</div>
+						<p className="text-ink-muted mb-2.5 text-sm">
+							Anota cuándo la pagaron. {BRAND.name} no mueve plata ni salda reembolsos con esto.
+						</p>
+						<form className="grid min-w-0 gap-3 min-[380px]:grid-cols-2" onSubmit={payment}>
 							<Field
 								type="date"
 								label="Fecha de pago"
@@ -480,7 +622,7 @@ export function BillDetail({
 								max={today}
 								required
 							/>
-							<Button type="submit">Guardar pago</Button>
+							<Button type="submit">{paidOn ? "Corregir pago" : "Marcar como pagada"}</Button>
 							{paidOn && (
 								<Button
 									variant="secondary"
@@ -495,114 +637,110 @@ export function BillDetail({
 								</Button>
 							)}
 						</form>
-					</details>
-				</section>
-				<section className="pt-4">
-					<h3 className="font-semibold">
-						{expense
-							? "Gasto vinculado"
-							: bill.deletedExpenseId
-								? "El gasto vinculado se eliminó"
-								: bill.draft
-									? "Gasto en preparación"
-									: bill.charge
-										? "Por acordar en una salida"
-										: "Sin gasto vinculado"}
-					</h3>
-					{expense ? (
-						<div>
-							<Link className={textLink} href={"/expenses/" + expense.id}>
-								{expense.name} · {formatMoney(expense.amountMinor, expense.currency)}
-							</Link>
-							<p>
-								{formatExpenseDate(expense.expenseDate)} · Pagó{" "}
-								{names.get(expense.payerId) ?? expense.payer}
-							</p>
-							{expense.changed && (
-								<p className="text-pending-strong">
-									El gasto cambió desde que lo vinculaste. Revisa si todavía corresponde.
-								</p>
-							)}
-							{actualAmountMinor !== null && expense.amountMinor !== actualAmountMinor && (
-								<p className="text-pending-strong">El monto difiere de la boleta.</p>
-							)}
-							<p className="mt-2">
-								Reembolsado con transferencias ·{" "}
-								{formatMoney(expense.reimbursedMinor - expense.settledMinor, expense.currency)}
-							</p>
-							{expense.settledMinor > 0 && (
+					</section>
+				)}
+				{mode === "detail" && (
+					<section className="border-line border-t pt-[18px]">
+						<h3 className="font-display text-2xl">Gasto de la casa</h3>
+						<p className="text-ink-muted text-sm">
+							{expense
+								? "Gasto vinculado"
+								: bill.deletedExpenseId
+									? "El gasto vinculado se eliminó"
+									: bill.draft
+										? "Gasto en preparación"
+										: bill.charge
+											? "Por acordar en una salida"
+											: "Sin gasto vinculado"}
+						</p>
+						{expense ? (
+							<div>
+								<Link className={textLink} href={"/expenses/" + expense.id}>
+									{expense.name} · {formatMoney(expense.amountMinor, expense.currency)}
+								</Link>
 								<p>
-									Descontado por acuerdos · {formatMoney(expense.settledMinor, expense.currency)}
+									{formatExpenseDate(expense.expenseDate)} · Pagó{" "}
+									{names.get(expense.payerId) ?? expense.payer}
 								</p>
-							)}
-							<p>Por reembolsar · {formatMoney(expense.remainingMinor, expense.currency)}</p>
-							{expense.changed && (
+								{expense.changed && (
+									<p className="text-pending-strong">
+										El gasto cambió desde que lo vinculaste. Revisa si todavía corresponde.
+									</p>
+								)}
+								{actualAmountMinor !== null && expense.amountMinor !== actualAmountMinor && (
+									<p className="text-pending-strong">El monto difiere de la boleta.</p>
+								)}
+								<p className="mt-2">
+									Reembolsado con transferencias ·{" "}
+									{formatMoney(expense.reimbursedMinor - expense.settledMinor, expense.currency)}
+								</p>
+								{expense.settledMinor > 0 && (
+									<p>
+										Descontado por acuerdos · {formatMoney(expense.settledMinor, expense.currency)}
+									</p>
+								)}
+								<p>Por reembolsar · {formatMoney(expense.remainingMinor, expense.currency)}</p>
+								{expense.changed && (
+									<Button
+										variant="secondary"
+										className="mt-2"
+										onClick={() =>
+											change(
+												{ ...ref, action: "link", expenseId: expense.id, version: expense.version },
+												"Vínculo confirmado.",
+											)
+										}
+									>
+										Confirmar vínculo
+									</Button>
+								)}
+							</div>
+						) : bill.deletedExpenseId ? (
+							<p className="text-ink-muted">
+								Puedes restaurarlo desde los gastos eliminados, o desvincularlo para usar otro.
+							</p>
+						) : bill.draft ? (
+							<BillDraftDetail
+								bill={bill}
+								names={names}
+								release={() => change({ ...ref, action: "unlink" }, "Borrador separado.")}
+								viewerId={viewerId}
+							/>
+						) : bill.charge ? (
+							<BillChargeDetail bill={bill} names={names} />
+						) : (
+							<BillProposalDetail
+								bill={bill}
+								names={names}
+								prepare={prepare}
+								search={() => switchMode("match")}
+							/>
+						)}
+						{bill.draft || bill.charge ? null : expense || bill.deletedExpenseId ? (
+							<details>
+								<summary tabIndex={0} className={disclosure}>
+									Desvincular gasto
+								</summary>
+								<p className="mb-3">
+									Solo se quitará el vínculo. El gasto, sus reembolsos y el pago al proveedor se
+									mantienen.
+								</p>
 								<Button
 									variant="secondary"
-									className="mt-2"
-									onClick={() =>
-										change(
-											{ ...ref, action: "link", expenseId: expense.id, version: expense.version },
-											"Vínculo confirmado.",
-										)
-									}
+									onClick={() => change({ ...ref, action: "unlink" }, "Gasto desvinculado.")}
 								>
-									Confirmar vínculo
+									Confirmar desvinculación
 								</Button>
-							)}
-						</div>
-					) : bill.deletedExpenseId ? (
-						<p className="text-ink-muted">
-							Puedes restaurarlo desde los gastos eliminados, o desvincularlo para usar otro.
-						</p>
-					) : bill.draft ? (
-						<BillDraftDetail
-							bill={bill}
-							names={names}
-							release={() => change({ ...ref, action: "unlink" }, "Borrador separado.")}
-							viewerId={viewerId}
-						/>
-					) : bill.charge ? (
-						<BillChargeDetail bill={bill} names={names} />
-					) : (
-						<BillProposalDetail bill={bill} names={names} prepare={prepare} />
-					)}
-					{bill.draft || bill.charge ? null : expense || bill.deletedExpenseId ? (
-						<details>
-							<summary tabIndex={0} className={disclosure}>
-								Desvincular gasto
-							</summary>
-							<p className="mb-3">
-								Solo se quitará el vínculo. El gasto, sus reembolsos y el pago al proveedor se
-								mantienen.
-							</p>
-							<Button
-								variant="secondary"
-								onClick={() => change({ ...ref, action: "unlink" }, "Gasto desvinculado.")}
-							>
-								Confirmar desvinculación
-							</Button>
-						</details>
-					) : (
-						<details onToggle={(event) => setMatching(event.currentTarget.open)}>
-							<summary className={disclosure}>Buscar gasto ya registrado</summary>
-							{matching && (
-								<Candidates
-									bill={bill}
-									names={names}
-									link={(expenseId, version) =>
-										change({ ...ref, action: "link", expenseId, version }, "Gasto vinculado.")
-									}
-								/>
-							)}
-						</details>
-					)}
-				</section>
+							</details>
+						) : null}
+					</section>
+				)}
 			</fieldset>
 			<div
 				ref={footerRef}
 				className={
-					"bg-paper sticky bottom-0 grid gap-2 text-sm" + (busy || error || changed ? " py-3" : "")
+					"bg-surface sticky bottom-0 grid gap-2 text-sm" +
+					(busy || error || changed ? " py-3" : "")
 				}
 			>
 				<p role="status" className={changed && !busy ? "text-pending-strong" : undefined}>

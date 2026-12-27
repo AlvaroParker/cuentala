@@ -3,22 +3,19 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import {
-	disclosure,
-	ErrorMessage,
-	heading,
-	linkStyle,
-	type Names,
-	panel,
-} from "@/components/departures/parts";
+import { disclosure, ErrorMessage, linkStyle, type Names } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
 import { Badge } from "@/components/ui/badge";
+import { RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { answerUndo, requestUndo } from "@/lib/api/departures";
 import type { AccountAgreement } from "@/lib/types/departure";
-import { formatExpenseDate as date, formatMoney } from "@/lib/util/format";
+import { shortDate } from "@/components/payments/short-date";
+import { formatMoney } from "@/lib/util/format";
 import { santiagoDay } from "@/lib/util/monthly-statement";
+import { withoutDepartureNote } from "@/lib/util/participant-names";
 import { joinNames } from "@/lib/util/departure";
 
 function agreementNames(people: AccountAgreement["people"], viewer: string) {
@@ -81,25 +78,23 @@ export function Agreements({ agreements, left, names, participantId }: Agreement
 			/>
 		));
 	return (
-		<section aria-labelledby="agreements-title" className="mt-10">
-			<h2 className={heading} id="agreements-title">
-				Acuerdos entre varias personas
-			</h2>
+		<section aria-labelledby="agreements-title" className="min-w-0">
+			<SectionHeading id="agreements-title">Acuerdos entre varias personas</SectionHeading>
 			<p className="text-ink-muted mt-1 max-w-prose">
 				Con un acuerdo pueden compensar deudas o cambiar a quién le pagan. Aquí ves qué se descontó
 				y qué falta por resolver.
 			</p>
-			{open.length ? <ul className={`${panel} divide-line mt-4 divide-y`}>{list(open)}</ul> : null}
+			{open.length ? <RowList className="mt-3">{list(open)}</RowList> : null}
 			{applied.length ? (
 				<details className="mt-2">
 					<summary className={disclosure}>Acuerdos aplicados ({applied.length})</summary>
-					<ul className={`${panel} divide-line divide-y`}>{list(applied)}</ul>
+					<RowList>{list(applied)}</RowList>
 				</details>
 			) : null}
 			{closed.length ? (
 				<details className="mt-2">
 					<summary className={disclosure}>Acuerdos sin efecto ({closed.length})</summary>
-					<ul className={`${panel} divide-line divide-y`}>{list(closed)}</ul>
+					<RowList>{list(closed)}</RowList>
 				</details>
 			) : null}
 		</section>
@@ -114,14 +109,16 @@ function Agreement({
 }: Omit<AgreementsProps, "agreements"> & { agreement: AccountAgreement }) {
 	const { currency, lines, otherDebts, payment, people, status, undo } = agreement;
 	const writer = agreementNames(people, names.viewerId);
-	const title = payment
-		? writer.isReader(payment.payerId)
-			? `Tu pago directo de ${formatMoney(payment.amountMinor)} a ${writer.name(payment.recipientId)}`
-			: `Pago de ${writer.name(payment.payerId)} a ${writer.name(payment.recipientId)} por ${formatMoney(payment.amountMinor)}`
-		: `Acuerdo con ${joinNames(people.filter(({ id }) => id !== names.viewerId).map(({ name }) => name))}`;
+	const titleFor = (display: (id: string) => string) =>
+		payment
+			? writer.isReader(payment.payerId)
+				? `Tu pago directo de ${formatMoney(payment.amountMinor)} a ${display(payment.recipientId)}`
+				: `Pago de ${display(payment.payerId)} a ${display(payment.recipientId)} por ${formatMoney(payment.amountMinor)}`
+			: `Acuerdo con ${joinNames(people.filter(({ id }) => id !== names.viewerId).map(({ id }) => display(id)))}`;
+	const title = titleFor((id) => withoutDepartureNote(writer.name(id)));
 	const foreign = currency !== "CLP";
 	return (
-		<li aria-label={title} className="py-4">
+		<li aria-label={titleFor(writer.name)} className="py-4">
 			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
 				<h3 className="min-w-0 flex-1 basis-40 text-base font-semibold [overflow-wrap:anywhere]">
 					{foreign ? "Acuerdo con gastos en otra moneda" : title}
@@ -130,9 +127,9 @@ function Agreement({
 			</div>
 			<p className="text-ink-muted">
 				{agreement.reversedAt
-					? `Se deshizo el ${date(santiagoDay(agreement.reversedAt))}. Las deudas originales volvieron.`
+					? `Se deshizo el ${shortDate(santiagoDay(agreement.reversedAt))}. Las deudas originales volvieron.`
 					: agreement.appliedAt
-						? `Descontado el ${date(santiagoDay(agreement.appliedAt))}${payment?.paidOn ? `, con la transferencia del ${date(payment.paidOn)}` : ""}.`
+						? `Descontado el ${shortDate(santiagoDay(agreement.appliedAt))}${payment?.paidOn ? `, con la transferencia del ${shortDate(payment.paidOn)}` : ""}.`
 						: status.startsWith("awaiting")
 							? "Nada cambia todavía. Si alguien deja la casa antes de que se aplique, queda sin efecto."
 							: "No descontó nada. Las deudas siguen como estaban."}
@@ -154,7 +151,10 @@ function Agreement({
 				<>
 					<ul className="mt-2 max-w-xl">
 						{lines.map((line) => (
-							<li className="flex items-baseline justify-between gap-4 py-1" key={line.shareId}>
+							<li
+								className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1"
+								key={line.shareId}
+							>
 								<span className="min-w-0 [overflow-wrap:anywhere]">
 									{line.expenseName}
 									<span className="text-ink-muted block">

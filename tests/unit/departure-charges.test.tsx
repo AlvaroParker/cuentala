@@ -309,7 +309,7 @@ describe("bills and adjustments of a departure", () => {
 		const closed = everyone.map((person) => ({ ...person, canAgree: person.id !== "camila" }));
 		render(page([proposal], closed));
 		await user.click(button("Corregir"));
-		expect(screen.getByText(/Camila ya no puede responder en Depto/)).toBeInTheDocument();
+		expect(screen.getByText(/Camila ya no puede responder en Cuentala/)).toBeInTheDocument();
 		await user.click(button("Enviar propuesta"));
 		expect(field("¿Quién la pagó?")).toHaveFocus();
 		expect(fetcher).not.toHaveBeenCalled();

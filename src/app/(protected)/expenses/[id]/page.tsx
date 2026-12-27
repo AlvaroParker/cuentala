@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
-import { History, Pencil, Paperclip } from "lucide-react";
-import Link from "next/link";
+import { History, Pencil, ReceiptText } from "lucide-react";
+import { HouseholdMain } from "@/components/layout/household-tab-sync";
+import { Page, SectionHeading } from "@/components/layout/page";
+import { IconDisc } from "@/components/ui/list-row";
+import { ButtonLink } from "@/components/ui/button";
+import { SplitBar } from "@/components/ui/split-bar";
+import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
+import { ExpenseHeading, splitParts } from "@/components/expenses/expense-summary";
+import { ExpenseNotice } from "@/components/expenses/expense-notice";
+import { DEFAULT_CURRENCY } from "@/lib/const/currencies";
+import { expenseFacts } from "@/lib/util/expense-review";
 import { notFound } from "next/navigation";
 import { getPageContext, requireHouseholdPage } from "@/lib/auth/page";
 import { ReimbursementList } from "@/components/expenses/reimbursement-list";
-import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import { ItemizedReceipt } from "@/components/expenses/itemized-receipt";
 import { ReceiptField } from "@/components/expenses/receipt-field";
 import { ReceiptViewer } from "@/components/expenses/receipt-viewer";
@@ -14,11 +22,15 @@ import { getDatabase } from "@/lib/db/bindings";
 import { readParticipantNames } from "@/lib/db/participants";
 import { findAppliedTransferProofs } from "@/lib/db/reimbursements";
 import { findUnappliedMoney } from "@/lib/db/transfer-history";
-import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
+import { santiagoDate } from "@/lib/util/calendar";
+import { formatDateTime, formatExpenseDate } from "@/lib/util/format";
 import { buildReceiptBreakdown } from "@/lib/util/receipt-breakdown";
+
+import "../read-only.css";
 
 interface ExpenseDetailPageProps {
 	params: Promise<{ id: string }>;
+	searchParams: Promise<{ aviso?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: ExpenseDetailPageProps): Promise<Metadata> {
@@ -28,8 +40,9 @@ export async function generateMetadata({ params }: ExpenseDetailPageProps): Prom
 	return { title: result.ok && result.val ? result.val.name : "Gasto" };
 }
 
-export default async function ExpenseDetailPage({ params }: ExpenseDetailPageProps) {
-	const { actor } = await requireHouseholdPage();
+export default async function ExpenseDetailPage({ params, searchParams }: ExpenseDetailPageProps) {
+	const { actor, membership } = await requireHouseholdPage();
+	const { aviso } = await searchParams;
 	const result = await findExpenseForReview(
 		actor.householdId,
 		(await params).id,
@@ -60,101 +73,112 @@ export default async function ExpenseDetailPage({ params }: ExpenseDetailPagePro
 		expense.shares.map(({ participant }) => [participant.id, names.get(participant.id)!]),
 	);
 	const payerName = names.get(expense.payer.id)!;
+
+	const named = {
+		...expense,
+		payer: { ...expense.payer, name: payerName },
+		shares: expense.shares.map((share) => ({
+			...share,
+			participant: { ...share.participant, name: participantNames[share.participant.id] },
+		})),
+	};
+	const heading = (
+		<>
+			<ExpenseHeading expense={named} viewer={actor.participantId} />
+			{expense.description && <p className="text-ink-muted mb-4">{expense.description}</p>}
+		</>
+	);
+	const source = [expense.merchantName, expense.folio ? `N.º ${expense.folio}` : null]
+		.filter(Boolean)
+		.join(" · ");
+	const creator = roster.actors.get(expense.createdByUserId);
 	return (
-		<main className="mx-auto max-w-5xl min-w-0 px-4 py-7 sm:px-7 sm:py-10">
-			<div className="flex items-center justify-between gap-4">
-				<Link
-					className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center text-sm"
-					href="/expenses"
-				>
-					← Todos los gastos
-				</Link>
-				<div className="flex shrink-0 gap-1 sm:gap-2">
-					<Link
-						className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold"
-						href={`/expenses/${expense.id}/history`}
-					>
-						<History aria-hidden className="hidden sm:block" size={16} /> Historial
-					</Link>
-					<Link
-						className="border-line-strong bg-paper inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold"
-						href={`/expenses/${expense.id}/edit`}
-					>
-						<Pencil aria-hidden size={16} /> Editar
-					</Link>
-				</div>
-			</div>
-			<header className="mt-8 grid min-w-0 gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-				<div className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-4 max-[299px]:grid-cols-1">
-					<span className="bg-accent/10 text-accent-strong mt-1 grid size-12 place-items-center rounded-2xl">
-						<ExpenseKindIcon aria-hidden iconKey={expense.kind.iconKey} size={22} />
-					</span>
-					<div className="min-w-0">
-						<p className="text-accent-strong text-xs font-bold tracking-[0.18em] [overflow-wrap:anywhere] uppercase">
-							{expense.kind.name} · {formatExpenseDate(expense.expenseDate)}
-						</p>
-						<h1 className="font-display mt-2 text-3xl font-semibold tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-5xl">
-							{expense.name}
-						</h1>
-						<p className="text-ink-muted mt-3 [overflow-wrap:anywhere]">
-							Pagó <strong className="text-ink">{payerName}</strong>
-							{expense.description ? ` · ${expense.description}` : ""}
-						</p>
-						{!breakdown && expense.merchantName ? (
-							<p className="text-ink-muted mt-1 [overflow-wrap:anywhere]">
-								Comercio: {expense.merchantName}
-							</p>
-						) : null}
+		<HouseholdMain
+			className="expense-reader"
+			accountId={actor.userId}
+			householdId={actor.householdId}
+		>
+			<Page title={null} back={{ href: "/expenses", label: "Volver" }}>
+				{(aviso === "anotado" || aviso === "corregido") && <ExpenseNotice kind={aviso} />}
+				{breakdown && (
+					<div className="mb-9">
+						{heading}
+						<SplitBar currency={expense.currency} parts={splitParts(named.shares)} />
+						<ItemizedReceipt
+							breakdown={breakdown}
+							currency={expense.currency}
+							source={source || null}
+						/>
 					</div>
-				</div>
-				<strong className="font-display max-w-full text-[clamp(1.75rem,8vw,2.25rem)] leading-none [overflow-wrap:anywhere]">
-					{formatMoney(expense.amountMinor, expense.currency)}
-				</strong>
-			</header>
-
-			<ReimbursementList
-				amountMinor={expense.amountMinor}
-				currency={expense.currency}
-				currentUser={{ participantId: actor.participantId }}
-				expenseId={expense.id}
-				initialShares={expense.shares}
-				itemized={breakdown !== null}
-				participantNames={participantNames}
-				payeeBankTransferDetails={bankTransferDetails.val}
-				payeeName={payerName}
-				previousProofs={expense.previousPaymentProofs ?? []}
-				splitMode={expense.splitMode}
-				transferProofs={transferProofs.val}
-				unapplied={unapplied.val[expense.payer.id]}
-			/>
-
-			{breakdown ? (
-				<ItemizedReceipt
-					breakdown={breakdown}
+				)}
+				<ReimbursementList
+					amountMinor={expense.amountMinor}
 					currency={expense.currency}
-					source={
-						[expense.merchantName, expense.folio ? `N.º ${expense.folio}` : null]
-							.filter(Boolean)
-							.join(" · ") || null
+					currentUser={{ participantId: actor.participantId }}
+					expenseId={expense.id}
+					initialShares={expense.shares}
+					itemized={breakdown !== null}
+					participantNames={participantNames}
+					payeeBankTransferDetails={bankTransferDetails.val}
+					payeeName={payerName}
+					previousProofs={expense.previousPaymentProofs ?? []}
+					splitMode={expense.splitMode}
+					transferProofs={transferProofs.val}
+					unapplied={unapplied.val[expense.payer.id]}
+					heading={breakdown ? null : heading}
+					actions={
+						<>
+							<div className="flex flex-wrap gap-3">
+								<ButtonLink variant="secondary" size="sm" href={`/expenses/${expense.id}/edit`}>
+									<Pencil aria-hidden size={17} />
+									Editar
+								</ButtonLink>
+								<ButtonLink variant="secondary" size="sm" href={`/expenses/${expense.id}/history`}>
+									<History aria-hidden size={17} />
+									Historial
+								</ButtonLink>
+								{expense.currency === DEFAULT_CURRENCY && (
+									<DeleteExpenseButton
+										expenseId={expense.id}
+										householdName={membership.householdName}
+										initial={{ before: expenseFacts(expense, names), version: expense.version! }}
+										key={expense.id}
+									/>
+								)}
+							</div>
+							<p className="text-ink-muted text-sm">
+								{creator ? `Lo anotó ${creator} el ` : "Creado el "}
+								<time dateTime={expense.createdAt} title={formatDateTime(expense.createdAt)}>
+									{formatExpenseDate(santiagoDate(expense.createdAt))}
+								</time>
+								.
+							</p>
+						</>
 					}
-				/>
-			) : null}
-
-			<section className="border-line mt-4 grid min-w-0 gap-3 rounded-2xl border border-dashed p-5 sm:grid-cols-[auto_1fr] sm:items-center">
-				<Paperclip aria-hidden className="text-ink-faint" size={21} />
-				<div className="min-w-0">
-					<p className="text-ink-muted mb-2 text-sm">
-						{expense.hasReceipt
-							? "Todo el hogar puede ver el comprobante de este gasto."
-							: "Este gasto todavía no tiene comprobante."}
-					</p>
-					{expense.hasReceipt && expense.receiptFilename ? (
-						<ReceiptViewer expenseId={expense.id} filename={expense.receiptFilename} />
-					) : null}
-					<ReceiptField expenseId={expense.id} receipt={expense.reviewedReceipt ?? null} />
-				</div>
-			</section>
-			<p className="text-ink-faint mt-6 text-xs">Creado {formatDateTime(expense.createdAt)}</p>
-		</main>
+				>
+					<section className="mt-8 grid min-w-0 gap-2.5">
+						<SectionHeading>Boleta</SectionHeading>
+						<div className="flex min-w-0 items-center gap-3">
+							<IconDisc icon={ReceiptText} tone="blush" />
+							<div className="min-w-0">
+								{expense.receiptFilename && <p className="font-bold">{expense.receiptFilename}</p>}
+								<p className="text-ink-muted text-sm">
+									{source && !breakdown && <span className="block">Comercio: {source}</span>}
+									{expense.hasReceipt
+										? "Todos en la casa pueden verla."
+										: "Este gasto todavía no tiene boleta."}
+								</p>
+							</div>
+						</div>
+						<div className="flex flex-wrap items-start gap-x-5">
+							{expense.hasReceipt && expense.receiptFilename && (
+								<ReceiptViewer expenseId={expense.id} filename={expense.receiptFilename} />
+							)}
+							<ReceiptField expenseId={expense.id} receipt={expense.reviewedReceipt ?? null} />
+						</div>
+					</section>
+				</ReimbursementList>
+			</Page>
+		</HouseholdMain>
 	);
 }

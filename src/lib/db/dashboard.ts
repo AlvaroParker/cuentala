@@ -33,6 +33,7 @@ interface PersonalDebtRow extends ParticipantRow {
 }
 
 export interface DashboardContext {
+	includeItemized?: boolean;
 	currentParticipantId: string;
 	database?: D1Database;
 	householdId: string;
@@ -42,6 +43,7 @@ async function getPersonalSummary(
 	householdId: string,
 	participantId: string,
 	database: D1Database,
+	includeItemized: boolean,
 ): Promise<PersonalDashboardSummary> {
 	// A payment between reads must not make the total disagree with the people listed below it.
 	const totals = database
@@ -128,7 +130,7 @@ async function getPersonalSummary(
 		database.batch([totals, breakdown]),
 		listExpenses(
 			{ page: 1, pageSize: 5 },
-			{ database, householdId, participantScopeId: participantId },
+			{ database, householdId, participantScopeId: participantId, includeItemized },
 		),
 		readParticipantNames(database, householdId),
 	]);
@@ -183,6 +185,9 @@ export async function getDashboardSummary({
 	householdId,
 	currentParticipantId,
 	database = getDatabase(),
+	includeItemized = false,
 }: DashboardContext): Promise<Result<PersonalDashboardSummary, DbError>> {
-	return safeDbCall(() => getPersonalSummary(householdId, currentParticipantId, database));
+	return safeDbCall(() =>
+		getPersonalSummary(householdId, currentParticipantId, database, includeItemized),
+	);
 }

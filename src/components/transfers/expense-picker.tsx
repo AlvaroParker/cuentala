@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import type { LabelPurchase } from "@/components/transfers/purchase-labels";
 import { MAX_SELECTED_EXPENSES } from "@/lib/const/transfers";
 import type { PayableExpense } from "@/lib/util/allocate-transfer";
 import { allocateTransfer } from "@/lib/util/allocate-transfer";
-import { cn } from "@/lib/util/cn";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { formatMoney } from "@/lib/util/format";
 
 export interface ExpenseChoice {
@@ -29,13 +30,11 @@ interface ExpensePickerProps {
 
 const MODES = [
 	{
-		description: "Empieza por la fecha más antigua.",
 		label: "Los más antiguos primero",
 		value: "oldest",
 	},
 	{
-		description: "Tú decides cuáles y en qué orden.",
-		label: "Elegir los gastos",
+		label: "Elegir gastos",
 		value: "chosen",
 	},
 ] as const;
@@ -94,75 +93,45 @@ export function ExpensePicker({
 	return (
 		<fieldset
 			aria-describedby={error ? "transfer-expenses-error" : undefined}
-			className="grid min-w-0 gap-4"
+			className="grid min-w-0 gap-3"
 			disabled={disabled}
 			id="transfer-expenses"
 			tabIndex={-1}
 		>
-			<legend className="text-ink mb-2 text-sm font-medium">¿Qué gastos paga?</legend>
-			<div className="grid gap-2 sm:grid-cols-2">
-				{MODES.map(({ description, label, value }) => (
-					<label
-						className={cn(
-							"border-line-strong has-focus-visible:outline-accent grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-2xl border px-4 py-3 transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
-							mode === value && "border-accent bg-accent/6",
-						)}
-						key={value}
-					>
-						<input
-							checked={mode === value}
-							className="accent-accent mt-0.5 size-4 outline-none"
-							name="transfer-expenses-mode"
-							onChange={() => onChange({ mode: value, order })}
-							type="radio"
-							value={value}
-						/>
-						<span>
-							<span className="block text-sm leading-5 font-semibold">{label}</span>
-							<span className="text-ink-muted block text-xs leading-5">{description}</span>
-						</span>
-					</label>
-				))}
-			</div>
-
+			<legend className="mb-2 text-[1.0625rem] font-bold">¿Qué gastos paga?</legend>
+			<SegmentedControl
+				label="Orden del pago"
+				value={mode}
+				onChange={(value) => onChange({ mode: value, order })}
+				options={MODES}
+			/>
 			{mode === "chosen" ? (
 				<>
 					<ul
 						aria-label="Gastos pendientes"
-						className="border-line divide-line max-h-96 divide-y overflow-y-auto overscroll-contain rounded-2xl border"
+						className="border-line divide-line max-h-96 divide-y overflow-y-auto overscroll-contain border-y"
 						tabIndex={0}
 					>
 						{expenses.map((expense) => {
-							const { expenseId, name, remainingMinor } = expense;
+							const { expenseId, remainingMinor } = expense;
 							const position = order.indexOf(expenseId);
 							return (
 								<li key={expenseId}>
-									<label className="hover:bg-ink/3 grid min-h-14 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
-										<input
-											checked={position >= 0}
-											className="accent-accent size-5"
-											disabled={position < 0 && order.length >= MAX_SELECTED_EXPENSES}
-											onChange={() => toggle(expenseId)}
-											type="checkbox"
-										/>
-										<span className="min-w-0">
-											<span className="block text-sm leading-5 font-medium [overflow-wrap:anywhere]">
-												{name}
-											</span>{" "}
-											<span className="text-ink-muted block text-xs leading-4">
-												{labelOf(expense).detail}
-											</span>
-										</span>{" "}
-										<span className="text-sm font-semibold tabular-nums">
-											{formatMoney(remainingMinor)}
-										</span>
-									</label>
+									<ChoiceField
+										id={`pay-${expenseId}`}
+										label={labelOf(expense).label}
+										hint={`${labelOf(expense).label === expense.name ? labelOf(expense).detail + " · " : ""}Debes ${formatMoney(remainingMinor)}`}
+										className="items-center px-1"
+										checked={position >= 0}
+										disabled={position < 0 && order.length >= MAX_SELECTED_EXPENSES}
+										onChange={() => toggle(expenseId)}
+									/>
 								</li>
 							);
 						})}
 					</ul>
 					{order.length >= MAX_SELECTED_EXPENSES ? (
-						<p className="text-ink-muted text-xs">
+						<p className="text-ink-muted text-sm">
 							Puedes elegir hasta {MAX_SELECTED_EXPENSES} gastos por transferencia.
 						</p>
 					) : null}
@@ -176,7 +145,7 @@ export function ExpensePicker({
 						<h3 className="text-sm font-medium" id="transfer-order">
 							{chosen.length > 1 ? "Orden en que se pagan" : "Gasto elegido"}
 						</h3>
-						<p className="text-ink-muted text-xs tabular-nums">Suman {formatMoney(chosenTotal)}</p>
+						<p className="text-ink-muted text-sm tabular-nums">Suman {formatMoney(chosenTotal)}</p>
 					</div>
 					<ol
 						aria-labelledby="transfer-order"
@@ -199,7 +168,7 @@ export function ExpensePicker({
 										<span className="block text-sm leading-5 font-medium [overflow-wrap:anywhere]">
 											{label}
 										</span>
-										<span className="text-ink-muted block text-xs leading-4 tabular-nums">
+										<span className="text-ink-muted block text-sm leading-4 tabular-nums">
 											{amountMinor === null
 												? "Falta el monto"
 												: !line
@@ -214,7 +183,7 @@ export function ExpensePicker({
 											{/* Never disabled, so moving an expense to the end keeps the focus on it. */}
 											{([-1, 1] as const).map((step) => {
 												const unavailable = step < 0 ? index === 0 : index === chosen.length - 1;
-												const Icon = step < 0 ? ArrowUp : ArrowDown;
+												const Icon = step < 0 ? ChevronUp : ChevronDown;
 												return (
 													<button
 														aria-disabled={unavailable}

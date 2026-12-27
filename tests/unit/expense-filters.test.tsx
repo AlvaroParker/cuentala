@@ -25,6 +25,7 @@ function renderFilters(rawQuery: Record<string, string> = {}) {
 	return render(
 		<ExpenseFilters
 			canFilterMyPending
+			viewer="participant-camila"
 			expenseKinds={expenseKinds}
 			participants={participants}
 			query={ExpenseQuerySchema.parse(rawQuery)}
@@ -57,7 +58,7 @@ describe("expense filters", () => {
 		const remove = form.getByRole("button", { name: "Quitar Estado: Mis pagos pendientes" });
 		const controls = [
 			remove,
-			form.getByRole("button", { name: "Limpiar todos" }),
+			form.getByRole("button", { name: "Limpiar todo" }),
 			form.getByRole("textbox"),
 			...form.getAllByRole("combobox"),
 		];
@@ -123,12 +124,57 @@ describe("expense filters", () => {
 		);
 	});
 
+	it("combines the personal chips with search, dates and pagination size", () => {
+		renderFilters({ q: "agua", dateFrom: "2026-01-01", page: "2", pageSize: "10" });
+		fireEvent.click(screen.getByRole("button", { name: "Te deben" }));
+		expect(replace).toHaveBeenLastCalledWith(
+			"/expenses?q=agua&payer=participant-camila&pending=true&dateFrom=2026-01-01&pageSize=10",
+			{ scroll: false },
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Debes" }));
+		expect(replace).toHaveBeenLastCalledWith(
+			"/expenses?q=agua&pending=mine&dateFrom=2026-01-01&pageSize=10",
+			{ scroll: false },
+		);
+	});
+
+	it.each(["true", "false"])("leaves the chips neutral for household status %s", (pending) => {
+		renderFilters({ q: "agua", pending });
+		const chips = within(screen.getByRole("group", { name: "Filtrar gastos" }));
+		expect(chips.getAllByRole("button", { pressed: false })).toHaveLength(3);
+		fireEvent.click(chips.getByRole("button", { name: "Todos" }));
+		expect(chips.getByRole("button", { name: "Todos", pressed: true })).toBeVisible();
+		expect(replace).toHaveBeenCalledWith("/expenses?q=agua&pending=all", { scroll: false });
+	});
+
 	it("clears every filter at once", () => {
 		renderFilters({ kind: "kind-water", q: "cuenta" });
 
-		fireEvent.click(screen.getByRole("button", { name: "Limpiar todos" }));
+		fireEvent.click(screen.getByRole("button", { name: "Limpiar todo" }));
 
 		expect(replace).toHaveBeenLastCalledWith("/expenses?pending=all", { scroll: false });
 		expect(screen.queryByText("Filtros activos")).not.toBeInTheDocument();
+	});
+
+	it("keeps an explicit payer filter when switching between chips", () => {
+		render(
+			<ExpenseFilters
+				canFilterMyPending
+				viewer="participant-ana"
+				expenseKinds={expenseKinds}
+				participants={participants}
+				query={ExpenseQuerySchema.parse({ payer: "participant-camila" })}
+				counts={{ all: 12, mine: 2, owed: 0 }}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: /^Todos\s*12$/ })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		expect(screen.getByRole("button", { name: /^Te deben\s*0$/ })).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: /^Debes\s*2$/ }));
+		expect(replace).toHaveBeenCalledWith("/expenses?payer=participant-camila&pending=mine", {
+			scroll: false,
+		});
 	});
 });

@@ -58,6 +58,8 @@ export type TransferListQuery = z.infer<typeof TransferListQuerySchema>;
 
 /** One pending share that a transfer would pay, at the expense version the person reviewed. */
 export interface TransferLine {
+	/** Presentation only, available in the web review. */
+	iconKey?: string | null;
 	amountMinor: number;
 	expenseDate: string;
 	expenseId: string;
@@ -185,7 +187,13 @@ export interface TransferDetail extends Transfer {
 	/** Each expense it pays now, by share ID, as it stands today. */
 	shares: Record<
 		string,
-		{ expenseDate: string; reimbursedMinor: number; remainingMinor: number; settledMinor?: number }
+		{
+			expenseDate: string;
+			iconKey?: string | null;
+			reimbursedMinor: number;
+			remainingMinor: number;
+			settledMinor?: number;
+		}
 	>;
 	/** Names of everyone who recorded, released, voided, or attached something, by user ID. */
 	userNames: Record<string, string>;

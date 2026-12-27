@@ -39,7 +39,7 @@ const bea = { householdId: home, participantId: "participant_camila", userId: "b
 const mail = {
 	APP_BASE_URL: "https://depto.example.test",
 	RESEND_API_KEY: "re_fictional",
-	RESEND_FROM_EMAIL: "La cuenta <avisos@example.test>",
+	RESEND_FROM_EMAIL: "Cuentala <avisos@example.test>",
 };
 // Wednesday 10 June 2026 at 09:02 in Santiago, four hours behind UTC.
 const wednesday = "2026-06-10T13:02:00.000Z";

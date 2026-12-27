@@ -1,5 +1,12 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { HeroAmount, Panel } from "@/components/ui/panel";
+import { Notice } from "@/components/ui/notice";
+import { BRAND } from "@/lib/const/brand";
+import type { BankTransferDetails } from "@/lib/types/bank-account";
+import { formatBankTransferDetails } from "@/lib/util/bank-accounts";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +15,61 @@ import type { RedirectReview } from "@/lib/db/redirect-payment";
 import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
 import { agreementUrl, ConfirmDialog, post, useAgreementRequest } from "./agreement-actions";
 import { AgreementTerms, type Term } from "./agreement-terms";
+
+export function PaymentDestination({
+	details,
+	recipient,
+	recipientId,
+	amountMinor,
+}: {
+	details: BankTransferDetails | null;
+	recipient: string;
+	recipientId: string;
+	amountMinor: number;
+}) {
+	const [copied, setCopied] = useState<"done" | "error" | null>(null);
+	async function copy() {
+		if (!details) return;
+		try {
+			await navigator.clipboard.writeText(formatBankTransferDetails(details));
+			setCopied("done");
+		} catch {
+			setCopied("error");
+		}
+	}
+	return (
+		<Panel tone="plum" className="grid gap-3">
+			<div className="flex items-center gap-3">
+				<Avatar participantId={recipientId} name={recipient} size={48} />
+				<strong className="text-surface text-lg">Transfiérele a {recipient}</strong>
+			</div>
+			<HeroAmount size="home" className="text-surface md:text-[3.75rem]">
+				{formatMoney(amountMinor)}
+			</HeroAmount>
+			{details ? (
+				<>
+					<p>
+						{details.bankName} · {details.accountType} {details.accountNumber}
+					</p>
+					<Button
+						variant="text"
+						className="text-surface focus-visible:outline-blush justify-self-start"
+						onClick={copy}
+					>
+						<Copy size={18} aria-hidden />
+						Copiar datos bancarios
+					</Button>
+					{copied === "error" && (
+						<p role="alert">No pudimos copiar los datos. Inténtalo de nuevo.</p>
+					)}
+					{copied === "done" && <p role="status">Datos bancarios copiados.</p>}
+				</>
+			) : (
+				<p>Datos bancarios no disponibles.</p>
+			)}
+		</Panel>
+	);
+}
 
 type Answer =
 	| { resolution: "not_sent" }
@@ -65,12 +127,9 @@ export function RedirectPayment({
 			: `registrada el ${formatDateTime(m.recordedAt)}`;
 	const isNew = answer && "paidOn" in answer;
 	return (
-		<section
-			className="border-line bg-paper mt-5 grid max-w-xl gap-4 rounded-2xl border p-4 sm:p-6"
-			aria-labelledby={`review-${id}`}
-		>
-			<h2 className="font-display text-2xl font-semibold" id={`review-${id}`}>
-				¿Transferiste {money} a {recipient}?
+		<section className="grid min-w-0 gap-4" aria-labelledby={`review-${id}`}>
+			<h2 className="font-display text-[1.5625rem] md:text-[1.75rem]" id={`review-${id}`}>
+				{stale || duplicate ? `¿Transferiste ${money} a ${recipient}?` : "¿Ya transferiste?"}
 			</h2>
 			{stale ? (
 				<p>
@@ -79,12 +138,12 @@ export function RedirectPayment({
 				</p>
 			) : (
 				<p>
-					Si todavía vas a pagar, hazlo en tu banco y vuelve aquí. Depto solo registra lo que ya
-					hiciste.
+					Si todavía vas a pagar, hazlo en tu banco y vuelve aquí. {BRAND.name} solo registra lo que
+					ya hiciste.
 				</p>
 			)}
 			{duplicate && (
-				<div className="text-pending-strong border-pending/30 bg-pending/10 rounded-xl border px-4 py-3">
+				<Notice tone="pending">
 					<h3 className="font-semibold">Comprueba si el pago ya está registrado</h3>
 					{review.unappliedMinor > 0 && (
 						<p>
@@ -118,7 +177,7 @@ export function RedirectPayment({
 							</li>
 						))}
 					</ul>
-				</div>
+				</Notice>
 			)}
 			<form
 				className="grid gap-3"
@@ -139,7 +198,10 @@ export function RedirectPayment({
 					required
 				/>
 				<div className="flex flex-wrap gap-2">
-					<Button type="submit">{duplicate ? "Revisar otro pago" : "Revisar pago"}</Button>
+					<Button type="submit">
+						<Check size={18} aria-hidden />
+						{duplicate ? "Revisar otro pago" : stale ? "Revisar pago" : "Ya transferí " + money}
+					</Button>
 					<Button
 						type="button"
 						variant="secondary"
@@ -149,6 +211,11 @@ export function RedirectPayment({
 					</Button>
 				</div>
 			</form>
+			{!stale && (
+				<p className="text-ink-muted">
+					Al confirmar, bajan las deudas. Para deshacerlo, todos tendrán que aceptar de nuevo.
+				</p>
+			)}
 			<ConfirmDialog
 				open={!!answer}
 				pending={pending}

@@ -22,9 +22,9 @@ test("reviews a deleted expense, rejects a stale confirmation and restores it", 
 	await signIn(page);
 	const name = `${uniqueName("Cena")} ${"LargaSinEspacios".repeat(4)}`;
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(name);
-	await page.getByLabel("Monto (CLP)").fill("9000");
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Alvaro" });
+	await page.getByLabel("¿Qué pagaron?").fill(name);
+	await page.getByLabel("Monto en pesos").fill("9000");
+	await page.getByRole("radio", { name: "Alvaro", exact: true }).check();
 	// Other specs add members, so fix who splits it.
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
 	await saveNewExpense(page);
@@ -33,7 +33,7 @@ test("reviews a deleted expense, rejects a stale confirmation and restores it", 
 	const debtWithExpense = await debtFromCamila(page);
 
 	await page.goto(`${expenseUrl}/edit`);
-	await page.getByLabel("Monto (CLP)").fill("12000");
+	await page.getByLabel("Monto en pesos").fill("12000");
 	await page.getByRole("button", { name: "Guardar cambios" }).click();
 	await page
 		.getByRole("dialog", { name: "Revisa la corrección" })
@@ -115,6 +115,7 @@ test("reviews a deleted expense, rejects a stale confirmation and restores it", 
 	await expect(confirm).toBeFocused();
 	await page.keyboard.press("Enter");
 	const status = page.getByRole("status").filter({ hasText: "Gasto restaurado" });
+	await expect(status).toContainText("Gasto restaurado. Vuelve a contar en los saldos.");
 	await expect(status).toBeFocused();
 	await page.setViewportSize(viewport);
 	await expectNoHorizontalOverflow(page, "restored expense");

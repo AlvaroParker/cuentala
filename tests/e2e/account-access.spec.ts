@@ -8,8 +8,8 @@ interface Mail {
 	to: string[];
 }
 
-const VERIFY_SUBJECT = "Verifica tu correo en La cuenta";
-const RESET_SUBJECT = "Cambia tu contraseña de La cuenta";
+const VERIFY_SUBJECT = "Verifica tu correo en Cuentala";
+const RESET_SUBJECT = "Cambia tu contraseña de Cuentala";
 
 /** Mail the local server handed to the fake Resend fixture. Nothing leaves this machine. */
 function mailTo(address: string, subject: string): Mail[] {
@@ -81,6 +81,41 @@ async function requestRecovery(page: Page, identifier: string) {
 	await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
 }
 
+test("keeps the requested page and filters through sign-in and a required household choice", async ({
+	browser,
+	page,
+}) => {
+	const username = await createAccount(browser, "enlace");
+	const path = "/household/budgets?month=2026-12&scope=household";
+	await page.setExtraHTTPHeaders({ "x-depto-request-path": "/settings" });
+	async function openLink() {
+		await page.goto(path);
+		await page.getByLabel("Usuario").fill(username);
+		await page.getByLabel("Contraseña").fill(password());
+		await page.getByRole("button", { name: "Ingresar" }).click();
+	}
+
+	await openLink();
+	await expect(page).toHaveURL(path);
+	await expect(page.getByRole("button", { name: "Toda la casa" })).toBeVisible();
+	const second = await page.request.post("/api/households", { data: { name: "Otra casa" } });
+	expect(second.ok()).toBe(true);
+	await page.context().clearCookies();
+
+	await openLink();
+	await expect(page).toHaveURL("/households?" + new URLSearchParams({ next: path }));
+	await page
+		.getByRole("listitem")
+		.filter({ hasText: "Casa propia" })
+		.getByRole("button", { name: "Abrir" })
+		.click();
+	await expect(page).toHaveURL(path);
+	await expect(page.getByRole("button", { name: "Toda la casa" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+});
+
 test("verifies an email and recovers the account with it", async ({ browser, page }) => {
 	const username = await createAccount(browser, "recupera");
 	const email = `${username}@example.com`;
@@ -88,8 +123,9 @@ test("verifies an email and recovers the account with it", async ({ browser, pag
 	const visitor = await visitorContext.newPage();
 
 	await signIn(page, username);
-	const reminder = page.getByRole("link", { name: "Verifica tu correo" });
-	await reminder.click();
+	const reminder = page.getByText("Verifica tu correo", { exact: true });
+	await expect(reminder).toBeVisible();
+	await page.getByRole("link", { name: "Ir a Ajustes", exact: true }).click();
 	const emailSection = page.getByRole("region", { name: "Correo" });
 	await expect(emailSection).toBeFocused();
 	await expect(emailSection).toBeInViewport();
@@ -135,11 +171,42 @@ test("verifies an email and recovers the account with it", async ({ browser, pag
 	await visitorContext.close();
 });
 
+test("keeps an old settings fragment through login and offers a read-only path without scripts", async ({
+	browser,
+	page,
+}) => {
+	await page.goto("/settings#contrasena");
+	await page.getByLabel("Usuario").fill("camila");
+	await page.getByLabel("Contraseña").fill(password());
+	await page.getByRole("button", { name: "Ingresar" }).click();
+	await expect(page).toHaveURL(/\/settings\/account#contrasena$/);
+	await expect(page.locator("#contrasena")).toBeFocused();
+
+	const readOnly = await browser.newContext({
+		javaScriptEnabled: false,
+		storageState: await page.context().storageState(),
+	});
+	try {
+		const account = await readOnly.newPage();
+		await account.goto("/settings#correo");
+		await account.getByRole("link", { name: "Ir a la sección de Ajustes" }).click();
+		await expect(account).toHaveURL(/\/settings\/account#correo$/);
+		await expect(account.getByRole("region", { name: "Correo" })).toBeVisible();
+		await expect(account.getByLabel("Contraseña actual")).toBeDisabled();
+		await account.goto("/settings/data");
+		await expect(
+			account.getByRole("heading", { name: "Asistentes de IA", level: 1 }),
+		).toBeVisible();
+	} finally {
+		await readOnly.close();
+	}
+});
+
 test("reconciles a saved email when the reply was lost", async ({ browser, page }) => {
 	const username = await createAccount(browser, "correo");
 	const address = `nuevo-${username}@example.com`;
 	await signIn(page, username);
-	await page.goto("/settings");
+	await page.goto("/settings/account");
 	const section = page.getByRole("region", { name: "Correo" });
 	await section.getByRole("button", { name: "Cambiar correo" }).click();
 	await section.getByLabel("Correo nuevo").fill(address);
@@ -169,11 +236,13 @@ test("recovers when the password change request or its response was lost", async
 	const username = await createAccount(browser, "cambio");
 	const nextPassword = `${password()}-nueva`;
 	await signIn(page, username);
-	await page.goto("/settings");
+	await page.goto("/settings#contrasena");
+	await expect(page).toHaveURL(/\/settings\/account#contrasena$/);
+	await expect(page.locator("#contrasena")).toBeFocused();
 	for (const committed of [false, true]) {
 		await page.getByLabel("Contraseña actual").fill(password());
 		await page.getByLabel("Contraseña nueva", { exact: true }).fill(nextPassword);
-		await page.getByLabel("Repetir contraseña nueva").fill(nextPassword);
+		await page.getByLabel("Repite la nueva").fill(nextPassword);
 		await page.route(
 			"**/api/profile/password",
 			async (route) => {
@@ -203,18 +272,21 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 	for (const device of devices) await signIn(device, username);
 
 	await page.goto("/login");
-	await page.getByLabel("Recordar este dispositivo").check();
+	await page.getByLabel("Mantener sesión iniciada por 30 días").check();
 	await page.getByLabel("Usuario").fill(username);
 	await page.getByLabel("Contraseña").fill(password());
 	await page.getByRole("button", { name: "Ingresar" }).click();
 	await page.waitForURL("/");
 	await page.goto("/settings");
+	await expect(page.getByRole("link", { name: "Sesiones abiertas 4 dispositivos" })).toBeVisible();
+	await page.goto("/settings/account");
 
 	const section = page.getByRole("region", { name: "Sesiones abiertas" });
 	const rows = section.getByRole("listitem");
 	await expect(rows).toHaveCount(4);
 	await expect(rows.first()).toContainText("Este dispositivo");
-	await expect(rows.first()).toContainText("Recordado");
+	await expect(rows.first()).toContainText("Recordado · Se cierra el");
+	await expect(rows.nth(1)).toContainText("Última actividad");
 
 	await rows
 		.nth(1)
@@ -240,6 +312,6 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 		await expect(device).toHaveURL(/\/login/);
 	}
 	await page.reload();
-	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page).toHaveURL(/\/settings\/account$/);
 	await Promise.all(contexts.map((context) => context.close()));
 });

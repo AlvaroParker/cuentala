@@ -1,6 +1,14 @@
 "use client";
 
-import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { StickyActions } from "@/components/layout/sticky-actions";
+import { SectionHeading } from "@/components/layout/page";
+import { MoneyInput } from "@/components/ui/money-input";
+import { Avatar } from "@/components/ui/avatar";
+import { Panel } from "@/components/ui/panel";
+import { IconDisc, RowList, ListRow } from "@/components/ui/list-row";
+import { paymentIcon } from "@/components/transfers/payment-icon";
+import { BRAND } from "@/lib/const/brand";
+import { allocateTransfer } from "@/lib/util/allocate-transfer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -173,9 +181,12 @@ export function TransferForm({
 	/** A draft or unanswered attempt the person can still recover. */
 	const [recovered, setRecovered] = useState(draft);
 	const initial = draft ?? EMPTY_DRAFT;
-	const [amount, setAmount] = useState(initial.amount);
+	/** Null until the person touches the form. Meanwhile, the amount follows the current debt. */
+	const [typedAmount, setAmount] = useState<string | null>(draft?.amount ?? null);
+	const amount = typedAmount ?? (expenses.length ? String(total(expenses)) : "");
 	const [paidOn, setPaidOn] = useState(initial.paidOn);
 	const [choice, setChoice] = useState<ExpenseChoice>(initial.choice);
+	const [edited, setEdited] = useState(!!draft);
 	const [file, setFile] = useState<File | null>(initial.file);
 	const [readingProof, setReadingProof] = useState(false);
 	/** The fields whose problem is on screen. The problem itself is always the current one. */
@@ -245,7 +256,7 @@ export function TransferForm({
 		// the bank says: never suggest writing a smaller one just to get through.
 		else if (exceedsDebt)
 			next.amount = `Le debes ${formatMoney(totalOwed)} y este monto lo supera en ${formatMoney(amountMinor - totalOwed)}. Revisa en tu banco cuánto transferiste. Si es correcto, puede faltar un gasto por registrar.`;
-		if (!paidOn) next.paidOn = "Indica qué día hiciste la transferencia.";
+		if (!paidOn) next.paidOn = "Indica cuándo transferiste.";
 		else if (paidOn > santiagoDate()) next.paidOn = "La fecha no puede ser futura.";
 		if (choice.mode === "chosen") {
 			if (!chosen.length) next.expenses = "Elige al menos un gasto.";
@@ -279,7 +290,7 @@ export function TransferForm({
 	}, [draft, router]);
 
 	useEffect(() => {
-		if (registration) return;
+		if (registration || !edited) return;
 		drafts.keep(recipient.id, {
 			amount,
 			choice,
@@ -288,7 +299,7 @@ export function TransferForm({
 			paidOn,
 			unanswered: unanswered.current,
 		});
-	}, [amount, choice, drafts, file, paidOn, recipient.id, registration]);
+	}, [amount, choice, drafts, edited, file, paidOn, recipient.id, registration]);
 
 	// After every render: a disabled field cannot take the focus until the request is over.
 	useEffect(() => {
@@ -310,7 +321,10 @@ export function TransferForm({
 
 	/** Hides the message of the field being changed, unless it is about how two of them combine. */
 	function edit(change: () => void, field: keyof FieldErrors) {
+		// A pasted proof can arrive after the person has typed another amount.
+		setAmount((current) => current ?? amount);
 		change();
+		setEdited(true);
 		setError("");
 		if (
 			refusal?.field === field ||
@@ -368,6 +382,8 @@ export function TransferForm({
 		event.preventDefault();
 		if (readingProof) return;
 		const invalid = FIELD_IDS.flatMap(([field]) => (problems[field] ? field : []));
+		// What is reviewed must not change with the debt.
+		setAmount(amount);
 		setRefusal(null);
 		setChecked(invalid);
 		if (amountMinor === null || invalid.length) {
@@ -383,7 +399,6 @@ export function TransferForm({
 			});
 			if (!mounted.current) return;
 			if (result.ok) {
-				moveFocus.current = "heading";
 				if (!recovered?.unanswered) setRecovered(undefined);
 				setReview({ ...result.val, expenseIds: selectedIds });
 			} else showFailure(result.val, "preview");
@@ -527,7 +542,8 @@ export function TransferForm({
 		unanswered.current = null;
 		drafts.forget(recipient.id);
 		setRecovered(undefined);
-		setAmount("");
+		setAmount(null);
+		setEdited(false);
 		setPaidOn("");
 		setChoice(EMPTY_DRAFT.choice);
 		setFile(null);
@@ -537,8 +553,7 @@ export function TransferForm({
 		router.refresh();
 	}
 
-	if (review || registration) {
-		const paidIds = new Set(review?.lines.map(({ expenseId }) => expenseId));
+	if (registration) {
 		return (
 			<section aria-labelledby="transfer-step">
 				<h2
@@ -547,55 +562,33 @@ export function TransferForm({
 					ref={heading}
 					tabIndex={-1}
 				>
-					{registration ? "Transferencia registrada" : "Revisa antes de registrar"}
+					Transferencia registrada
 				</h2>
-				{registration ? (
-					<Notice className="mt-5" role="alert">
-						<p>{registration.message}</p>
-						<div className="mt-1 flex flex-wrap items-center gap-x-5">
-							{registration.transferId ? (
-								<Link
-									className="text-warning-strong inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-									href={`/transfers/${encodeURIComponent(registration.transferId)}`}
-								>
-									Ver la transferencia registrada
-								</Link>
-							) : null}
-							<button
-								className="text-ink-muted hover:text-ink min-h-11 font-semibold underline underline-offset-4"
-								onClick={startOver}
-								type="button"
+				<Notice className="mt-5" role="alert">
+					<p>{registration.message}</p>
+					<div className="mt-1 flex flex-wrap items-center gap-x-5">
+						{registration.transferId ? (
+							<Link
+								className="text-warning-strong inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+								href={`/transfers/${encodeURIComponent(registration.transferId)}`}
 							>
-								Registrar otra distinta
-							</button>
-						</div>
-					</Notice>
-				) : review ? (
-					<TransferReviewPanel
-						error={error}
-						file={file}
-						labelOf={labelOf}
-						onBack={editAgain}
-						onConfirm={(event) => {
-							if (gesture.accept(event)) confirm(review);
-						}}
-						paidOn={paidOn}
-						pending={pending}
-						progress={progress}
-						rejected={rejected}
-						review={review}
-						unreached={
-							choice.mode === "chosen"
-								? chosen.filter(({ expenseId }) => !paidIds.has(expenseId))
-								: []
-						}
-					/>
-				) : null}
+								Ver la transferencia registrada
+							</Link>
+						) : null}
+						<button
+							className="text-ink-muted hover:text-ink min-h-11 font-semibold underline underline-offset-4"
+							onClick={startOver}
+							type="button"
+						>
+							Registrar otra distinta
+						</button>
+					</div>
+				</Notice>
 			</section>
 		);
 	}
 
-	const retry = recovered?.unanswered;
+	const retry = review ? undefined : recovered?.unanswered;
 	const recovery = retry ? (
 		<Notice>
 			<p role="status">
@@ -632,7 +625,7 @@ export function TransferForm({
 		</Notice>
 	) : null;
 
-	if (blocked) {
+	if (blocked && !review) {
 		return (
 			<div className="grid gap-5">
 				{recovery}
@@ -648,169 +641,286 @@ export function TransferForm({
 		);
 	}
 
-	if (!expenses.length) {
+	if (!expenses.length && !review) {
 		return (
 			recovery ?? (
 				<EmptyState
 					action={
 						<Link
-							className="border-line-strong bg-paper inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold"
+							className="inline-flex min-h-11 items-center font-bold hover:underline"
 							href="/transfers"
 						>
 							Ver pagos
 						</Link>
 					}
 					description={refusal?.message ?? "Si ya lo registraste, lo encuentras en Pagos."}
-					icon={CheckCircle2}
+					illustration="boleta"
 					title={`No le debes nada a ${recipient.name}`}
 				/>
 			)
 		);
 	}
 
+	const paidIds = new Set(review?.lines.map(({ expenseId }) => expenseId));
+	const lines =
+		amountMinor && !problems.amount
+			? allocateTransfer(choice.mode === "chosen" ? chosen : expenses, amountMinor)
+			: null;
+	const remaining = totalOwed - (amountMinor ?? 0);
+	const overpayment = exceedsDebt && errors.amount;
+	const projected = lines
+		? remaining
+			? `Te quedan ${formatMoney(remaining)} por pagar`
+			: "Quedas al día"
+		: "Revisa el monto y los gastos";
+	const setSuggested = (value: number) => edit(() => setAmount(String(value)), "amount");
+	const invalidAmount = amount.trim() && parseClpAmount(amount) === null ? amount : undefined;
+
 	return (
-		<form aria-labelledby="transfer-step" className="grid gap-7" noValidate onSubmit={submitFields}>
-			<div>
-				<h2
-					className="font-display scroll-mt-6 text-2xl font-semibold [overflow-wrap:anywhere] outline-none"
-					id="transfer-step"
-					ref={heading}
-					tabIndex={-1}
-				>
-					¿Cuánto le transferiste a {recipient.name}?
-				</h2>
-				<p className="text-ink-muted mt-1 text-sm leading-6 tabular-nums">
-					Le debes {formatMoney(totalOwed)} en {expenseCountLabel(expenses.length)}.
-				</p>
-			</div>
-			{recovery ??
-				(recovered ? (
-					<div className="border-accent/20 bg-accent/5 flex min-w-0 flex-col gap-3 rounded-2xl border p-4 text-sm leading-5 sm:flex-row sm:items-center sm:justify-between">
-						<p role="status">Recuperamos lo que habías escrito. Todavía no está registrado.</p>
+		<>
+			<form
+				aria-labelledby="transfer-step"
+				className="flex min-h-[calc(100dvh-134px)] min-w-0 flex-col gap-5 [overflow-wrap:anywhere] md:grid md:min-h-0 md:grid-cols-2 md:items-start md:gap-9 lg:gap-14"
+				noValidate
+				onSubmit={submitFields}
+				inert={!!review}
+				aria-hidden={review ? true : undefined}
+			>
+				<div className="grid min-w-0 gap-5">
+					<div className="flex min-w-0 items-center gap-3.5">
+						<Avatar participantId={recipient.id} name={recipient.name} size={56} />
+						<div className="min-w-0">
+							<h2
+								className="scroll-mt-6 text-lg leading-[1.3] font-bold outline-none"
+								id="transfer-step"
+								ref={heading}
+								tabIndex={-1}
+							>
+								Le debes {formatMoney(totalOwed)} a {recipient.name}
+								{expenses.length > 1 && " en total"}
+							</h2>
+							{bankTransferDetails && (
+								<p className="text-ink-muted text-[.9375rem]">
+									{bankTransferDetails.bankName} · {bankTransferDetails.accountType}{" "}
+									{bankTransferDetails.accountNumber}
+								</p>
+							)}
+						</div>
+					</div>
+					<div className="-mt-2">
+						<BankAccountCopyAction
+							details={bankTransferDetails}
+							disabled={pending}
+							showAccount={false}
+						/>
+					</div>
+					{recovery ??
+						(recovered && !review ? (
+							<div className="bg-paper-strong flex min-w-0 flex-col gap-3 rounded-2xl p-4 text-sm leading-5 sm:flex-row sm:items-center sm:justify-between">
+								<p role="status">Recuperamos lo que habías escrito. Todavía no está registrado.</p>
+								<Button
+									className="shrink-0"
+									disabled={pending || readingProof}
+									onClick={startOver}
+									variant="secondary"
+								>
+									Empezar de nuevo
+								</Button>
+							</div>
+						) : null)}
+					{unapplied ? <UnappliedMoneyNotice money={unapplied} /> : null}
+
+					<MoneyInput
+						variant="large"
+						required
+						disabled={pending}
+						id="transfer-amount"
+						label="¿Cuánto transferiste?"
+						value={amount.trim() ? parseClpAmount(amount) : null}
+						unreadable={invalidAmount}
+						error={
+							overpayment ? `Son ${formatMoney(-remaining)} más de lo que le debes.` : errors.amount
+						}
+						aria-describedby={overpayment ? "transfer-overpayment" : undefined}
+						onValueChange={(value, raw) =>
+							edit(() => setAmount(raw ?? value?.toString() ?? ""), "amount")
+						}
+					/>
+					<div className="flex flex-wrap gap-2">
 						<Button
-							className="shrink-0"
-							disabled={pending || readingProof}
-							onClick={startOver}
+							size="sm"
+							disabled={pending}
+							onClick={() => setSuggested(suggestedAmount)}
+							aria-pressed={amountMinor === suggestedAmount}
 							variant="secondary"
 						>
-							Empezar de nuevo
+							Todo
+						</Button>
+						<Button
+							size="sm"
+							disabled={pending}
+							onClick={() => setSuggested(Math.round(suggestedAmount / 2))}
+							variant="secondary"
+						>
+							La mitad
 						</Button>
 					</div>
-				) : null)}
-			{unapplied ? <UnappliedMoneyNotice money={unapplied} /> : null}
-			<BankAccountCopyAction details={bankTransferDetails} disabled={pending} />
-			<div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
-				<div className="min-w-0">
-					<Field
-						autoComplete="off"
-						className="text-lg font-semibold tabular-nums"
+					<div className="grid min-w-0 gap-[6px]">
+						<Field
+							disabled={pending}
+							error={errors.paidOn}
+							id="transfer-date"
+							label="¿Qué día?"
+							required
+							max={today}
+							onChange={(event) => edit(() => setPaidOn(event.target.value), "paidOn")}
+							type="date"
+							value={paidOn}
+						/>
+						<div className="flex flex-wrap gap-x-2">
+							{[
+								{ days: 0, label: "Hoy" },
+								{ days: -1, label: "Ayer" },
+							].map(({ days, label }) => (
+								<Button
+									className="min-w-[44px]"
+									disabled={pending}
+									key={label}
+									onClick={() => edit(() => setPaidOn(addDays(santiagoDate(), days)), "paidOn")}
+									variant="text"
+								>
+									{label}
+								</Button>
+							))}
+						</div>
+					</div>
+					<ExpensePicker
+						amountMinor={amountMinor}
+						choice={choice}
 						disabled={pending}
-						error={errors.amount}
-						hint="En pesos, el monto exacto."
-						id="transfer-amount"
-						inputMode="numeric"
-						label="Monto transferido"
-						onChange={(event) => edit(() => setAmount(event.target.value), "amount")}
-						placeholder="$0"
-						value={amount}
+						error={errors.expenses}
+						expenses={expenses}
+						labelOf={labelOf}
+						onChange={choose}
 					/>
-					<Button
-						className="mt-2 px-4"
-						// Not a way out of an amount that is too big: that one has to be checked first.
-						disabled={pending || exceedsDebt}
-						onClick={() =>
-							edit(
-								() => setAmount(new Intl.NumberFormat("es-CL").format(suggestedAmount)),
-								"amount",
+					<div
+						className="outline-none"
+						id="transfer-proof-section"
+						aria-describedby={errors.proof ? "transfer-proof-error" : undefined}
+						tabIndex={-1}
+					>
+						<AttachmentInput
+							accept={PAYMENT_PROOF_CONTENT_TYPES}
+							disabled={pending}
+							file={file}
+							hint="JPG, PNG o WebP · máximo 10 MB. Solo tú y quien recibe la transferencia pueden verlo."
+							id="transfer-proof"
+							label="Comprobante (opcional)"
+							chooseLabel="Adjuntar comprobante"
+							onChange={(selected) => edit(() => setFile(selected), "proof")}
+							onClear={() => edit(() => setFile(null), "proof")}
+							onReadingChange={setReadingProof}
+						/>
+						{errors.proof ? (
+							<p id="transfer-proof-error" className="text-danger mt-2 text-sm" role="alert">
+								{errors.proof}
+							</p>
+						) : null}
+					</div>
+
+					{retry && (
+						<p className="text-ink-muted text-sm">
+							Si cambiaste los datos, revisa qué pagaría la transferencia.
+						</p>
+					)}
+				</div>
+				<Panel className="contents md:sticky md:top-5 md:grid md:gap-4">
+					<div className="hidden md:block">
+						<SectionHeading>Qué cubre</SectionHeading>
+						{lines && (
+							<RowList
+								aria-label="Gastos que cubre el pago"
+								className="mt-2 max-h-[40dvh] overflow-y-auto overscroll-contain"
+								tabIndex={lines.length > 3 ? 0 : undefined}
+							>
+								{lines.map((line) => (
+									<ListRow
+										key={line.expenseId}
+										leading={<IconDisc icon={paymentIcon(line.iconKey)} />}
+										title={labelOf(line).label}
+										description={
+											line.remainingMinor
+												? `Quedan ${formatMoney(line.remainingMinor)}`
+												: "Queda al día"
+										}
+										amount={formatMoney(line.amountMinor)}
+									/>
+								))}
+							</RowList>
+						)}
+						{!overpayment && (
+							<p className="mt-3 font-semibold">
+								{projected}
+								{lines ? (remaining ? " a " + recipient.name : " con " + recipient.name) : ""}.
+							</p>
+						)}
+					</div>
+					<StickyActions
+						className="md:gap-3.5"
+						summary={
+							overpayment ? (
+								<p id="transfer-overpayment" className="text-danger-strong text-sm">
+									{overpayment}
+								</p>
+							) : (
+								<div className="flex flex-wrap items-center justify-between gap-x-3 md:hidden">
+									{lines && <strong>Cubre {expenseCountLabel(lines.length)}</strong>}
+									<span className="text-ink-muted text-[.9375rem]">{projected}</span>
+								</div>
 							)
 						}
-						variant="secondary"
 					>
-						Usar {formatMoney(suggestedAmount)}
-					</Button>
-				</div>
-				<div className="min-w-0">
-					<Field
-						disabled={pending}
-						error={errors.paidOn}
-						hint="El día en que la hiciste, no el de este registro."
-						id="transfer-date"
-						label="Fecha de la transferencia"
-						max={today}
-						onChange={(event) => edit(() => setPaidOn(event.target.value), "paidOn")}
-						type="date"
-						value={paidOn}
-					/>
-					<div className="mt-2 flex gap-2">
-						{[
-							{ days: 0, label: "Hoy" },
-							{ days: -1, label: "Ayer" },
-						].map(({ days, label }) => (
-							<Button
-								className="px-4"
-								disabled={pending}
-								key={label}
-								onClick={() => edit(() => setPaidOn(addDays(santiagoDate(), days)), "paidOn")}
-								variant="secondary"
-							>
-								{label}
-							</Button>
-						))}
-					</div>
-				</div>
-			</div>
-			<ExpensePicker
-				amountMinor={amountMinor}
-				choice={choice}
-				disabled={pending}
-				error={errors.expenses}
-				expenses={expenses}
-				labelOf={labelOf}
-				onChange={choose}
-			/>
-			<div className="outline-none" id="transfer-proof-section" tabIndex={-1}>
-				<AttachmentInput
-					accept={PAYMENT_PROOF_CONTENT_TYPES}
-					disabled={pending}
+						{error && !retry && !review && (
+							<p className="text-danger text-sm" role="alert">
+								{error}
+							</p>
+						)}
+						<Button
+							loading={pending && !review}
+							loadingLabel="Revisando…"
+							disabled={pending || readingProof}
+							onClick={gesture.remember}
+							type="submit"
+						>
+							Revisar pago{amountMinor ? ` de ${formatMoney(amountMinor)}` : ""}
+						</Button>
+						<p className="text-ink-muted text-center text-sm max-md:hidden">
+							{BRAND.name} no mueve plata. Aquí solo queda anotado.
+						</p>
+					</StickyActions>
+				</Panel>
+			</form>
+			{review && (
+				<TransferReviewPanel
+					error={error}
 					file={file}
-					hint="JPG, PNG o WebP · máximo 10 MB. Solo tú y quien recibe la transferencia pueden verlo."
-					id="transfer-proof"
-					label="Comprobante (opcional)"
-					onChange={(selected) => edit(() => setFile(selected), "proof")}
-					onClear={() => edit(() => setFile(null), "proof")}
-					onReadingChange={setReadingProof}
+					labelOf={labelOf}
+					onBack={editAgain}
+					onConfirm={(event) => {
+						if (gesture.accept(event)) confirm(review);
+					}}
+					paidOn={paidOn}
+					pending={pending}
+					progress={progress}
+					rejected={rejected}
+					review={review}
+					unreached={
+						choice.mode === "chosen"
+							? chosen.filter(({ expenseId }) => !paidIds.has(expenseId))
+							: []
+					}
 				/>
-				{errors.proof ? (
-					<p className="text-danger mt-2 text-sm" role="alert">
-						{errors.proof}
-					</p>
-				) : null}
-			</div>
-			<div className="border-line grid gap-3 border-t pt-5">
-				{error && !retry ? (
-					<p className="text-danger text-sm" role="alert">
-						{error}
-					</p>
-				) : null}
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<p className="text-ink-muted text-sm leading-5">
-						{retry
-							? "Si cambiaste los datos, revisa qué pagaría la transferencia."
-							: "Todavía no se registra nada. Primero verás qué paga."}
-					</p>
-					<Button
-						className="sm:shrink-0"
-						disabled={pending || readingProof}
-						onClick={gesture.remember}
-						type="submit"
-					>
-						{pending ? (
-							<LoaderCircle aria-hidden className="motion-safe:animate-spin" size={16} />
-						) : null}
-						Revisar transferencia
-					</Button>
-				</div>
-			</div>
-		</form>
+			)}
+		</>
 	);
 }

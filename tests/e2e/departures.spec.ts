@@ -4,6 +4,7 @@ import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./u
 
 test("after removal, the departure list and the household header change together", async ({
 	browser,
+	isMobile,
 	page,
 }) => {
 	await signIn(page);
@@ -17,7 +18,7 @@ test("after removal, the departure list and the household header change together
 	});
 	expect(selected.ok()).toBe(true);
 	await guest.page.goto("/settings");
-	await expect(guest.page.getByRole("link", { name: /Casa actual: Casa E2E/ })).toBeVisible();
+	await expect(guest.page.getByRole("button", { name: /Casa actual: Casa E2E/ })).toBeVisible();
 
 	// This navigation retains the current layout while the server selects the remaining home.
 	const { users } = await (await page.request.get("/api/admin/users")).json();
@@ -27,7 +28,15 @@ test("after removal, the departure list and the household header change together
 	expect((await page.request.delete("/api/admin/users/" + member.id)).status()).toBe(204);
 	await guest.page.getByRole("link", { name: /Salidas de la casa/ }).click();
 	await expect(guest.page.getByRole("heading", { name: "Salidas de la casa" })).toBeVisible();
-	await expect(guest.page.getByRole("link", { name: /Casa actual: Casa del sur/ })).toBeVisible();
+	if (isMobile) {
+		// Subpages replace the house menu with Volver. The retained shell must already be current.
+		await expect(guest.page.locator('[data-app-header] [aria-haspopup="menu"]')).toHaveAttribute(
+			"aria-label",
+			/Casa actual: Casa del sur/,
+		);
+		await guest.page.getByRole("link", { name: "Volver", exact: true }).click();
+	}
+	await expect(guest.page.getByRole("button", { name: /Casa actual: Casa del sur/ })).toBeVisible();
 	await guest.context.close();
 });
 
@@ -45,7 +54,7 @@ test("a departure bill stays in place, survives accidents, and is sent once", as
 	await page.goto(`/departures/${departure.id}`);
 	const opener = page.getByRole("button", { name: "Agregar una cuenta" });
 	await opener.click();
-	const form = page.getByRole("dialog", { name: "Cuenta del último periodo" });
+	const form = page.getByRole("dialog", { name: "Repartir una cuenta" });
 	const bill = uniqueName("Agua de marzo");
 	await form.getByLabel("¿Qué cuenta es?").fill(bill);
 	await form.getByLabel("Total de la cuenta").fill("31.000");
@@ -95,6 +104,14 @@ test("a departure bill stays in place, survives accidents, and is sent once", as
 	await form.getByRole("button", { name: "Descartar" }).click();
 	await expect(form).toBeHidden();
 	await expect(opener).toBeFocused();
+	// This account belongs only to this scenario. Keep the shared fixture roster stable.
+	expect(
+		(
+			await leaver.page.request.post("/api/households/leave", {
+				data: { householdId: leaver.householdId },
+			})
+		).ok(),
+	).toBe(true);
 	await leaver.context.close();
 });
 
@@ -130,6 +147,13 @@ test("someone who left agrees on the last bill and settles without household acc
 	expect(created.status()).toBe(201);
 	const { id: expenseId } = (await created.json()) as { id: string };
 
+	await guest.goto("/households");
+	await guest.getByRole("button", { name: /^Salir de / }).click();
+	const warning = guest.getByRole("dialog");
+	await expect(warning).toContainText("Le debes $15.000 a Alvaro.");
+	await expect(warning).toContainText("Es tu única casa");
+	await expect(warning).toContainText("Si nadie más queda");
+	await warning.getByRole("button", { name: "Cancelar" }).click();
 	await leave(guest);
 
 	// Only the private page stays open: the rest of the household is gone.
@@ -139,10 +163,11 @@ test("someone who left agrees on the last bill and settles without household acc
 	expect((await guest.request.get("/api/expenses")).status()).toBe(403);
 	await guest.goto(settlementUrl);
 
+	await guest.getByText("Sobre tu salida", { exact: true }).click();
 	await guest.getByLabel("Tu último día en la casa").fill("2026-03-10");
 	await guest.getByRole("button", { name: "Guardar el día" }).click();
 	await guest.getByRole("button", { name: "Agregar una cuenta" }).click();
-	const form = guest.getByRole("dialog", { name: "Cuenta del último periodo" });
+	const form = guest.getByRole("dialog", { name: "Repartir una cuenta" });
 	await form.getByLabel("¿Qué cuenta es?").fill(bill);
 	await form.getByLabel("Total de la cuenta").fill("31.000");
 	await form.getByLabel("¿Quién la pagó?").selectOption({ label: "Alvaro" });
@@ -152,18 +177,29 @@ test("someone who left agrees on the last bill and settles without household acc
 	await form.getByRole("button", { name: "Enviar propuesta" }).click();
 	const proposal = guest.getByRole("listitem", { name: bill });
 	await expect(proposal).toContainText("Por acordar");
-	await expect(guest.getByRole("heading", { name: "Debes $15.000" })).toBeVisible();
+	const debt = guest
+		.getByRole("region", { name: "Lo pendiente" })
+		.locator("summary")
+		.filter({ hasText: "Le debes a Alvaro" });
+	await expect(debt.getByText("$15.000", { exact: true })).toBeVisible();
+	await expect(guest.getByRole("heading", { name: "Debes $15.000" })).toHaveCount(0);
+	await expect(
+		guest.getByRole("region", { name: "Estado final" }).getByText("$15.000", { exact: true }),
+	).not.toBeVisible();
+	await expect(guest.getByRole("heading", { name: "Te deben $0" })).toHaveCount(0);
 
 	await page.goto("/");
 	await page
-		.getByRole("link", { name: `Hay una propuesta de la salida de ${displayName}` })
+		.getByText(`Hay una propuesta de la salida de ${displayName} por responder.`, { exact: true })
+		.locator("..")
+		.getByRole("link", { name: "Ver la propuesta" })
 		.click();
 	await page.getByRole("button", { name: "Acepto recibir $5.000" }).click();
 	await expect(page.getByRole("listitem", { name: bill })).toContainText("Acordada");
 
 	await guest.reload();
-	await expect(guest.getByRole("heading", { name: "Debes $20.000" })).toBeVisible();
-	await guest.getByRole("button", { name: "Registrar una transferencia" }).click();
+	await expect(debt.getByText("$20.000", { exact: true })).toBeVisible();
+	await guest.getByRole("button", { name: "Registrar pago" }).click();
 	const transfer = guest.getByRole("dialog", { name: "Transferencia a Alvaro" });
 	await transfer.getByLabel("¿Qué día?").fill("2026-03-15");
 	await transfer.getByRole("button", { name: "Revisar" }).click();
@@ -185,13 +221,19 @@ test("someone who left agrees on the last bill and settles without household acc
 	await expect(
 		guest
 			.getByRole("region", { exact: true, name: "Transferencias" })
-			.getByRole("heading", { exact: true, name: "A Alvaro" }),
+			.getByRole("heading", { exact: true, name: "Le pagaste a Alvaro" }),
 	).toHaveCount(1);
 
 	await guest.getByRole("button", { name: "Guardar estado final" }).click();
 	await expect(guest.getByText("El estado final n.º 1 ya guarda esto.")).toBeVisible();
 	await expectNoHorizontalOverflow(guest, "former member settlement");
 	await expectNoAccessibilityViolations(guest, "former member settlement");
+	await guest.getByRole("link", { name: /Estado final n.º 1/ }).click();
+	await expect(guest.getByRole("heading", { level: 1, name: "Estado final n.º 1" })).toBeVisible();
+	await expect(guest.getByRole("heading", { name: "Deudas ese día" })).toBeVisible();
+	await expectNoHorizontalOverflow(guest, "saved final statement");
+	await expectNoAccessibilityViolations(guest, "saved final statement");
+
 	await guestContext.close();
 });
 
@@ -209,6 +251,14 @@ test("an agreement is undone after someone left only when the same people accept
 		data: { name: uniqueName("Casa de cierre") },
 	});
 	expect(home.status()).toBe(201);
+	// The owner only joined the shared fixture to register. The agreement uses the new home.
+	expect(
+		(
+			await admin.request.post("/api/households/leave", {
+				data: { householdId: owner.householdId },
+			})
+		).ok(),
+	).toBe(true);
 	const leaver = await join(browser, admin, "Persona que sale");
 	const middle = await join(browser, admin, "Del medio");
 	const last = await join(browser, admin, "Quien recibe");
@@ -233,24 +283,26 @@ test("an agreement is undone after someone left only when the same people accept
 	}
 	const accept = async ({ page }: typeof leaver, path: string) => {
 		await page.goto(path);
-		await page.getByRole("button", { exact: true, name: "Revisar y aceptar" }).click();
+		await page.getByRole("button", { exact: true, name: "Aceptar acuerdo" }).click();
 		const dialog = page.getByRole("dialog");
 		await dialog.getByRole("button", { name: /^Aceptar/ }).click();
 		await expect(dialog).toBeHidden();
 	};
 	await leaver.page.goto("/settlements");
-	await leaver.page
-		.getByText(/Ver de qué deudas sale/)
-		.filter({ hasText: last.displayName })
-		.click();
-	await leaver.page.getByRole("button", { name: /Proponer pago/ }).click();
+	await leaver.page.getByRole("button", { name: "Proponer acuerdo" }).click();
+	await expect(leaver.page.getByRole("dialog")).toContainText(last.displayName);
 	await leaver.page.getByRole("button", { name: "Proponer y aceptar" }).click();
-	await expect(leaver.page.getByRole("heading", { level: 1 })).toContainText("Faltan respuestas");
+	await expect(
+		leaver.page.getByRole("heading", { level: 1, name: "Acuerdo de pago" }),
+	).toBeVisible();
+	await expect(
+		leaver.page.getByRole("heading", { level: 2, name: "Faltan respuestas" }),
+	).toBeVisible();
 	const path = new URL(leaver.page.url()).pathname;
 	for (const person of [middle, last]) await accept(person, path);
 	await leaver.page.reload();
 	await leaver.page.getByLabel("Fecha de la transferencia").fill("2026-03-06");
-	await leaver.page.getByRole("button", { name: "Revisar pago" }).click();
+	await leaver.page.getByRole("button", { name: "Ya transferí $10.000" }).click();
 	const payment = leaver.page.getByRole("dialog");
 	await expect(payment).toContainText(`Transferiste $10.000 a ${last.displayName}`);
 	await payment.getByRole("button", { name: "Registrar y aplicar" }).click();
@@ -280,12 +332,23 @@ test("an agreement is undone after someone left only when the same people accept
 	);
 	await middle.page.goto(path);
 	await middle.page.getByRole("link", { name: "Ver solicitud de reversa" }).click();
-	await expect(middle.page.getByRole("heading", { level: 1 })).toContainText("Falta tu respuesta");
+	await expect(
+		middle.page.getByRole("heading", { level: 1, name: "Deshacer el acuerdo" }),
+	).toBeVisible();
+	await expect(
+		middle.page.getByRole("heading", { level: 2, name: "Falta tu respuesta" }),
+	).toBeVisible();
 	const undoPath = new URL(middle.page.url()).pathname;
 	for (const person of [middle, last]) await accept(person, undoPath);
 
 	await leaver.page.reload();
-	await expect(leaver.page.getByRole("heading", { name: "Debes $10.000" })).toBeVisible();
+	await expect(
+		leaver.page
+			.getByRole("region", { name: "Lo pendiente" })
+			.locator("summary")
+			.filter({ hasText: `Le debes a ${middle.displayName}` })
+			.getByText("$10.000", { exact: true }),
+	).toBeVisible();
 	await expect(leaver.page.getByText(/\$10\.000 no están pagando nada/)).toBeVisible();
 	for (const { context } of [leaver, middle, last, owner]) await context.close();
 });

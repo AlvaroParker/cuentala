@@ -1,8 +1,7 @@
-import { TriangleAlert } from "lucide-react";
+import { Notice as SharedNotice } from "@/components/ui/notice";
 import type { ReactNode, Ref } from "react";
 import { UNSUPPORTED_PAYMENT_CURRENCY } from "@/lib/const/currencies";
 import type { TransferAllocation, UnappliedMoney } from "@/lib/types/transfer";
-import { cn } from "@/lib/util/cn";
 import { formatMoney } from "@/lib/util/format";
 
 /** Something to settle before going on with the money in question. */
@@ -18,19 +17,22 @@ export function Notice({
 	noticeRef?: Ref<HTMLDivElement>;
 	role?: "alert";
 }) {
-	return (
+	const warning = (
+		<SharedNotice tone="pending" role={noticeRef ? undefined : role} className={className}>
+			{children}
+		</SharedNotice>
+	);
+	return noticeRef ? (
 		<div
-			className={cn(
-				"border-warning/25 bg-warning/8 focus-visible:outline-warning-strong grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border p-4 text-sm leading-5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2",
-				className,
-			)}
-			ref={noticeRef}
 			role={role}
-			tabIndex={noticeRef ? -1 : undefined}
+			ref={noticeRef}
+			tabIndex={-1}
+			className="focus:outline-danger rounded-2xl focus:outline-2 focus:outline-offset-2"
 		>
-			<TriangleAlert aria-hidden className="text-warning-strong mt-0.5" size={16} />
-			<div>{children}</div>
+			{warning}
 		</div>
+	) : (
+		warning
 	);
 }
 

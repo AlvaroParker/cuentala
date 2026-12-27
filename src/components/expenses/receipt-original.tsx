@@ -74,7 +74,7 @@ export function ReceiptOriginalView({
 	return (
 		<div className={cn("flex min-h-0 min-w-0 flex-col", className)}>
 			<div className="flex min-h-11 items-center gap-1">
-				<p className="text-ink-muted min-w-0 flex-1 truncate text-xs" title={original.filename}>
+				<p className="text-ink-muted min-w-0 flex-1 truncate text-sm" title={original.filename}>
 					{original.filename}
 				</p>
 				{isPdf ? null : (
@@ -119,14 +119,14 @@ export function ReceiptOriginalView({
 				</p>
 			) : isPdf ? (
 				<iframe
-					className="border-line min-h-[60dvh] w-full flex-1 rounded-xl border bg-white"
+					className="border-line bg-surface min-h-[60dvh] w-full flex-1 rounded-xl border"
 					src={url}
 					title={`Original: ${original.filename}`}
 				/>
 			) : (
 				<div
 					aria-label={`Original: ${original.filename}`}
-					className="border-line focus-visible:outline-accent min-h-0 flex-1 overflow-auto overscroll-contain rounded-xl border bg-white focus-visible:outline-2"
+					className="border-line focus-visible:outline-accent bg-surface min-h-0 flex-1 overflow-auto overscroll-contain rounded-xl border focus-visible:outline-2"
 					onScroll={() => remember(zoomed)}
 					ref={viewport}
 					role="region"

@@ -20,6 +20,8 @@ export function firstControl(container: Element): HTMLElement | null {
 
 interface DraftReceiptProps {
 	attachRef: Ref<(file: File) => void>;
+	confirming: { file: File | null } | null;
+	setConfirming: (next: { file: File | null } | null) => void;
 	onReadingChange: (reading: boolean) => void;
 	/** Something else is being saved, or the draft must be reconciled first. */
 	disabled: boolean;
@@ -37,6 +39,8 @@ interface DraftReceiptProps {
 /** The file is saved on its own, right away, so it reports its own progress and result. */
 export function DraftReceipt({
 	attachRef,
+	confirming,
+	setConfirming,
 	onReadingChange,
 	disabled,
 	draftId,
@@ -47,7 +51,6 @@ export function DraftReceipt({
 }: DraftReceiptProps) {
 	const section = useRef<HTMLDivElement>(null);
 	const hadFocus = useRef(false);
-	const [confirming, setConfirming] = useState<{ file: File | null } | null>(null);
 	const gesture = useConfirmationGesture();
 	const [saving, setSaving] = useState<{ file: File | null; percent: number } | null>(null);
 	const [error, setError] = useState("");
@@ -93,14 +96,14 @@ export function DraftReceipt({
 
 	const replacement = confirming?.file;
 	return (
-		<div className="scroll-mt-4" id="receipt" ref={section}>
+		<div className="min-w-0 scroll-mt-4" id="receipt" ref={section}>
 			<AttachmentInput
 				accept={RECEIPT_CONTENT_TYPES}
 				chooseLabel={receipt ? "Reemplazar archivo" : "Elegir archivo"}
 				disabled={disabled || saving !== null || confirming !== null}
 				onReadingChange={onReadingChange}
 				hint={`JPG, PNG, WebP o PDF · máximo 10 MB. Se guarda de inmediato${shared ? " para toda la casa" : ""}, sin esperar al resto del borrador.`}
-				label="Comprobante (opcional)"
+				label="Boleta (opcional)"
 				onChange={start}
 			/>
 			{receipt ? (
@@ -116,15 +119,15 @@ export function DraftReceipt({
 						<ExternalLink aria-hidden className="shrink-0" size={14} />
 					</a>
 					<Button
-						className="-mr-3 px-3"
+						className="text-danger"
 						disabled={disabled || saving !== null}
 						onClick={(event) => {
 							gesture.remember(event);
 							start(null);
 						}}
-						variant="ghost"
+						variant="text"
 					>
-						<Trash2 aria-hidden size={16} /> Quitar comprobante
+						<Trash2 aria-hidden size={16} /> Quitar boleta
 					</Button>
 				</div>
 			) : null}
@@ -132,7 +135,7 @@ export function DraftReceipt({
 				<p className="text-ink-muted" role="status">
 					{saving ? (
 						<>
-							{saving.file ? `Subiendo «${saving.file.name}»…` : "Quitando comprobante…"}
+							{saving.file ? `Subiendo «${saving.file.name}»…` : "Quitando boleta…"}
 							{saving.file ? (
 								<span aria-hidden className="tabular-nums">
 									{" "}
@@ -152,6 +155,7 @@ export function DraftReceipt({
 			</div>
 
 			<Dialog
+				size="lg"
 				description={`${
 					shared
 						? "Cambiará de inmediato para todas las personas de la casa"
@@ -159,7 +163,7 @@ export function DraftReceipt({
 				}, aunque no guardes lo demás. No se puede deshacer.`}
 				onClose={() => setConfirming(null)}
 				open={confirming !== null}
-				title={replacement ? "¿Reemplazar el comprobante?" : "¿Quitar el comprobante?"}
+				title={replacement ? "¿Reemplazar la boleta?" : "¿Quitar la boleta?"}
 			>
 				<dl className="border-line divide-line mb-5 divide-y border-y text-sm">
 					<div className="grid gap-0.5 py-3">
@@ -173,9 +177,9 @@ export function DraftReceipt({
 						</div>
 					) : null}
 				</dl>
-				<div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+				<div className="flex flex-col-reverse gap-2.5 md:flex-row md:justify-end">
 					<Button onClick={() => setConfirming(null)} variant="secondary">
-						{replacement ? "Conservar el actual" : "Conservar comprobante"}
+						{replacement ? "Conservar la actual" : "Conservar boleta"}
 					</Button>
 					<Button
 						onPointerDown={gesture.onPointerDown}

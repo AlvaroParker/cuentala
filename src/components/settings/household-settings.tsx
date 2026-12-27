@@ -1,9 +1,12 @@
 "use client";
 
-import { Building2, LoaderCircle, Save } from "lucide-react";
+import { Check, House } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { IconDisc, ListRow } from "@/components/ui/list-row";
+import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { Field } from "@/components/ui/field";
 import { renameHousehold } from "@/lib/api/households";
 
@@ -18,6 +21,24 @@ export function HouseholdSettings({ initialName }: HouseholdSettingsProps) {
 	const [notice, setNotice] = useState("");
 	const [pending, startTransition] = useTransition();
 
+	const [open, setOpen] = useState(false);
+	const formRef = useInvalidFieldFocus(pending, error);
+	const trigger = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		function follow() {
+			if (location.hash === "#household-settings-title" || location.hash === "#household-name") {
+				const button = trigger.current?.closest("button");
+				button?.focus();
+				button?.click();
+			}
+		}
+		follow();
+		window.addEventListener("hashchange", follow);
+		return () => window.removeEventListener("hashchange", follow);
+	}, []);
+	function close() {
+		if (!pending) setOpen(false);
+	}
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setError("");
@@ -29,65 +50,79 @@ export function HouseholdSettings({ initialName }: HouseholdSettingsProps) {
 				return;
 			}
 			setName(result.val.household.name);
+			setOpen(false);
 			setNotice("El nombre de la casa fue actualizado.");
 			router.refresh();
 		});
 	}
 
 	return (
-		<section
-			aria-labelledby="household-settings-title"
-			className="border-line bg-paper/85 shadow-card mt-8 max-w-full min-w-0 rounded-3xl border p-4 sm:p-7"
-		>
-			<div className="flex min-w-0 flex-wrap items-start gap-4">
-				<span className="bg-accent/10 text-accent-strong grid size-11 shrink-0 place-items-center rounded-2xl">
-					<Building2 aria-hidden size={21} />
+		<ListRow
+			chevron
+			leading={<IconDisc icon={House} tone="blush" />}
+			title={
+				<span ref={trigger} id="household-settings-title">
+					Nombre de la casa
 				</span>
-				<div className="min-w-0 flex-1 basis-32">
-					<h2
-						className="font-display text-2xl font-semibold [overflow-wrap:anywhere]"
-						id="household-settings-title"
-					>
-						Datos de la casa
-					</h2>
-					<p className="text-ink-muted mt-1 text-sm leading-6">
-						Así verán la casa sus integrantes y las aplicaciones conectadas.
-					</p>
-				</div>
-			</div>
-			<form className="mt-6 grid gap-5" noValidate onSubmit={submit}>
-				<Field
-					disabled={pending}
-					error={error || undefined}
-					id="household-name"
-					label="Nombre de la casa"
-					maxLength={80}
-					onChange={(event) => {
-						setName(event.target.value);
-						setError("");
-						setNotice("");
-					}}
-					required
-					value={name}
-				/>
-				<div className="min-h-5">
-					{notice ? (
-						<p className="text-positive-strong text-sm" role="status">
+			}
+			description={initialName}
+			onClick={() => {
+				setName(initialName);
+				setNotice("");
+				setError("");
+				setOpen(true);
+			}}
+			actions={
+				open ? (
+					<div className="-mb-2">
+						<Dialog
+							open={open}
+							onClose={close}
+							title="Nombre de la casa"
+							description="Así verán la casa sus integrantes y las aplicaciones conectadas."
+							actions={
+								<>
+									<Button
+										type="submit"
+										form="rename-household"
+										loading={pending}
+										loadingLabel="Guardando…"
+									>
+										<Check aria-hidden size={18} />
+										Guardar nombre
+									</Button>
+									<Button variant="secondary" disabled={pending} onClick={close}>
+										Cancelar
+									</Button>
+								</>
+							}
+						>
+							<form id="rename-household" noValidate onSubmit={submit} ref={formRef}>
+								<Field
+									data-dialog-initial-focus
+									disabled={pending}
+									error={error || undefined}
+									id="household-name"
+									label="Nombre de la casa"
+									maxLength={80}
+									onChange={(event) => {
+										setName(event.target.value);
+										setError("");
+									}}
+									required
+									value={name}
+								/>
+							</form>
+						</Dialog>
+					</div>
+				) : (
+					notice && (
+						<p className="text-positive text-sm" role="status">
 							{notice}
 						</p>
-					) : null}
-				</div>
-				<div className="flex justify-end">
-					<Button className="w-full sm:w-auto" disabled={pending} type="submit">
-						{pending ? (
-							<LoaderCircle aria-hidden className="animate-spin" size={16} />
-						) : (
-							<Save aria-hidden size={16} />
-						)}
-						{pending ? "Guardando…" : "Guardar nombre"}
-					</Button>
-				</div>
-			</form>
-		</section>
+					)
+				)
+			}
+		/>
 	);
 }

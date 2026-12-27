@@ -1,8 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { PersonalDebtOverview } from "@/components/dashboard/personal-debt-overview";
+import {
+	PersonalDebtOverview,
+	UndatedPayments,
+} from "@/components/dashboard/personal-debt-overview";
 import { PersonalObligations } from "@/components/dashboard/personal-obligations";
 import { PersonalSummaryCards } from "@/components/dashboard/personal-summary-cards";
+import { debtLabels, simplification } from "@/components/dashboard/debt-labels";
+import { calculateSettlementPlan } from "@/lib/settlement-plan";
+import type { SettlementSimulation, SimulationDebt } from "@/lib/db/settlement-simulation";
 import type { PersonalDashboardSummary } from "@/lib/types/dashboard";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -49,8 +55,24 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("/expenses?payer=participant_alvaro&amp;pending=true");
 	});
 
+	it("uses this month’s purchases and actual reimbursements for Tu mes", () => {
+		const markup = renderToStaticMarkup(
+			<PersonalSummaryCards
+				spending={{
+					paidUpfrontAmountMinor: 8100,
+					allocatedAmountMinor: 4500,
+					reimbursedAmountMinor: 1200,
+					receivedReimbursementsAmountMinor: 2000,
+				}}
+			/>,
+		);
+		expect(markup).toContain("$7.300");
+		expect(markup).toContain("$4.500");
+		expect(markup).toContain("/statements");
+	});
+
 	it("explains current cash spent and the participant's final share", () => {
-		const markup = renderToStaticMarkup(<PersonalSummaryCards summary={summary} />);
+		const markup = renderToStaticMarkup(<PersonalObligations summary={summary} />);
 
 		expect(markup).toContain("Gastado hasta hoy");
 		expect(markup).toContain("$6.000");
@@ -58,9 +80,10 @@ describe("personal dashboard", () => {
 		expect(markup).toContain("$5.000");
 	});
 
-	it("lists participant debts in the supplied descending order without netting directions", () => {
+	it("keeps the two directions separate, with debtors and creditors in the supplied order", () => {
 		const markup = renderToStaticMarkup(
 			<PersonalDebtOverview
+				viewerId={summary.participantId}
 				debts={[
 					...summary.debtsByParticipant,
 					{
@@ -74,15 +97,15 @@ describe("personal dashboard", () => {
 			/>,
 		);
 
-		expect(markup).toContain("Deudas por persona");
-		expect(markup.indexOf("Trinidad")).toBeLessThan(markup.indexOf("Camila"));
-		expect(markup).toContain("Debes $2.000");
-		expect(markup).toContain("2 gastos pendientes");
-		expect(markup).toContain("Registrar pago total");
-		expect(markup).toContain("Te debe $3.000");
-		expect(markup).toContain("Debes $500");
-		expect(markup).toContain("Te debe $1.000");
-		expect(markup).toContain("overflow-y-auto");
+		expect(markup.indexOf("Camila")).toBeLessThan(markup.indexOf("Dual"));
+		expect(markup.indexOf("Trinidad")).toBeLessThan(markup.lastIndexOf("Dual"));
+		expect(markup).toContain("Le debes a Camila");
+		expect(markup).toContain("$2.000");
+		expect(markup).toContain("2 gastos");
+		expect(markup).toContain("Registrar pago a Camila");
+		expect(markup).toContain("$3.000");
+		expect(markup).toContain("$500");
+		expect(markup).toContain("$1.000");
 	});
 
 	it("offers transfers only for pairs whose pending balances are all in pesos", () => {
@@ -91,18 +114,24 @@ describe("personal dashboard", () => {
 			{ ...trinidad, amountOwedMinor: 500, amountOwedExpenseCount: 1 },
 			{ ...camila, unsupportedCurrency: true },
 		];
-		const markup = renderToStaticMarkup(<PersonalDebtOverview debts={debts} />);
+		const markup = renderToStaticMarkup(
+			<PersonalDebtOverview viewerId={summary.participantId} debts={debts} />,
+		);
 		expect(markup).toContain("/transfers/new?to=participant_trinidad");
 		expect(markup).not.toContain("/transfers/new?to=participant_camila");
-		expect(markup).not.toContain("Registrar pago total a Camila");
-		expect(markup).toContain("Debes $2.000");
+		const undated = renderToStaticMarkup(<UndatedPayments debts={debts} />);
+		expect(undated).not.toContain("Pago total sin fecha a Camila");
+		expect(undated).toContain("Pago total sin fecha a Trinidad");
+		expect(markup).toContain("$2.000");
 		expect(markup).toContain("Hay deudas en otra moneda");
 	});
 
 	it("shows an all-clear state when no participant relationships are active", () => {
-		const markup = renderToStaticMarkup(<PersonalDebtOverview debts={[]} />);
+		const markup = renderToStaticMarkup(
+			<PersonalDebtOverview viewerId={summary.participantId} debts={[]} />,
+		);
 
-		expect(markup).toContain("No hay deudas activas con otras personas");
+		expect(markup).toContain("Estás al día.");
 	});
 
 	it("renders a clear state without hiding zero amounts", () => {
@@ -119,8 +148,81 @@ describe("personal dashboard", () => {
 		);
 
 		expect(markup).toContain("No debes nada");
-		expect(markup).toContain("Todo está al día por ahora");
+		expect(markup).toContain("Te deben");
 		expect(markup).toContain("No tienes reembolsos por cobrar");
 		expect(markup).toContain("$0");
+	});
+});
+
+describe("dashboard settlement hint", () => {
+	const [trinidad, camila] = summary.debtsByParticipant;
+	const viewer = summary.participantId;
+	const debt = (
+		debtorId: string,
+		creditorId: string,
+		remainingMinor: number,
+		name: string,
+	): SimulationDebt => ({
+		householdId: "house",
+		expenseDate: "2026-12-12",
+		expenseVersion: 1,
+		currency: "CLP",
+		shareId: name,
+		expenseId: name,
+		expenseName: name,
+		debtorId,
+		creditorId,
+		remainingMinor,
+	});
+	const debts = [
+		debt(trinidad.participant.id, viewer, 800, "Agua"),
+		debt(viewer, camila.participant.id, 2000, "Luz"),
+	];
+	const simulation: SettlementSimulation = {
+		names: new Map([[trinidad.participant.id, "Trinidad"]]),
+		debts,
+		agreements: [],
+		credits: [],
+		memberSince: new Map(),
+		problems: [],
+		plan: calculateSettlementPlan(debts),
+	};
+	it("only suggests the reduction routed through the viewer by the current simulation", () => {
+		expect(simplification(simulation, viewer, camila)).toEqual({
+			from: "Trinidad",
+			remainingMinor: 1200,
+		});
+		expect(simplification({ ...simulation, plan: null }, viewer, camila)).toBeUndefined();
+		expect(
+			simplification(simulation, viewer, { ...camila, unsupportedCurrency: true }),
+		).toBeUndefined();
+		expect(
+			simplification(simulation, viewer, { ...camila, amountOwedMinor: 9000 }),
+		).toBeUndefined();
+		const direct = debts.slice(1);
+		expect(
+			simplification(
+				{ ...simulation, debts: direct, plan: calculateSettlementPlan(direct) },
+				viewer,
+				camila,
+			),
+		).toBeUndefined();
+	});
+	it("keeps incoming and outgoing labels separate and falls back to a count on stale data", () => {
+		const labels = debtLabels(simulation, viewer, [
+			{ ...trinidad, amountDueToMeMinor: 800 },
+			camila,
+		]);
+		expect(labels[trinidad.participant.id].due).toBe("Agua");
+		expect(labels[trinidad.participant.id].owed).toBeUndefined();
+		expect(labels[camila.participant.id].owed).toBeUndefined();
+	});
+	it("links the agreement already covering the share instead of suggesting another payment", () => {
+		const plan = structuredClone(simulation.plan!);
+		const path = plan.transfers.flatMap((t) => t.paths).find((p) => p.shareIds.length === 2)!;
+		path.agreementId = "in-progress";
+		expect(simplification({ ...simulation, plan }, viewer, camila)).toEqual({
+			agreementId: "in-progress",
+		});
 	});
 });

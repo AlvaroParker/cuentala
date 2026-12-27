@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardPaste, FileUp, LoaderCircle, X } from "lucide-react";
+import { ClipboardPaste, Paperclip, LoaderCircle, X } from "lucide-react";
 import { type ClipboardEvent, useCallback, useLayoutEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/ui/use-hydrated";
@@ -8,6 +8,8 @@ import { useHydrated } from "@/components/ui/use-hydrated";
 interface AttachmentInputProps {
 	accept: readonly string[];
 	chooseLabel?: string;
+	/** The choose action also labels the field. Keep format and shortcut hints accessible. */
+	compact?: boolean;
 	disabled?: boolean;
 	file?: File | null;
 	hint: string;
@@ -28,6 +30,7 @@ const imageExtensions: Record<string, string> = {
 export function AttachmentInput({
 	accept,
 	chooseLabel = "Elegir archivo",
+	compact = false,
 	disabled: busy = false,
 	file,
 	hint,
@@ -109,8 +112,10 @@ export function AttachmentInput({
 	}
 
 	return (
-		<fieldset className="grid min-w-0 gap-2" onPaste={paste}>
-			<legend className="text-ink mb-2 text-sm font-medium">{label}</legend>
+		<fieldset className="relative grid min-w-0 gap-2" onPaste={paste}>
+			<legend className={compact ? "sr-only" : "text-ink text-[.9375rem] font-bold"}>
+				{label}
+			</legend>
 			{hydrated && (
 				<input
 					accept={accept.join(",")}
@@ -129,25 +134,23 @@ export function AttachmentInput({
 					type="file"
 				/>
 			)}
-			<div className="flex flex-wrap gap-2">
+			<div className="flex flex-wrap gap-x-5 gap-y-1">
 				<Button
 					aria-busy={disabled}
 					aria-describedby={`${inputId}-hint`}
-					className="py-1 max-sm:px-2"
 					disabled={disabled || reading}
 					onClick={() => input.current?.click()}
-					variant="secondary"
+					variant="text"
 				>
-					<FileUp aria-hidden size={17} /> {chooseLabel}
+					<Paperclip aria-hidden size={18} /> {chooseLabel}
 				</Button>
 				<Button
 					aria-busy={reading}
 					aria-label={reading ? "Cancelar pegado" : undefined}
 					aria-describedby={`${inputId}-hint ${inputId}-paste-hint`}
-					className="py-1 max-sm:px-2"
 					disabled={disabled}
 					onClick={reading ? finishRead : readClipboard}
-					variant="secondary"
+					variant="text"
 				>
 					{reading ? (
 						<LoaderCircle aria-hidden className="animate-spin" size={17} />
@@ -171,6 +174,7 @@ export function AttachmentInput({
 						<Button
 							aria-label="Quitar archivo seleccionado"
 							className="size-11 shrink-0 p-0"
+							size="sm"
 							disabled={disabled || reading}
 							onClick={() => {
 								setError("");
@@ -183,11 +187,11 @@ export function AttachmentInput({
 					) : null}
 				</div>
 			) : null}
-			<p className="text-ink-muted text-xs" id={`${inputId}-hint`}>
+			<p className={compact ? "sr-only" : "text-ink-muted text-sm"} id={`${inputId}-hint`}>
 				{hint}
 			</p>
 			<p
-				className="text-ink-muted sr-only text-xs pointer-fine:not-sr-only"
+				className={compact ? "sr-only" : "text-ink-muted sr-only text-sm pointer-fine:not-sr-only"}
 				id={`${inputId}-paste-hint`}
 			>
 				En «Pegar imagen», usa Ctrl+V o ⌘V.

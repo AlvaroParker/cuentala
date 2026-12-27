@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SectionHeading } from "@/components/layout/page";
+import { ListRow, RowList } from "@/components/ui/list-row";
 import type { Agreement } from "@/lib/db/settlements";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 
@@ -37,8 +39,8 @@ export function RedirectSummary({
 	const recipient = who(a.recipientId);
 	const reversal = a.kind === "reversal";
 	return (
-		<div className="mt-4 grid max-w-prose gap-1">
-			<p className="font-semibold tabular-nums">
+		<div className="mt-2 grid gap-1">
+			<p className="sr-only">
 				Una transferencia de {formatMoney(a.amountMinor)} de {payer} a {recipient}
 			</p>
 			{reversal ? (
@@ -93,40 +95,57 @@ export function RedirectSummary({
 	);
 }
 
-export function AgreementHistory({ agreements }: { agreements: Agreement[] }) {
+export function AgreementHistory({
+	agreements,
+	names,
+	viewerId,
+}: {
+	agreements: Agreement[];
+	names: ReadonlyMap<string, string>;
+	viewerId: string;
+}) {
 	if (!agreements.length) return null;
+	const name = (id: string) => names.get(id) ?? "Exintegrante";
 	return (
-		<section aria-labelledby="agreements" className="mt-7">
-			<h2 className="font-display scroll-mt-6 text-2xl font-semibold" id="agreements" tabIndex={-1}>
-				Tus acuerdos
-			</h2>
-			<ul className="divide-line mt-2 divide-y">
-				{agreements.map((a) => (
-					<li key={a.id}>
-						<Link
-							href={`/settlements/${encodeURIComponent(a.id)}`}
-							prefetch={false}
-							className="hover:bg-ink/5 focus-visible:outline-accent block py-3"
-						>
-							<span className="flex flex-wrap justify-between gap-x-3 font-semibold">
-								<span className="text-accent-strong underline underline-offset-4">
-									{agreementStatus(a)}
-								</span>
-								<span className="tabular-nums">{formatMoney(a.amountMinor)}</span>
-							</span>
-							<span className="text-ink-muted text-xs">
-								{a.kind === "reversal"
-									? "Solicitud de reversa"
-									: a.payerId
-										? "Pago por acuerdo"
-										: "Propuesta de compensación"}{" "}
-								· {formatDateTime(a.proposedAt)}
-								{isStale(a) ? " · Ya no se puede aceptar" : ""}
-							</span>
-						</Link>
-					</li>
-				))}
-			</ul>
+		<section aria-labelledby="agreements" className="mt-9">
+			<SectionHeading id="agreements">Tus acuerdos</SectionHeading>
+			<RowList className="mt-2">
+				{agreements.map((a) => {
+					const amount = formatMoney(a.amountMinor);
+					const status = agreementStatus(a);
+					const transfer =
+						a.payerId && a.recipientId
+							? a.payerId === viewerId
+								? "Tú le pagas a " + name(a.recipientId)
+								: a.recipientId === viewerId
+									? name(a.payerId) + " te paga"
+									: name(a.payerId) + " le paga a " + name(a.recipientId)
+							: null;
+					const label =
+						a.kind === "reversal"
+							? "Solicitud para deshacer un acuerdo"
+							: (transfer ?? "Compensación de");
+					return (
+						<ListRow
+							key={a.id}
+							href={"/settlements/" + encodeURIComponent(a.id)}
+							chevron
+							title={label + " " + amount}
+							description={
+								<>
+									{formatDateTime(a.proposedAt)} · {status}
+									{isStale(a) ? " · Ya no se puede aceptar" : ""}
+								</>
+							}
+							status={
+								status === "Falta tu respuesta" ? (
+									<span className="text-pending">Por responder</span>
+								) : undefined
+							}
+						/>
+					);
+				})}
+			</RowList>
 		</section>
 	);
 }

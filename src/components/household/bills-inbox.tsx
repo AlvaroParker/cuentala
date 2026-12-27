@@ -1,16 +1,12 @@
 "use client";
 
-import {
-	ArrowLeft,
-	CalendarDays,
-	ChevronLeft,
-	ChevronRight,
-	CircleCheck,
-	Clock3,
-	Paperclip,
-	Settings2,
-} from "lucide-react";
-import Link from "next/link";
+import { ArrowRight, Paperclip, Plus, SlidersHorizontal } from "lucide-react";
+import { Page, SectionHeading } from "@/components/layout/page";
+import { MonthStepper } from "@/components/ui/month-stepper";
+import { ListRow, RowList } from "@/components/ui/list-row";
+import { Panel } from "@/components/ui/panel";
+import { BillIcon, monthLabel, shortDate } from "./bill-display";
+import { useSubview } from "./use-subview";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import type { BillInbox, MonthlyBill } from "@/lib/types/household-bills";
-import { formatExpenseDate, formatMoney, formatMonth } from "@/lib/util/format";
+import { formatMoney, formatMonth } from "@/lib/util/format";
 import { participantNames, withoutDepartureNote } from "@/lib/util/participant-names";
 import { BillDetail } from "./bill-detail";
 import { BillNotices } from "./bill-notices";
@@ -31,7 +27,7 @@ function offsetMonth(month: string, step: number) {
 	return date.toISOString().slice(0, 7);
 }
 
-/** Number namesakes as elsewhere in Depto, keeping the inbox wording for people who left. */
+/** Number namesakes as elsewhere, keeping the inbox wording for people who left. */
 function billNames(inbox: BillInbox): ReadonlyMap<string, string> {
 	const labels = participantNames(
 		inbox.participants.map((p, sortOrder) => ({ ...p, slug: p.id, sortOrder })),
@@ -44,112 +40,162 @@ function billNames(inbox: BillInbox): ReadonlyMap<string, string> {
 	);
 }
 
+function expenseStatus(bill: MonthlyBill) {
+	const e = bill.expense;
+	if (bill.deletedExpenseId) return "Gasto eliminado";
+	if (bill.draft) return "Gasto en preparación";
+	if (bill.charge) return "Por acordar en una salida";
+	if (!e) return "Sin gasto vinculado";
+	const label = e.changed ? "Gasto modificado" : "Gasto vinculado";
+	const paid = e.remainingMinor
+		? formatMoney(e.remainingMinor, e.currency) + " por reembolsar"
+		: e.settledMinor
+			? e.settledMinor === e.reimbursedMinor
+				? "Saldado por acuerdos"
+				: "Saldado con transferencias y acuerdos"
+			: e.reimbursedMinor
+				? "Reembolsos completos"
+				: "Sin reembolsos";
+	return label + " · " + paid;
+}
+
 function BillRow({
 	bill,
 	names,
 	today,
+	viewerId,
+	iconKey,
 	open,
 }: {
 	bill: MonthlyBill;
 	names: ReadonlyMap<string, string>;
 	today: string;
-	open: () => void;
+	viewerId: string;
+	iconKey?: string;
+	open: (action?: "invoice" | "pay") => void;
 }) {
 	const amount = bill.actualAmountMinor ?? bill.expectedAmountMinor;
-	const overdue = !bill.paidOn && bill.dueDate && bill.dueDate < today;
-	const due = bill.dueDate ? formatExpenseDate(bill.dueDate) : null;
+	const money = amount === null ? "Sin monto" : formatMoney(amount);
+	const estimated = bill.actualAmountMinor === null;
+	const overdue = bill.dueDate && bill.dueDate < today;
+	const due = bill.dueDate
+		? (overdue ? "Venció el " : "Vence el ") + shortDate(bill.dueDate, today)
+		: "Sin vencimiento";
+	const responsibility =
+		bill.responsibleId === viewerId
+			? "Te toca a ti"
+			: bill.responsibleId
+				? "Le toca a " + (names.get(bill.responsibleId) ?? "un integrante que salió")
+				: null;
+	const file = bill.invoice && (
+		<Paperclip size={15} className="inline" aria-label="Archivo adjunto" />
+	);
+	const status = expenseStatus(bill);
+	if (bill.paidOn) {
+		const finished =
+			bill.expense &&
+			!bill.expense.remainingMinor &&
+			!bill.expense.changed &&
+			!estimated &&
+			bill.expense.amountMinor === amount;
+		return (
+			<ListRow
+				onClick={() => open()}
+				leading={<BillIcon tone="mint" iconKey={iconKey} />}
+				title={bill.label}
+				amount={money}
+				description={
+					<>
+						Proveedor pagado el {shortDate(bill.paidOn, today)} {file}
+						{estimated && <span className="block">Boleta por recibir</span>}
+					</>
+				}
+				status={
+					<span className={finished ? "text-ink-muted" : "text-pending"}>
+						{finished
+							? "Al día"
+							: !bill.expense
+								? status
+								: bill.expense.changed
+									? "Gasto modificado"
+									: !estimated && bill.expense.amountMinor !== amount
+										? "Monto distinto de la boleta"
+										: bill.expense.remainingMinor
+											? "Faltan reembolsos"
+											: "Gasto vinculado"}
+						{bill.expense && (
+							<span className={bill.expense.remainingMinor ? "block" : "sr-only"}>{status}</span>
+						)}
+					</span>
+				}
+			/>
+		);
+	}
 	return (
 		<li>
-			<button
-				type="button"
-				className="hover:bg-paper-strong/60 focus-visible:outline-accent relative flex w-full min-w-0 flex-wrap items-start gap-x-2 gap-y-3 py-5 pr-10 pl-4 text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2 sm:pr-12 sm:pl-6 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(max-content,0.85fr)] md:items-center"
-				onClick={open}
-			>
-				<span className="grid min-w-0 grow basis-36 gap-1">
-					<span className="font-semibold">{bill.label}</span>
-					<span
-						className={overdue ? "text-danger text-sm font-semibold" : "text-ink-muted text-sm"}
-					>
-						{due
-							? (bill.dueDate && bill.dueDate < today ? "Venció el " : "Vence el ") + due
-							: "Sin vencimiento"}
-					</span>
-					{bill.responsibleId && (
-						<span className="text-ink-muted text-sm">
-							{names.get(bill.responsibleId) ?? "Integrante (ya salió)"}
+			<Panel className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-[18px] [overflow-wrap:anywhere] md:p-[18px]">
+				<button
+					type="button"
+					className="grid w-full min-w-0 gap-3 text-left hover:underline"
+					onClick={() => open()}
+				>
+					<span className="flex flex-wrap items-start gap-3 leading-[1.4]">
+						<BillIcon iconKey={iconKey} tone="peach" />
+						<span className="min-w-0 flex-[1_1_4rem] max-[360px]:basis-1/2">
+							<strong>{bill.label}</strong>
+							<span
+								className={
+									overdue
+										? "text-danger block text-sm font-semibold"
+										: "text-ink-muted block text-sm"
+								}
+							>
+								{due}
+							</span>
+							{responsibility && (
+								<span className="text-ink-muted block text-sm">{responsibility}</span>
+							)}
 						</span>
+						<span className="ml-auto max-w-[45%] min-w-min text-right wrap-break-word max-[360px]:max-w-full">
+							<strong className="text-[1.1875rem] whitespace-nowrap tabular-nums">{money}</strong>
+							<span className="text-pending block text-sm font-semibold">
+								{file}{" "}
+								{estimated ? (amount === null ? "Por recibir" : "Estimado") : "Boleta recibida"}
+							</span>
+						</span>
+					</span>
+					{status !== "Sin gasto vinculado" && (
+						<span className="text-ink-muted col-span-full text-sm">{status}</span>
 					)}
-				</span>
-				<span className="order-last flex basis-full flex-wrap gap-x-4 gap-y-1 text-sm md:order-none md:grid">
-					{bill.paidOn ? (
-						<span className="text-positive-strong flex items-center gap-2 font-medium">
-							<CircleCheck className="shrink-0" size={16} aria-hidden />
-							Proveedor pagado
-						</span>
-					) : (
-						<span className="text-pending-strong flex items-center gap-2 font-medium">
-							<Clock3 size={16} aria-hidden className="shrink-0" />
-							Por pagar al proveedor
-						</span>
-					)}
-					<span className="text-ink-muted">
-						{bill.deletedExpenseId
-							? "Gasto eliminado"
-							: bill.expense?.changed
-								? "Gasto modificado"
-								: bill.expense
-									? "Gasto vinculado"
-									: bill.draft
-										? "Gasto en preparación"
-										: bill.charge
-											? "Por acordar en una salida"
-											: "Sin gasto vinculado"}
+					<span className="sr-only">
+						Por pagar al proveedor. {status === "Sin gasto vinculado" && status}
 					</span>
-					{bill.expense && (
-						<span className="text-ink-muted">
-							{bill.expense.remainingMinor
-								? formatMoney(bill.expense.remainingMinor, bill.expense.currency) +
-									" por reembolsar"
-								: bill.expense.settledMinor
-									? bill.expense.settledMinor === bill.expense.reimbursedMinor
-										? "Saldado por acuerdos"
-										: "Saldado con transferencias y acuerdos"
-									: bill.expense.reimbursedMinor
-										? "Reembolsos completos"
-										: "Sin reembolsos"}
-						</span>
-					)}
-				</span>
-				<span className="grid max-w-full gap-1 text-right">
-					<span className="font-semibold sm:text-lg">
-						{amount === null ? "Sin monto" : formatMoney(amount)}
-					</span>
-					<span className="text-ink-muted flex items-center justify-end gap-1 text-sm">
-						{bill.invoice && <Paperclip size={15} aria-label="Archivo adjunto" />}
-						{bill.actualAmountMinor === null
-							? amount === null
-								? "Por recibir"
-								: "Estimado"
-							: "Boleta recibida"}
-					</span>
-				</span>
-				<ChevronRight
-					aria-hidden
-					className="text-ink-muted absolute top-1/2 right-3 -translate-y-1/2 sm:right-5"
-					size={19}
-				/>
-			</button>
+				</button>
+				<Button variant="text" className="text-left wrap-break-word" onClick={() => open()}>
+					Ver detalle <ArrowRight aria-hidden size={17} />
+				</Button>
+				<Button
+					className="relative"
+					size="sm"
+					variant={estimated ? "secondary" : "primary"}
+					onClick={() => open(estimated ? "invoice" : "pay")}
+				>
+					{estimated ? "Agregar boleta" : "Marcar pagada"}
+				</Button>
+			</Panel>
 		</li>
 	);
 }
 
 export function BillsInbox({
+	icons = {},
 	inbox,
 	observations,
 	today,
 	viewerId,
 	settings,
 }: {
+	icons?: Record<string, string>;
 	inbox: BillInbox;
 	observations: BillNoticesInbox | null;
 	today: string;
@@ -161,13 +207,39 @@ export function BillsInbox({
 	// An open bill keeps the revision it was opened with, so a refresh cannot apply its
 	// edits, file or chosen expense to a version the person has not seen.
 	const [view, setView] = useState<
-		{ type: "month" | "rules" } | { type: "bill"; bill: MonthlyBill } | null
+		| { type: "month" | "rules" }
+		| { type: "bill"; bill: MonthlyBill; action?: "invoice" | "pay" }
+		| null
 	>(null);
 	const [notice, setNotice] = useState("");
 	const { bills, month } = inbox;
 	const names = billNames(inbox);
 	const monthName = formatMonth(month);
-	const outstanding = bills.filter((b) => !b.paidOn).length;
+	const outstanding = bills.filter((b) => !b.paidOn);
+	const paid = bills.filter((b) => b.paidOn).sort((a, b) => b.paidOn!.localeCompare(a.paidOn!));
+	const total = outstanding.reduce(
+		(sum, b) => sum + BigInt(b.actualAmountMinor ?? b.expectedAmountMinor ?? 0),
+		0n,
+	);
+	const unknown = outstanding.some(
+		(b) => b.actualAmountMinor === null && b.expectedAmountMinor === null,
+	);
+	const remember = useSubview(view?.type === "rules", () => {});
+	const openRules = () => {
+		remember("bill-rules");
+		setView({ type: "rules" });
+	};
+	const row = (b: MonthlyBill) => (
+		<BillRow
+			key={b.ruleId}
+			bill={b}
+			names={names}
+			viewerId={viewerId}
+			today={today}
+			iconKey={b.criteria.kindId ? icons[b.criteria.kindId] : undefined}
+			open={(action) => setView({ type: "bill", bill: b, action })}
+		/>
+	);
 	function navigate(value: string) {
 		setView(null);
 		startTransition(() => router.push("/household/bills?month=" + value, { scroll: false }));
@@ -177,111 +249,60 @@ export function BillsInbox({
 		setView(null);
 		startTransition(() => router.refresh());
 	}
-	const rules = (
-		<Button variant="secondary" onClick={() => setView({ type: "rules" })}>
-			<Settings2 aria-hidden size={18} /> Reglas
-		</Button>
-	);
+	if (view?.type === "rules" && settings)
+		return (
+			<BillRules
+				inbox={inbox}
+				names={names}
+				viewerId={viewerId}
+				settings={settings}
+				close={() => setView(null)}
+				saved={saved}
+			/>
+		);
 	return (
-		<>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<Link
-					href="/household"
-					className="text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-2 text-sm hover:underline"
-				>
-					<ArrowLeft size={16} aria-hidden /> Casa y proveedores
-				</Link>
-				{settings && inbox.rules.length > 0 && rules}
-			</div>
-			<header className="mt-2">
-				<h1 className="font-display text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
-					Cuentas del mes
-				</h1>
-			</header>
-			<div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-				<div className="border-line-strong bg-paper inline-flex max-w-full items-center rounded-full border">
-					<Button
-						className="size-11 shrink-0 p-0"
-						variant="ghost"
-						disabled={pending || month === "1000-01"}
-						aria-label="Mes anterior"
-						onClick={() => navigate(offsetMonth(month, -1))}
-					>
-						<ChevronLeft aria-hidden size={20} />
-					</Button>
-					<Button
-						className="min-w-0 px-2 sm:px-5"
-						variant="ghost"
-						onClick={() => setView({ type: "month" })}
-						aria-label={"Cambiar mes, " + monthName}
-					>
-						<span className="text-ink font-semibold first-letter:uppercase">{monthName}</span>
-					</Button>
-					<Button
-						className="size-11 shrink-0 p-0"
-						variant="ghost"
-						disabled={pending || month === "9999-12"}
-						aria-label="Mes siguiente"
-						onClick={() => navigate(offsetMonth(month, 1))}
-					>
-						<ChevronRight aria-hidden size={20} />
-					</Button>
-				</div>
-				<div className="flex grow flex-wrap items-center justify-between gap-x-3 sm:justify-end sm:gap-x-6">
-					<p className="text-ink-muted text-sm" role="status" tabIndex={-1} id="bill-status">
-						{pending
-							? "Actualizando…"
-							: notice ||
-								(bills.length
-									? outstanding
-										? outstanding + " de " + bills.length + " por pagar"
-										: "Todo pagado a proveedores"
-									: "")}
-					</p>
-					{!!observations?.items.length && (
-						<a
-							className="text-accent-strong inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-							href="#avisos"
-						>
-							{observations.more
-								? "Más de 20 avisos por revisar"
-								: observations.items.length === 1
-									? "1 aviso por revisar"
-									: observations.items.length + " avisos por revisar"}
-						</a>
+		<Page
+			title={"Cuentas de " + monthName.split(" ")[0]}
+			back={{ href: "/household", label: "Volver" }}
+			actions={
+				<div className="flex min-w-0 flex-wrap items-center gap-3 max-md:w-full">
+					<MonthStepper
+						label={monthLabel(month)}
+						previous={month === "1000-01" ? null : () => navigate(offsetMonth(month, -1))}
+						next={month === "9999-12" ? null : () => navigate(offsetMonth(month, 1))}
+						onChoose={() => setView({ type: "month" })}
+						disabled={pending}
+					/>
+					{settings && inbox.rules.length > 0 && (
+						<Button id="bill-rules" size="sm" variant="secondary" onClick={openRules}>
+							<SlidersHorizontal aria-hidden size={18} />
+							Reglas
+						</Button>
 					)}
 				</div>
-			</div>
-			<section className="mt-5" aria-label={"Cuentas de " + monthName} aria-busy={pending}>
-				{bills.length ? (
-					<ul className="divide-line border-line bg-paper divide-y overflow-hidden rounded-2xl border">
-						{bills.map((b) => (
-							<BillRow
-								bill={b}
-								names={names}
-								key={b.ruleId}
-								today={today}
-								open={() => setView({ type: "bill", bill: b })}
-							/>
-						))}
-					</ul>
-				) : (
-					<EmptyState
-						icon={CalendarDays}
-						title="No hay cuentas para este mes"
-						description={
-							settings
-								? "Define cuándo llegan las cuentas y quién se encarga de pagarlas. Puedes usar los proveedores de Casa."
-								: "Cuando alguien que administra la casa configure las cuentas, podrás registrar boletas y pagos aquí."
-						}
-						action={
-							settings && !inbox.rules.length ? (
-								<Button onClick={() => setView({ type: "rules" })}>Crear primera regla</Button>
-							) : undefined
-						}
-					/>
+			}
+		>
+			<div className="-mt-2.5 mb-[22px] flex flex-wrap items-center justify-between gap-2">
+				{!!bills.length && (
+					<p>
+						{outstanding.length ? (
+							<>
+								{unknown ? "Al menos " : ""}
+								<strong className="text-[1.1875rem] whitespace-nowrap tabular-nums">
+									{formatMoney(total)}
+								</strong>{" "}
+								por pagar{unknown ? " · Faltan montos por confirmar" : ""}
+							</>
+						) : (
+							"Todo pagado a proveedores"
+						)}
+					</p>
 				)}
-			</section>
+				<p id="bill-status" tabIndex={-1} role="status" className="text-ink-muted text-sm">
+					{pending ? "Actualizando…" : notice}
+				</p>
+			</div>
+
 			<BillNotices
 				inbox={inbox}
 				names={names}
@@ -289,6 +310,46 @@ export function BillsInbox({
 				pending={pending}
 				saved={saved}
 			/>
+			<section aria-label={"Cuentas de " + monthName} aria-busy={pending}>
+				{bills.length ? (
+					<div className="grid items-start gap-8 md:grid-cols-2 md:gap-9 lg:gap-14">
+						<section>
+							<SectionHeading>Por pagar</SectionHeading>
+							{outstanding.length ? (
+								<ul className="mt-3.5 grid gap-3">{outstanding.map(row)}</ul>
+							) : (
+								<p className="text-ink-muted mt-3">No quedan cuentas por pagar al proveedor.</p>
+							)}
+						</section>
+						<section>
+							<SectionHeading>Pagadas</SectionHeading>
+							{paid.length ? (
+								<RowList className="mt-2">{paid.map(row)}</RowList>
+							) : (
+								<p className="text-ink-muted mt-3">Aún no hay pagos a proveedores.</p>
+							)}
+						</section>
+					</div>
+				) : (
+					<EmptyState
+						illustration="boleta"
+						title="Aún no hay cuentas este mes"
+						description={
+							settings
+								? "Define cuándo llegan las cuentas y quién se encarga de pagarlas."
+								: "Cuando alguien que administra la casa configure las cuentas, podrás registrar boletas y pagos aquí."
+						}
+						action={
+							settings && !inbox.rules.length ? (
+								<Button id="bill-rules" onClick={openRules}>
+									<Plus size={18} aria-hidden />
+									Crear la primera regla
+								</Button>
+							) : undefined
+						}
+					/>
+				)}
+			</section>
 			{view?.type === "month" && (
 				<Dialog title="Elegir mes" open onClose={() => setView(null)}>
 					<form
@@ -312,17 +373,9 @@ export function BillsInbox({
 					</form>
 				</Dialog>
 			)}
-			{view?.type === "rules" && settings && (
-				<BillRules
-					inbox={inbox}
-					names={names}
-					settings={settings}
-					close={() => setView(null)}
-					saved={saved}
-				/>
-			)}
 			{view?.type === "bill" && (
 				<BillDetail
+					initial={view.action}
 					applied={observations?.applied.find((item) => item.ruleId === view.bill.ruleId)}
 					opened={view.bill}
 					latest={bills.find((b) => b.ruleId === view.bill.ruleId) ?? null}
@@ -333,6 +386,6 @@ export function BillsInbox({
 					saved={saved}
 				/>
 			)}
-		</>
+		</Page>
 	);
 }

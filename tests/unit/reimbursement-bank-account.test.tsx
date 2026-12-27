@@ -55,6 +55,15 @@ describe("reimbursement actions", () => {
 	beforeEach(() => vi.restoreAllMocks());
 	afterEach(cleanup);
 
+	it("dates the record of a reimbursement in Santiago, without claiming a payment day", () => {
+		const paidAt = "2024-01-01T01:00:00Z";
+		render(reimbursement({ status: "paid", remainingMinor: 0, paidAt }));
+		const date = screen.getByText("31 dic 2023");
+		expect(date).toHaveAttribute("datetime", paidAt);
+		expect(date).toHaveAttribute("title", "31 dic 2023, 22:00");
+		expect(date.parentElement).toHaveTextContent("Reembolsado · anotado el 31 dic 2023");
+	});
+
 	it("closes a payment review if the amount still owed changes", async () => {
 		const user = userEvent.setup();
 		const { rerender } = render(reimbursement({ remainingMinor: 5_000 }));

@@ -641,7 +641,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 	register(
 		"preview_reimbursement",
 		"reimbursements:preview",
-		"Calcula qué gastos cubriría un pago hecho fuera de Depto por el usuario conectado a otra persona, y cuánto quedaría pendiente. Usa expenseIds para elegir los gastos y su orden, u omítelos para cubrir primero los más antiguos. No registra nada ni requiere confirmación, y no garantiza el resultado si las deudas cambian después.",
+		"Calcula qué gastos cubriría un pago hecho fuera de Cuentala por el usuario conectado a otra persona, y cuánto quedaría pendiente. Usa expenseIds para elegir los gastos y su orden, u omítelos para cubrir primero los más antiguos. No registra nada ni requiere confirmación, y no garantiza el resultado si las deudas cambian después.",
 		ReimbursementPreviewInputSchema.shape,
 		{ household, preview: ReimbursementPreviewSchema, reviewUrl },
 		(input) => reports.previewReimbursementTool(input, actor),
@@ -650,7 +650,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 	register(
 		"get_settlement_plan",
 		"settlements:read",
-		"Explica lo que se deben hoy las personas de la casa y cómo podrían simplificarlo con menos pagos. Las sugerencias son opcionales y no cambian ninguna deuda: presenta las deudas originales y quiénes tienen que aceptar. Proponer y aceptar solo se hace en Depto, con reviewUrl.",
+		"Explica lo que se deben hoy las personas de la casa y cómo podrían simplificarlo con menos pagos. Las sugerencias son opcionales y no cambian ninguna deuda: presenta las deudas originales y quiénes tienen que aceptar. Proponer y aceptar solo se hace en Cuentala, con reviewUrl.",
 		{},
 		{ household, plan: SettlementPlanSchema, reviewUrl },
 		() => reports.getSettlementPlanTool(actor),
@@ -724,7 +724,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 	register(
 		"get_expense_draft",
 		DRAFT_READ_SCOPES,
-		"Obtiene un borrador, su versión, las partes exactas que registraría al publicarse o lo que falta, los gastos parecidos y un enlace para revisarlo en Depto.",
+		"Obtiene un borrador, su versión, las partes exactas que registraría al publicarse o lo que falta, los gastos parecidos y un enlace para revisarlo en Cuentala.",
 		{ draftId },
 		draftOutput,
 		(input) => drafts.getExpenseDraftTool(input.draftId, actor),

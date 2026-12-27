@@ -19,10 +19,10 @@ async function copyImage(page: Page) {
 
 async function prepareExpense(page: Page) {
 	await page.goto("/expenses/new");
-	await page.getByLabel("Nombre del gasto").fill(uniqueName("Imagen pegada"));
-	await page.getByLabel("Monto (CLP)").fill("6000");
+	await page.getByLabel("¿Qué pagaron?").fill(uniqueName("Imagen pegada"));
+	await page.getByLabel("Monto en pesos").fill("6000");
 	await selectExpenseParticipants(page, ["Alvaro", "Camila"]);
-	await page.getByLabel("¿Quién pagó?").selectOption({ label: "Camila" });
+	await page.getByRole("radio", { name: "Camila", exact: true }).check();
 }
 
 async function expectStoredImage(page: Page, href: string | null) {
@@ -53,7 +53,7 @@ test("uploads a receipt on an existing expense using keyboard paste", async ({ p
 	await signIn(page);
 	await prepareExpense(page);
 	await saveNewExpense(page);
-	await expect(page.getByRole("button", { name: "Subir comprobante" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Adjuntar boleta" })).toBeVisible();
 	await copyImage(page);
 	await page.getByRole("button", { name: "Pegar imagen" }).focus();
 	await page.keyboard.press("ControlOrMeta+V");
@@ -67,12 +67,12 @@ test("pastes and replaces an individual payment proof", async ({ page }) => {
 	await prepareExpense(page);
 	await saveNewExpense(page);
 	await page.getByRole("button", { name: "Marcar pagado: Alvaro" }).click();
-	const dialog = page.getByRole("dialog", { name: "Registrar pago" });
+	const dialog = page.getByRole("dialog", { name: "Marcar pagado" });
 	await copyImage(page);
 	await dialog.getByRole("button", { name: "Pegar imagen" }).focus();
 	await page.keyboard.press("ControlOrMeta+V");
 	await expect(dialog.getByRole("status")).toContainText("Archivo seleccionado:");
-	await dialog.getByRole("button", { name: "Marcar pagado y subir comprobante" }).click();
+	await dialog.getByRole("button", { name: "Marcar pagado", exact: true }).click();
 	const proof = page.getByRole("link", { name: "Ver comprobante de pago de Alvaro" });
 	await expect(proof).toBeVisible();
 	await expectStoredImage(page, await proof.getAttribute("href"));
@@ -92,7 +92,8 @@ test("attaches a pasted image when paying all debt to a person", async ({ page }
 	await expect(page.getByRole("button", { name: "Marcar pagado: Alvaro" })).toBeVisible();
 	const expenseUrl = page.url();
 	await page.goto("/");
-	await page.getByRole("button", { name: /Registrar pago total a Camila:/ }).click();
+	await page.getByText("Deudas por persona", { exact: true }).click();
+	await page.getByRole("button", { name: /Pago total sin fecha a Camila:/ }).click();
 	const dialog = page.getByRole("dialog", { name: "Registrar pago a Camila" });
 	await copyImage(page);
 	await dialog.getByRole("button", { name: "Pegar imagen" }).click();

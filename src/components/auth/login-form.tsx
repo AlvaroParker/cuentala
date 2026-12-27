@@ -1,12 +1,13 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ChoiceField } from "@/components/ui/choice-field";
+import { FormAlert } from "@/components/ui/form-alert";
 import { Field } from "@/components/ui/field";
+import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { signInWithCredentials } from "@/lib/api/credential-sign-in";
 import type { SessionPolicy } from "@/lib/auth/session-policy";
 import { formatCount } from "@/lib/util/format";
@@ -19,86 +20,102 @@ interface LoginFormProps {
 export function LoginForm({ callbackUrl, sessionPolicy }: LoginFormProps) {
 	const router = useRouter();
 	const [error, setError] = useState("");
-	const [remember, setRemember] = useState(false);
+	const [missing, setMissing] = useState<{ username?: string; password?: string }>();
+	const [rejected, setRejected] = useState(false);
 	const [pending, startTransition] = useTransition();
+	const form = useInvalidFieldFocus(pending, missing ?? rejected);
 
 	function submit(formData: FormData) {
-		const rememberDevice = formData.get("remember") === "on";
-		// React resets the form after each attempt. A failed one must not undo this choice unnoticed.
-		setRemember(rememberDevice);
+		const username = String(formData.get("username") ?? "");
+		const password = String(formData.get("password") ?? "");
 		setError("");
+		setRejected(false);
+		if (!username.trim() || !password) {
+			setMissing({
+				username: username.trim() ? undefined : "Escribe tu usuario",
+				password: password ? undefined : "Escribe tu contraseña",
+			});
+			return;
+		}
+		setMissing(undefined);
 		startTransition(async () => {
 			const result = await signInWithCredentials(
-				String(formData.get("username") ?? ""),
-				String(formData.get("password") ?? ""),
-				rememberDevice,
+				username,
+				password,
+				formData.get("remember") === "on",
 			);
 			if (result === "unavailable") {
 				setError("No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.");
 				return;
 			}
 			if (result === "rejected") {
+				setRejected(true);
 				setError(
 					"El usuario o la contraseña no son válidos. Revisa ambos datos e inténtalo nuevamente.",
 				);
 				return;
 			}
 			announceSessionChange("signed-in");
-			router.replace(callbackUrl);
+			// Browsers carry a deep link’s fragment onto the login redirect. It never reaches middleware.
+			const fragment =
+				/^\/settings(?:\/|\?|$)/.test(callbackUrl) && !callbackUrl.includes("#")
+					? window.location.hash
+					: "";
+			router.replace(callbackUrl + fragment);
 			router.refresh();
 		});
 	}
 
 	return (
-		<form action={submit} className="grid gap-5">
-			<Field autoComplete="username" id="username" label="Usuario" name="username" required />
+		<form
+			className="grid min-w-0 gap-3.5"
+			// React replays an action sent before the page was ready. Afterwards the handler
+			// takes over, because an action would clear the fields on every attempt.
+			action={submit}
+			noValidate
+			onSubmit={(event) => {
+				event.preventDefault();
+				submit(new FormData(event.currentTarget));
+			}}
+			ref={form}
+		>
 			<Field
+				autoComplete="username"
+				error={missing?.username}
+				id="username"
+				label="Usuario"
+				name="username"
+				required
+			/>
+			<Field
+				aria-invalid={rejected}
 				autoComplete="current-password"
+				error={missing?.password}
 				id="password"
 				label="Contraseña"
-				minLength={8}
 				name="password"
 				required
 				type="password"
 			/>
-			<label className="flex min-h-11 items-start gap-3 text-sm">
-				<input
-					aria-describedby="remember-hint"
-					aria-labelledby="remember-label"
-					className="accent-accent mt-0.5 size-5 shrink-0"
-					defaultChecked={remember}
-					name="remember"
-					type="checkbox"
-				/>
-				<span>
-					<span className="font-medium" id="remember-label">
-						Recordar este dispositivo
-					</span>
-					<span className="text-ink-muted mt-1 block text-xs leading-5" id="remember-hint">
-						Mantén la sesión por {formatCount(sessionPolicy.rememberedDays, "día", "días")} solo en
-						tu equipo. Sin marcar, se cierra tras{" "}
-						{formatCount(sessionPolicy.idleHours, "hora", "horas")} sin uso o al cumplir 24 horas.
-					</span>
-				</span>
-			</label>
-			{error ? (
-				<p
-					className="border-danger/20 bg-danger/8 text-danger rounded-xl border px-4 py-3 text-sm"
-					role="alert"
-				>
-					{error}
-				</p>
-			) : null}
-			<Button className="w-full" disabled={pending} type="submit">
-				<KeyRound aria-hidden size={18} />
-				{pending ? "Ingresando…" : "Ingresar"}
-			</Button>
-			<Link
-				className="text-accent-strong focus-visible:outline-accent inline-flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-				href="/recover"
+			<ChoiceField
+				id="remember"
+				name="remember"
+				label={`Mantener sesión iniciada por ${formatCount(sessionPolicy.rememberedDays, "día", "días")}`}
+				className="py-0"
+			/>
+			<Button
+				arrow
+				className="mt-1 w-full"
+				loading={pending}
+				loadingLabel="Ingresando…"
+				type="submit"
 			>
+				Ingresar
+			</Button>
+			{error && <FormAlert>{error}</FormAlert>}
+			<ButtonLink variant="text" href="/recover">
 				¿Olvidaste tu contraseña?
-			</Link>
+			</ButtonLink>
 		</form>
 	);
 }

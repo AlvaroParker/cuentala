@@ -1,11 +1,14 @@
 "use client";
 
-import { LogIn, UserPlus } from "lucide-react";
-import Link from "next/link";
+import { signOut } from "next-auth/react";
+import { announceSessionChange } from "@/components/layout/household-tab-sync";
+import { Avatar, PersonColorProvider } from "@/components/ui/avatar";
+import { personColors } from "@/lib/util/person-colors";
+import { FormAlert } from "@/components/ui/form-alert";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AccountCreationForm } from "@/components/auth/account-creation-form";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { acceptInvitation } from "@/lib/api/households";
 
 interface InvitationResponseProps {
@@ -19,6 +22,7 @@ export function InvitationResponse({ loginHref, signedInAs, token }: InvitationR
 	const router = useRouter();
 	const [error, setError] = useState("");
 	const [pending, startTransition] = useTransition();
+	const [switching, switchAccount] = useTransition();
 
 	function join() {
 		setError("");
@@ -37,34 +41,53 @@ export function InvitationResponse({ loginHref, signedInAs, token }: InvitationR
 	if (signedInAs) {
 		return (
 			<div className="grid gap-4">
-				<p className="text-ink-muted text-sm">
-					Te unirás con la cuenta <strong className="text-ink">@{signedInAs.username}</strong>.
-				</p>
-				{error ? (
-					<p
-						className="border-danger/20 bg-danger/8 text-danger rounded-xl border px-4 py-3 text-sm"
-						role="alert"
-					>
-						{error}
-					</p>
-				) : null}
-				<Button disabled={pending} onClick={join}>
-					<UserPlus aria-hidden size={18} /> {pending ? "Uniéndote…" : "Unirme a la casa"}
+				<div className="border-line flex items-center gap-3 border-y py-3.5">
+					<PersonColorProvider colors={personColors(signedInAs.id, [])}>
+						<Avatar name={signedInAs.username} participantId={signedInAs.id} />
+					</PersonColorProvider>
+					<div className="min-w-0">
+						<strong>Entraste como @{signedInAs.username}</strong>
+						<p className="text-ink-muted text-sm">
+							¿No eres tú?{" "}
+							<Button
+								className="text-sm font-medium underline"
+								variant="text"
+								disabled={pending || switching}
+								onClick={() =>
+									switchAccount(async () => {
+										await signOut({ redirectTo: loginHref });
+										announceSessionChange("signed-out");
+									})
+								}
+							>
+								Cambiar de cuenta
+							</Button>
+						</p>
+					</div>
+				</div>
+				{error && <FormAlert>{error}</FormAlert>}
+				<Button
+					arrow
+					disabled={switching}
+					loading={pending}
+					loadingLabel="Uniéndote…"
+					onClick={join}
+				>
+					Unirme a la casa
 				</Button>
 			</div>
 		);
 	}
 
 	return (
-		<div className="grid gap-4 sm:gap-6">
-			<Link
-				className="border-line-strong bg-paper inline-flex min-h-12 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold"
-				href={loginHref}
-			>
-				<LogIn aria-hidden size={18} /> Ya tengo una cuenta
-			</Link>
-			<div className="border-line border-t pt-4 sm:pt-6">
-				<h2 className="font-display mb-4 text-2xl font-semibold">Crear una cuenta</h2>
+		<div className="grid gap-7">
+			<ButtonLink variant="secondary" href={loginHref}>
+				Ya tengo una cuenta
+			</ButtonLink>
+			<div>
+				<h2 className="font-display mb-3.5 text-[1.5625rem] leading-[1.08] md:text-[1.75rem]">
+					Crear una cuenta
+				</h2>
 				<AccountCreationForm kind="join" token={token} />
 			</div>
 		</div>

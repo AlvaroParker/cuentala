@@ -74,7 +74,7 @@ const DraftContentSchema = z.object({
 const reviewUrl = z
 	.string()
 	.describe(
-		"Enlace privado para revisar el borrador en Depto. Pide iniciar sesión, abre la casa correcta y no da acceso por sí mismo.",
+		"Enlace privado para revisar el borrador en Cuentala. Pide iniciar sesión, abre la casa correcta y no da acceso por sí mismo.",
 	);
 
 export const DraftSummarySchema = z.object({

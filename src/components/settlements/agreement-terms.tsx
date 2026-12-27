@@ -36,11 +36,11 @@ export function AgreementTerms({ label, terms }: { label: string; terms: Term[] 
 	return (
 		<ul
 			aria-label={label}
-			className="border-line divide-line divide-y rounded-2xl border text-sm leading-5"
+			className="border-line divide-line divide-y border-y text-[.9375rem] leading-5"
 		>
 			{terms.map((term) => (
 				<li
-					className="grid items-baseline gap-x-4 gap-y-1 px-4 py-2.5 [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,1fr)_auto]"
+					className="grid items-baseline gap-x-4 gap-y-1 py-3 [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,1fr)_auto]"
 					key={term.shareId}
 				>
 					<div className="min-w-0">

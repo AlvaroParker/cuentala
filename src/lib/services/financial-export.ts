@@ -149,7 +149,7 @@ comparten una cuenta contigo, sin su historial ni sus estados finales.
 
 cuentas.csv reúne las cuentas del mes que alguien gestionó. monto_boleta_clp es lo que cobró
 el proveedor y monto_estimado_clp lo que se esperaba. pagada_al_proveedor es el día en que se
-pagó fuera de Depto y no dice nada de los reembolsos. Una cuenta nunca genera deudas: si tiene
+pagó fuera de Cuentala y no dice nada de los reembolsos. Una cuenta nunca genera deudas: si tiene
 gasto_id, ya está en gastos.csv, así que no sumes ambas. salida_cuenta_id remite a
 salida_cuentas.csv cuando la cuenta se repartió por días. En la copia personal están las
 cuentas a tu cargo y las de gastos que compartes, sin el archivo de la boleta. En la copia de

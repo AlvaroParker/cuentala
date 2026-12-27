@@ -2,6 +2,9 @@
 
 import { Download, LoaderCircle } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { SectionHeading } from "@/components/layout/page";
+import { focusLinkedSection } from "@/components/settings/focus-linked-section";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { Button } from "@/components/ui/button";
 import { isApiError } from "@/lib/api/client";
 import { householdRequestHeaders } from "@/lib/api/household-header";
@@ -92,7 +95,7 @@ export function ExportSettings({ canManage, householdName }: ExportSettingsProps
 			if (controller.signal.aborted) return;
 			const link = document.createElement("a");
 			link.href = URL.createObjectURL(file);
-			link.download = scope === "household" ? "depto-casa.zip" : "depto-personal.zip";
+			link.download = scope === "household" ? "cuentala-casa.zip" : "cuentala-personal.zip";
 			link.click();
 			setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 			setNotice("Archivo listo. Revisa las descargas de tu navegador.");
@@ -113,73 +116,53 @@ export function ExportSettings({ canManage, householdName }: ExportSettingsProps
 	return (
 		<section
 			aria-labelledby="export-title"
-			className="border-line focus-visible:outline-accent mt-10 scroll-mt-2 rounded-sm border-t pt-3 focus-visible:outline-2 focus-visible:outline-offset-4 sm:scroll-mt-4 sm:pt-6"
+			className="min-w-0 scroll-mt-4"
 			id="exportar"
-			onFocus={(event) => {
-				if (event.target !== event.currentTarget || pending) return;
-				if (
-					event.relatedTarget instanceof HTMLAnchorElement &&
-					event.relatedTarget.hash === "#exportar"
-				) {
-					// A smooth scroll back to the shortcut can still be in progress on repeat visits.
-					event.currentTarget.scrollIntoView({ block: "start", behavior: "instant" });
-					setScope("personal");
-					setAttachments(false);
-					resetStatus();
-				}
-			}}
+			ref={focusLinkedSection}
 			tabIndex={-1}
 		>
-			<h2 id="export-title" className="font-display text-2xl font-semibold">
-				Exportar datos
-			</h2>
-			<p className="text-ink-muted mt-1 text-sm leading-5 [overflow-wrap:anywhere] sm:mt-2 sm:leading-6">
+			<SectionHeading id="export-title">Exportar datos</SectionHeading>
+			<p className="text-ink-muted mt-1">
 				{canManage ? "Datos de" : "Tus movimientos en"}{" "}
 				<strong className="text-ink">{householdName}</strong>. El ZIP incluye planillas para Excel
 				(CSV) y una copia de los datos en JSON.
 			</p>
-			<form className="mt-2 sm:mt-4" onSubmit={download} onChange={resetStatus}>
+			<form className="mt-3" onSubmit={download} onChange={resetStatus}>
 				<fieldset disabled={pending} className="min-w-0">
 					<legend className="sr-only">Datos que quieres descargar</legend>
 					{canManage &&
 						choices.map(({ scope: value, title, description }) => (
-							<label
+							<ChoiceField
 								key={value}
-								className="flex cursor-pointer items-start gap-3 py-2 text-sm sm:py-3"
-							>
-								<input
-									type="radio"
-									name="scope"
-									value={value}
-									checked={scope === value}
-									onChange={() => setScope(value)}
-									className="accent-accent focus-visible:outline-accent mt-0.5 size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-								/>
-								<span>
-									<strong className="block font-semibold">{title}</strong>
-									<span className="text-ink-muted mt-1 block leading-5">{description}</span>
-								</span>
-							</label>
+								id={value}
+								name="scope"
+								type="radio"
+								label={title}
+								hint={description}
+								value={value}
+								checked={scope === value}
+								onChange={() => setScope(value)}
+							/>
 						))}
-					<label className="border-line flex cursor-pointer items-start gap-3 border-t py-3 text-sm sm:py-4">
-						<input
-							type="checkbox"
-							name="files"
-							checked={attachments}
-							onChange={(event) => setAttachments(event.currentTarget.checked)}
-							className="accent-accent focus-visible:outline-accent mt-0.5 size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-						/>
-						<span>
-							<strong className="block font-semibold">Incluir boletas y comprobantes</strong>
-							<span className="text-ink-muted mt-1 block leading-5">
-								La descarga puede tardar más y ocupar más espacio.
-							</span>
-						</span>
-					</label>
+					<ChoiceField
+						className="border-line mt-1.5 border-t"
+						id="files"
+						label="Incluir boletas y comprobantes"
+						name="files"
+						checked={attachments}
+						onChange={(event) => setAttachments(event.currentTarget.checked)}
+					/>
 				</fieldset>
-				<div className="mt-2 flex justify-end">
+				<div className="mt-3 flex">
 					<Button
-						className="min-w-0 flex-1 scroll-mb-12 sm:w-60 sm:flex-none"
+						className="scroll-mb-12"
+						aria-label={
+							pending
+								? "Cancelar descarga"
+								: scope === "household"
+									? "Descargar ZIP de la casa"
+									: "Descargar ZIP personal"
+						}
 						type={pending ? "button" : "submit"}
 						onClick={pending ? () => active.current?.abort() : undefined}
 						variant={pending ? "secondary" : "primary"}
@@ -189,14 +172,10 @@ export function ExportSettings({ canManage, householdName }: ExportSettingsProps
 						) : (
 							<Download aria-hidden size={16} />
 						)}
-						{pending
-							? "Cancelar descarga"
-							: scope === "household"
-								? "Descargar ZIP de la casa"
-								: "Descargar ZIP personal"}
+						{pending ? "Cancelar descarga" : "Descargar ZIP"}
 					</Button>
 				</div>
-				<div className="mt-1 flex min-h-11 items-center justify-end text-sm sm:text-right">
+				<div className="mt-1 flex min-h-11 items-center text-sm">
 					{error && (
 						<p role="alert" className="text-danger">
 							{error}

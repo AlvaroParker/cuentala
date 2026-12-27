@@ -9,8 +9,11 @@ test("lets managers publish household information that regular users can read", 
 
 	await signIn(page, "alvaro");
 	await page.goto("/household");
+	await expect(page.getByRole("link", { name: "Invitar personas" })).toBeVisible();
+	await page.getByRole("link", { name: /Datos de la casa/ }).click();
+	await expect(page).toHaveURL(/\/household\/information$/);
 	await page.getByRole("button", { name: "Agregar dato", exact: true }).click();
-	const createDialog = page.getByRole("dialog", { name: "Agregar dato de la casa" });
+	const createDialog = page.getByRole("form", { name: "Agregar dato" });
 	await createDialog.getByRole("button", { name: "Agua", exact: true }).click();
 	await createDialog.getByLabel("Nombre").fill(title);
 	await createDialog.getByLabel("Empresa o proveedor").fill("Aguas de prueba");
@@ -27,8 +30,10 @@ test("lets managers publish household information that regular users can read", 
 	await page.context().clearCookies();
 	await signIn(page, "camila");
 	await page.goto("/household");
+	await expect(page.getByRole("link", { name: "Invitar personas" })).toHaveCount(0);
+	await page.getByRole("link", { name: /Datos de la casa/ }).click();
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
-	await expect(page.getByRole("link", { name: /ir al sitio de pago/i })).toHaveAttribute(
+	await expect(page.getByRole("link", { name: /ir a pagar/i })).toHaveAttribute(
 		"href",
 		"https://example.com/pagar",
 	);
@@ -54,9 +59,9 @@ test("lets managers publish household information that regular users can read", 
 
 	await page.context().clearCookies();
 	await signIn(page, "alvaro");
-	await page.goto("/household");
+	await page.goto("/household/information");
 	await page.getByRole("button", { name: `Editar ${title}` }).click();
-	const editDialog = page.getByRole("dialog", { name: "Editar dato de la casa" });
+	const editDialog = page.getByRole("form", { name: "Editar dato" });
 	await editDialog.getByLabel("Empresa o proveedor").fill(updatedProvider);
 	await editDialog.getByRole("button", { name: "Guardar dato", exact: true }).click();
 	await expect(editDialog).not.toBeVisible();
