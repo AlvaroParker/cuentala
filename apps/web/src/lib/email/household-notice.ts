@@ -20,7 +20,7 @@ export interface NoticeSection {
 	path: string;
 }
 
-export interface HouseholdNotice {
+interface HouseholdNotice {
 	asOf: Date;
 	email: string;
 	householdId: string;
@@ -29,7 +29,7 @@ export interface HouseholdNotice {
 	sections: NoticeSection[];
 }
 
-export type NoticeMailResult =
+type NoticeMailResult =
 	| { kind: "sent" }
 	/** The provider may have accepted it. Repeat exactly the same request under the same key. */
 	| { kind: "uncertain"; status: number | null }

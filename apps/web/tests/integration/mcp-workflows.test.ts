@@ -5,6 +5,7 @@ import { z } from "zod";
 import { TEST_HOUSEHOLD_ID } from "../fixtures/constants";
 import { insertTestHousehold, insertTestUser, prepareTestMembership } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
+import { issueTestToken } from "../fixtures/oauth";
 import { PNG_BASE64, PNG_BYTES } from "../fixtures/files";
 import {
 	BulkPaymentPreviewSchema,
@@ -18,12 +19,6 @@ import {
 	ExpenseTrendsSchema,
 	MySpendingSchema,
 } from "@/lib/types/spending-insights";
-import {
-	createOAuthClient,
-	createGrantAndAuthorizationCode,
-	insertAccessAndRefreshTokens,
-} from "@/lib/db/oauth";
-import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import { configureExpectation } from "@/lib/db/expected-expenses";
 import { changeHouseholdBill, listHouseholdBills } from "@/lib/db/household-bills";
 import { createHouseholdInformation } from "@/lib/db/household-information";
@@ -84,38 +79,7 @@ describe("Authenticated MCP SDK workflows", () => {
 		userId = "sdk-user",
 		householdId = TEST_HOUSEHOLD_ID,
 	) {
-		const registered = await createOAuthClient({
-			name: "SDK",
-			scopes,
-			clientSecretHash: null,
-			grantTypes: ["authorization_code"],
-			redirectUris: ["https://client.example/callback"],
-			responseTypes: ["code"],
-			tokenEndpointAuthMethod: "none",
-		});
-		if (registered.err) throw registered.val;
-		const grant = await createGrantAndAuthorizationCode({
-			clientId: registered.val.id,
-			userId,
-			codeChallenge: "a".repeat(43),
-			codeHash: await sha256Base64Url(crypto.randomUUID()),
-			householdId,
-			redirectUri: registered.val.redirectUris[0],
-			resource: origin,
-			scopes,
-		});
-		if (grant.err) throw grant.val;
-		if (!grant.val) throw new Error("Expected an OAuth grant for an active member.");
-		const token = createOAuthCredential();
-		const issued = await insertAccessAndRefreshTokens({
-			accessTokenHash: await sha256Base64Url(token),
-			clientId: registered.val.id,
-			grantId: grant.val.grantId,
-			userId,
-			scopes,
-			resource: origin,
-		});
-		if (issued.err) throw issued.val;
+		const { token } = await issueTestToken({ userId, householdId, scopes });
 		const client = new Client({ name: "regression-sdk", version: "1" });
 		clients.push(client);
 		await client.connect(

@@ -15,17 +15,17 @@ export interface AppBindings {
 	PUBLIC_SITE_URL?: string;
 	RECEIPTS: R2Bucket;
 	REGISTRATION_MODE?: string;
-	RESEND_API_KEY: string;
+	RESEND_API_KEY?: string;
 	RESEND_FROM_EMAIL: string;
 }
 
 export function getBindings(): AppBindings {
-	const { env } = getCloudflareContext();
+	const env: AppBindings = getCloudflareContext().env;
 	return {
 		APP_BASE_URL: env.APP_BASE_URL,
 		CONNECTED_APP_RATE_LIMITER: env.CONNECTED_APP_RATE_LIMITER,
 		DB: env.DB,
-		deliverExport: (env as AppBindings).deliverExport,
+		deliverExport: env.deliverExport,
 		MCP_FILE_ALLOWED_HOSTS:
 			"MCP_FILE_ALLOWED_HOSTS" in env ? String(env.MCP_FILE_ALLOWED_HOSTS) : undefined,
 		LEGAL_VERSION: env.LEGAL_VERSION,

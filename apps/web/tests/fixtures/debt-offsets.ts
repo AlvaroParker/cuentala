@@ -23,7 +23,7 @@ export function writeAs(
 	);
 }
 
-export interface OffsetProposal {
+interface OffsetProposal {
 	amountMinor: number;
 	householdId?: string;
 	id: string;

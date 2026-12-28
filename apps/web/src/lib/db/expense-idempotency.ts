@@ -14,7 +14,7 @@ export interface ExpenseIdempotencyInput {
 	userId: string;
 }
 
-export interface ExpenseIdempotencyRecord {
+interface ExpenseIdempotencyRecord {
 	expenseId: string | null;
 	householdId: string;
 	requestHash: string;

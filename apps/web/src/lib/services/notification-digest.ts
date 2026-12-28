@@ -19,7 +19,7 @@ const DUE_CATCH_UP_DAYS = 2;
 /** A Monday reminder may still go out on the next two days if Monday's runs failed. */
 const WEEKLY_CATCH_UP_DAYS = 2;
 
-export interface NotificationDigest {
+interface NotificationDigest {
 	/** Every fact the summary covers, including the ones beyond the visible lines. */
 	keys: string[];
 	sections: NoticeSection[];

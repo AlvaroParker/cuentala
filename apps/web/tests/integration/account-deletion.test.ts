@@ -3,7 +3,7 @@ import { DELETE as deleteAccount } from "@/app/api/profile/route";
 import { auth } from "@/auth";
 import { DELETED_ACCOUNT_NAME } from "@/lib/const/account-deletion";
 import { deleteOwnAccount, listDeletionEffects } from "@/lib/db/account-deletion";
-import { issueFinalStatement, reviewFinalStatement } from "@/lib/db/departure-accounts";
+import { getDepartureDetails, issueFinalStatement } from "@/lib/db/departure-accounts";
 import { answerCharge, proposeCharge } from "@/lib/db/departure-charges";
 import { findCurrentDeparture, setDepartureDay } from "@/lib/db/departures";
 import { attachSharePaymentProof } from "@/lib/db/expense-shares";
@@ -299,7 +299,7 @@ describe("account deletion", () => {
 		).unwrap();
 		if (proposed.kind !== "done") throw new Error(proposed.kind);
 		(await answerCharge(SOL, proposed.chargeId, "agree")).unwrap();
-		const review = (await reviewFinalStatement(SOL, departure)).unwrap();
+		const review = (await getDepartureDetails(SOL, departure)).unwrap()?.review;
 		if (review?.kind !== "review") throw new Error("Expected a statement to review.");
 		(await issueFinalStatement(SOL, departure, review.reviewToken)).unwrap();
 

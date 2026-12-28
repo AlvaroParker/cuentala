@@ -168,12 +168,3 @@ export interface UserListResponse {
 }
 
 export type LoginAttemptScope = "username" | "ip";
-
-export interface LoginAttempt {
-	scope: LoginAttemptScope;
-	keyHash: string;
-	attemptCount: number;
-	windowStartedAt: string;
-	lockedUntil: string | null;
-	updatedAt: string;
-}

@@ -10,8 +10,8 @@ arithmetic.
 ## Where they live
 
 They are one `product` object inside the line, in the same JSON as the rest of the receipt:
-`expenses.itemization` for recorded expenses and `expense_drafts.content` for drafts. There is no
-migration. A line without details has no `product`, so lines saved before this keep their exact shape.
+`expenses.itemization` for recorded expenses and `expense_drafts.content` for drafts. A line
+without details has no `product`.
 
 | Field                                 | Meaning                                                             |
 | ------------------------------------- | ------------------------------------------------------------------- |
@@ -94,7 +94,6 @@ every valid input, and the only division is the last one. It rounds to the neare
 read-only query in `apps/web/src/lib/db/product-history.ts`. The active membership or OAuth grant determines
 the household. The only source is the current JSON on active CLP expenses. Edits and restores
 affect the next query. Drafts, deleted expenses, charges and earlier revisions never count.
-No migration, backfill, new permission or price cache is needed.
 
 Search matches a literal substring of the printed label, name, brand, GTIN or store code.
 Case is folded for ASCII and Latin-1 letters. Accents matter. A full GTIN also finds its
@@ -141,35 +140,3 @@ priced purchase for up to ten recent merchants. A RUT can include multiple branc
 7. Show the date and the number of purchases behind a figure. One purchase is not a trend.
 
 `search_expense_items` returns `product`, but it only searches the label.
-
-```sql
-SELECT e.id, e.expense_date, e.merchant_rut,
-       i.value ->> '$.netAmountMinor' AS net_amount_minor,
-       i.value ->  '$.product'        AS product
-FROM expenses e, json_each(e.itemization, '$.items') i
-WHERE e.household_id = ? AND e.deleted_at IS NULL AND e.currency = 'CLP'
-  AND e.expense_date >= ?
-  AND COALESCE(i.value ->> '$.type', 'product') = 'product'
-  AND i.value ->> '$.product.quantityMilli' IS NOT NULL
-```
-
-### JSON or a table
-
-Keep the JSON as the only record, and read it with `json_each`. A table of lines would need its own
-migration, a copy on every write path, and a way to notice when the two disagree.
-
-Add an indexed table only if a real query is slow in D1, or if a search has to cross homes or years by
-barcode. Then it should be a projection that can be deleted and rebuilt from the JSON, written in the
-same batch as the expense, and never read to calculate what anyone owes.
-
-## Going back to the previous version
-
-The oldest Worker that preserves product details is `81b1801f` (PR #81). Check the
-[deployment guide](deployment.md) for any stricter rollback requirements.
-It can read these receipts and keeps the stored details when an older editor sends the same line
-IDs without them. It does not validate these fields, so a draft containing them stays open until a
-version with product support can publish it. An older client must keep the saved line IDs. Replacing
-a line with a new one or explicitly removing it also removes its details.
-
-Earlier Workers can silently drop the details on an edit or publication. Keep those versions out of
-rotation after product entry is enabled. Neither version uses product details to divide a receipt.

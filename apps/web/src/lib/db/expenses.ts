@@ -111,7 +111,7 @@ interface ParticipantRow {
 	sort_order: number;
 }
 
-export interface ExpenseListContext {
+interface ExpenseListContext {
 	/** Read a flag for the web row without loading the receipt JSON. */
 	includeItemized?: boolean;
 	currentParticipantId?: string | null;
@@ -883,7 +883,7 @@ export async function listExpenses(
 	});
 }
 
-export type ExpenseMutation =
+type ExpenseMutation =
 	| { kind: "updated"; expense: ExpenseDetail }
 	| { kind: "settlement_linked" }
 	| { kind: "unsupported_currency" }
@@ -894,7 +894,7 @@ export type ExpenseMutation =
 	| { kind: "departure_agreed" }
 	| { kind: "forbidden" };
 
-export interface ExpenseMutationActor {
+interface ExpenseMutationActor {
 	householdRole: HouseholdRole;
 	participantId?: string;
 	source: "oauth" | "session";
@@ -1287,7 +1287,7 @@ export async function updateExpense(
 	});
 }
 
-export type ExpenseDeletion = {
+type ExpenseDeletion = {
 	kind:
 		| "deleted"
 		| "departure_agreed"

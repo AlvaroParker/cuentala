@@ -4,20 +4,6 @@ En **Ajustes → Correo y recuperación** puedes agregar, cambiar o verificar tu
 para recuperar tu cuenta si olvidas la contraseña y recibir los avisos de gastos que actives.
 Si cambias de dirección, tendrás que verificar la nueva.
 
-## Actualizar una instalación anterior a la migración 0026
-
-Consulta las migraciones pendientes con `pnpm web exec wrangler d1 migrations list expenses-db --remote`
-y sigue la [guía de actualización](deployment.md#actualizaciones).
-Si la actualización incluye `0026_account_access.sql`, avisa a los usuarios antes de publicar.
-
-- Todas las personas deben ingresar de nuevo. Las sesiones anteriores carecen de un registro de
-  dispositivo. Las aplicaciones conectadas por MCP conservan sus permisos.
-- Cada persona debe verificar su correo, incluso si ya lo tenía registrado.
-
-Después de publicar, comprueba el ingreso, la lista de sesiones y la verificación del correo.
-Evita volver a un Worker sin gestión de sesiones. Podría aceptar cookies anteriores a la
-actualización e ignorar las revocaciones por dispositivo.
-
 ## Duración de las sesiones
 
 Al ingresar, cada persona decide si marca **Mantener sesión iniciada**. La opción muestra

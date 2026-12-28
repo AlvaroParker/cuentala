@@ -138,8 +138,6 @@ function validateSplitConfiguration(
 	}
 }
 
-export const ExpenseInputSchema = ExpenseFieldsSchema.superRefine(validateSplitConfiguration);
-
 export const ExpenseCreateInputSchema = ExpenseFieldsSchema.extend({
 	initialPaidParticipantIds: z
 		.array(z.string().trim().min(1))
@@ -236,7 +234,7 @@ export const OpenShareAmountInputSchema = z.object({
 	shareAmountMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
 });
 
-export type ExpenseInput = z.infer<typeof ExpenseInputSchema>;
+export type ExpenseInput = z.infer<typeof ExpenseFieldsSchema>;
 export type ExpenseCreateInput = z.input<typeof ExpenseCreateInputSchema>;
 export type ExpensePatch = z.infer<typeof ExpensePatchSchema>;
 export type ExpenseQuery = z.infer<typeof ExpenseListQueryWithStateSchema>;

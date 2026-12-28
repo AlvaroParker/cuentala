@@ -84,7 +84,7 @@ export interface PaymentProofTarget {
 export type ShareMutationAccess =
 	{ kind: "allowed"; target: PaymentProofTarget } | ShareMutationDenial;
 
-export type OpenShareAmountMutation =
+type OpenShareAmountMutation =
 	| { kind: "updated"; shares: ExpenseShare[] }
 	| { kind: "not_found" }
 	| { kind: "not_open" }

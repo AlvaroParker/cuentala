@@ -34,7 +34,7 @@ import { withoutDepartureNote } from "@/lib/util/participant-names";
 import { shortDate } from "@/components/payments/short-date";
 import { formatMoney } from "@/lib/util/format";
 
-export interface Recipient {
+interface Recipient {
 	id: string;
 	name: string;
 }

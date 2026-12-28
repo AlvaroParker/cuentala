@@ -6,7 +6,7 @@ import { cn } from "./cn";
 import { formatMoney } from "./money";
 import { personColor } from "./person-colors";
 
-export interface SplitPart {
+interface SplitPart {
 	participantId: string;
 	name: string;
 	amountMinor: number;

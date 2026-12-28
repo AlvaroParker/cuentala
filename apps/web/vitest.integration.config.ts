@@ -1,16 +1,11 @@
-import path from "node:path";
 import { defineConfig } from "vitest/config";
+import unit from "./vitest.config";
 
 export default defineConfig({
-	resolve: {
-		alias: {
-			"@": path.resolve(import.meta.dirname, "src"),
-			"server-only": path.resolve(import.meta.dirname, "tests/fixtures/server-only.ts"),
-		},
-	},
+	resolve: unit.resolve,
 	test: {
 		fileParallelism: false,
 		include: ["tests/integration/**/*.test.ts"],
-		setupFiles: ["./tests/setup.ts"],
+		setupFiles: unit.test?.setupFiles,
 	},
 });

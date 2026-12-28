@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
@@ -22,15 +21,6 @@ const mailOutbox =
 	process.env.FAKE_RESEND_OUTBOX ?? path.join(tmpdir(), `depto-e2e-mail-${randomUUID()}.jsonl`);
 process.env.FAKE_RESEND_OUTBOX = mailOutbox;
 const fakeResend = pathToFileURL(path.resolve("tests/fixtures/fake-resend.mjs")).href;
-const browserCache = path.join(homedir(), ".cache/ms-playwright");
-const fallbackChromium = existsSync(browserCache)
-	? readdirSync(browserCache)
-			.filter((entry) => entry.startsWith("chromium-") && !entry.includes("headless"))
-			.sort()
-			.reverse()
-			.map((entry) => path.join(browserCache, entry, "chrome-linux64/chrome"))
-			.find(existsSync)
-	: undefined;
 
 export default defineConfig({
 	expect: { timeout: 10_000 },
@@ -41,7 +31,6 @@ export default defineConfig({
 	testDir: "./tests/e2e",
 	use: {
 		baseURL: e2eBaseUrl,
-		launchOptions: fallbackChromium ? { executablePath: fallbackChromium } : undefined,
 		screenshot: "only-on-failure",
 		trace: "retain-on-failure",
 	},

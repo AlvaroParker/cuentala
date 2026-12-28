@@ -34,7 +34,7 @@ export interface DraftFieldGroup {
 	receipt?: { lines: ReceiptLineChoice[]; order: ReadonlyMap<string, number> } | "discount";
 }
 
-export interface DraftComparison {
+interface DraftComparison {
 	/** Changed only here. */
 	mine: DraftFieldGroup[];
 	/** Changed in both versions to something different. Someone has to choose. */

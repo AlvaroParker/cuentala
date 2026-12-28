@@ -26,13 +26,13 @@ export function departureNotFoundResponse(message = "No encontramos esa salida."
 	return NextResponse.json({ message }, { status: 404 });
 }
 
-export function departureChangedResponse(
+function departureChangedResponse(
 	message = "Algo cambió mientras lo revisabas. Actualizamos los datos: revísalos y vuelve a confirmar.",
 ) {
 	return NextResponse.json({ code: "DEPARTURE_CHANGED", message }, { status: 409 });
 }
 
-export function requestKeyConflictResponse() {
+function requestKeyConflictResponse() {
 	return NextResponse.json(
 		{
 			code: "REQUEST_CONFLICT",
@@ -43,7 +43,7 @@ export function requestKeyConflictResponse() {
 }
 
 /** Access can start or end between the check and the write, which then writes nothing. */
-export function departureErrorResponse({ cause }: DbError) {
+function departureErrorResponse({ cause }: DbError) {
 	return isExpenseActorForbidden(cause) ? forbiddenResponse() : databaseErrorResponse();
 }
 

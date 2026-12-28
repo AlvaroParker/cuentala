@@ -279,7 +279,7 @@ export async function findDraftDuplicates(
 	}
 }
 
-export type PublishDraftOutcome =
+type PublishDraftOutcome =
 	| DraftInvalid
 	| DraftRefusal
 	| DraftStorageError

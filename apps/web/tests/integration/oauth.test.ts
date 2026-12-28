@@ -150,7 +150,12 @@ describe("OAuth discovery, registration, and token lifecycle", () => {
 		);
 		expect(token.status).toBe(200);
 		expect(token.headers.get("cache-control")).toBe("no-store");
-		const first = (await token.json()) as { access_token: string; refresh_token: string };
+		const first = (await token.json()) as {
+			access_token: string;
+			refresh_token: string;
+			expires_in: number;
+		};
+		expect(first.expires_in).toBe(3600);
 		expect(first.access_token).toHaveLength(43);
 		expect(first.refresh_token).toHaveLength(43);
 
@@ -206,21 +211,25 @@ describe("OAuth discovery, registration, and token lifecycle", () => {
 			},
 			bindings.database,
 		);
-		const failed = await exchange(
-			new Request("https://expenses.example/oauth/token", {
-				body: new URLSearchParams({
-					client_id: client.client_id,
-					code: "code",
-					code_verifier: `${verifier}wrong`,
-					grant_type: "authorization_code",
-					redirect_uri: "https://client.example/other",
-					resource: "https://expenses.example",
+		for (const [code_verifier, redirect_uri] of [
+			[`${verifier}wrong`, "https://client.example/callback"],
+			[verifier, "https://client.example/other"],
+		]) {
+			const failed = await exchange(
+				new Request("https://expenses.example/oauth/token", {
+					body: new URLSearchParams({
+						client_id: client.client_id,
+						code: "code",
+						code_verifier,
+						grant_type: "authorization_code",
+						redirect_uri,
+						resource: "https://expenses.example",
+					}),
+					method: "POST",
 				}),
-				headers: { "content-type": "application/x-www-form-urlencoded" },
-				method: "POST",
-			}),
-		);
-		expect(failed.status).toBe(400);
+			);
+			expect(failed.status).toBe(400);
+		}
 		const stored = await bindings.database
 			.prepare("SELECT consumed_at FROM oauth_authorization_codes WHERE code_hash = ?")
 			.bind(await sha256Base64Url("code"))

@@ -21,6 +21,8 @@ vi.mock("@/lib/db/bindings", () => ({
 	},
 }));
 
+import { POST as createKind } from "@/app/api/admin/expense-kinds/route";
+import { PATCH as updateKind } from "@/app/api/admin/expense-kinds/[id]/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
 import { PATCH as changeAmount } from "@/app/api/expense-shares/[id]/amount/route";
 import { PUT as attachProof } from "@/app/api/expense-shares/[id]/proof/route";
@@ -28,17 +30,15 @@ import { PATCH as changeStatus } from "@/app/api/expense-shares/[id]/status/rout
 import { POST as createExpenseRoute } from "@/app/api/expenses/route";
 import { PATCH as editExpenseRoute } from "@/app/api/expenses/[id]/route";
 import { PUT as uploadReceipt } from "@/app/api/expenses/[id]/receipt/route";
+import { POST as createInfo } from "@/app/api/household-information/route";
+import { PATCH as updateInfo } from "@/app/api/household-information/[id]/route";
+import { GET as participants } from "@/app/api/participants/route";
 import { PNG_BYTES } from "../fixtures/files";
 import {
 	GET as previewPayAllRoute,
 	POST as payAllRoute,
 } from "@/app/api/reimbursements/pay-all/[paidToParticipantId]/route";
-import {
-	createGrantAndAuthorizationCode,
-	createOAuthClient,
-	insertAccessAndRefreshTokens,
-} from "@/lib/db/oauth";
-import { sha256Base64Url } from "@/lib/oauth/crypto";
+import { issueTestToken } from "../fixtures/oauth";
 import type { OAuthScope } from "@/lib/types/oauth";
 import { TEST_HOUSEHOLD_ID } from "../fixtures/constants";
 import { insertTestUser } from "../fixtures/households";
@@ -50,8 +50,6 @@ const FINANCE_SESSION = {
 
 describe("finance API OAuth scope integration", () => {
 	let bindings: TestBindings;
-	let clientId: string;
-	let grantId: string;
 
 	beforeEach(async () => {
 		bindings = await createTestBindings();
@@ -64,35 +62,6 @@ describe("finance API OAuth scope integration", () => {
 			participantId: "participant_alvaro",
 			username: "finance-user",
 		});
-		const client = await createOAuthClient(
-			{
-				clientSecretHash: null,
-				grantTypes: ["authorization_code"],
-				name: "Finance Client",
-				redirectUris: ["https://client.example/callback"],
-				responseTypes: ["code"],
-				tokenEndpointAuthMethod: "none",
-			},
-			bindings.database,
-		);
-		if (client.err) throw client.val;
-		clientId = client.val.id;
-		const grant = await createGrantAndAuthorizationCode(
-			{
-				clientId,
-				codeChallenge: "a".repeat(43),
-				codeHash: await sha256Base64Url("unused-code"),
-				householdId: TEST_HOUSEHOLD_ID,
-				redirectUri: "https://client.example/callback",
-				resource: "https://expenses.example",
-				scopes: ["expenses:read", "expenses:write", "reimbursements:write"],
-				userId: "finance-user",
-			},
-			bindings.database,
-		);
-		if (grant.err) throw grant.val;
-		if (!grant.val) throw new Error("Expected an OAuth grant for an active member.");
-		grantId = grant.val.grantId;
 	});
 
 	afterEach(async () => {
@@ -101,19 +70,14 @@ describe("finance API OAuth scope integration", () => {
 		await bindings.dispose();
 	});
 
-	async function issue(rawToken: string, scopes: OAuthScope[]) {
-		const result = await insertAccessAndRefreshTokens(
-			{
-				accessTokenHash: await sha256Base64Url(rawToken),
-				clientId,
-				grantId,
-				resource: "https://expenses.example",
-				scopes,
-				userId: "finance-user",
-			},
-			bindings.database,
-		);
-		expect(result.ok).toBe(true);
+	async function issue(scopes: OAuthScope[], consentedScopes?: OAuthScope[]) {
+		const { token } = await issueTestToken({
+			householdId: TEST_HOUSEHOLD_ID,
+			userId: "finance-user",
+			scopes,
+			consentedScopes,
+		});
+		return token;
 	}
 
 	function bearerRequest(path: string, token: string, init: RequestInit = {}) {
@@ -124,16 +88,17 @@ describe("finance API OAuth scope integration", () => {
 	}
 
 	it("accepts read scope, rejects the wrong scope, and never falls back on malformed bearer", async () => {
-		const readToken = "r".repeat(43);
-		const writeToken = "w".repeat(43);
-		await issue(readToken, ["expenses:read"]);
-		await issue(writeToken, ["expenses:write"]);
+		const readToken = await issue(["expenses:read"]);
+		const writeToken = await issue(
+			["expenses:write"],
+			["expenses:read", "expenses:write", "offline_access", "reimbursements:write"],
+		);
 		expect((await dashboard(bearerRequest("/api/dashboard", readToken))).status).toBe(200);
 		const insufficient = await dashboard(bearerRequest("/api/dashboard", writeToken));
 		expect(insufficient.status).toBe(403);
 		expect(insufficient.headers.get("www-authenticate")).toContain("insufficient_scope");
 		expect(insufficient.headers.get("www-authenticate")).toContain(
-			'scope="expenses:read expenses:write reimbursements:write"',
+			'scope="expenses:read expenses:write offline_access reimbursements:write"',
 		);
 
 		state.auth.mockResolvedValue(FINANCE_SESSION);
@@ -150,6 +115,45 @@ describe("finance API OAuth scope integration", () => {
 			.prepare("UPDATE participants SET active = 0 WHERE id = 'participant_alvaro'")
 			.run();
 		expect((await dashboard(bearerRequest("/api/dashboard", readToken))).status).toBe(401);
+	});
+
+	it("challenges insufficient scopes before reading expense and payment inputs", async () => {
+		const read = await issue(["expenses:read"]);
+		const write = await issue(["expenses:write"]);
+		const context = { params: Promise.resolve({ id: "item" }) };
+		for (const [method, path, handler, token, required] of [
+			["GET", "/api/participants", participants, write, "expenses:read"],
+			["PATCH", "/api/expenses/item", editExpenseRoute, read, "expenses:write"],
+			["PUT", "/api/expenses/item/receipt", uploadReceipt, read, "expenses:write"],
+			["PATCH", "/api/expense-shares/item/status", changeStatus, write, "reimbursements:write"],
+			["PATCH", "/api/expense-shares/item/amount", changeAmount, write, "reimbursements:write"],
+			["PUT", "/api/expense-shares/item/proof", attachProof, write, "reimbursements:write"],
+		] as const) {
+			const response = await handler(bearerRequest(path, token, { method }), context);
+			expect(response.status, path).toBe(403);
+			expect(response.headers.get("www-authenticate"), path).toContain(required);
+		}
+		expect(state.auth).not.toHaveBeenCalled();
+	});
+
+	it("requires a household admin session for category and household information changes", async () => {
+		state.auth.mockResolvedValue(FINANCE_SESSION);
+		const token = await issue(["expenses:write"]);
+		const context = { params: Promise.resolve({ id: "item" }) };
+		for (const [method, path, handler] of [
+			["POST", "/api/admin/expense-kinds", createKind],
+			["PATCH", "/api/admin/expense-kinds/item", updateKind],
+			["POST", "/api/household-information", createInfo],
+			["PATCH", "/api/household-information/item", updateInfo],
+		] as const) {
+			const bearer = await handler(bearerRequest(path, token, { method }), context);
+			expect(bearer.status, path).toBe(401);
+			const member = await handler(
+				new Request(`https://expenses.example${path}`, { method }),
+				context,
+			);
+			expect(member.status, path).toBe(403);
+		}
 	});
 
 	it("distinguishes a failed session lookup from an unanswered proof write", async () => {
@@ -170,10 +174,8 @@ describe("finance API OAuth scope integration", () => {
 			200,
 		);
 
-		const readToken = "a".repeat(43);
-		const writeToken = "b".repeat(43);
-		await issue(readToken, ["expenses:read"]);
-		await issue(writeToken, ["expenses:write"]);
+		const readToken = await issue(["expenses:read"]);
+		const writeToken = await issue(["expenses:write"]);
 		const expense = {
 			amountMinor: 3000,
 			currency: "CLP",
@@ -204,10 +206,8 @@ describe("finance API OAuth scope integration", () => {
 	});
 
 	it("requires reimbursement scope for bulk payment", async () => {
-		const writeToken = "c".repeat(43);
-		const reimbursementToken = "d".repeat(43);
-		await issue(writeToken, ["expenses:write"]);
-		await issue(reimbursementToken, ["reimbursements:write"]);
+		const writeToken = await issue(["expenses:write"]);
+		const reimbursementToken = await issue(["reimbursements:write"]);
 		const expense = {
 			amountMinor: 6000,
 			currency: "CLP",
@@ -241,10 +241,8 @@ describe("finance API OAuth scope integration", () => {
 				)
 			).status,
 		).toBe(403);
-		const readToken = "e".repeat(43);
-		const readAndPayToken = "g".repeat(43);
-		await issue(readToken, ["expenses:read"]);
-		await issue(readAndPayToken, ["expenses:read", "reimbursements:write"]);
+		const readToken = await issue(["expenses:read"]);
+		const readAndPayToken = await issue(["expenses:read", "reimbursements:write"]);
 		const path = "/api/reimbursements/pay-all/participant_camila";
 		const pay = (token: string, confirmation?: string) =>
 			payAllRoute(
@@ -373,8 +371,7 @@ describe("finance API OAuth scope integration", () => {
 	});
 
 	it("rejects forged image bytes and oversized streams without storing a receipt", async () => {
-		const token = "f".repeat(43);
-		await issue(token, ["expenses:write"]);
+		const token = await issue(["expenses:write"]);
 		const created = await createExpenseRoute(
 			bearerRequest("/api/expenses", token, {
 				method: "POST",

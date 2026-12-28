@@ -181,7 +181,7 @@ type InvalidSelection = {
 	unavailable?: UnavailableSelection;
 };
 
-export type ReviewedCreationResult =
+type ReviewedCreationResult =
 	| CreateIdempotentExpenseServiceResult
 	| InvalidSelection
 	| { duplicates: PossibleDuplicate[]; kind: "possible_duplicate" }
@@ -465,7 +465,7 @@ type PlannedCorrection =
 	| { kind: "departure_agreed" | "not_found" | "settlement_linked" | "unsupported_currency" }
 	| { kind: "review"; review: ExpenseCorrectionReview };
 
-export type CorrectionReviewResult =
+type CorrectionReviewResult =
 	| PlannedCorrection
 	| { before: ExpenseFacts; kind: "version_conflict"; refusal: CorrectionRefusal; version: number };
 
@@ -621,7 +621,7 @@ async function planCorrection(
 	};
 }
 
-export type DeletionReviewResult =
+type DeletionReviewResult =
 	| StorageError
 	| { kind: "departure_agreed" | "not_found" | "settlement_linked" | "unsupported_currency" }
 	| { kind: "review"; review: ExpenseDeletionReview };

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { OAUTH_BLOCK_SECONDS } from "./constants";
 
 export type OAuthErrorCode =
 	| "access_denied"
@@ -34,7 +35,7 @@ export function oauthErrorResponse(
 	);
 	response.headers.set("X-Request-Id", requestId);
 	if (status === 503 || status === 429)
-		response.headers.set("Retry-After", status === 429 ? "900" : "5");
+		response.headers.set("Retry-After", status === 429 ? String(OAUTH_BLOCK_SECONDS) : "5");
 	response.headers.set("Cache-Control", "no-store");
 	response.headers.set("Pragma", "no-cache");
 	return response;

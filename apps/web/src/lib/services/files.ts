@@ -39,7 +39,7 @@ export interface ReceiptStorageDependencies {
 }
 
 type ReceiptWrite = "attached" | "failed" | "unconfirmed";
-export type ReceiptStreamAttachmentOutcome = {
+type ReceiptStreamAttachmentOutcome = {
 	kind: ReceiptWrite | "already_attached" | "not_found";
 };
 
@@ -196,7 +196,7 @@ async function describeStoredReceipt(receipt: ReceiptMetadata | null) {
 	);
 }
 
-export async function findStoredReceipt(
+async function findStoredReceipt(
 	householdId: string,
 	expenseId: string,
 	database: D1Database = getDatabase(),
@@ -293,7 +293,7 @@ export async function deletePaymentProofObjectIfUnreferenced(objectKey: string):
 	}
 }
 
-export type PaymentProofAttachment =
+type PaymentProofAttachment =
 	| { kind: "attached"; share: ExpenseShare }
 	| { kind: "redirect_review_required" }
 	| { kind: "forbidden" }

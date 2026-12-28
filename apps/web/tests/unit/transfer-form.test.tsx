@@ -246,8 +246,10 @@ describe("transfer form", () => {
 		expect(paid.getAllByRole("listitem")[0]).toHaveTextContent(/compra 2 .*Antes \$2\.000/);
 		expect(paid.getByText(`Ya no paga: ${repeatedLabel(1)}.`)).toBeVisible();
 
-		await user.click(screen.getByRole("button", { name: "Volver a editar" }));
-		await user.click(screen.getByRole("button", { name: /Elegir gastos/ }));
+		const back = screen.getByRole("button", { name: "Volver a editar" });
+		await waitFor(() => expect(back).toBeEnabled());
+		await user.click(back);
+		await user.click(await screen.findByRole("button", { name: /Elegir gastos/ }));
 		expect(screen.getByRole("checkbox", { name: /compra 2/ })).toBeVisible();
 		expect(screen.queryByRole("checkbox", { name: /compra 1/ })).not.toBeInTheDocument();
 	});

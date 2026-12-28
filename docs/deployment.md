@@ -74,51 +74,42 @@ sus propias casas.
 
 ## Actualizaciones
 
-Desde la raíz del workspace, revisa qué migraciones faltan antes de publicar.
+Esta guía cubre instalaciones con la migración `0038` aplicada. Para una base anterior con
+datos, consulta las notas de la revisión correspondiente en el historial de Git antes de
+actualizar. Algunas versiones necesitan un Worker intermedio.
 
-```bash
-pnpm web exec wrangler d1 migrations list expenses-db --remote
-```
+Comprueba que el dominio, el Worker, la base y el bucket sean los de tu instalación. Compila
+antes de tocar D1 y revisa las [migraciones](../apps/web/migrations) pendientes.
 
-`pnpm db:migrate:remote` aplica **todas** las migraciones pendientes de la revisión que ejecutas.
-Si tu instalación atraviesa alguno de estos cambios, sigue el orden indicado. En las revisiones
-anteriores al workspace, `wrangler.jsonc`, `migrations/` y `.env.deploy` están en la raíz.
-Usa siempre el dominio, la base, el bucket y los secretos de tu instalación.
-
-- **Casas y retiro de Telegram (`0023` y `0024`).** Detén el bot y deja terminar las tareas pendientes
-  si usabas Telegram. Antes de retirar las columnas, publica `0601705b`. Si aún no aplicaste
-  `0023`, sigue la [migración de cuentas](household-memberships-rollout.md). Comprueba que todo
-  el tráfico llegue a ese Worker y que **Ajustes** abra correctamente. Guarda un marcador de
-  Time Travel de D1. Después de `0024` los Workers que requieren esas columnas ya no funcionan.
-- **Sesiones (`0026`).** Avisa que habrá que [volver a iniciar sesión y verificar el correo](account-access.md).
-- **Transferencias (`0029` y `0030`).** Antes de aplicar `0030`, publica y verifica `ca43a360` con las
-  migraciones hasta `0029`. Conserva un marcador de D1 y sigue la
-  [guía de migración y recuperación](transfer-ledger.md#actualizar-una-instalación).
-  Esa guía indica cómo aplicar solo `0030` y comprobar los saldos antes de continuar.
-- **Acuerdos y salidas (`0032` a `0034`).** Revisa los límites para volver a una versión anterior
-  si ya hay [compensaciones o pagos por acuerdo](settlements.md#actualizar-la-instalación)
-  o [salidas registradas](departures.md#actualizar-una-instalación).
-- **Cuentas, avisos y presupuestos (`0035` a `0038`).** Consulta las notas de
-  [boletas](household-bills.md#límites-de-acceso-y-despliegue),
-  [avisos por correo](household-notifications.md#despliegue) y [presupuestos](monthly-budgets.md).
-- **Límites y eliminación de cuentas (`0039` y `0040`).** Solo agregan tablas y columnas, y rehacen un
-  contador y los triggers que impiden borrar acuerdos y salidas. La versión anterior sigue funcionando y
-  trata una [cuenta eliminada](account-deletion.md) como deshabilitada.
-
-De vuelta en la revisión actual, instala las dependencias del workspace y compila antes de modificar
-D1. Si el Worker ya tiene sus secretos, no necesitas volver a enviarlos.
+Las migraciones `0039` y `0040` solo agregan tablas y columnas, y rehacen un contador y los triggers que
+impiden borrar acuerdos y salidas. La versión anterior sigue funcionando con ellas y trata una
+[cuenta eliminada](account-deletion.md) como deshabilitada.
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm cf:build
+pnpm web exec wrangler d1 migrations list expenses-db --remote
+```
+
+Si hay cambios de esquema, anota la versión del Worker y un marcador de D1 con
+`pnpm web exec wrangler d1 time-travel info expenses-db`. Comprueba que el Worker en servicio
+admita el nuevo esquema durante la publicación. El comando de migración aplica **todas** las
+pendientes. Si el Worker ya tiene sus secretos, no necesitas volver a enviarlos.
+
+```bash
 pnpm db:migrate:remote
 pnpm run deploy:cf
 ```
 
-Si necesitas volver atrás, elige una versión que admita **todos** los datos ya registrados. Por
-ejemplo, las versiones anteriores a `a41b2700` tratan los cargos de despacho o propina como productos
-y pueden aplicarles descuentos al editar un gasto. Una versión que entiende esos cargos aún puede
-desconocer los acuerdos posteriores.
+Comprueba el acceso, los saldos, las [transferencias](transfer-ledger.md#comprobar-el-registro)
+y la descarga de comprobantes. Actualiza la lista de herramientas en los clientes MCP.
+
+Si falla la publicación, vuelve solo a un Worker compatible con el esquema y los datos
+guardados, incluidos los permisos, repartos y acuerdos vigentes. Ante la duda, corrige la
+versión actual. Restaurar D1 afecta a **todas las casas** y pierde las escrituras y claves de
+reintento posteriores al marcador. R2 no retrocede con D1. Antes de una restauración, detén
+las escrituras, exporta la base y guarda otro marcador. Reconcilia los pagos y adjuntos antes
+de aceptar reintentos.
 
 ## Despliegue desde Git
 

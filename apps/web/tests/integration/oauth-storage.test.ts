@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-	consumeAuthorizationCode,
 	createGrantAndAuthorizationCode,
 	createOAuthClient,
 	findAccessTokenPrincipal,
+	findAuthorizationCode,
 	findOAuthClient,
 	findRefreshToken,
-	insertAccessAndRefreshTokens,
+	redeemAuthorizationCode,
 	revokeOAuthGrantForUser,
 	revokeOAuthToken,
 	rotateRefreshToken,
 } from "@/lib/db/oauth";
-import { sha256Base64Url } from "@/lib/oauth/crypto";
+import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import { TEST_HOUSEHOLD_ID } from "../fixtures/constants";
 import { insertTestUser } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
@@ -48,12 +48,13 @@ describe("OAuth storage lifecycle", () => {
 		);
 		expect(clientResult.ok).toBe(true);
 		if (clientResult.err) throw clientResult.val;
-		const code = "authorization-code";
+		const code = createOAuthCredential();
+		const codeHash = await sha256Base64Url(code);
 		const grantResult = await createGrantAndAuthorizationCode(
 			{
 				clientId: clientResult.val.id,
 				codeChallenge: "a".repeat(43),
-				codeHash: await sha256Base64Url(code),
+				codeHash,
 				householdId: TEST_HOUSEHOLD_ID,
 				redirectUri: "https://client.example/callback",
 				resource,
@@ -66,7 +67,21 @@ describe("OAuth storage lifecycle", () => {
 		expect(grantResult.ok).toBe(true);
 		if (grantResult.err) throw grantResult.val;
 		if (!grantResult.val) throw new Error("Grant was not created.");
-		return { client: clientResult.val, code, grant: grantResult.val };
+		const record = (await findAuthorizationCode(codeHash, bindings.database, now)).unwrap();
+		if (!record) throw new Error("Missing authorization code.");
+		const redeem = async (accessToken: string, refreshToken?: string) =>
+			(
+				await redeemAuthorizationCode(
+					record,
+					{
+						accessTokenHash: await sha256Base64Url(accessToken),
+						refreshTokenHash: refreshToken ? await sha256Base64Url(refreshToken) : undefined,
+					},
+					bindings.database,
+					now,
+				)
+			).unwrap();
+		return { client: clientResult.val, code, codeHash, grant: grantResult.val, record, redeem };
 	}
 
 	it("stores only hashes and consumes authorization codes once", async () => {
@@ -74,43 +89,24 @@ describe("OAuth storage lifecycle", () => {
 		const storedClient = await findOAuthClient(fixture.client.id, bindings.database);
 		if (storedClient.err) throw storedClient.val;
 		expect(storedClient.val?.name).toBe("Assistant");
-		const consumed = await consumeAuthorizationCode(
-			await sha256Base64Url(fixture.code),
-			bindings.database,
-			now,
-		);
-		if (consumed.err) throw consumed.val;
-		expect(consumed.val?.grantId).toBe(fixture.grant.grantId);
-		const reused = await consumeAuthorizationCode(
-			await sha256Base64Url(fixture.code),
-			bindings.database,
-			now,
-		);
-		if (reused.err) throw reused.val;
-		expect(reused.val).toBeNull();
+		expect(fixture.record.grantId).toBe(fixture.grant.grantId);
+		expect(await fixture.redeem("first-access")).toBe(true);
+		expect(await fixture.redeem("second-access")).toBe(false);
+		expect(
+			(await findAuthorizationCode(fixture.codeHash, bindings.database, now)).unwrap(),
+		).toBeNull();
 		const raw = await bindings.database
 			.prepare("SELECT code_hash FROM oauth_authorization_codes WHERE id = ?")
 			.bind(fixture.grant.codeId)
 			.first<{ code_hash: string }>();
-		expect(raw?.code_hash).not.toContain(fixture.code);
+		expect(raw?.code_hash).toBe(fixture.codeHash);
+		expect(raw?.code_hash).not.toBe(fixture.code);
 	});
 
 	it("validates access token audience and immediate grant revocation", async () => {
 		const fixture = await createCode();
 		const accessToken = "access-token";
-		const inserted = await insertAccessAndRefreshTokens(
-			{
-				accessTokenHash: await sha256Base64Url(accessToken),
-				clientId: fixture.client.id,
-				grantId: fixture.grant.grantId,
-				resource,
-				scopes: ["expenses:read"],
-				userId: "oauth-user",
-			},
-			bindings.database,
-			now,
-		);
-		expect(inserted.ok).toBe(true);
+		expect(await fixture.redeem(accessToken)).toBe(true);
 		const principal = await findAccessTokenPrincipal(
 			await sha256Base64Url(accessToken),
 			resource,
@@ -150,20 +146,8 @@ describe("OAuth storage lifecycle", () => {
 		const fixture = await createCode();
 		const accessToken = "member-access-token";
 		const refreshToken = "member-refresh-token";
-		await insertAccessAndRefreshTokens(
-			{
-				accessTokenHash: await sha256Base64Url(accessToken),
-				clientId: fixture.client.id,
-				grantId: fixture.grant.grantId,
-				refreshFamilyId: crypto.randomUUID(),
-				refreshTokenHash: await sha256Base64Url(refreshToken),
-				resource,
-				scopes: ["expenses:read", "offline_access"],
-				userId: "oauth-user",
-			},
-			bindings.database,
-			now,
-		);
+		expect(await fixture.redeem(accessToken, refreshToken)).toBe(true);
+		const pending = await createCode();
 		// Ends the membership directly so outstanding credentials are not revoked as a side effect.
 		await bindings.database
 			.prepare("UPDATE participants SET active = 0, left_at = ? WHERE user_id = ?")
@@ -177,12 +161,11 @@ describe("OAuth storage lifecycle", () => {
 			now,
 		);
 		expect(principal.ok && principal.val).toBeNull();
-		const code = await consumeAuthorizationCode(
-			await sha256Base64Url(fixture.code),
-			bindings.database,
-			now,
-		);
-		expect(code.ok && code.val).toBeNull();
+		expect(
+			(await findAuthorizationCode(pending.codeHash, bindings.database, now)).unwrap(),
+		).toBeNull();
+		// Membership ended between code lookup and the atomic redemption.
+		expect(await pending.redeem("former-member-access")).toBe(false);
 		const refresh = await findRefreshToken(await sha256Base64Url(refreshToken), bindings.database);
 		if (refresh.err) throw refresh.val;
 		if (!refresh.val) throw new Error("Missing refresh token");
@@ -191,6 +174,7 @@ describe("OAuth storage lifecycle", () => {
 			{
 				accessTokenHash: await sha256Base64Url("former-member-access"),
 				refreshTokenHash: await sha256Base64Url("former-member-refresh"),
+				scopes: ["expenses:read", "offline_access"],
 			},
 			bindings.database,
 			now,
@@ -216,21 +200,7 @@ describe("OAuth storage lifecycle", () => {
 	it("rotates refresh tokens and revokes the family on reuse", async () => {
 		const fixture = await createCode();
 		const firstRefresh = "refresh-token-one";
-		const familyId = crypto.randomUUID();
-		await insertAccessAndRefreshTokens(
-			{
-				accessTokenHash: await sha256Base64Url("initial-access"),
-				clientId: fixture.client.id,
-				grantId: fixture.grant.grantId,
-				refreshFamilyId: familyId,
-				refreshTokenHash: await sha256Base64Url(firstRefresh),
-				resource,
-				scopes: ["expenses:read", "offline_access"],
-				userId: "oauth-user",
-			},
-			bindings.database,
-			now,
-		);
+		expect(await fixture.redeem("initial-access", firstRefresh)).toBe(true);
 		const current = await findRefreshToken(await sha256Base64Url(firstRefresh), bindings.database);
 		if (current.err) throw current.val;
 		expect(current.val).not.toBeNull();
@@ -240,6 +210,7 @@ describe("OAuth storage lifecycle", () => {
 			{
 				accessTokenHash: await sha256Base64Url("next-access"),
 				refreshTokenHash: await sha256Base64Url("refresh-token-two"),
+				scopes: ["expenses:read", "offline_access"],
 			},
 			bindings.database,
 			new Date(now.getTime() + 1_000),
@@ -256,6 +227,7 @@ describe("OAuth storage lifecycle", () => {
 			{
 				accessTokenHash: await sha256Base64Url("bad-access"),
 				refreshTokenHash: await sha256Base64Url("bad-refresh"),
+				scopes: ["expenses:read", "offline_access"],
 			},
 			bindings.database,
 			new Date(now.getTime() + 2_000),
@@ -265,7 +237,7 @@ describe("OAuth storage lifecycle", () => {
 			.prepare(
 				"SELECT COUNT(*) AS count FROM oauth_refresh_tokens WHERE family_id = ? AND revoked_at IS NOT NULL",
 			)
-			.bind(familyId)
+			.bind(current.val.family_id)
 			.first<{ count: number }>();
 		expect(family?.count).toBe(2);
 	});
@@ -273,20 +245,7 @@ describe("OAuth storage lifecycle", () => {
 	it("revokes refresh families through the generic revocation operation", async () => {
 		const fixture = await createCode();
 		const refresh = "revocable-refresh";
-		await insertAccessAndRefreshTokens(
-			{
-				accessTokenHash: await sha256Base64Url("revocable-access"),
-				clientId: fixture.client.id,
-				grantId: fixture.grant.grantId,
-				refreshFamilyId: crypto.randomUUID(),
-				refreshTokenHash: await sha256Base64Url(refresh),
-				resource,
-				scopes: ["expenses:read", "offline_access"],
-				userId: "oauth-user",
-			},
-			bindings.database,
-			now,
-		);
+		expect(await fixture.redeem("revocable-access", refresh)).toBe(true);
 		await revokeOAuthToken(await sha256Base64Url(refresh), bindings.database, now);
 		const token = await findRefreshToken(await sha256Base64Url(refresh), bindings.database);
 		if (token.err) throw token.val;

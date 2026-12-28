@@ -16,7 +16,8 @@ que ya está configurada.
 
 Si falta el valor o no coincide exactamente con uno de la tabla, se usa `private`. Cada solicitud
 comprueba el modo en el servidor. Al volver a `private`, los enlaces pendientes dejan de funcionar,
-pero no se anulan: volverán a servir si cambias el modo antes de que venzan.
+pero no se anulan. Las cuentas y casas creadas se conservan. Anula los enlaces que no deban
+reactivarse si habilitas el registro antes de que venzan.
 
 Estas formas de entrar no dependen del modo:
 
@@ -31,10 +32,9 @@ iniciales. Quien opera el sitio no necesita una cuenta en Cuentala y no obtiene 
 
 ## Activar el registro en una instalación propia
 
-1. Sigue la [guía de actualización](deployment.md#actualizaciones) si tienes migraciones pendientes.
-   Los enlaces para crear casas requieren `0025_household_creation_invitations.sql`.
-2. Cambia `vars.REGISTRATION_MODE` en [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) y publica. En local,
-   defínelo en `apps/web/.dev.vars` y reinicia el servidor.
+Cambia `vars.REGISTRATION_MODE` en [apps/web/wrangler.jsonc](../apps/web/wrangler.jsonc) y
+[publica el Worker](deployment.md#actualizaciones). En local, defínelo en `apps/web/.dev.vars`
+y reinicia el servidor.
 
 Con `public`, cualquiera que conozca la URL puede crear una cuenta. Tanto en `public` como en
 `invite_only`, el registro admite hasta 10 intentos por hora desde una misma dirección IP.
@@ -69,9 +69,3 @@ pnpm household:invitations revoke ID --remote
 - El enlace da derecho a crear una casa a quien lo tenga. Envíalo solo a esa persona.
 - `list` muestra si cada invitación está pendiente, usada, anulada o vencida.
 - `revoke` anula un enlace que aún no se usa. No afecta a las casas ya creadas.
-
-## Volver atrás
-
-Cambia el modo a `private` y publica. Las cuentas y casas creadas se conservan. Mantén la
-migración y las invitaciones existentes. Anula las que no deban reactivarse si vuelves a
-habilitar el registro.

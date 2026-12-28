@@ -1,10 +1,10 @@
 # MCP Streamable HTTP and Tool Contract
 
 The [MCP server](../apps/web/src/lib/mcp/server.ts) identifies itself as
-`cuentala` version `3.0.0`. Call `tools/list` to discover all 42 tools and their
-input, output and permission requirements. Discovery lists tools even when the current access
-token lacks their scopes. See the [quickstart](mcp-quickstart.md), [OAuth scopes](oauth.md#scopes)
-and [upgrade history](#upgrade-history).
+`cuentala`. Read `serverInfo.version` from `initialize` and call `tools/list` to
+discover the available tools, their schemas and required permissions. Discovery lists tools
+even when the current access token lacks their scopes. See the [quickstart](mcp-quickstart.md),
+[OAuth scopes](oauth.md#scopes) and [what changed in 3.0.0](#upgrade-to-300).
 
 ## Endpoint
 
@@ -22,6 +22,9 @@ with object roots for both inputs and outputs. The SDK validates calls against t
 Zod objects. The custom `tools/list` handler uses those same objects to publish the OAuth
 metadata, structured business errors and the fields that may be absent during a Worker rollback.
 Keep the current Worker's success checks strict even when older responses can omit fields.
+Refresh cached tool definitions after a deployment. If a payment field is missing, wait for
+the service to confirm the current state. Never assume the missing amount is zero or retry
+with a new key to get around a failed confirmation.
 
 [Zod's JSON Schema export](https://zod.dev/json-schema) turns `.regex()` into a `pattern`.
 Use [portable patterns](https://json-schema.org/understanding-json-schema/reference/regular_expressions)
@@ -184,11 +187,38 @@ Otherwise the tool returns `UNSUPPORTED_CURRENCY` without a preview or changes. 
 installation administrator to review the currency. Previously recorded bulk payments and
 exact reimbursements still replay with their original confirmation or idempotency key.
 
+`get_my_balance` and `get_my_debt_breakdown` include only CLP amounts. They flag pending
+debt in another currency in either direction with `unsupportedCurrency: true`. Payments
+linked to foreign expenses are excluded from `unappliedMinor`. A replay with
+`unsupportedCurrency: true` may include amounts in several currencies. Never present
+those numbers as pesos or add them to CLP totals.
+
 If a new payment returns `REDIRECT_REVIEW_REQUIRED`, the caller already has an approved
 payment to review in **Simplificar deudas**. Ask them to confirm what happened there
 before recording anything else for either recipient. Never submit a second payment to
 get around this review. Retrying a confirmed request with the original inputs and
 key still recovers its first result.
+
+### `record_reimbursement`
+
+Requires `reimbursements:write`. Records an exact amount already transferred to
+`paidToParticipantId`. It does not transfer money, and proofs are only attached in the web app.
+
+1. Read `get_my_debt_breakdown` with `direction: "owed_by_caller"` and `expenses:read`.
+   `unappliedMinor` is money currently covering no expense. It does not reduce the debt.
+   If positive, show it and confirm the user made a separate transfer.
+2. Copy the reviewed amount to `confirmedUnappliedMinor`, even when zero. Omitting it
+   confirms zero. A mismatch returns `CONFIRMATION_REQUIRED` without recording a payment.
+   Read and confirm again.
+3. Send `amountMinor` in whole pesos and an `idempotencyKey`. Supply `paidOn` only if
+   the user gave the transfer date, up to today in Santiago. Optional `expenseIds` select
+   the expenses in order. Otherwise the oldest go first. The full request fails if the
+   amount exceeds the eligible debt.
+
+Retry with the original key, date or omission and amounts. A committed retry returns
+the original allocations and balance (`remainingMinor`) with `replayed: true`, even after a
+release or void. `paidAt` is the time of registration. `appliedMinor`, `heldMinor`,
+`unappliedMinor` and `voidedAt` describe the [current state](transfer-ledger.md).
 
 ### `set_my_payment_status`
 
@@ -241,6 +271,7 @@ A connection with only `reimbursements:write` cannot recover from this error alo
 - Annotation: potentially destructive, idempotent with the same confirmation token
 - Input: `paidToParticipantId`, and `confirmationToken` from the approved preview.
 - For a new payment when the preview includes `unapplied`, show the unused money and ask if the user made another transfer. Send `confirmedSeparateTransfer: true` only after confirmation. Otherwise the tool returns `CONFIRMATION_REQUIRED` without saving the payment. Recorded retries still work with just the original recipient and token.
+- A change to the unused amount or its underlying transfers invalidates a pending confirmation.
 - Output: `{payment, replayed}`. It records that the previewed shares were already paid elsewhere. It does not transfer money.
 - The payment compares the household, both people, every share, its remaining amount, and its expense version with the live debt in the same transaction that records it. An edit, partial or full payment, deletion, or new obligation rejects the whole payment with `BULK_PAYMENT_CHANGED`, even when the total is unchanged. Nothing is recorded.
 - `BULK_PAYMENT_CHANGED` includes the consented `household` and a refreshed `preview` when the connection also has `expenses:read`. Show them and ask the user to confirm again before sending the new token.
@@ -579,9 +610,8 @@ Example: «Muéstrame la evolución de los gastos comunes de abril a septiembre�
 
 ### `get_my_spending_report`
 
-- Refresh cached tool definitions after installing the support for agreements in `0032`.
-  During rollback an earlier Worker can omit both offset fields from the report and its
-  categories. Refresh the connection before interpreting missing values.
+- If either offset field is missing from a report or category, refresh the tool definitions
+  before interpreting the result. A missing value does not establish a zero balance.
 - Input: `dateFrom`, `dateTo`, optional `kind`. Report identity always comes from the OAuth
   actor, never from a supplied participant ID.
 - Output: `{household, report}`. The report includes period metadata, `participantId`, `currency`, `filters`, totals,
@@ -792,7 +822,17 @@ Category and people IDs come from `get_expense_reference_data`. Show `review.sha
 
 ## Files
 
-Generic clients send `{ "base64": "...", "mimeType": "...", "filename": "..." }` in the separate `receiptInline` parameter. ChatGPT descriptors use `{ "download_url": "https://...", "file_id": "...", "mime_type": "...", "file_name": "..." }`; the last two fields are optional and `filename` remains an optional compatibility alias. Missing names get a safe MIME-derived name. Receipts allow JPEG/PNG/WebP/PDF; decoded/downloaded size is at most 10,485,760 bytes. MIME signatures are checked before storage. Downloads have a 20-second total deadline and a trusted-host allowlist, private/reserved-IP checks and at most three validated redirects. `MCP_FILE_ALLOWED_HOSTS` replaces the default `oaiusercontent.com` allowlist; include that zone when adding trusted file providers for other clients. Client schemas must be refreshed after upgrading from the original file union.
+Generic clients send `{ "base64": "...", "mimeType": "...", "filename": "..." }` in
+`receiptInline`. ChatGPT descriptors use
+`{ "download_url": "https://...", "file_id": "...", "mime_type": "...", "file_name": "..." }`.
+The last two fields are optional. `filename` remains an alias for `file_name`. Missing names
+get a safe MIME-derived name.
+
+Receipts allow JPEG, PNG, WebP or PDF. The decoded or
+downloaded file must fit in 10 MiB. Cuentala checks file signatures before storage and limits
+downloads to 20 seconds and three validated redirects. It checks trusted hosts and rejects private
+or reserved IPs. `MCP_FILE_ALLOWED_HOSTS` replaces the default `oaiusercontent.com` allowlist.
+Include that zone when adding trusted providers for other clients.
 
 Reference: [OpenAI file descriptors and tool metadata](https://developers.openai.com/plugins/reference), [OAuth challenges](https://developers.openai.com/plugins/build/auth).
 
@@ -856,17 +896,7 @@ importes antes y después del descuento global, los detalles del producto y las 
 Los detalles no entran en la búsqueda. Usa `get_expense`
 para abrir el gasto y `read_expense_receipt` para ver el recibo si existe.
 
-`record_reimbursement` registra un importe exacto entre el usuario conectado y otro participante.
-Si queda dinero sin aplicar, confirma que el usuario hizo otra transferencia y envía el monto
-ya revisado en `confirmedUnappliedMinor`. Si cambia, vuelve a consultar y pide confirmación.
-Con `expenseIds` asigna en el orden indicado. Sin selección usa primero los gastos más antiguos.
-Rechaza la operación completa si excede el saldo elegible. Devuelve lo aplicado y lo pendiente por
-parte, además del saldo total con esa persona al registrar el pago. Repite la misma clave en
-reintentos. La confirmación conserva el reparto original, incluso si se reabrió una parte o se
-aplicó el dinero a otro gasto. `get_expense` devuelve las transferencias aplicadas. Los saldos y los informes reconocen pagos parciales. `paidAt` es el
-momento en que se registró el pago, y `paidOn`, el día en que se movió el dinero si el usuario lo
-indicó. [El registro de transferencias](transfer-ledger.md) explica la diferencia
-entre liberar y anular un pago.
+## Historial y restauración
 
 `get_expense_history` muestra eventos del gasto, sus participantes, líneas, comprobantes de
 pago y transferencias en orden descendente. Cada evento incluye actor, hora y valores anteriores
@@ -887,6 +917,8 @@ participan en la casa y cuánto saldo a favor se aplicaría. Si cambian esos dat
 la web pide otra revisión. El asistente puede consultar el impacto con `previewOnly: true`,
 pero `restore_expense` no recibe esos campos de confirmación.
 
+## Gastos esperados
+
 `configure_expense_expectation` crea o reemplaza una regla con un ID estable, nombre, mes inicial
 y uno o más criterios de coincidencia. `intervalMonths` indica cada cuántos meses se espera.
 Por ejemplo, una regla bimestral iniciada en `2026-01` vence en enero, marzo y mayo. Un día 31
@@ -896,13 +928,7 @@ se ajusta al último día de meses más cortos. El importe previsto es orientati
 y hasta diez IDs de gastos candidatos. Distingue una coincidencia única de varias compras o
 reglas superpuestas. Las reglas se guardan separadas del libro de gastos y nunca crean compras.
 
-## Upgrade history
-
-These notes describe individual releases. For a new installation or an upgrade across releases,
-follow the [deployment guide](deployment.md) for the full migration order and rollback limits.
-Refresh cached tool schemas after deployment.
-
-### Upgrade to 3.0.0
+## Upgrade to 3.0.0
 
 Refresh the connector after deployment (42 tools). Calls from a cached 2.8.0 definition to a
 renamed or removed tool fail without changing anything. Scopes, consents and stored data stay the
@@ -920,181 +946,3 @@ same.
 - **Retries.** A `record_reimbursement` key first used without a proof still replays. One first used
   with a proof returns `CONFLICT` and records nothing.
 - **Presentation.** Each tool has a `title`, and `initialize` returns `instructions`.
-
-### Upgrade to 2.8.0
-
-Refresh the connector to discover `get_product_history` (43 tools). It reads the same expense
-details as `get_expense` under the existing household-bound `expenses:read` grant. No migration,
-new scopes or write permissions are needed.
-
-### Upgrade to 2.7.0
-
-Receipt lines accept and return an optional `product`, in expenses, in drafts and in
-`search_expense_items`. There is no migration. Discovery still lists 42 tools, with the same scopes.
-
-Refresh the connector. Clients validating against cached 2.6.0 definitions may reject `product` in a
-result, and cannot send it. Clients that never send it keep working: the details of an existing line
-are kept. If the Worker is rolled back, see
-[going back](grocery-lines.md#going-back-to-the-previous-version).
-
-### Upgrade to 2.6.0
-
-Apply `0038_monthly_budgets.sql` before deploying the Worker. Discovery lists 42 tools.
-`get_monthly_budget` requires the new `budgets:read` scope. The other 41 tools keep their inputs,
-outputs and scopes.
-
-Existing clients and grants keep their permissions. No other scope includes `budgets:read`, and a
-refresh cannot add it. Register a client with it in `scope`, request it at `/oauth/authorize` and
-obtain consent for one household. If the Worker is rolled back, connections that already accepted
-the scope stop working until it is rolled forward. Other connections are unaffected.
-
-### Upgrade to 2.5.0
-
-Adds no migration. Discovery lists 41 tools. The four new ones only read, and each has its own
-permission:
-
-| Tool                                              | Scope                    |
-| ------------------------------------------------- | ------------------------ |
-| [`list_household_bills`](#list_household_bills)   | `bills:read`             |
-| [`preview_reimbursement`](#preview_reimbursement) | `reimbursements:preview` |
-| [`get_settlement_plan`](#get_settlement_plan)     | `settlements:read`       |
-| [`get_monthly_statement`](#get_monthly_statement) | `statements:read`        |
-
-`record_bill_observation` now also returns `reviewUrl`. Refresh the connector, because clients
-validating against a cached 2.4.0 definition may reject that field. The other 36 tools are unchanged.
-
-**Existing connections.** Clients and grants keep exactly their permissions. No earlier scope
-includes a new one, the new ones do not include each other, and a refresh cannot add them. To use
-one, register a client that lists it in `scope`, together with every other scope the assistant still
-needs. Then request the same `scope` at `/oauth/authorize`, where the person approves each
-permission and chooses the household.
-
-**Rollback.** Version 2.4.0 does not recognize the new scopes. If the Worker is rolled back,
-connections that accepted any of them stop working until it is rolled forward or the person connects
-again. Other connections are unaffected.
-
-An assistant that only handles bills should:
-
-1. Register a client with `"scope": "bills:read bills:observe offline_access"` and the
-   `authorization_code` and `refresh_token` grant types. Leave out `offline_access` when the
-   connection does not need to renew itself.
-2. Request the same `scope` at `/oauth/authorize`. The person sees each permission and chooses the
-   household.
-3. Disconnect the previous application in **Ajustes → Asistentes de IA** if it was replaced.
-
-The client is part of the identity of a notice. A newly registered client does not recognize
-notices sent by the previous one, so send only invoices that are still missing. A client already
-registered for both scopes keeps that identity when it is authorized again.
-
-### Upgrade to 2.4.0
-
-Apply `0035_household_bills.sql` and `0036_bill_observations.sql` before the new Worker.
-Discovery now lists 37 tools. Existing clients and grants retain their permissions. To opt in,
-register a client explicitly requesting `bills:observe`, request that scope at authorization
-and obtain consent for one household. A refresh cannot add this scope.
-
-### Upgrade to 2.3.0
-
-Apply D1 migration `0030` before deploying the Worker. Refresh cached 2.2.0 tool definitions to
-accept the new response fields. The 36 tools keep their scopes. The migration reconstructs
-older payments where possible and marks their `evidence` separately from `recorded` transfers.
-
-- Every payment is now a transfer. `get_expense` lists in `reimbursements` those made by marking a
-  share, paying a reviewed set, or creating an expense with paid shares, not only exact amounts.
-  `source`, `evidence`, `paidOn`, `voidedAt`, and `releaseReason` describe each one.
-- Reopening a share or replacing a payment proof preserves earlier files. `previousPaymentProofs`
-  lists those no share shows anymore. Household members can use `read_expense_file` with `proofId`
-  on that original expense. A proof attached directly to a transfer is available only to its payer
-  and recipient while they are active members. Applying the transfer elsewhere does not move the
-  original expense's proofs.
-- For `set_my_payment_status` and `mark_my_payment_paid_with_proof`, read the caller's share with
-  `get_expense` and send `shareId`, `expectedRemainingMinor` and `paymentReview`. A stale review returns
-  `SHARE_CHANGED` without changing the payment. See [reviewed shares](#reviewed-shares).
-- `get_my_debt_breakdown` adds `shareId` to each expense, so it can be sent back when paying it.
-- `record_reimbursement` accepts `paidOn`, the day the money moved, through today in Santiago. Send
-  it only when the user states it. Retry with the same date or with no date if it was omitted.
-  The stored date is checked separately so the previous Worker can still recognize the request.
-  `remainingMinor` is the historical balance just after payment. `appliedMinor` and `heldMinor` are
-  the current amounts applied to active expenses and reserved for deleted expenses respectively.
-- Before a new `record_reimbursement`, read `get_my_debt_breakdown` with `direction: owed_by_caller`.
-  If `unappliedMinor` is positive, show it and ask whether the user made a separate transfer. Only
-  then copy it to `confirmedUnappliedMinor`. Omitting the field confirms zero. A mismatch returns
-  `CONFIRMATION_REQUIRED` without recording the payment. Check the balance again with `expenses:read`
-  before reconfirming. A committed retry does not need the acknowledgment.
-- Retries of `record_reimbursement` and `pay_all_my_debt` return the original payment even after all
-  of it was reopened, with `unappliedMinor` and `voidedAt` describing what became of it. When
-  `unsupportedCurrency` is true, preserve the historical numbers without displaying them as pesos.
-- `preview_pay_all_my_debt` includes `unapplied`. When present, show that money to the payer and
-  confirm this is a separate transfer before sending `confirmedSeparateTransfer: true` with
-  `pay_all_my_debt`. A change to the unused amount or the transfers it came
-  from invalidates a pending confirmation. Replays still use the original token.
-- `pay_all_my_debt` adds `evidence`, `recordedMinor`, `appliedMinor`, and `heldMinor`. For a payment
-  older than `0030`, `recordedMinor` can be less than the confirmed `amountPaidMinor`. A historical
-  payment linked to a non-CLP expense, including a possible earlier allocation missing from the
-  surviving record, returns `unsupportedCurrency: true`. Its stored numbers
-  may combine different currencies. Never present them as pesos or add them to CLP totals.
-- `get_my_debt_breakdown` adds `unappliedMinor`: transfers in that direction that no expense uses
-  now. It is informational and never subtracted from the debt.
-- `get_my_balance` and `get_my_debt_breakdown` count only CLP. When two people also have a pending
-  debt in another currency, in either direction, they add `unsupportedCurrency: true`. Transfers
-  linked to an expense in another currency are left out of `unappliedMinor`. See
-  [payment currency](#payment-currency).
-
-### Upgrade to 2.2.0
-
-Version 2.2.0 adds seven tools for [expense drafts and saved splits](#expense-drafts) and the scopes
-`drafts:read` and `drafts:write`. It adds no migration of its own. The drafts and split presets
-migrations must already be applied. `initialize` reports `serverInfo.version` as `2.2.0`, and
-`tools/list` returns 36 tools. The 29 earlier tools keep their inputs and scopes.
-
-- **Refresh the connector** after deployment. `get_expense_reference_data.capabilities` gains
-  `canReadDrafts`, `canWriteDrafts` and `canPublishDrafts`, which a client validating against a cached
-  2.1.0 schema may reject.
-- **Existing connections cannot see drafts.** They keep the scopes their owner accepted. To use
-  drafts, the person connects again and accepts the new permissions. `list_split_presets` works
-  at once with `expenses:read`.
-- **Registration.** A client registered for all four earlier scopes can request the draft scopes
-  without registering again. A client registered for fewer must register again. See
-  [draft permissions](oauth.md#draft-permissions).
-- **Rollback.** Prefer rolling forward. Earlier versions do not recognize the draft scopes, so on
-  the previous Worker:
-  - Connections and registrations without draft scopes keep working.
-  - An access token with a draft scope gets `503`, and refreshing it returns `invalid_scope`. A
-    refresh that names only earlier scopes works, but its replacement refresh token keeps that
-    narrower set even after rolling forward. Obtain fresh consent to restore draft permissions.
-  - A client registered on 2.2.0 with a draft scope cannot open the consent screen, whatever it asks
-    for. Omitting `scope` at registration includes them. It must register again to start a new
-    connection. Tokens it already holds without draft scopes still work.
-  - Drafts are kept. Rolling forward restores the registrations, and any connection that was not
-    replaced meanwhile.
-  - The previous Worker can accept a reported net as the final price when both the printed
-    price and discount were cleared. If such drafts exist, roll forward before resuming
-    draft publication so the missing amounts still require review.
-- **Receipts with charges.** Once a draft or expense includes a `charge`, the oldest safe Worker
-  is `a41b2700`. Older Workers drop the line type and can redistribute the receipt discount
-  across charges when publishing a draft or changing only an expense description. Deploying a
-  newer version afterwards cannot recover the original split automatically.
-
-### Upgrade to 2.1.0
-
-Refresh the connector's tool definitions after deployment. Clients validating against cached
-2.0.0 schemas may reject `household` on reference data, balances, payment reviews, debt details
-and reports, or `householdRole` and `capabilities` on reference data. This also affects the
-`household` returned with `BULK_PAYMENT_CHANGED` when the connection has `expenses:read`.
-`initialize` now reports `serverInfo.version` as `2.1.0`. All 29 tools retain their scopes.
-Existing grants keep their consented household and need no migration or new consent.
-
-### Upgrade to 2.0.0
-
-Version 2.0.0 adds no migration. `pay_all_my_debt` now requires the `confirmationToken` from the
-new `preview_pay_all_my_debt`, and its output replaces `alreadyPaid` with `replayed`. Refresh the
-connector after deployment: calls from a cached 1.3.0 definition fail validation and pay nothing.
-The preview requires `expenses:read`. A connection with only `reimbursements:write` cannot
-obtain its own confirmation. Request read consent before using this workflow on that connection.
-The `initialize` response reports `serverInfo.version` as `2.0.0`, and `tools/list` returns 29
-tools.
-
-### Upgrade to 1.3.0
-
-Apply D1 migrations `0017` through `0022` in order before deploying the Worker. After
-deployment, refresh the connector.

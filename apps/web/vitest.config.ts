@@ -5,7 +5,7 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			"@": path.resolve(import.meta.dirname, "src"),
-			"server-only": path.resolve(import.meta.dirname, "tests/fixtures/server-only.ts"),
+			"server-only": path.resolve(import.meta.dirname, "src/worker/server-only.ts"),
 		},
 	},
 	test: {

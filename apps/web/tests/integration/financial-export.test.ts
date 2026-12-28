@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { paymentReview } from "@/lib/const/payment-proofs";
 import { getDashboardSummary } from "@/lib/db/dashboard";
-import { issueFinalStatement, reviewFinalStatement } from "@/lib/db/departure-accounts";
+import { getDepartureDetails, issueFinalStatement } from "@/lib/db/departure-accounts";
 import { answerCharge, proposeCharge } from "@/lib/db/departure-charges";
 import { findFormerActor, setDepartureDay } from "@/lib/db/departures";
 import {
@@ -950,7 +950,7 @@ describe("financial export snapshot", () => {
 		const shared = await propose(2_000, third, "Llaves");
 		const secret = await propose(3_000, admin, "Multa");
 		(await answerCharge(third, shared, "agree", db)).unwrap();
-		const review = (await reviewFinalStatement(member, departure, db)).unwrap();
+		const review = (await getDepartureDetails(member, departure, db)).unwrap()?.review;
 		if (review?.kind !== "review") throw new Error("Expected a review.");
 		(await issueFinalStatement(member, departure, review.reviewToken, db)).unwrap();
 
@@ -1011,7 +1011,9 @@ describe("financial export snapshot", () => {
 		expect((await read(admin, "household"))?.data.salidas).toMatchObject([
 			{ fin_acceso: former.accessEndedAt, ultimo_dia: "2026-11-15" },
 		]);
-		expect((await reviewFinalStatement(former, departure, db)).unwrap()?.kind).toBe("review");
+		expect((await getDepartureDetails(former, departure, db)).unwrap()?.review?.kind).toBe(
+			"review",
+		);
 		expect((await getMonthlyStatement(former, "2026-11", db)).unwrap()).toBeNull();
 		expect(await read(former, "personal")).toBeNull();
 		expect(await read(former, "household")).toBeNull();

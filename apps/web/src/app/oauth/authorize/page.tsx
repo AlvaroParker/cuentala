@@ -4,6 +4,7 @@ import { SessionUnavailable } from "@/components/auth/auth-card";
 import { ConsentForm, ConsentPanel } from "@/components/oauth/consent-form";
 import { getPageContext } from "@/lib/auth/page";
 import { findOAuthClient } from "@/lib/db/oauth";
+import { DEFAULT_OAUTH_SCOPE, PKCE_S256_CHALLENGE } from "@/lib/oauth/constants";
 import { getOAuthOrigin } from "@/lib/oauth/metadata";
 import { canRequestScopes, draftScopeError, parseOAuthScopes } from "@/lib/oauth/validation";
 import { getPublicPages } from "@/lib/util/public-pages";
@@ -25,7 +26,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 		redirect_uri: one(raw.redirect_uri),
 		resource: one(raw.resource),
 		response_type: one(raw.response_type),
-		scope: one(raw.scope) || "expenses:read",
+		scope: one(raw.scope) || DEFAULT_OAUTH_SCOPE,
 		state: one(raw.state),
 	};
 	const currentUrl = `/oauth/authorize?${new URLSearchParams(fields).toString()}`;
@@ -77,7 +78,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 		fields.state.length > 0 &&
 		fields.resource === origin &&
 		fields.code_challenge_method === "S256" &&
-		/^[A-Za-z0-9_-]{43}$/.test(fields.code_challenge) &&
+		PKCE_S256_CHALLENGE.test(fields.code_challenge) &&
 		scopes &&
 		(!scopes.includes("offline_access") || client.val.grantTypes.includes("refresh_token"));
 	if (!valid || !scopes || !client.val) {

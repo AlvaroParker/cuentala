@@ -33,7 +33,7 @@ import {
  * person reviews and publishes the draft, or everyone in a departure accepts the proposal.
  */
 
-export type PrepareBillOutcome =
+type PrepareBillOutcome =
 	{ draftId: string; kind: "ready" } | { kind: "conflict" } | { kind: "failed" };
 
 type DraftingActor = Pick<AuthenticatedActor, "householdId" | "householdRole" | "userId"> &

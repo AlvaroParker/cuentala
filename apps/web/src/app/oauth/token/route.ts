@@ -6,14 +6,16 @@ import {
 	redeemAuthorizationCode,
 	rotateRefreshToken,
 } from "@/lib/db/oauth";
+import { ACCESS_TOKEN_TTL_SECONDS, OAUTH_RATE_LIMIT } from "@/lib/oauth/constants";
 import { createOAuthCredential, sha256Base64Url, verifyPkceS256 } from "@/lib/oauth/crypto";
 import { oauthErrorResponse, oauthJsonResponse, type OAuthErrorCode } from "@/lib/oauth/errors";
 import { getOAuthOrigin } from "@/lib/oauth/metadata";
 import { draftScopeError, parseOAuthScopes, serializeOAuthScopes } from "@/lib/oauth/validation";
+import type { OAuthClient } from "@/lib/types/oauth";
 import { getClientAddress } from "@/lib/util/request";
 
 async function clientMatches(
-	method: "none" | "client_secret_post",
+	method: OAuthClient["tokenEndpointAuthMethod"],
 	expectedHash: string | null,
 	clientSecret: string,
 ): Promise<boolean> {
@@ -26,7 +28,7 @@ async function clientMatches(
 function tokenResponse(accessToken: string, scopes: string, refreshToken?: string) {
 	return oauthJsonResponse({
 		access_token: accessToken,
-		expires_in: 3600,
+		expires_in: ACCESS_TOKEN_TTL_SECONDS,
 		...(refreshToken ? { refresh_token: refreshToken } : {}),
 		scope: scopes,
 		token_type: "Bearer",
@@ -45,7 +47,7 @@ async function failedTokenExchange(
 	const limited = await consumeOAuthRateLimit(
 		"token_failure",
 		await sha256Base64Url(`${clientId}:${getClientAddress(request)}`),
-		{ blockMs: 15 * 60_000, limit: 20, windowMs: 60 * 60_000 },
+		{ ...OAUTH_RATE_LIMIT, limit: 20 },
 	);
 	if (limited.err)
 		return oauthErrorResponse(

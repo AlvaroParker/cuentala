@@ -46,12 +46,9 @@ Estas rutas requieren una sesión de la casa activa.
 
 ## Integración
 
-- Aplica `0028_split_presets.sql` antes de publicar. Solo añade una tabla y sus índices.
-  La versión anterior de la aplicación sigue leyendo y escribiendo los mismos gastos.
-- `readPresetCatalog(actor)` en `apps/web/src/lib/db/split-presets.ts` obtiene las divisiones, las personas
-  en orden de reparto y las reglas habilitadas de la casa del actor. Para gestionar divisiones,
-  `changeSplitPreset` comprueba la administración, las referencias y la versión en la escritura.
-- `suggestSplitPreset(catalog, context)` en `apps/web/src/lib/split-presets.ts` prioriza la regla recurrente,
+- La [escritura](../apps/web/src/lib/db/split-presets.ts) comprueba el rol de administración,
+  las referencias y la versión.
+- La [sugerencia](../apps/web/src/lib/split-presets.ts) prioriza la regla recurrente,
   el comercio, la categoría y la casa, en ese orden. Sin una regla explícita, usa la periodicidad
   y los filtros de las reglas del mes. Entre varias coincidencias con división gana la menor
   clave de regla en orden lexicográfico. Las comparaciones de texto conservan los acentos.
@@ -61,20 +58,10 @@ Estas rutas requieren una sesión de la casa activa.
   enteros positivos. En montos fijos, cada valor entero está en CLP y las personas con valor
   nulo se dividen el saldo por igual. En partes iguales todos los valores son nulos.
   Los pesos sobrantes se asignan por mayor resto fraccional y, en empate, por orden de la casa.
-- La herramienta MCP `list_split_presets` usa esas tres funciones con el permiso `expenses:read`.
-  Para usar una división, copia juntos `participantIds`, `splitMode` y `shareAllocations` de su
-  `allocation` en un borrador o gasto con el mismo total. No crea ni cambia divisiones.
-- Para reutilizar la vista previa, pasa el catálogo y los datos
-  actuales a `SplitPresetPicker`. Si falla la primera lectura, el usuario puede volver a
-  intentarlo sin salir del gasto. Las personas con el mismo nombre conservan su número al
-  aplicar la división. Se numera aparte a quienes ya no están en la casa, incluso si
-  figuraban en el borrador antes de aplicar la división.
-  Si se pierde la respuesta al crear una división, el editor vuelve a consultar el catálogo
-  sin recargar la página. Si también falla la consulta, pulsa «Revisar lista» dentro del formulario
-  para comprobar el nombre original. Mientras falte esa comprobación, «Guardar división»
-  solo vuelve a consultar la lista, aunque hayas cambiado el nombre. Los cambios se
-  conservan hasta que vuelvas a guardar. Si otra persona eliminó la división editada,
-  usa un nombre disponible y elige «Guardar como nueva división».
-  Solo `onApply` reemplaza el reparto. Al persistir, guarda las
-  partes resultantes como cualquier reparto manual. No recalcules desde la división al reabrir o
-  publicar un borrador.
+- Con `expenses:read`, [`list_split_presets`](mcp-tools.md#list_split_presets) devuelve una
+  vista previa. Copia juntos `participantIds`, `splitMode` y `shareAllocations` de su
+  `allocation` en un borrador o gasto con el mismo total. Guarda las partes resultantes.
+  No recalcules desde la división al reabrir o publicar un borrador.
+- Si se pierde la respuesta al crear una división y falla la consulta del catálogo, usa
+  **Revisar lista** para comprobar el nombre original antes de volver a guardar. Si otra
+  persona eliminó la división editada, elige un nombre disponible y **Guardar como nueva división**.

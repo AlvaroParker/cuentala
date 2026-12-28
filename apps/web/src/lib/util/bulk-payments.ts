@@ -4,7 +4,7 @@ import type { UnappliedMoney } from "@/lib/types/transfer";
 
 const CONFIRMATION_PATTERN = /^v1\.(\d{1,9})\.(\d{1,16})\.[A-Za-z0-9_-]{43}$/;
 
-export interface BulkPaymentConfirmationInput {
+interface BulkPaymentConfirmationInput {
 	creditorId: string;
 	debtorId: string;
 	householdId: string;

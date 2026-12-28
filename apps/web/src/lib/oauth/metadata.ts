@@ -1,6 +1,6 @@
 import { getBindings } from "@/lib/db/bindings";
 import type { PublicPages } from "@/lib/util/public-pages";
-import { OAUTH_SCOPES } from "./constants";
+import { OAUTH_GRANT_TYPES, OAUTH_SCOPES, TOKEN_ENDPOINT_AUTH_METHODS } from "./constants";
 import { normalizeApplicationOrigin } from "./validation";
 
 export function getOAuthOrigin(request?: Request): string {
@@ -32,7 +32,7 @@ export function createAuthorizationServerMetadata(origin: string, pages: PublicP
 		authorization_endpoint: `${origin}/oauth/authorize`,
 		authorization_response_iss_parameter_supported: true,
 		code_challenge_methods_supported: ["S256"],
-		grant_types_supported: ["authorization_code", "refresh_token"],
+		grant_types_supported: [...OAUTH_GRANT_TYPES],
 		issuer: origin,
 		...(pages && {
 			op_policy_uri: pages.privacy,
@@ -44,6 +44,6 @@ export function createAuthorizationServerMetadata(origin: string, pages: PublicP
 		revocation_endpoint: `${origin}/oauth/revoke`,
 		scopes_supported: [...OAUTH_SCOPES],
 		token_endpoint: `${origin}/oauth/token`,
-		token_endpoint_auth_methods_supported: ["none", "client_secret_post"],
+		token_endpoint_auth_methods_supported: [...TOKEN_ENDPOINT_AUTH_METHODS],
 	};
 }

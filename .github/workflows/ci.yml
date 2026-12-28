@@ -2,11 +2,9 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
@@ -17,273 +15,92 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
-  format:
-    name: Format
+  static:
+    name: Static Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Check formatting
-        run: pnpm format:check
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Lint
-        run: pnpm lint
-
-  typecheck:
-    name: Typecheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Check types
-        run: pnpm typecheck
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
 
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Run unit tests
-        run: pnpm test
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - run: pnpm test
 
   integration-tests:
     name: Integration Tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Run integration tests
-        run: pnpm test:integration
-
-  e2e-tests:
-    name: E2E Tests (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shardIndex: [1, 2, 3]
-        shardTotal: [3]
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Read Playwright version
-        id: playwright
-        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
-      - name: Install Chromium
-        run: pnpm web exec playwright install --only-shell chromium
-      - name: Run browser tests
-        run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list
-      - name: Upload failure traces
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-results-${{ matrix.shardIndex }}
-          path: apps/web/test-results/
-          retention-days: 7
-
-  bootstrap-e2e:
-    name: Bootstrap E2E
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Read Playwright version
-        id: playwright
-        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
-      - name: Install Chromium
-        run: pnpm web exec playwright install --only-shell chromium
-      - name: Run first-deployment browser test
-        run: pnpm test:e2e:bootstrap
-      - name: Run household registration browser test
-        run: pnpm test:e2e:registration
-      - name: Upload failure traces
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: bootstrap-e2e-results
-          path: apps/web/test-results/
-          retention-days: 7
-
-  next-build:
-    name: Next.js Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build with Next.js
-        run: pnpm build
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - run: pnpm test:integration
 
   cloudflare-build:
     name: Cloudflare Build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build for Cloudflare Workers
-        run: pnpm cf:build
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      # OpenNext runs the production Next.js build before packaging the Worker.
+      - run: pnpm cf:build
 
-  landing:
-    name: Landing
+  browser:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: E2E Tests (1/3)
+            command: pnpm test:e2e --shard=1/3 --reporter=list
+          - name: E2E Tests (2/3)
+            command: pnpm test:e2e --shard=2/3 --reporter=list
+          - name: E2E Tests (3/3)
+            command: pnpm test:e2e --shard=3/3 --reporter=list
+          - name: Bootstrap E2E
+            command: |
+              pnpm test:e2e:bootstrap
+              pnpm test:e2e:registration
+          - name: Landing
+            command: |
+              pnpm landing test:e2e --reporter=list
+              pnpm landing exec wrangler deploy --dry-run
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
       - name: Read Playwright version
         id: playwright
-        run: echo "version=$(jq -r .version apps/landing/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
+        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
-      - name: Install Chromium
-        run: pnpm landing exec playwright install --only-shell chromium
-      - name: Build the page and run browser tests
-        run: pnpm landing test:e2e --reporter=list
-      - name: Check the Cloudflare deployment
-        run: pnpm landing exec wrangler deploy --dry-run
+      - run: pnpm web exec playwright install --only-shell chromium
+      - run: ${{ matrix.command }}
       - name: Upload failure traces
-        if: ${{ failure() }}
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: landing-results
-          path: apps/landing/test-results/
+          name: browser-results-${{ strategy.job-index }}
+          path: apps/*/test-results/
           retention-days: 7
 
-  # The only check branch protection needs to require. Add every new job to `needs`.
-  # `!cancelled()` runs this job even when a dependency fails, so it reports a
-  # failure instead of being skipped; GitHub treats a skipped required check as passing.
+  # Branch protection requires this job. A skipped required check would count as passing.
   required-checks:
     name: Required Checks
     if: ${{ !cancelled() }}
-    needs:
-      - format
-      - lint
-      - typecheck
-      - unit-tests
-      - integration-tests
-      - e2e-tests
-      - bootstrap-e2e
-      - next-build
-      - cloudflare-build
-      - landing
+    needs: [static, unit-tests, integration-tests, cloudflare-build, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

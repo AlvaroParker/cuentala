@@ -22,7 +22,7 @@ export function billPeriod(month: string, departureOn: string) {
 	return { periodEnd: lastDay(month), periodStart: left < start ? left : start };
 }
 
-export function lastDay(month: string): string {
+function lastDay(month: string): string {
 	const [year, index] = month.split("-").map(Number);
 	return new Date(Date.UTC(year, index, 0)).toISOString().slice(0, 10);
 }

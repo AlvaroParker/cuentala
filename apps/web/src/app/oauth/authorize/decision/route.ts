@@ -5,6 +5,7 @@ import {
 	createGrantAndAuthorizationCode,
 	findOAuthClient,
 } from "@/lib/db/oauth";
+import { OAUTH_RATE_LIMIT, PKCE_S256_CHALLENGE } from "@/lib/oauth/constants";
 import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import { oauthErrorResponse } from "@/lib/oauth/errors";
 import { getOAuthOrigin } from "@/lib/oauth/metadata";
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
 	const rateLimit = await consumeOAuthRateLimit(
 		"authorization",
 		await sha256Base64Url(`${clientId}:${getClientAddress(request)}`),
-		{ blockMs: 15 * 60_000, limit: 20, windowMs: 60 * 60_000 },
+		{ ...OAUTH_RATE_LIMIT, limit: 20 },
 	);
 	if (rateLimit.err) return consentUnavailable(request);
 	if (!rateLimit.val) {
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
 		resource !== origin ||
 		value("response_type") !== "code" ||
 		value("code_challenge_method") !== "S256" ||
-		!/^[A-Za-z0-9_-]{43}$/.test(value("code_challenge")) ||
+		!PKCE_S256_CHALLENGE.test(value("code_challenge")) ||
 		!scopes ||
 		!client.val.grantTypes.includes("authorization_code") ||
 		!canRequestScopes(client.val, scopes) ||

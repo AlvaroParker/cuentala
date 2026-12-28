@@ -29,13 +29,13 @@ interface DatabaseError {
 	kind: "database_error";
 }
 
-export type BulkPaymentServiceError =
+type BulkPaymentServiceError =
 	DatabaseError | { kind: "forbidden" } | { kind: "invalid_proof" } | { kind: "storage_error" };
 
 type InvalidTarget =
 	{ kind: "not_found" } | { kind: "self_target" } | { kind: "unsupported_currency" };
 
-export type BulkPaymentOutcome =
+type BulkPaymentOutcome =
 	| InvalidTarget
 	| { kind: "redirect_review_required" }
 	| { kind: "confirmation_required" }
