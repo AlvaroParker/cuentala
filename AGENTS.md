@@ -46,10 +46,9 @@
 
 ## Git commits
 
-Author all commits as `codex <codex@openai.com>`. Before committing, configure
-the repository-local Git identity with:
+Keep the user's configured Git identity and signing key. For Codex-assisted commits,
+append this trailer after a blank line in the commit message.
 
-```sh
-git config user.name codex
-git config user.email codex@openai.com
+```text
+Co-authored-by: codex <codex@openai.com>
 ```
