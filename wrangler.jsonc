@@ -69,7 +69,7 @@
 		"REGISTRATION_MODE": "private",
 		"SESSION_IDLE_HOURS": "8",
 		"SESSION_REMEMBERED_DAYS": "30",
-		"RESEND_FROM_EMAIL": "Cuentala <avisos@cuentala.cl>",
+		"RESEND_FROM_EMAIL": "Cuentala <info@cuentala.cl>",
 	},
 	"secrets": {
 		"required": ["AUTH_SECRET", "RESEND_API_KEY"],
