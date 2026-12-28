@@ -15,6 +15,21 @@ Use `Authorization: Bearer <access_token>`, `Content-Type: application/json` and
 `Host` must match the application host including any port (`400 invalid_host` on mismatch).
 Omit `Origin` or set it to the configured origin (`403 invalid_origin` on mismatch).
 
+## Schema compatibility
+
+Discovery uses [JSON Schema 2020-12](https://modelcontextprotocol.io/specification/latest/basic#json-schema-usage)
+with object roots for both inputs and outputs. The SDK validates calls against the registered
+Zod objects. The custom `tools/list` handler uses those same objects to publish the OAuth
+metadata, structured business errors and the fields that may be absent during a Worker rollback.
+Keep the current Worker's success checks strict even when older responses can omit fields.
+
+[Zod's JSON Schema export](https://zod.dev/json-schema) turns `.regex()` into a `pattern`.
+Use [portable patterns](https://json-schema.org/understanding-json-schema/reference/regular_expressions)
+for constraints clients can check. Keep Unicode property checks in `.refine()` because
+[Python jsonschema](https://python-jsonschema.readthedocs.io/en/stable/validate/#regex) uses
+Python's regex syntax. Run `pnpm web test tests/unit/mcp-server.test.ts` to check the serialized
+catalog, then refresh the tools in ChatGPT to verify client acceptance against the updated server.
+
 ## Common result
 
 Every success returns concise Spanish `content` and typed `structuredContent`. Expected validation, authorization, conflict, and financial-rule failures are tool results with `isError: true`, not uncaught protocol errors. Private object keys, credentials, authorization headers, and temporary URLs are absent.
@@ -469,7 +484,8 @@ rule, attach a file, fetch a URL, record a payment or change a reimbursement.
 Required fields are a stable per-invoice source key (1–180 characters), provider name
 (1–120 characters) and nonnegative integer CLP amount. Optional fields are a plain text
 reference (1–120 characters), suggested billing month (`YYYY-MM`), due date (`YYYY-MM-DD`)
-and positive integer version (defaults to 1). Omit unknown fields. Do not send credentials,
+and positive integer version (defaults to 1). The server trims the provider and reference and
+rejects control and format characters in the trimmed values. Omit unknown fields. Do not send credentials,
 URLs or files. The server derives the household, account, client and grant.
 
 Success returns only `{observationId, version, replayed, reviewUrl}`. Show `reviewUrl` to the

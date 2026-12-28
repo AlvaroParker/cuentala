@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
 
 const mocks = vi.hoisted(() => ({ createExpenseTool: vi.fn() }));
 
@@ -9,6 +12,15 @@ vi.mock("@/lib/mcp/tools", () => ({
 
 import { createExpenseMcpServer } from "@/lib/mcp/server";
 import type { OAuthActor } from "@/lib/types/actor";
+
+// Python jsonschema rejects Unicode property escapes that JavaScript accepts.
+// Check patterns as Ajv compiles them, including those in nested objects and unions.
+function portableRegExp(pattern: string, flags: string) {
+	if (/\\[pP]\{/.test(pattern))
+		throw new Error("Non-portable Unicode property escape in " + pattern);
+	return new RegExp(pattern, flags);
+}
+portableRegExp.code = "RegExp";
 
 const actor: OAuthActor = {
 	clientId: "client",
@@ -70,6 +82,28 @@ describe("MCP server definition", () => {
 			result: { serverInfo: { name: string; version: string } };
 		};
 		expect(body.result.serverInfo).toMatchObject({ name: "gastos-compartidos", version: "2.8.0" });
+	});
+
+	it("exports portable input and output schemas for every tool over HTTP", async () => {
+		const response = await request({ id: 1, jsonrpc: "2.0", method: "tools/list", params: {} });
+		const { result } = (await response.json()) as { result: unknown };
+		const { tools } = ListToolsResultSchema.parse(result);
+		const ajv = addFormats(new Ajv2020({ strict: true, code: { regExp: portableRegExp } }));
+		for (const tool of tools) {
+			expect(tool.name).toMatch(/^[A-Za-z0-9_.-]{1,128}$/);
+			expect(tool.description?.trim(), tool.name).toBeTruthy();
+			for (const key of ["inputSchema", "outputSchema"] as const) {
+				const label = `${tool.name}.${key}`;
+				const schema = tool[key];
+				expect(schema, label).toMatchObject({ type: "object" });
+				expect(() => ajv.compile(schema!), label).not.toThrow();
+			}
+			const validate = ajv.compile(tool.outputSchema!);
+			expect(validate({ code: "INSUFFICIENT_SCOPE", message: "Falta autorizar." }), tool.name).toBe(
+				true,
+			);
+			expect(validate({}), tool.name).toBe(false);
+		}
 	});
 
 	it("discovers annotated tools with output schemas", async () => {

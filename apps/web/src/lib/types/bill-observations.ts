@@ -7,7 +7,9 @@ const label = z
 	.trim()
 	.min(1)
 	.max(120)
-	.regex(/^[^\p{Cc}\p{Cf}]+$/u);
+	// Keep the Unicode check on the server. Zod exports .regex() as a JSON Schema
+	// pattern, and some MCP clients cannot compile Unicode property escapes.
+	.refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value), "Evita caracteres de control o de formato.");
 
 export const BillObservationInput = z.strictObject({
 	idempotencyKey: z
