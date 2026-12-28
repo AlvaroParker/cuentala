@@ -1,8 +1,6 @@
-.agents/
 .next/
 .open-next/
 .wrangler/
-AGENTS.md
 cloudflare-env.d.ts
 coverage/
 dist/

@@ -6,7 +6,6 @@
 	"scripts": {
 		"web": "pnpm --filter @cuentala/web",
 		"landing": "pnpm --filter @cuentala/landing",
-		"init": "pnpm web run init",
 		"dev": "pnpm web dev",
 		"build": "pnpm web build",
 		"cf:build": "pnpm web cf:build",
