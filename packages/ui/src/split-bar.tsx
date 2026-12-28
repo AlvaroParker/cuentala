@@ -178,8 +178,8 @@ function DisplayBar({
 	const amount = (part: SplitPart) => {
 		const text = part.valueLabel ?? formatMoney(part.amountMinor, currency);
 		return (
-			<strong className="@container block w-full">
-				{/* A long amount gets smaller instead of being cut off. */}
+			<strong className="@container flex h-[1em] w-full items-end">
+				{/* A long amount gets smaller instead of being cut off, and its row keeps its height. */}
 				<span
 					className="font-display block leading-none whitespace-nowrap"
 					style={{ fontSize: `min(1em, ${(160 / text.length).toFixed(1)}cqi)` }}

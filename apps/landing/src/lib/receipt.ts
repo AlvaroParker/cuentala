@@ -5,7 +5,7 @@ export interface Product {
 	id: string;
 	name: string;
 	amountMinor: number;
-	/** Includes people who are not in the house right now, so their choice is there if they return. */
+	/** Keeps people who left the house, so their choice is there if they return. */
 	sharedBy: readonly PersonId[];
 }
 
@@ -13,6 +13,12 @@ export interface Product {
 export function sharers(product: Product, present: readonly PersonId[]) {
 	const chosen = present.filter((id) => product.sharedBy.includes(id));
 	return chosen.length ? chosen : present;
+}
+
+/** Someone new only shares what the whole house shares. */
+export function welcome(product: Product, newcomer: PersonId, present: readonly PersonId[]) {
+	if (sharers(product, present).length < present.length) return product;
+	return { ...product, sharedBy: [...present, newcomer] };
 }
 
 /** Splits the receipt with the same rounding as the app. */

@@ -9,7 +9,7 @@ import { formatMoney } from "@cuentala/ui/money";
 import { SplitBar } from "@cuentala/ui/split-bar";
 import { splitAmount } from "@cuentala/ui/split-amount";
 import { names, people, type PersonId } from "@/lib/people";
-import { type Product, receiptShares, sharers, togglePerson } from "@/lib/receipt";
+import { type Product, receiptShares, sharers, togglePerson, welcome } from "@/lib/receipt";
 import { SectionTitle } from "./section-title";
 
 const bills = {
@@ -23,7 +23,7 @@ type BillId = keyof typeof bills;
 const roommates = (count: number) => people.slice(0, count).map(({ id }) => id);
 
 const START = 3;
-const everyone = roommates(people.length);
+const everyone = roommates(START);
 const receipt: Product[] = [
 	{ id: "pan", name: "Marraqueta, 1\u00a0kg", amountMinor: 2390, sharedBy: everyone },
 	{ id: "palta", name: "Palta hass, 1\u00a0kg", amountMinor: 5990, sharedBy: ["cami", "vale"] },
@@ -50,8 +50,18 @@ function question(bill: BillId) {
 export function ReceiptDemo() {
 	const [bill, setBill] = useState<BillId>("super");
 	const [count, setCount] = useState(START);
+	/** How many people have been in the house at some point. */
+	const [known, setKnown] = useState(START);
 	const [products, setProducts] = useState(receipt);
 	const present = roommates(count);
+
+	function addPerson() {
+		if (count === people.length) return;
+		setCount(count + 1);
+		if (count < known) return;
+		setKnown(count + 1);
+		setProducts(products.map((product) => welcome(product, people[count].id, present)));
+	}
 
 	const itemized = bill === "super";
 	const total = itemized
@@ -93,7 +103,7 @@ export function ReceiptDemo() {
 						aria-label="Una persona más"
 						className="size-12 min-h-0 p-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
 						aria-disabled={count === people.length || undefined}
-						onClick={() => setCount(Math.min(people.length, count + 1))}
+						onClick={addPerson}
 					>
 						<Plus aria-hidden size={20} />
 					</Button>
@@ -165,7 +175,8 @@ export function ReceiptDemo() {
 											{formatMoney(product.amountMinor)}
 										</p>
 									</div>
-									<div className="flex items-center justify-between gap-2 md:contents">
+									{/* On narrow phones the price has its own line, so a longer one never moves the initials. */}
+									<div className="flex items-center justify-between gap-x-2 max-[430px]:flex-col max-[430px]:items-stretch md:contents">
 										<p className="text-ink-muted text-[.9375rem] md:col-start-1 md:row-start-2 md:self-start">
 											{payers.length === 1
 												? `Lo paga ${names.get(payers[0])}`
@@ -173,7 +184,7 @@ export function ReceiptDemo() {
 										</p>
 										<div
 											aria-label={`Quién comparte ${product.name}`}
-											className="-mr-[3px] flex md:col-start-3 md:row-span-2 md:row-start-1"
+											className="-mr-[3px] flex max-[430px]:mt-1 max-[430px]:-ml-[3px] md:col-start-3 md:row-span-2 md:row-start-1"
 											role="group"
 										>
 											{people.slice(0, count).map((person) => (

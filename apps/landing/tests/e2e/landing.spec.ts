@@ -64,6 +64,31 @@ test("keeps the demo controls in place and in focus", async ({ page }) => {
 	expect(await position(more)).toEqual(start);
 });
 
+test("keeps every initial in place when the prices change", async ({ page }) => {
+	await page.goto("/");
+	const more = page.getByRole("button", { name: "Una persona más" });
+	await more.click();
+	await more.click();
+	const toggles = page.getByRole("group", { name: /^Quién comparte/ }).getByRole("button");
+	const positions = () =>
+		toggles.evaluateAll((buttons) =>
+			buttons.map((button) => {
+				const { x, y } = button.getBoundingClientRect();
+				const section = button.closest("section")!.getBoundingClientRect();
+				return [Math.round(x - section.x), Math.round(y - section.y)];
+			}),
+		);
+	for (const width of [320, 375, 390, 431, 768, 1024, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const before = await positions();
+		// Going through every initial covers exact prices, rounded prices and a single payer.
+		for (let index = 0; index < (await toggles.count()); index++) {
+			await toggles.nth(index).evaluate((button: HTMLButtonElement) => button.click());
+			expect(await positions(), `initial ${index} at ${width}px`).toEqual(before);
+		}
+	}
+});
+
 test("shows whole amounts at every width", async ({ page }) => {
 	await page.goto("/");
 	await page.getByRole("button", { name: "Arriendo" }).click();
