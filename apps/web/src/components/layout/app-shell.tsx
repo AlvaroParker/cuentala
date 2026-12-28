@@ -1,6 +1,6 @@
 import Image from "next/image";
 import logo from "@cuentala/brand/assets/cuentala.svg";
-import symbol from "@cuentala/brand/assets/favicon.svg";
+import symbol from "@cuentala/brand/assets/symbol.svg";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HouseSwitcher } from "@/components/layout/house-switcher";
