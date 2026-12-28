@@ -13,7 +13,7 @@
 	"preview_urls": false,
 	"routes": [
 		{
-			"pattern": "depto.parker.ci",
+			"pattern": "app.cuentala.cl",
 			"custom_domain": true,
 		},
 	],
@@ -63,13 +63,13 @@
 	"triggers": { "crons": ["17 4 * * *", "2 * * * *"] },
 	"upload_source_maps": true,
 	"vars": {
-		"APP_BASE_URL": "https://depto.parker.ci",
+		"APP_BASE_URL": "https://app.cuentala.cl",
 		// Keep this deployment private. Only household administrators may invite new accounts.
 		// Separate self-hosted installations can opt in as described in docs/household-registration.md.
 		"REGISTRATION_MODE": "private",
 		"SESSION_IDLE_HOURS": "8",
 		"SESSION_REMEMBERED_DAYS": "30",
-		"RESEND_FROM_EMAIL": "Cuentala <info@depto.parker.ci>",
+		"RESEND_FROM_EMAIL": "Cuentala <info@cuentala.cl>",
 	},
 	"secrets": {
 		"required": ["AUTH_SECRET", "RESEND_API_KEY"],
