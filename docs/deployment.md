@@ -32,6 +32,11 @@ Edita [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) para tu cuenta.
   `workers.dev` en Cloudflare. Pon la URL base HTTPS, sin barra final, en `vars.APP_BASE_URL`.
 - Si cambias el **nombre del Worker** en `name`, usa el mismo valor en `service` del binding
   `WORKER_SELF_REFERENCE`.
+- Conserva [`custom-worker.ts`](../apps/web/custom-worker.ts) como punto de entrada. Entrega las
+  exportaciones y gestiona los dos horarios de `triggers.crons`. El de las 04:17 UTC limpia
+  registros de acceso y OAuth. El del minuto 2 de cada hora comprueba los avisos pendientes
+  según la hora de Santiago y debe coincidir con
+  [`NOTIFICATION_CRON`](../apps/web/src/lib/const/notifications.ts).
 - Para activar el **correo**, verifica tu dominio en Resend y configura `vars.RESEND_FROM_EMAIL`. Si
   prescindes del correo, elimina `RESEND_API_KEY` de `secrets.required`. Sin correo, nadie podrá
   recuperar una contraseña olvidada.
@@ -48,60 +53,69 @@ deberá iniciar sesión otra vez. Vuelve a conectar los asistentes de IA con la 
 
 ## 3. Aplica las migraciones y publica
 
-Si ya tienes una instalación con vinculación de Telegram, **antes de aplicar `0024`** detén la
-recepción de mensajes del bot y deja que se procesen las tareas pendientes. Publica primero la
-revisión `0601705` con las migraciones hasta `0023`. Si vienes de una versión sin casas, sigue la
-[nota de despliegue](household-memberships-rollout.md) desde esa revisión. Comprueba que todo
-el tráfico llegue al nuevo Worker y que **Ajustes** abra correctamente. Guarda un marcador de
-Time Travel de D1 y continúa con la versión actual. Después de `0024`, no vuelvas a publicar un
-Worker anterior a `0601705` porque necesita las columnas retiradas. En instalaciones nuevas puedes
-aplicar todas las migraciones de una vez.
+Si la base ya tiene datos, revisa [Actualizaciones](#actualizaciones) antes de ejecutar los comandos.
+En una instalación nueva puedes aplicar todas las migraciones juntas.
 
-Si ya tienes datos, anota otro marcador **antes de aplicar `0030`** y lee
-[qué se pierde al restaurarlo](transfer-ledger.md#actualizar-una-instalación).
-
-Ejecuta `pnpm auth:secret` y guarda la línea `AUTH_SECRET=...` que genera en un archivo
-`apps/web/.env.deploy`. Si usas Resend, añade una segunda línea `RESEND_API_KEY=...`. Mantén ese
-archivo fuera de Git.
+Genera una clave con `pnpm auth:secret` y guarda la línea `AUTH_SECRET=...` en
+`apps/web/.env.deploy`. Si usas Resend, añade `RESEND_API_KEY=...`. Mantén el archivo fuera de Git.
+Los comandos del workspace delegan en `apps/web`, donde se resuelve la ruta de los secretos.
 
 ```bash
+pnpm cf:build
 pnpm db:migrate:remote
-pnpm run deploy --secrets-file=.env.deploy
+pnpm run deploy:cf --secrets-file=.env.deploy
 ```
 
-En una instalación nueva, abre `/setup` en tu URL pública apenas termine el despliegue. Ahí creas tu
-cuenta y tu primera casa. Esa cuenta administra la casa y participa en sus gastos como cualquier
-integrante. Desde **Ajustes → Personas y accesos**, comparte un enlace de invitación con cada
-integrante. El enlace define si entra como **miembro** o **administrador**, y cada persona elige su
-propia contraseña.
+En una instalación nueva, abre `/setup` en tu dominio en cuanto termine el despliegue. La primera
+persona que complete el formulario crea la primera casa y la administra. Invita a las demás desde
+**Ajustes → Personas y accesos**. La configuración del repositorio usa `REGISTRATION_MODE=private`.
+Consulta la [guía de registro](household-registration.md) para permitir que otras personas creen
+sus propias casas.
 
-En despliegues posteriores, vuelve a aplicar las migraciones con `pnpm db:migrate:remote` antes de
-ejecutar `pnpm run deploy`. Usa `pnpm run`: `pnpm deploy` es otro comando de pnpm. El Worker conserva los secretos ya configurados. Si actualizas una
-instalación creada antes de las casas, lee primero la
-[nota de despliegue](household-memberships-rollout.md). Si la actualización incluye la migración
-`0026`, todas las personas deberán ingresar de nuevo. Para recuperar su contraseña por correo,
-primero tendrán que verificar la dirección en Ajustes. Lee
-[Acceso a la cuenta](account-access.md) antes de publicar.
+## Actualizaciones
 
-Si ya hay gastos o borradores con cargos como despacho o propina, usa el Worker de
-`a41b2700` o uno posterior para volver a una versión anterior. Las versiones previas
-tratan los cargos como productos. Al editar incluso la descripción de un gasto pueden
-aplicarles parte del descuento global y cambiar cuánto debe cada persona.
+Desde la raíz del workspace, revisa qué migraciones faltan antes de publicar.
 
-La migración `0029` permite distinguir el reparto original de una transferencia de sus aplicaciones
-posteriores. Los registros existentes conservan sus importes y quedan con `applied_at` en `NULL`.
-Antes de aplicar `0030`, despliega y verifica el Worker de `ca43a360` o uno posterior compatible
-con `0029`. Es la versión más antigua a la que puedes volver. Protege los comprobantes privados
-en MCP y en las copias de la casa, y rechaza las confirmaciones que no puede verificar.
-Las versiones anteriores pueden registrar otro pago al intentar reutilizar dinero ya enviado.
-Si vuelves a esta versión, recarga las pestañas abiertas y actualiza las herramientas de tu
-asistente con `tools/list`. Para recuperar un pago, conserva la misma clave y los mismos datos.
-Espera a que se publique de nuevo la versión actual para consultar fechas, anulaciones y
-comprobantes anteriores. Consulta la [guía de recuperación](transfer-ledger.md#migrar-y-publicar).
+```bash
+pnpm web exec wrangler d1 migrations list expenses-db --remote
+```
 
-Desde `0030`, Cuentala conserva los comprobantes de pago reemplazados.
-Consulta [cómo actualizar y comprobar el registro de
-transferencias](transfer-ledger.md#actualizar-una-instalación).
+`pnpm db:migrate:remote` aplica **todas** las migraciones pendientes de la revisión que ejecutas.
+Si tu instalación atraviesa alguno de estos cambios, sigue el orden indicado. En las revisiones
+anteriores al workspace, `wrangler.jsonc`, `migrations/` y `.env.deploy` están en la raíz.
+Usa siempre el dominio, la base, el bucket y los secretos de tu instalación.
+
+- **Casas y retiro de Telegram (`0023` y `0024`).** Detén el bot y deja terminar las tareas pendientes
+  si usabas Telegram. Antes de retirar las columnas, publica `0601705b`. Si aún no aplicaste
+  `0023`, sigue la [migración de cuentas](household-memberships-rollout.md). Comprueba que todo
+  el tráfico llegue a ese Worker y que **Ajustes** abra correctamente. Guarda un marcador de
+  Time Travel de D1. Después de `0024` los Workers que requieren esas columnas ya no funcionan.
+- **Sesiones (`0026`).** Avisa que habrá que [volver a iniciar sesión y verificar el correo](account-access.md).
+- **Transferencias (`0029` y `0030`).** Antes de aplicar `0030`, publica y verifica `ca43a360` con las
+  migraciones hasta `0029`. Conserva un marcador de D1 y sigue la
+  [guía de migración y recuperación](transfer-ledger.md#actualizar-una-instalación).
+  Esa guía indica cómo aplicar solo `0030` y comprobar los saldos antes de continuar.
+- **Acuerdos y salidas (`0032` a `0034`).** Revisa los límites para volver a una versión anterior
+  si ya hay [compensaciones o pagos por acuerdo](settlements.md#actualizar-la-instalación)
+  o [salidas registradas](departures.md#actualizar-una-instalación).
+- **Cuentas, avisos y presupuestos (`0035` a `0038`).** Consulta las notas de
+  [boletas](household-bills.md#límites-de-acceso-y-despliegue),
+  [avisos por correo](household-notifications.md#despliegue) y [presupuestos](monthly-budgets.md).
+
+De vuelta en la revisión actual, instala las dependencias del workspace y compila antes de modificar
+D1. Si el Worker ya tiene sus secretos, no necesitas volver a enviarlos.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm cf:build
+pnpm db:migrate:remote
+pnpm run deploy:cf
+```
+
+Si necesitas volver atrás, elige una versión que admita **todos** los datos ya registrados. Por
+ejemplo, las versiones anteriores a `a41b2700` tratan los cargos de despacho o propina como productos
+y pueden aplicarles descuentos al editar un gasto. Una versión que entiende esos cargos aún puede
+desconocer los acuerdos posteriores.
 
 ## Despliegue desde Git
 

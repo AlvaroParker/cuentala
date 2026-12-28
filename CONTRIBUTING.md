@@ -25,9 +25,13 @@ Sigue los [pasos de desarrollo local](README.md#desarrollo-local) para iniciar l
 la primera casa. Wrangler simula D1 y R2 en tu equipo. Puedes dejar `RESEND_API_KEY` vacío para
 omitir el envío de correos.
 
-Para probar gastos compartidos, invita a otras personas desde **Ajustes → Personas y accesos**.
+Para probar gastos compartidos, invita a otra cuenta de prueba desde **Ajustes → Personas y accesos**.
 Para probar varias casas, crea otra desde **Tus casas**. Usa `pnpm preview` para probar la
 compilación en un entorno local de Workers.
+
+Para conservar los datos locales, aplica las migraciones pendientes con `pnpm db:migrate:local`.
+Tanto `pnpm db:reset:local` como `pnpm run init` borran `apps/web/.wrangler/state`, incluidos
+los datos locales de D1 y los archivos de R2.
 
 ### Portada
 
@@ -55,10 +59,18 @@ Elige las pruebas que cubren el comportamiento que cambiaste.
 | `pnpm cf:build`              | Compilación para Cloudflare Workers                 |
 | `pnpm landing test:e2e`      | Compilación y navegador de la portada               |
 
-Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install chromium` y
-detén el servidor local. Playwright inicia el servidor en `127.0.0.1` con sus propias variables y
-reinicia solo la base D1 y el bucket R2 de `apps/web/.wrangler/e2e`. Las pruebas no usan tu `.dev.vars` ni
-modifican los datos de desarrollo de `.wrangler/state`.
+Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install chromium`.
+Detén el servidor de desarrollo antes de ejecutar las pruebas de la aplicación. Playwright inicia
+Next.js en `127.0.0.1:3000`, recrea `apps/web/.wrangler/e2e` y captura el correo en un archivo
+temporal. Conserva los datos locales de `.wrangler/state`. Las pruebas de la portada sirven la
+exportación estática con Wrangler en `127.0.0.1:3100`. Puedes cambiar el puerto con `E2E_PORT`.
+
+## Referencias
+
+- [Componentes de la aplicación y de la portada](docs/componentes.md)
+- [API REST](docs/openapi.yaml) y [registro de transferencias](docs/transfer-ledger.md)
+- [Pruebas de MCP](docs/mcp-quickstart.md), [OAuth](docs/oauth.md) y [herramientas](docs/mcp-tools.md)
+- [Despliegue y migraciones](docs/deployment.md)
 
 ## Enviar cambios
 
@@ -70,6 +82,3 @@ modifican los datos de desarrollo de `.wrangler/state`.
 3. Abre un pull request hacia `main`. Explica qué cambia, por qué y cómo lo verificaste. Si cambias la
    interfaz, incluye capturas cuando ayuden a revisar el cambio. Si cambias el esquema, agrega una
    migración numerada en `apps/web/migrations/` y comprueba que se puede aplicar a una base existente.
-
-Para trabajar en la integración con asistentes, consulta la [guía de MCP](docs/mcp-quickstart.md),
-el [contrato de OAuth](docs/oauth.md) y el [contrato de herramientas](docs/mcp-tools.md).

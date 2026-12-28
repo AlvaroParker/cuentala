@@ -4,8 +4,8 @@ En **Casa → Cuentas del mes** cada integrante puede registrar una boleta, corr
 adjuntar su archivo y marcar el día en que pagó al proveedor fuera de Cuentala. El pago al proveedor
 y los reembolsos entre integrantes son independientes.
 
-Quien administra la casa puede crear o editar reglas y pausarlas. La libreta de **Casa** mantiene
-los datos del proveedor, número de cliente y sitio de pago. Abrir el enlace no registra pagos.
+Quien administra la casa puede crear o editar reglas y pausarlas. En **Casa → Datos de la casa**
+se guardan el proveedor, el número de cliente y el sitio de pago. Abrir el enlace no registra pagos.
 
 ## De la cuenta al gasto
 
@@ -16,9 +16,9 @@ Una cuenta nunca crea deudas. Propone cómo dividirla y una persona decide cuál
   preparar otro. Si quien lo empezó no lo termina, cualquiera puede separar el borrador de la cuenta.
 - **Repartir por días.** Para una cuenta que cubre la [salida](departures.md) de alguien. Propone el
   reparto en esa salida y el gasto se crea cuando todas las personas incluidas aceptan.
-- **Buscar gasto ya registrado.** Para vincular un gasto que ya existe. Hay que elegirlo y
-  confirmarlo, aunque sea la única coincidencia. El monto puede variar y las fechas pueden ser de
-  otro mes. No se puede vincular un gasto antiguo en otra moneda.
+- **Buscar uno ya registrado.** Elige el gasto y pulsa **Vincular gasto**, aunque sea la única
+  coincidencia. El monto puede variar y las fechas pueden ser de otro mes. No se puede vincular
+  un gasto antiguo en otra moneda.
 
 ### Qué división se propone
 
@@ -72,7 +72,8 @@ advierte antes de guardar.
 
 ## Conectar un asistente de boletas
 
-Hay dos permisos independientes. Puedes conceder uno o ambos al conectar la aplicación:
+La aplicación puede solicitar uno o ambos permisos. Al conectarla, revisa la lista completa
+antes de aceptar.
 
 - `bills:read` permite ver las cuentas recurrentes de un mes con `list_household_bills`: nombre,
   proveedor, vencimiento, monto previsto y monto de la boleta guardada.
@@ -94,7 +95,8 @@ Un uso habitual para diciembre de 2026:
    `received` con el monto guardado.
 
 Las conexiones anteriores conservan sus permisos y no pueden agregar `bills:read` al renovarse.
-Para usarlo, registra una aplicación con ambos permisos y autorízala de nuevo. Una aplicación
+Para consultar las cuentas, incluye `bills:read` en el registro y en una nueva autorización.
+Añade `bills:observe` solo si también debe enviar avisos. Una aplicación
 nueva no reconoce los avisos que envió la anterior, así que envía solo las boletas que falten.
 [Contrato y errores de las herramientas](mcp-tools.md)
 
@@ -225,9 +227,8 @@ Casa. Los archivos viven en el bucket privado `RECEIPTS`
 bajo claves propias. Para leerlos usa `/invoice` con la sesión vigente. No publiques claves de R2,
 referencias de cliente ni enlaces de pago en avisos o informes sin comprobar el acceso.
 
-Aplica la migración que termina en `_household_bills.sql` antes de publicar el código. Es aditiva.
-Necesita las tablas de borradores y de salidas, que crean migraciones anteriores. Una base local
-creada con una versión previa de este mismo archivo, sin `draft_id`, hay que volver a crearla.
+Aplica `0035_household_bills.sql` antes de publicar el código. Es aditiva.
+Necesita las tablas de borradores y de salidas, que crean migraciones anteriores.
 El lector anterior puede seguir consultando las expectativas. La migración no crea gastos ni
 modifica pagos, comprobantes o reembolsos.
 

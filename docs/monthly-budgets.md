@@ -1,8 +1,8 @@
 # Presupuestos del mes
 
-En **Casa → Presupuestos**, elige un mes y una vista. En **Personal**, solo tú
-puedes consultar y cambiar tus límites dentro de esa casa. En **Casa**, todos
-los integrantes pueden verlos y solo quienes administran la casa pueden cambiarlos.
+En **Casa → Presupuesto**, elige un mes y una vista. En **Mi parte**, solo tú
+puedes consultar y cambiar tus límites dentro de esa casa. En **Toda la casa**, todos
+los integrantes pueden ver los límites compartidos y solo quienes administran la casa pueden cambiarlos.
 Un límite de $0 es válido. Quitar el límite deja la categoría sin presupuesto.
 Los límites no se copian al mes siguiente ni cambian gastos, pagos o reembolsos.
 
@@ -49,15 +49,16 @@ Aplica `0038_monthly_budgets.sql` después de `0037_household_notifications.sql`
 de publicar el código. Agrega solo una tabla e índice y es compatible con la aplicación
 anterior. El servicio
 `getMonthlyBudget(actor, { month, scope })` alimenta la web y
-[`get_monthly_budget`](mcp-tools.md).
+[`get_monthly_budget`](mcp-tools.md#get_monthly_budget).
 El conector debe registrar y solicitar expresamente `budgets:read`. No permite
 escritura. Los permisos anteriores se conservan sin cambios. Ninguno incluye presupuestos,
 tampoco `expenses:read` ni `bills:read`.
 
 La web envía `PUT /api/monthly-budgets` con sesión y los campos `month`, `scope`,
-`kindId`, `revision` y `amountMinor`. Usa revisión nula para crear, la revisión
-vigente para editar y monto nulo para quitar. Un 409 requiere volver a leer y
-revisar el cambio. Cada escritura verifica la pertenencia y el rol vigentes.
+`kindId`, `revision` y `amountMinor`. Usa `scope: "personal"` para **Mi parte** y
+`scope: "household"` para **Toda la casa**. Envía una revisión nula para crear y el UUID
+vigente para editar o quitar un límite. Un monto nulo quita el límite. La API responde 204
+al guardar, 403 si falta el rol necesario y 409 si hay que volver a leer y revisar el cambio.
 
 En **Ajustes → Exportar datos**, `presupuestos.csv` y la lista `presupuestos` de `datos.json`
 contienen los límites guardados de todos los meses (`mes`, `categoria_id`, `limite_clp` y

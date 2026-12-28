@@ -10,6 +10,6 @@ APP_BASE_URL=http://localhost:3000
 MCP_FILE_ALLOWED_HOSTS=oaiusercontent.com
 # Who can create a household without an account: private, invite_only or public.
 REGISTRATION_MODE=private
-RESEND_FROM_EMAIL=Cuentala <info@depto.parker.ci>
+RESEND_FROM_EMAIL=Cuentala <info@example.com>
 # Leave empty to skip email delivery in local development. Password recovery then says it is unavailable.
 RESEND_API_KEY=

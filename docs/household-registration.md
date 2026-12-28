@@ -1,6 +1,6 @@
 # Crear casas sin tener una cuenta
 
-La instalación de `depto.parker.ci` se mantiene en `private`. Para incorporar a una persona,
+La configuración de [`app.cuentala.cl`](../apps/web/wrangler.jsonc) usa `private`. Para incorporar a una persona,
 quien administra la casa debe invitarla desde **Ajustes → Personas y accesos**. Al aceptar
 la invitación, se comprueba que quien la envió siga administrando esa casa. Los enlaces para
 crear casas que se emiten desde la terminal no habilitan el registro en este modo.
@@ -31,16 +31,15 @@ iniciales. Quien opera el sitio no necesita una cuenta en Cuentala y no obtiene 
 
 ## Activar el registro en una instalación propia
 
-1. Sigue primero la [guía de actualización](deployment.md#3-aplica-las-migraciones-y-publica) si
-   tu instalación aún usa la vinculación de Telegram. Aplica `pnpm db:migrate:remote` antes de
-   publicar. La migración `0025_household_creation_invitations.sql` solo agrega una tabla, así que
-   la versión anterior del Worker sigue funcionando.
+1. Sigue la [guía de actualización](deployment.md#actualizaciones) si tienes migraciones pendientes.
+   Los enlaces para crear casas requieren `0025_household_creation_invitations.sql`.
 2. Cambia `vars.REGISTRATION_MODE` en [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) y publica. En local,
    defínelo en `apps/web/.dev.vars` y reinicia el servidor.
 
-Con `public`, cualquiera que conozca la URL puede crear una cuenta. La aplicación limita los
-registros a 10 intentos por hora desde una misma conexión. La verificación del correo se solicita
-después, en **Ajustes → Correo**, y es necesaria para [recuperar la contraseña](account-access.md).
+Con `public`, cualquiera que conozca la URL puede crear una cuenta. Tanto en `public` como en
+`invite_only`, el registro admite hasta 10 intentos por hora desde una misma dirección IP.
+Después de registrarte, verifica tu correo en **Ajustes → Correo y recuperación** para poder
+[recuperar la contraseña](account-access.md).
 
 ## Emitir y anular enlaces
 
@@ -62,5 +61,6 @@ pnpm household:invitations revoke ID --remote
 
 ## Volver atrás
 
-Cambia el modo a `private` y publica. Las cuentas y casas creadas se conservan. También puedes
-publicar la versión anterior del Worker sin revertir la migración.
+Cambia el modo a `private` y publica. Las cuentas y casas creadas se conservan. Mantén la
+migración y las invitaciones existentes. Anula las que no deban reactivarse si vuelves a
+habilitar el registro.

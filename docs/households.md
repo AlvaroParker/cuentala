@@ -2,8 +2,7 @@
 
 ## Casas y roles
 
-Una instalación puede alojar varias casas. Cada cuenta participa en una o más, con un rol propio en
-cada una:
+Una instalación puede alojar varias casas. Cada persona tiene un rol en cada casa a la que pertenece.
 
 - **Administrador**: registra, paga y debe gastos como cualquier integrante. Además, administra las
   personas, las invitaciones, los roles, las categorías y los datos de la casa.
@@ -22,7 +21,7 @@ que lo explican.
 
 Al registrar una compra, elige quiénes participan y cómo se reparte el monto. Si anotas los productos
 de la boleta, puedes [comparar sus precios por comercio](grocery-lines.md#product-history) en
-**Gastos → Productos**.
+**Gastos → Productos y precios**.
 
 Si falta algún dato, guarda el gasto como borrador y termínalo después en **Gastos → Borradores**.
 Un borrador no cambia saldos, pagos ni historial hasta que lo publicas. Al principio solo lo ve quien
@@ -46,7 +45,7 @@ por qué. Puedes registrarlo igual si la compra se repitió a propósito.
 [Detalles técnicos](expense-review.md)
 
 Cada gasto tiene un **Historial** con quién lo cambió, cuándo y los valores anteriores y nuevos. En
-**Gastos eliminados**, cualquier integrante puede revisar qué deudas y pagos volverían a contar al
+**Gastos → Eliminados**, cualquier integrante puede revisar qué deudas y pagos volverían a contar al
 restaurar un gasto en pesos. Si alguien que figura en el gasto sale de la casa o vuelve a entrar
 antes de confirmar, Cuentala pide otra revisión.
 
@@ -57,26 +56,25 @@ de ese saldo. Un monto anulado vuelve a estar pendiente. Los demás gastos no ca
 
 ## Pagos y acuerdos
 
-Si transferiste un monto que no cubre toda la deuda, usa **Registrar otro monto** en el resumen.
-Indica cuánto y qué día transferiste, y Cuentala te muestra qué gastos paga antes de guardar. En
-**Pagos** ves **Todos**, **Enviados** y **Recibidos**. Anula un pago completo solo si nunca se hizo.
+En **Resumen**, elige **Registrar pago** junto a la persona a quien transferiste. Indica el monto
+y la fecha, aunque solo hayas pagado una parte. Revisa qué gastos cubre antes de guardar.
+En **Ver pagos** puedes consultar los pagos enviados y recibidos. Anula un pago completo solo
+si nunca se hizo.
 
-En **Resumen → Simplificar deudas** puedes simular cómo saldar las cuentas de la casa. Por ejemplo,
-si Ana le debe $30.000 a Beto y Beto le debe $30.000 a Caro, un solo pago de Ana a Caro podría
-cubrir ambas deudas si los tres estuvieran de acuerdo. Abre el detalle para revisar los gastos
-originales. El cálculo usa lo que queda por pagar, sin volver a descontar abonos ni usar el saldo
-a favor reservado para gastos futuros.
+En **Casa → Simplificar deudas** puedes revisar propuestas sin modificar los saldos. El cálculo
+usa lo que queda por pagar, sin volver a descontar abonos ni usar el saldo a favor reservado
+para gastos futuros.
 
-La simulación no cambia los saldos. Si las deudas forman un círculo, cada persona puede
-proponer una compensación y el resto debe aceptarla para que se aplique. Los pagos a una
-persona distinta del acreedor original siguen siendo solo una simulación.
-Si hay deudas en otra moneda, personas sin acceso activo o diferencias entre las personas del
-reparto y las de los pagos, revisa las deudas originales antes de intentar simplificarlas.
+- **Compensación.** Si las deudas forman un círculo, se descuenta el mismo monto de cada deuda
+  cuando todas las personas involucradas aceptan. Nadie transfiere dinero.
+- **Pago por acuerdo.** Si Ana le debe $30.000 a Beto y Beto le debe $30.000 a Caro, Ana puede
+  proponer pagarle directamente a Caro. Debe esperar a que los tres acepten antes de transferir.
+  Las deudas bajan cuando Ana confirma el pago en Cuentala.
 
-En esa misma pantalla, **Tus acuerdos** permite consultar las compensaciones en las que participaste.
-Una compensación reduce por igual las deudas de un grupo, sin transferir dinero. Aparece por separado
-en los estados de cuenta, el historial y las exportaciones. Consulta la [guía de acuerdos](settlements.md)
-antes de actualizar una instalación con datos.
+En **Tus acuerdos** puedes consultar y responder las propuestas en las que participas.
+La [guía de acuerdos](settlements.md) explica cómo deshacer un acuerdo o revisar un pago pendiente.
+Si hay deudas en otra moneda, personas sin acceso activo o diferencias entre el reparto y los pagos,
+revisa las deudas originales antes de intentar simplificarlas.
 
 ## Acceso a la casa
 
@@ -93,7 +91,7 @@ enlace que emites desde la terminal. Con `public`, cualquiera puede registrarse.
 
 ## Presupuestos
 
-En **Casa → Presupuestos**, fija límites mensuales por categoría y consulta el consumo y el
+En **Casa → Presupuesto**, fija límites mensuales por categoría y consulta el consumo y el
 cierre estimado. Tus límites personales son privados. Quienes administran la casa pueden
 ajustar los límites compartidos. [Cómo se calcula la proyección](monthly-budgets.md)
 
@@ -136,24 +134,24 @@ con Streamable HTTP y OAuth. Inicia sesión, elige la casa a la que tendrá acce
 permisos solicitados. La conexión queda ligada a esa casa aunque después cambies de casa en el
 navegador. Puedes revocarla en **Ajustes → Asistentes de IA**.
 
-El asistente también puede preparar borradores para que los revises en Cuentala antes de publicarlos.
-Como incluye tus borradores privados, requiere un permiso aparte. Si ya tenías una conexión, vuelve a
-conectar la aplicación y acéptalo.
+Revisa la lista antes de elegir **Permitir conexión**. Se autoriza la solicitud completa.
+Si prefieres conceder menos permisos, cancela y configura el cliente para solicitar solo los
+que necesita. Renovar una conexión no amplía sus permisos.
 
-[Guía de MCP](mcp-quickstart.md)
+Para preparar borradores, el asistente necesita `drafts:read` y `drafts:write`. Esto incluye
+acceso a tus borradores privados. Publicarlos requiere además `expenses:write`.
 
 Para un asistente que solo maneje boletas, registra y autoriza la aplicación con `bills:read`, para
-que vea qué cuentas faltan, y `bills:observe`, para que envíe avisos. Cada permiso se aprueba por
-separado. Ninguno permite ver o cambiar gastos, pagos o reembolsos. En **Casa → Cuentas del mes** puedes revisar cada aviso, elegir la cuenta y el
-mes o descartarlo. Cuentala funciona sin conectar un asistente.
-[Avisos y revisión de cuentas](household-bills.md)
+que vea qué cuentas faltan, y `bills:observe`, para que envíe avisos. Ninguno permite ver o
+cambiar gastos, pagos o reembolsos. En **Casa → Cuentas del mes** puedes
+[revisar cada aviso](household-bills.md#avisos-de-boletas), elegir la cuenta y el mes o descartarlo.
 
-Otros tres permisos opcionales solo permiten consultar. También se aprueban por separado, y las
-conexiones que ya tenías no los reciben:
+El cliente también puede solicitar permisos de consulta.
 
 - `reimbursements:preview` calcula qué gastos cubriría un pago tuyo y cuánto quedarías debiendo.
 - `settlements:read` explica las deudas de la casa y cómo podrían simplificarlas. Los acuerdos se
   proponen y aceptan solo en Cuentala.
 - `statements:read` muestra tu estado de cuenta de un mes, nunca el de otra persona.
+- `budgets:read` permite consultar tus presupuestos privados y los de la casa.
 
-[Detalle de las herramientas](mcp-tools.md#upgrade-to-250)
+Consulta la [guía de MCP](mcp-quickstart.md) y el [detalle de las herramientas](mcp-tools.md).

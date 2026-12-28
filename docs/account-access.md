@@ -1,38 +1,22 @@
-# Acceso a la cuenta: correo, recuperación y sesiones
+# Acceso a la cuenta
 
-Esta nota explica cómo funcionan la verificación del correo, la recuperación de la contraseña y las
-sesiones, y qué cambia al desplegar la migración `0026_account_access.sql`.
+En **Ajustes → Correo y recuperación** puedes agregar, cambiar o verificar tu correo. Verifícalo
+para recuperar tu cuenta si olvidas la contraseña y recibir los avisos de gastos que actives.
+Si cambias de dirección, tendrás que verificar la nueva.
 
-## Despliegue
+## Actualizar una instalación anterior a la migración 0026
 
-1. Compila con `pnpm cf:build` y comprueba que `0026_account_access.sql` sea la única migración
-   pendiente con `pnpm web exec wrangler d1 migrations list expenses-db --remote`.
-2. Anota la versión activa con `pnpm web exec wrangler deployments status` y guarda el marcador de
-   recuperación de `pnpm web exec wrangler d1 time-travel info expenses-db` antes de migrar.
-   Restaurarlo descartaría los movimientos posteriores. Resérvalo para una emergencia.
-3. Aplica la migración con `pnpm db:migrate:remote`. Solo agrega columnas y tablas.
-   La versión anterior las ignora y sigue funcionando hasta que publiques la nueva.
-4. Comprueba que no quedan migraciones pendientes y que
-   `pnpm web exec wrangler d1 execute expenses-db --remote --command "PRAGMA foreign_key_check"`
-   no devuelve filas. Publica la compilación con `pnpm deploy:cf --secrets-file=.env.deploy`.
-5. Comprueba el ingreso, el resumen, las sesiones y el correo en Ajustes. Si tienes despliegue
-   automático, verifica esos mismos pasos en la ejecución y evita una segunda publicación.
+Consulta las migraciones pendientes con `pnpm web exec wrangler d1 migrations list expenses-db --remote`
+y sigue la [guía de actualización](deployment.md#actualizaciones).
+Si la actualización incluye `0026_account_access.sql`, avisa a los usuarios antes de publicar.
 
-Al publicar:
+- Todas las personas deben ingresar de nuevo. Las sesiones anteriores carecen de un registro de
+  dispositivo. Las aplicaciones conectadas por MCP conservan sus permisos.
+- Cada persona debe verificar su correo, incluso si ya lo tenía registrado.
 
-- **Todas las personas deben ingresar una vez más.** Las sesiones anteriores no están en la lista que
-  permite cerrarlas, así que dejan de servir. Las aplicaciones conectadas por MCP conservan sus permisos.
-- **Ningún correo queda verificado.** Hasta ahora nadie comprobaba que las direcciones fueran
-  correctas. Avisa que cada persona debe verificar el suyo en **Ajustes → Correo**. Mientras no lo
-  haga, no podrá recuperar su cuenta si olvida la contraseña ni recibir avisos de gastos nuevos.
-  Si cambia de dirección, debe verificar la nueva para volver a recibirlos.
-
-Si debes volver a la versión anterior, conserva la base migrada y usa
-`pnpm web exec wrangler rollback <id-de-la-version-anterior>`. El Worker anterior rechaza las
-sesiones emitidas por la nueva versión porque no puede consultar las revocaciones por dispositivo.
-Quienes usaron la versión nueva tendrán que ingresar otra vez. Las cookies anteriores a esta
-actualización que aún no hayan vencido podrían volver a funcionar en la versión anterior. Para
-evitarlo, prioriza publicar una corrección que mantenga la gestión de sesiones.
+Después de publicar, comprueba el ingreso, la lista de sesiones y la verificación del correo.
+Evita volver a un Worker sin gestión de sesiones. Podría aceptar cookies anteriores a la
+actualización e ignorar las revocaciones por dispositivo.
 
 ## Duración de las sesiones
 
@@ -53,7 +37,8 @@ defínelos en `apps/web/.env.development.local` para que la compilación de prod
 | `SESSION_IDLE_HOURS`      | 8              | 1 a 24 |
 | `SESSION_REMEMBERED_DAYS` | 30             | 1 a 90 |
 
-Un valor fuera del rango se ajusta al límite más cercano. Un plazo más corto también se aplica a las
+Se aceptan de uno a seis dígitos. Un número fuera del rango se ajusta al límite más cercano.
+Un valor vacío o con otro formato usa el predeterminado. Un plazo más corto también se aplica a las
 sesiones que ya están abiertas. Si una sesión vence al consultar la cuenta o la lista de dispositivos,
 volver a alargar el plazo no la reactiva.
 
@@ -76,9 +61,11 @@ Siempre apuntan a `APP_BASE_URL`.
 - Cambiar el correo o la contraseña anula los enlaces enviados antes.
 - Cambiar el correo pide la contraseña actual y deja la dirección nueva sin verificar.
 
-Al pedir una recuperación, la respuesta es la misma si la cuenta existe, si no existe o si su correo
-no está verificado. Se aceptan 20 solicitudes por hora desde cada dirección IP y 5 por hora para cada
-usuario o correo.
+Con el correo configurado, `POST /api/account/recovery` responde `202` a una solicitud válida
+dentro de los límites, aunque la cuenta no exista, esté deshabilitada o no tenga un correo
+verificado. Se aceptan 20 solicitudes por hora desde cada dirección IP y 5 por identificador
+(usuario o correo). Superar un límite devuelve `429`. Además, cada cuenta puede recibir hasta
+5 enlaces por hora para cada fin, verificación o recuperación.
 
 Si falta la configuración del correo, la aplicación lo dice en la pantalla de recuperación y en
 Ajustes, y no finge haber enviado un enlace.

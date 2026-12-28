@@ -1,8 +1,13 @@
 # Nota de despliegue: casas y roles por casa
 
 La migración `0023_household_memberships.sql` reemplaza los roles globales `root`, `admin` y `user`
-por membresías por casa con los roles **administrador** y **miembro**. Esta nota explica cómo
-actualizar una instalación existente.
+por membresías por casa. Sigue esta nota solo si tu instalación aún no tiene `0023`.
+Si ya tiene esa migración, continúa en la [guía de despliegue](deployment.md#actualizaciones).
+
+Usa la revisión `0601705b`, cuya última migración es `0023`. En esa revisión todavía no hay
+un workspace. Ejecuta los comandos desde la raíz, con el `wrangler.jsonc` y los secretos de tu
+instalación. Comprueba el dominio, el Worker, la base y el bucket antes de publicar.
+Los nombres de pantalla de esta nota corresponden a esa revisión.
 
 ## Orden
 
@@ -11,14 +16,14 @@ En la versión anterior, usa una cuenta administradora y selecciona **Marcar pag
 se pagó todo el saldo pendiente de esa parte. Si hubo un abono parcial y aún queda saldo,
 deja la parte pendiente. Este botón da por pagado todo el saldo restante.
 
-1. **Respalda la base.** Anota un marcador de Time Travel de D1 o exporta la base:
-   `pnpm web exec wrangler d1 time-travel info expenses-db`. No hay migración inversa; para revertir,
-   restaura ese marcador y vuelve a publicar la versión anterior.
+1. **Respalda la base.** Anota un marcador de Time Travel de D1 con
+   `pnpm exec wrangler d1 time-travel info expenses-db`. No hay migración inversa. Restaurar
+   ese marcador descarta las escrituras posteriores y requiere el Worker anterior.
 
    Si hay cuentas, al menos una debe estar habilitada. Si todas están deshabilitadas, la casa
    inicial quedaría sin nadie que la administre y `/setup` no se abre. Habilita una antes de
    migrar. Esta consulta debe devolver un número mayor que 0, salvo en una instalación sin cuentas:
-   `pnpm web exec wrangler d1 execute expenses-db --remote --command "SELECT COUNT(*) FROM app_users WHERE disabled_at IS NULL"`.
+   `pnpm exec wrangler d1 execute expenses-db --remote --command "SELECT COUNT(*) FROM app_users WHERE disabled_at IS NULL"`.
 
 2. **Compila antes de migrar:** `pnpm cf:build`.
 3. **Aplica la migración:** `pnpm db:migrate:remote`.
@@ -41,8 +46,8 @@ deja la parte pendiente. Este botón da por pagado todo el saldo restante.
 - Los participantes históricos sin cuenta conservan su correo y sus saldos y dejan de aparecer
   en gastos nuevos. Nadie podrá marcar sus partes pendientes como pagadas. Si la persona acepta
   una invitación con una cuenta nueva, sus deudas anteriores se quedan en el registro histórico.
-- El correo de cada cuenta pasa del participante a la cuenta. Las antiguas `root` y `admin` no
-  tenían correo: cada una lo agrega en **Ajustes → Correo** para recibir avisos.
+- El correo de cada cuenta pasa del participante a la cuenta. Las antiguas `root` y `admin`
+  no tenían correo. Cada una lo agrega en **Ajustes → Tus datos**.
 - Los administradores ya no crean cuentas ni editan datos ajenos. Las personas nuevas entran con un
   enlace de invitación y eligen su propia contraseña; cada cuenta edita su nombre, usuario y correo.
 - Una instalación con datos que nunca completó la configuración inicial también queda como casa
@@ -50,10 +55,9 @@ deja la parte pendiente. Este botón da por pagado todo el saldo restante.
 - Los gastos, las partes, los saldos, los reembolsos y sus asignaciones, el historial, los
   comprobantes, las reglas recurrentes y los datos de la casa no cambian. Las sesiones abiertas
   siguen funcionando.
-- Solo quien debe una parte puede marcarla como pagada después de crear el gasto. Si sale de la
-  casa con una deuda pendiente, el saldo se conserva. Para registrarla como pagada, debe volver
-  a entrar con la misma cuenta mediante una nueva invitación. Si la cuenta está deshabilitada,
-  primero hay que habilitarla en la base de datos.
+- Si alguien sale de la casa con una deuda pendiente, el saldo se conserva. En esta versión
+  intermedia debe volver a entrar con la misma cuenta para registrar un pago. Desde `0034`
+  puede [resolver lo pendiente sin volver a la casa](departures.md).
 - Cambiar la contraseña cierra las demás sesiones de esa cuenta, desconecta sus aplicaciones y anula
   las invitaciones pendientes que creó. Deshabilitar una cuenta, que solo se hace directamente en la
   base (`disabled_at`), hace lo mismo con todas sus sesiones y además termina sus membresías. Las
@@ -73,7 +77,7 @@ deja la parte pendiente. Este botón da por pagado todo el saldo restante.
    `active = 0`. Después de cambiar roles, la consulta mostrará los roles nuevos.
 
    ```bash
-   pnpm web exec wrangler d1 execute expenses-db --remote --command \
+   pnpm exec wrangler d1 execute expenses-db --remote --command \
      "SELECT m.former_role, p.role, p.active, u.disabled_at IS NOT NULL AS disabled, COUNT(*) AS accounts
       FROM household_migration_accounts m
       JOIN app_users u ON u.id = m.user_id
@@ -82,7 +86,7 @@ deja la parte pendiente. Este botón da por pagado todo el saldo restante.
    ```
 
 2. Cambia el nombre de la casa en **Ajustes → Datos de la casa**.
-3. Revisa **Ajustes → Personas y accesos** y cambia a **Integrante** a quienes no deban administrar.
+3. Revisa **Ajustes → Administrar usuarios** y cambia a **Miembro** a quienes no deban administrar.
 4. **Quita de la casa las cuentas que solo operaban la instalación**, como una antigua `root` de
    alguien que también tiene cuenta regular. Mientras sigan en la casa, cada gasto nuevo creado desde
    el formulario las incluye en la división. A las antiguas `root` y `admin` que sí participarán,
