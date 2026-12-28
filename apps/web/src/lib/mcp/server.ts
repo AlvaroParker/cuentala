@@ -324,7 +324,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 	register(
 		"record_bill_observation",
 		"bills:observe",
-		"Envía un aviso de boleta a Casa para revisión. No crea gastos ni registra pagos. Reutiliza la misma clave por boleta y versión en cada reintento. No envíes archivos, enlaces ni datos de acceso. Entrega reviewUrl a la persona para que lo revise.",
+		"Envía un aviso de boleta a Casa para revisión. No crea gastos ni registra pagos. Reintenta con la misma clave y versión. Una versión nueva reemplaza el aviso pendiente. No envíes archivos, enlaces ni datos de acceso. Entrega reviewUrl a la persona para que lo revise.",
 		BillObservationInput.shape,
 		{
 			observationId: z.uuid(),
@@ -333,7 +333,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 			reviewUrl,
 		},
 		(input) => handlers.recordBillObservationTool(input, actor),
-		{ ...additive, strict: true },
+		{ ...destructive, strict: true },
 	);
 	register(
 		"list_expected_expenses",

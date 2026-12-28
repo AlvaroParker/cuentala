@@ -249,7 +249,7 @@ describe("Authenticated MCP SDK workflows", () => {
 		expect(tool.annotations).toMatchObject({
 			readOnlyHint: false,
 			idempotentHint: true,
-			destructiveHint: false,
+			destructiveHint: true,
 		});
 		const input = {
 			idempotencyKey: "water/001",
@@ -283,7 +283,7 @@ describe("Authenticated MCP SDK workflows", () => {
 				arguments: { ...input, householdId: "other", download_url: "https://example.com" },
 			}),
 		).toMatchObject({ isError: true });
-		// The server still enforces both Unicode categories even though clients cannot.
+		// These Unicode checks run on the server even when absent from discovery.
 		for (const invalid of [{ providerName: "A\u0085B" }, { reference: "A\u202eB" }]) {
 			expect(await client.callTool({ name, arguments: { ...input, ...invalid } })).toMatchObject({
 				isError: true,

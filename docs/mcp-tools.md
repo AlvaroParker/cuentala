@@ -44,8 +44,8 @@ and business errors with `code`, `message`, optional `issues` and any tool-speci
 ## Tool annotations
 
 [Client safeguards](https://developers.openai.com/plugins/plugin-guidelines#63-correct-annotation)
-use the most consequential operation each tool allows. Only a new draft and a bill notice are
-purely additive. Other writes can replace or remove data, change existing obligations, apply
+use the most consequential operation each tool allows. Creating a draft is purely additive.
+Other writes can replace or remove data, change existing obligations, apply
 credit, retain proof files in the ledger or send email. These tools set `destructiveHint` even
 when a particular call only previews the operation or omits the file or notification. None of
 the tools moves money.
@@ -479,8 +479,9 @@ before anything runs.
 
 ### `record_bill_observation`
 
-Requires only `bills:observe`. This is an idempotent, non-destructive write. It queues an
-unverified invoice for a person in Casa to review. It cannot query bills or expenses, set a
+Requires only `bills:observe`. A retry with the same key and version is idempotent. The tool
+sets `destructiveHint` because a correction replaces the pending notice in the review queue.
+It queues an unverified invoice for a person in Casa to review. It cannot query bills or expenses, set a
 rule, attach a file, fetch a URL, record a payment or change a reimbursement.
 
 ```json

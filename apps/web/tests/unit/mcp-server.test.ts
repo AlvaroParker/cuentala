@@ -148,7 +148,7 @@ describe("MCP server definition", () => {
 			list_expenses: [["expenses:read"], "read"],
 			configure_expense_expectation: [["expenses:write"], "change"],
 			list_household_bills: [["bills:read"], "read"],
-			record_bill_observation: [["bills:observe"], "add"],
+			record_bill_observation: [["bills:observe"], "change"],
 			list_expected_expenses: [["expenses:read"], "read"],
 			get_expense_history: [["expenses:read"], "read"],
 			get_expense: [["expenses:read"], "read"],
