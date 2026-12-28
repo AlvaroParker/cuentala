@@ -86,13 +86,11 @@ El historial del gasto mantiene los importes de cada cambio, incluso al liberar 
 el pago.
 
 Aunque se elimine un gasto, las dos partes pueden consultar los comprobantes que quedaron
-asociados a su transferencia en **Pagos**. La vista del gasto y MCP requieren un gasto
+asociados a su transferencia en **Pagos**. La vista del gasto requiere un gasto
 vigente. Las copias personales y de la casa omiten los archivos vinculados solo a gastos eliminados.
 
-En MCP, `read_expense_file` requiere el permiso `expenses:read` para la casa autorizada. Con
-`reimbursement_proof` verifica la membresía al buscar el archivo. Si no hay un comprobante de
-transferencia visible, busca el último de esa transferencia adjunto al gasto solicitado. Si no
-encuentra ninguno, devuelve `NOT_FOUND`.
+Los asistentes conectados por MCP no reciben ni entregan comprobantes. Solo ven si un pago tiene uno.
+Consulta [qué datos omiten](mcp-tools.md#data-the-tools-leave-out).
 
 ## En la aplicación
 

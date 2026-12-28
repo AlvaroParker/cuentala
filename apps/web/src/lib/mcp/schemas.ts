@@ -1,32 +1,18 @@
 import { z } from "zod";
 import { ExpenseDateSchema, ExpenseFieldsSchema } from "@/lib/types/expense";
-import { ExpenseKindIconKeySchema } from "@/lib/types/expense-kind";
-
+import { SparseExpensePatchSchema } from "@/lib/types/expense-update";
 import { AllocatedReceiptSchema } from "@/lib/types/itemization";
-
+import { ProductHistory, ProductSummary } from "@/lib/types/product-history";
+import { receiptIdentityFields } from "@/lib/types/receipt-identity";
 import { ExpenseReimbursementSchema, ReimbursementEvidenceSchema } from "@/lib/types/reimbursement";
 
 const money = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-export const ParticipantSchema = z.object({
-	id: z.string(),
-	name: z.string(),
-	slug: z.string(),
-	sortOrder: z.number().int(),
-});
-export const KindSchema = z.object({
-	id: z.string(),
-	name: z.string(),
-	iconKey: ExpenseKindIconKeySchema,
-	sortOrder: z.number().int(),
-});
+export const ParticipantSchema = z.object({ id: z.string(), name: z.string() });
+export const KindSchema = z.object({ id: z.string(), name: z.string() });
 export const FileMetadataSchema = z.object({
 	filename: z.string(),
 	contentType: z.string(),
 	sizeBytes: money,
-});
-const ProofSchema = FileMetadataSchema.extend({
-	uploadedAt: z.string(),
-	uploadedByUserId: z.string(),
 });
 export const ShareSchema = z.object({
 	paymentReview: z
@@ -64,8 +50,6 @@ export const ShareSchema = z.object({
 	status: z.enum(["settled", "pending", "paid"]),
 	paidToParticipantId: z.string().nullable(),
 	paidAt: z.string().nullable(),
-	markedByUserId: z.string().nullable(),
-	paymentProof: ProofSchema.nullable(),
 });
 export const ExpenseSummarySchema = z.object({
 	deletedAt: z.string().optional(),
@@ -82,21 +66,8 @@ export const ExpenseSummarySchema = z.object({
 	splitMode: z.enum(["equal", "custom", "open"]),
 });
 export const ExpenseSchema = ExpenseSummarySchema.extend({
-	reimbursements: z.array(ExpenseReimbursementSchema),
-	previousPaymentProofs: z
-		.array(
-			ProofSchema.extend({
-				id: z.number().int(),
-				reimbursementId: z.string().nullable(),
-				shareId: z.string(),
-				uploadedByName: z.string().nullable(),
-			}),
-		)
-		.describe(
-			"Comprobantes que ya no se muestran en ninguna parte. Lee uno con read_expense_file y su id como proofId.",
-		),
+	reimbursements: z.array(ExpenseReimbursementSchema.omit({ reversedByUserId: true })),
 	merchantName: z.string().nullable(),
-	merchantRut: z.string().nullable(),
 	receiptType: z.string().nullable(),
 	folio: z.string().nullable(),
 	version: z.number().int().positive(),
@@ -104,9 +75,6 @@ export const ExpenseSchema = ExpenseSummarySchema.extend({
 	receiptFilename: z.string().nullable(),
 	receiptContentType: z.string().nullable(),
 	receiptSizeBytes: money.nullable(),
-	createdByUserId: z.string(),
-	createdAt: z.string(),
-	updatedAt: z.string(),
 });
 export const PageSchema = z.object({
 	expenses: z.array(ExpenseSummarySchema),
@@ -241,9 +209,7 @@ export const PaymentSchema = z.object({
 	paidToParticipant: ParticipantSchema,
 	proofAttached: z
 		.boolean()
-		.describe(
-			"Indica si el pago original incluyó un comprobante. Un reintento no agrega ni sustituye archivos.",
-		),
+		.describe("Indica si el pago tiene un comprobante guardado en Cuentala."),
 	recordedMinor: money.describe("Monto del pago que Cuentala tiene registrado."),
 	unappliedMinor: money.describe("Parte de recordedMinor que ya no cubre ningún gasto."),
 	unsupportedCurrency: z
@@ -255,8 +221,36 @@ export const PaymentSchema = z.object({
 	voidedAt: z.string().nullable().describe("Fecha en que se anuló el pago, o null."),
 });
 
+// A RUT identifies people as well as shops, and the plugin directory does not let tools collect or
+// return government identifiers. Only the web app reads and edits it. Edits made here leave the
+// stored one as it was.
+const withoutRut = { merchantRut: true } as const;
+
+export const expensePatchShape = SparseExpensePatchSchema.omit(withoutRut).shape;
+
+export const DuplicateQuerySchema = z.object({
+	merchantName: receiptIdentityFields.merchantName,
+	receiptType: receiptIdentityFields.receiptType,
+	folio: receiptIdentityFields.folio,
+	expenseDate: ExpenseDateSchema,
+	amountMinor: z.number().int().positive(),
+	excludeExpenseId: z.string().min(1).optional(),
+});
+
+const ObservationSchema = ProductSummary.shape.latest.omit(withoutRut);
+export const ProductHistorySchema = ProductHistory.extend({
+	lines: z.array(ProductHistory.shape.lines.element.omit(withoutRut)),
+	merchants: z.array(ProductHistory.shape.merchants.element.extend({ latest: ObservationSchema })),
+	results: z.array(
+		ProductSummary.extend({
+			latest: ObservationSchema,
+			previousDayPurchase: ObservationSchema.nullable(),
+		}),
+	),
+});
+
 export const expenseInputShape = {
-	...ExpenseFieldsSchema.shape,
+	...ExpenseFieldsSchema.omit(withoutRut).shape,
 	amountMinor: ExpenseFieldsSchema.shape.amountMinor.describe(
 		"Total en pesos CLP enteros, sin decimales; 1000 representa $1.000.",
 	),

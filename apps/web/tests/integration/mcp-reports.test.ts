@@ -850,7 +850,7 @@ describe("MCP payment previews, settlement plans and statements", () => {
 		for (const [name, input] of [
 			["list_expenses", {}],
 			["get_my_balance", {}],
-			["preview_pay_all_my_debt", { paidToParticipantId: CAMILA.participantId }],
+			["preview_full_reimbursement", { paidToParticipantId: CAMILA.participantId }],
 			["record_reimbursement", { ...target, idempotencyKey: "denied" }],
 			["set_my_payment_status", { expenseId, status: "paid" }],
 			["delete_expense", { expenseId }],

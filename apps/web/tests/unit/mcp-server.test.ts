@@ -80,9 +80,10 @@ describe("MCP server definition", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toContain("application/json");
 		const body = (await response.json()) as {
-			result: { serverInfo: { name: string; version: string } };
+			result: { instructions: string; serverInfo: { name: string; title: string } };
 		};
-		expect(body.result.serverInfo).toMatchObject({ name: "gastos-compartidos", version: "2.8.0" });
+		expect(body.result.serverInfo).toMatchObject({ name: "cuentala", title: "Cuentala" });
+		expect(body.result.instructions).toMatch(/no mueve dinero/);
 	});
 
 	async function listTools() {
@@ -102,6 +103,7 @@ describe("MCP server definition", () => {
 		const ajv = addFormats(new Ajv2020({ strict: true, code: { regExp: portableRegExp } }));
 		for (const tool of tools) {
 			expect(tool.name).toMatch(/^[A-Za-z0-9_.-]{1,128}$/);
+			expect(tool.title?.trim(), tool.name).toBeTruthy();
 			expect(tool.description?.trim(), tool.name).toBeTruthy();
 			for (const key of ["inputSchema", "outputSchema"] as const) {
 				const label = `${tool.name}.${key}`;
@@ -137,11 +139,7 @@ describe("MCP server definition", () => {
 
 	it("publishes the expected OAuth scopes, side effects and file parameters on the wire", async () => {
 		const tools = await listTools();
-		type Policy = [
-			scopes: OAuthScope[],
-			effect: "read" | "add" | "change",
-			file?: "receipt" | "proof",
-		];
+		type Policy = [scopes: OAuthScope[], effect: "read" | "add" | "change", file?: "receipt"];
 		const policies: Record<string, Policy> = {
 			get_expense_reference_data: [["expenses:read"], "read"],
 			get_my_balance: [["expenses:read"], "read"],
@@ -158,7 +156,6 @@ describe("MCP server definition", () => {
 			preview_expense_split: [["expenses:read"], "read"],
 			create_expense: [["expenses:write"], "change", "receipt"],
 			set_my_payment_status: [["reimbursements:write"], "change"],
-			mark_my_payment_paid_with_proof: [["reimbursements:write"], "change", "proof"],
 			update_my_open_share_amount: [["reimbursements:write"], "change"],
 			preview_expense_update: [["expenses:read"], "read"],
 			update_expense: [["expenses:write"], "change"],
@@ -166,10 +163,10 @@ describe("MCP server definition", () => {
 			delete_expense: [["expenses:write"], "change"],
 			attach_expense_receipt: [["expenses:write"], "change", "receipt"],
 			remove_expense_receipt: [["expenses:write"], "change"],
-			read_expense_file: [["expenses:read"], "read"],
-			record_reimbursement: [["reimbursements:write"], "change", "proof"],
-			preview_pay_all_my_debt: [["expenses:read"], "read"],
-			pay_all_my_debt: [["reimbursements:write"], "change", "proof"],
+			read_expense_receipt: [["expenses:read"], "read"],
+			record_reimbursement: [["reimbursements:write"], "change"],
+			preview_full_reimbursement: [["expenses:read"], "read"],
+			record_full_reimbursement: [["reimbursements:write"], "change"],
 			get_my_debt_breakdown: [["expenses:read"], "read"],
 			get_expense_report: [["expenses:read"], "read"],
 			get_expense_comparison: [["expenses:read"], "read"],
@@ -189,7 +186,6 @@ describe("MCP server definition", () => {
 		};
 		const nonIdempotent = new Set([
 			"configure_expense_expectation",
-			"mark_my_payment_paid_with_proof",
 			"update_my_open_share_amount",
 			"update_expense",
 			"attach_expense_receipt",
@@ -222,6 +218,21 @@ describe("MCP server definition", () => {
 				expect(file).not.toHaveProperty("anyOf");
 			}
 		}
+	});
+
+	it("states that payment tools only record, and never asks for restricted identifiers", async () => {
+		const tools = await listTools();
+		for (const name of [
+			"set_my_payment_status",
+			"record_reimbursement",
+			"record_full_reimbursement",
+		])
+			expect(tools.find((tool) => tool.name === name)?.description).toContain("No mueve dinero");
+		for (const { inputSchema, name } of tools)
+			expect(JSON.stringify(Object.keys(inputSchema.properties ?? {})), name).not.toMatch(
+				/rut|proof|account|card|password/i,
+			);
+		expect(JSON.stringify(tools)).not.toContain("merchantRut");
 	});
 
 	it.each([

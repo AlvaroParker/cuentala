@@ -13,17 +13,17 @@ import {
 	getExpenseTool,
 	getExpenseHistoryTool,
 	updateExpenseTool,
-	markMyPaymentPaidWithProofTool,
-	payAllMyDebtTool,
+	recordFullReimbursementTool,
 	recordReimbursementTool,
 	setMyPaymentStatusTool,
 } from "@/lib/mcp/tools";
-import { previewActorBulkPayment } from "@/lib/services/bulk-payments";
+import { payAllActorDebt, previewActorBulkPayment } from "@/lib/services/bulk-payments";
 import { createDraftForActor } from "@/lib/services/expense-drafts";
+import { attachPaymentProofToShare } from "@/lib/services/files";
 import { reviewActorTransfer } from "@/lib/services/transfers";
 import type { OAuthActor } from "@/lib/types/actor";
 import { TEST_HOUSEHOLD_ID as householdId } from "../fixtures/constants";
-import { PNG_BASE64, PNG_BYTES } from "../fixtures/files";
+import { PNG_BYTES } from "../fixtures/files";
 import { insertTestUser } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
 import { applyTestRedirect, approveTestRedirect, reverseTestRedirect } from "../fixtures/redirects";
@@ -55,7 +55,7 @@ const [payer, original, recipient] = ["alvaro", "camila", "trinidad"].map(
 		source: "oauth",
 	}),
 );
-const proof = { base64: PNG_BASE64, filename: "pago.png", mimeType: "image/png" };
+const proof = { filename: "pago.png", mimeType: "image/png" } as const;
 const exact = {
 	amountMinor: 500,
 	paidToParticipantId: original.participantId,
@@ -120,7 +120,7 @@ describe("reviewing a pending redirected payment", () => {
 				await setMyPaymentStatusTool(expenseId, "paid", payer);
 				await setMyPaymentStatusTool(expenseId, "pending", payer);
 			} else {
-				await payAllMyDebtTool(await bulk(recipient), undefined, payer);
+				await recordFullReimbursementTool(await bulk(recipient), payer);
 			}
 			const transfer = (await db
 				.prepare("SELECT id,amount_minor FROM reimbursements WHERE source=?")
@@ -183,9 +183,7 @@ describe("reviewing a pending redirected payment", () => {
 				.prepare("SELECT settled_minor FROM reimbursement_totals")
 				.first("settled_minor"),
 		).toBe(2000);
-		expect(
-			(await recordReimbursementTool(exact, undefined, payer)).structuredContent,
-		).toMatchObject({
+		expect((await recordReimbursementTool(exact, payer)).structuredContent).toMatchObject({
 			payment: { amountMinor: 500 },
 		});
 	});
@@ -295,34 +293,43 @@ describe("reviewing a pending redirected payment", () => {
 		expect(response.status).toBe(409);
 		expect(await response.json()).toEqual(refusal);
 		for (const result of [
-			await recordReimbursementTool(exact, proof, payer),
-			await payAllMyDebtTool(all, proof, payer),
+			await recordReimbursementTool(exact, payer),
+			await recordFullReimbursementTool(all, payer),
 			await setMyPaymentStatusTool(expenseId, "paid", payer),
-			await markMyPaymentPaidWithProofTool(expenseId, proof, payer),
 		])
 			expect(result.structuredContent).toEqual(refusal);
+		const file = { bytes: PNG_BYTES, contentType: proof.mimeType, filename: proof.filename };
+		expect(await attachPaymentProofToShare(path[0], file, payer)).toEqual({
+			kind: "redirect_review_required",
+		});
+		expect(
+			(
+				await payAllActorDebt(
+					all.paidToParticipantId,
+					all.confirmationToken,
+					async () => file,
+					payer,
+				)
+			).unwrap(),
+		).toEqual({ kind: "redirect_review_required" });
 		expect(await keys()).toEqual([]);
 		expect(await bulk(original)).toEqual(all);
 		expect(await bindings.database.prepare("SELECT id FROM reimbursements").first()).toBeNull();
 	});
 
-	it("replays earlier exact and bulk confirmations with their original proofs", async () => {
+	it("replays earlier exact and bulk confirmations", async () => {
 		await owe(payer, recipient);
 		const all = await bulk(recipient);
-		const transfer = () => recordReimbursementTool(exact, proof, payer);
-		const payAll = () => payAllMyDebtTool(all, proof, payer);
+		const transfer = () => recordReimbursementTool(exact, payer);
+		const payAll = () => recordFullReimbursementTool(all, payer);
 		const first = (await transfer()).structuredContent;
 		const second = (await payAll()).structuredContent;
-		const files = await keys();
-		expect(files).toHaveLength(2);
 		await approve();
 		expect(
-			(await recordReimbursementTool({ ...exact, idempotencyKey: "new" }, proof, payer))
-				.structuredContent,
+			(await recordReimbursementTool({ ...exact, idempotencyKey: "new" }, payer)).structuredContent,
 		).toEqual(refusal);
 		expect((await transfer()).structuredContent).toEqual({ ...first, replayed: true });
 		expect((await payAll()).structuredContent).toEqual({ ...second, replayed: true });
-		expect(await keys()).toEqual(files);
 	});
 
 	it("keeps the draft open and hides the payer's review from another expense creator", async () => {

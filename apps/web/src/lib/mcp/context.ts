@@ -7,7 +7,6 @@ import { acquireMcpFile, type McpFileInput } from "./files";
 import { mcpBusinessError } from "./results";
 
 export const receiptTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
-export const proofTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function hasScopes(actor: OAuthActor, scopes: readonly OAuthScope[]) {
 	return scopes.every((scope) => actor.scopes.has(scope));

@@ -115,7 +115,7 @@ describe("MCP Streamable HTTP route", () => {
 		});
 		expect(init.status).toBe(200);
 		expect(await init.json()).toMatchObject({
-			result: { protocolVersion, serverInfo: { name: "gastos-compartidos" } },
+			result: { protocolVersion, serverInfo: { name: "cuentala" } },
 		});
 		const headers = { "MCP-Protocol-Version": protocolVersion };
 		const ready = await post({ method: "notifications/initialized" }, headers);

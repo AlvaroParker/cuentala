@@ -20,11 +20,11 @@ vi.mock("@/lib/db/bindings", () => ({
 }));
 
 import { createExpense } from "@/lib/db/expenses";
-import { paymentReview } from "@/lib/const/payment-proofs";
 import { findExpenseReceipt } from "@/lib/db/receipts";
-import { findShareByExpenseAndParticipant } from "@/lib/db/expense-shares";
-import * as context from "@/lib/mcp/context";
-import * as reimbursements from "@/lib/services/reimbursements";
+import {
+	authorizeSharePaymentProofUpload,
+	findShareByExpenseAndParticipant,
+} from "@/lib/db/expense-shares";
 import { acquireMcpFile } from "@/lib/mcp/files";
 import { previewActorBulkPayment } from "@/lib/services/bulk-payments";
 import { attachMcpReceipt, attachPaymentProofToShare } from "@/lib/services/files";
@@ -36,9 +36,9 @@ import { PNG_BASE64, PNG_BYTES } from "../fixtures/files";
 import {
 	attachReceiptTool,
 	createExpenseTool,
-	markMyPaymentPaidWithProofTool,
-	payAllMyDebtTool,
+	recordFullReimbursementTool,
 	recordReimbursementTool,
+	setMyPaymentStatusTool,
 	updateExpenseTool,
 } from "@/lib/mcp/tools";
 
@@ -147,7 +147,7 @@ describe("MCP private file services", () => {
 		]);
 	});
 
-	const proofFile = { base64: PNG_BASE64, filename: "pago.png", mimeType: "image/png" };
+	const proofFile = { bytes: PNG_BYTES, contentType: "image/png", filename: "pago.png" };
 	const myShare = async () =>
 		(
 			await findShareByExpenseAndParticipant(
@@ -158,65 +158,29 @@ describe("MCP private file services", () => {
 			)
 		).unwrap()!;
 
-	it("keeps a newer proof on the same payment if it changes while checking the reviewed share", async () => {
-		await markMyPaymentPaidWithProofTool(expenseId, proofFile, actor);
-		const share = await myShare();
-		const review = paymentReview(share);
-		const resolve = reimbursements.resolveReviewedShare;
-		vi.spyOn(reimbursements, "resolveReviewedShare").mockImplementationOnce(async (...args) => {
-			const reviewed = await resolve(...args);
-			await markMyPaymentPaidWithProofTool(
-				expenseId,
-				{ ...proofFile, filename: "final.png" },
-				actor,
-				0,
-				share.id,
-				review,
-			);
-			return reviewed;
-		});
-		const attempt = await markMyPaymentPaidWithProofTool(
-			expenseId,
-			proofFile,
-			actor,
-			0,
-			share.id,
-			review,
-		);
-		expect(attempt.structuredContent).toMatchObject({ code: "PAYMENT_CHANGED" });
-		expect((await myShare()).paymentProof?.filename).toBe("final.png");
-	});
-
-	it("rejects a stale proof amount before reading a file for an already paid share", async () => {
-		const share = await myShare();
-		const attach = () =>
-			markMyPaymentPaidWithProofTool(expenseId, proofFile, actor, share.remainingMinor, share.id);
-		expect((await attach()).isError).not.toBe(true);
-		const read = vi.spyOn(context, "acquireFile");
-		expect((await attach()).structuredContent).toMatchObject({ code: "SHARE_CHANGED" });
-		expect(read).not.toHaveBeenCalled();
-		expect((await bindings.receipts.list()).objects).toHaveLength(1);
-	});
+	/** What the web app reads before it accepts the file. */
+	const reviewedTarget = async () => {
+		const access = (
+			await authorizeSharePaymentProofUpload(actor.householdId, (await myShare()).id, {
+				id: actor.userId,
+				participantId: actor.participantId,
+			})
+		).unwrap();
+		if (access.kind !== "allowed") throw new Error("Expected an own share");
+		return access.target;
+	};
 
 	it("refuses a proof when a correction replaces the debt during file acquisition", async () => {
-		const previous = await myShare();
-		const acquire = context.acquireFile;
-		vi.spyOn(context, "acquireFile").mockImplementationOnce(async (...args) => {
-			const file = await acquire(...args);
-			await updateExpenseTool(
-				expenseId,
-				{
-					amountMinor: 10_000,
-					paidByParticipantId: "participant_trinidad",
-				},
-				actor,
-			);
-			return file;
-		});
-		const attempt = await markMyPaymentPaidWithProofTool(expenseId, proofFile, actor);
+		const previous = await reviewedTarget();
+		await updateExpenseTool(
+			expenseId,
+			{ amountMinor: 10_000, paidByParticipantId: "participant_trinidad" },
+			actor,
+		);
+		const attempt = await attachPaymentProofToShare(previous, proofFile, actor);
 		const corrected = await myShare();
-		expect(corrected.id).not.toBe(previous.id);
-		expect(attempt.structuredContent).toMatchObject({ code: "PAYMENT_CHANGED" });
+		expect(corrected.id).not.toBe(previous.share.id);
+		expect(attempt).toEqual({ kind: "changed" });
 		expect(corrected).toMatchObject({
 			remainingMinor: 5_000,
 			status: "pending",
@@ -225,7 +189,7 @@ describe("MCP private file services", () => {
 		expect((await bindings.receipts.list()).objects).toHaveLength(0);
 	});
 
-	it.each(["share", "transfer"])("reports lost access during a %s proof upload", async (kind) => {
+	it("reports lost access during a proof upload", async () => {
 		const db = bindings.database;
 		state.receipts = {
 			delete: bindings.receipts.delete.bind(bindings.receipts),
@@ -238,19 +202,9 @@ describe("MCP private file services", () => {
 				return stored;
 			},
 		} as unknown as R2Bucket;
-		const action =
-			kind === "share"
-				? markMyPaymentPaidWithProofTool(expenseId, proofFile, actor)
-				: recordReimbursementTool(
-						{
-							paidToParticipantId: "participant_alvaro",
-							amountMinor: 500,
-							idempotencyKey: "interrupted-transfer",
-						},
-						proofFile,
-						actor,
-					);
-		expect((await action).structuredContent).toMatchObject({ code: "FORBIDDEN" });
+		expect(await attachPaymentProofToShare(await reviewedTarget(), proofFile, actor)).toEqual({
+			kind: "forbidden",
+		});
 		expect((await myShare()).remainingMinor).toBe(1_500);
 		expect((await bindings.receipts.list()).objects).toEqual([]);
 	});
@@ -260,17 +214,9 @@ describe("MCP private file services", () => {
 		async (change) => {
 			const db = bindings.database;
 			const replacing = change === "replacement proof";
-			if (replacing) await markMyPaymentPaidWithProofTool(expenseId, proofFile, actor);
-			const share = await myShare();
-			const attach = () =>
-				markMyPaymentPaidWithProofTool(
-					expenseId,
-					proofFile,
-					actor,
-					share.remainingMinor,
-					share.id,
-					paymentReview(share),
-				);
+			if (replacing) await attachPaymentProofToShare(await reviewedTarget(), proofFile, actor);
+			const target = await reviewedTarget();
+			const attach = () => attachPaymentProofToShare(target, proofFile, actor);
 			const currentProof = () =>
 				db
 					.prepare("SELECT object_key FROM expense_share_payment_proofs WHERE share_id IS NOT NULL")
@@ -293,14 +239,13 @@ describe("MCP private file services", () => {
 								idempotencyKey: "pago-parcial",
 								paidToParticipantId: "participant_alvaro",
 							},
-							undefined,
 							actor,
 						);
 					}
 					return db.batch(statements);
 				},
 			} as unknown as D1Database;
-			expect((await attach()).structuredContent).toMatchObject({ code: "PAYMENT_CHANGED" });
+			expect(await attach()).toEqual({ kind: "changed" });
 			expect((await myShare()).remainingMinor).toBe(replacing ? 0 : 1_000);
 			if (replacing) {
 				expect(original).toBeTruthy();
@@ -326,9 +271,9 @@ describe("MCP private file services", () => {
 		["creation", null],
 		["correction", null],
 		["receipt", "SELECT receipt_object_key AS object_key FROM expenses WHERE id = ?"],
-		["payment", "SELECT object_key FROM expense_share_payment_proofs"],
-		["bulk payment", "SELECT object_key FROM expense_share_payment_proofs"],
-		["transfer", "SELECT proof_key AS object_key FROM reimbursements"],
+		["payment", null],
+		["bulk payment", null],
+		["transfer", null],
 	] as const)(
 		"reports an unconfirmed %s and preserves any file if D1 commits after the reply",
 		async (kind, sql) => {
@@ -379,19 +324,18 @@ describe("MCP private file services", () => {
 				creation: () => createExpenseTool(creation, actor),
 				correction: () => updateExpenseTool(expenseId, { amountMinor: 8_000 }, actor),
 				receipt: () => attachReceiptTool(expenseId, file, actor),
-				payment: () => markMyPaymentPaidWithProofTool(expenseId, file, actor),
+				payment: () => setMyPaymentStatusTool(expenseId, "paid", actor),
 				"bulk payment": async () => {
 					const { paidToParticipantId } = transfer;
 					const review = (await previewActorBulkPayment(paidToParticipantId, actor)).unwrap();
 					if (review.kind !== "preview" || !review.preview.confirmationToken)
 						throw new Error("Expected a payment to confirm");
-					return payAllMyDebtTool(
+					return recordFullReimbursementTool(
 						{ paidToParticipantId, confirmationToken: review.preview.confirmationToken },
-						file,
 						actor,
 					);
 				},
-				transfer: () => recordReimbursementTool(transfer, file, actor),
+				transfer: () => recordReimbursementTool(transfer, actor),
 			};
 			const response = await operations[kind]();
 			await finish();
@@ -416,18 +360,17 @@ describe("MCP private file services", () => {
 				expect((await myShare()).shareAmountMinor).toBe(4_000);
 				return;
 			}
-			const query = db.prepare(sql);
-			const key = await (kind === "receipt" ? query.bind(expenseId) : query).first<string>(
-				"object_key",
-			);
-			expect(key).toBeTruthy();
-			expect(await bindings.receipts.get(key!)).not.toBeNull();
+			if (sql) {
+				const key = await db.prepare(sql).bind(expenseId).first<string>("object_key");
+				expect(key).toBeTruthy();
+				expect(await bindings.receipts.get(key!)).not.toBeNull();
+				return;
+			}
+			expect((await myShare()).remainingMinor).toBe(kind === "transfer" ? 1_000 : 0);
 			if (kind === "transfer")
-				expect(
-					(await recordReimbursementTool(transfer, file, actor)).structuredContent,
-				).toMatchObject({
+				expect((await recordReimbursementTool(transfer, actor)).structuredContent).toMatchObject({
 					replayed: true,
-					payment: { proofAttached: true, amountMinor: 500, remainingMinor: 1000 },
+					payment: { amountMinor: 500, remainingMinor: 1000 },
 				});
 		},
 	);

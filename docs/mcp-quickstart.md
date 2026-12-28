@@ -57,8 +57,8 @@ scopes at authorization. A refresh cannot add them.
 
 - **Expenses and payments** (`expenses:read expenses:write reimbursements:write`). Create an
   expense twice with the same key and check that both calls return the same ID. Attach a test
-  receipt and read it with `read_expense_file`. Run `preview_pay_all_my_debt` as the debtor,
-  change an obligation and verify that `pay_all_my_debt` returns `BULK_PAYMENT_CHANGED`.
+  receipt and read it with `read_expense_receipt`. Run `preview_full_reimbursement` as the debtor,
+  change an obligation and verify that `record_full_reimbursement` returns `BULK_PAYMENT_CHANGED`.
   Confirm the new preview, submit it and repeat the call. The retry should replay the payment.
 - **Drafts** (`drafts:read drafts:write expenses:read expenses:write`). Create a draft, open
   `reviewUrl` and edit it in the browser. Verify that publishing the older version fails.
