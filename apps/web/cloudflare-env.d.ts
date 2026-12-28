@@ -4,6 +4,7 @@
 interface __BaseEnv_CloudflareEnv {
 	RECEIPTS: R2Bucket;
 	DB: D1Database;
+	CONNECTED_APP_RATE_LIMITER: RateLimit;
 	IMAGES: ImagesBinding;
 	ASSETS: Fetcher;
 	APP_BASE_URL: "https://depto.parker.ci";

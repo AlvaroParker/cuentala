@@ -5,6 +5,8 @@ import { parseRegistrationMode, type RegistrationMode } from "@/lib/const/regist
 
 export interface AppBindings {
 	APP_BASE_URL: string;
+	/** Requests per minute for each person's connected applications. */
+	CONNECTED_APP_RATE_LIMITER?: RateLimit;
 	DB: D1Database;
 	/** Request-local delivery of authorized archives in the compiled Worker. */
 	deliverExport?: (response: Response) => void;
@@ -21,6 +23,7 @@ export function getBindings(): AppBindings {
 	const { env } = getCloudflareContext();
 	return {
 		APP_BASE_URL: env.APP_BASE_URL,
+		CONNECTED_APP_RATE_LIMITER: env.CONNECTED_APP_RATE_LIMITER,
 		DB: env.DB,
 		deliverExport: (env as AppBindings).deliverExport,
 		MCP_FILE_ALLOWED_HOSTS:

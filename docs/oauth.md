@@ -163,6 +163,9 @@ For a valid token missing a REST permission, the API returns `403` with
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."`. MCP reports missing
 permissions in the [tool result](mcp-tools.md#common-result).
 
+A person's connected applications share 120 requests per minute across REST and MCP. Beyond that,
+both answer `429` with `Retry-After: 60` before running anything. See [limits](account-access.md#límites-de-uso).
+
 ## Retention
 
 Daily Workers maintenance removes codes and access tokens seven days after expiry, stale rate-limit rows and abandoned idempotency reservations after seven days, and unconsented clients after thirty days. Refresh predecessors are retained while any family member is live; entire families are removed thirty days after their last expiry. Completed expense idempotency records and consent history remain. Maintenance never calls external services and logs only aggregate counts or a fixed failure event.

@@ -2,10 +2,13 @@ import { makeZip } from "client-zip";
 import { z } from "zod";
 import { authorizeHouseholdAdmin, authorizeHouseholdMember } from "@/lib/api/authorization";
 import {
+	accountLimitResponse,
 	databaseErrorResponse,
 	forbiddenResponse,
 	validationErrorResponse,
 } from "@/lib/api/server";
+import { EXPORT_HOURLY_LIMIT } from "@/lib/const/account-limits";
+import { consumeAccountRateLimit } from "@/lib/db/account-rate-limits";
 import { getBindings } from "@/lib/db/bindings";
 import { readFinancialExport, UnsupportedExportCurrency } from "@/lib/db/financial-export";
 import { financialExportFiles } from "@/lib/services/financial-export";
@@ -22,6 +25,13 @@ export async function GET(request: Request) {
 	const authorize = scope === "household" ? authorizeHouseholdAdmin : authorizeHouseholdMember;
 	const authorization = await authorize(request);
 	if (!authorization.allowed) return authorization.response;
+	const allowed = await consumeAccountRateLimit(
+		"export",
+		authorization.actor.userId,
+		EXPORT_HOURLY_LIMIT,
+	);
+	if (allowed.err) return databaseErrorResponse();
+	if (!allowed.val) return accountLimitResponse();
 	const result = await readFinancialExport(authorization.actor, scope);
 	if (result.err && result.val.cause instanceof UnsupportedExportCurrency) {
 		return Response.json(

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { isRedirectReviewRequired, REDIRECT_REVIEW_REQUIRED } from "@/lib/const/redirect-review";
+import { EXPENSE_EMAIL_HOURLY_LIMIT } from "@/lib/const/account-limits";
+import { consumeAccountRateLimit } from "@/lib/db/account-rate-limits";
 import { findExpenseKindById } from "@/lib/db/expense-kinds";
 import { isExpenseActorForbidden } from "@/lib/db/expense-history";
 import type { ExpenseIdempotencyInput } from "@/lib/db/expense-idempotency";
@@ -79,12 +81,21 @@ async function sendCreationNotification(
 		dependencies.database,
 	);
 	if (recipients.err) return "failed";
+	if (recipients.val.length === 0) return "skipped";
 	let email = dependencies.email;
 	if (!email) {
 		const config = getAccountMailConfig(getBindings());
 		if (!config) return "skipped";
 		email = { apiKey: config.apiKey, appBaseUrl: config.origin, from: config.from };
 	}
+	const allowed = await consumeAccountRateLimit(
+		"expense_email",
+		actor.userId,
+		EXPENSE_EMAIL_HOURLY_LIMIT,
+		dependencies.database,
+	);
+	if (allowed.err) return "failed";
+	if (!allowed.val) return "skipped";
 	const delivery = await sendExpenseCreatedEmails(
 		actor.householdId,
 		expense,

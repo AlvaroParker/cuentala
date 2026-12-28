@@ -10,6 +10,7 @@ import {
 	type ReceiptValidationInput,
 } from "@/lib/util/receipts";
 import { readExactReceiptBytes, type ReceiptStorageDependencies } from "./files";
+import { storePrivateFile } from "./private-files";
 
 export async function replaceBillInvoice(
 	actor: MemberActor,
@@ -31,9 +32,7 @@ export async function replaceBillInvoice(
 			return "invalid";
 		}
 		try {
-			await receipts.put(file.objectKey, bytes, {
-				httpMetadata: { contentType: file.contentType },
-			});
+			await storePrivateFile(actor, { ...file, bytes }, { database, receipts });
 		} catch {
 			return "failed";
 		}

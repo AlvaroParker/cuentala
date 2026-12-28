@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
+vi.mock("@/lib/db/bindings", () => ({ getBindings: () => ({}) }));
 vi.mock("@/lib/db/oauth", () => ({
 	findAccessTokenPrincipal: mocks.findAccessTokenPrincipal,
 }));

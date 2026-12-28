@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { accountConflictResponse } from "@/lib/api/household-responses";
 import {
+	accountLimitResponse,
 	databaseErrorResponse,
 	unauthorizedResponse,
 	validationErrorResponse,
 } from "@/lib/api/server";
 import { authenticateRequestAccount } from "@/lib/auth/actor";
+import { PROFILE_CHANGE_HOURLY_LIMIT } from "@/lib/const/account-limits";
+import { consumeAccountRateLimit } from "@/lib/db/account-rate-limits";
 import { updateOwnProfile } from "@/lib/db/users";
 import { ProfileInputSchema } from "@/lib/types/user";
 
@@ -16,6 +19,13 @@ export async function PATCH(request: Request): Promise<Response> {
 	const body: unknown = await request.json().catch(() => null);
 	const parsed = ProfileInputSchema.safeParse(body);
 	if (!parsed.success) return validationErrorResponse(parsed.error);
+	const allowed = await consumeAccountRateLimit(
+		"profile_change",
+		authenticated.account.id,
+		PROFILE_CHANGE_HOURLY_LIMIT,
+	);
+	if (allowed.err) return databaseErrorResponse();
+	if (!allowed.val) return accountLimitResponse();
 	const result = await updateOwnProfile(authenticated.account.id, parsed.data);
 	if (result.err) return databaseErrorResponse();
 	if (result.val === "not_found") return unauthorizedResponse();

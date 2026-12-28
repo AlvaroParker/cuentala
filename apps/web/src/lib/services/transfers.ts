@@ -2,7 +2,7 @@ import "server-only";
 
 import { Err, Ok, type Result } from "ts-results";
 import type { z } from "zod";
-import { getBindings, getDatabase } from "@/lib/db/bindings";
+import { getDatabase } from "@/lib/db/bindings";
 import { isExpenseActorForbidden } from "@/lib/db/expense-history";
 import { lookupReimbursement, recordReimbursement } from "@/lib/db/reimbursements";
 import { type DbError, safeDbCall } from "@/lib/db/safe-db-call";
@@ -15,6 +15,7 @@ import {
 import { sha256Base64Url } from "@/lib/oauth/crypto";
 import { previewActorBulkPayment } from "@/lib/services/bulk-payments";
 import { deletePaymentProofObjectIfUnreferenced } from "@/lib/services/files";
+import { storePrivateFile } from "@/lib/services/private-files";
 import type { MemberActor } from "@/lib/types/actor";
 import type { PaymentProofStorageMetadata } from "@/lib/types/payment-proof";
 import type { RecordReimbursementSchema } from "@/lib/types/reimbursement";
@@ -163,11 +164,13 @@ function readProof(
 	}
 }
 
-async function storeProof(proof: PaymentProofStorageMetadata, bytes: Uint8Array): Promise<boolean> {
+async function storeProof(
+	actor: MemberActor,
+	proof: PaymentProofStorageMetadata,
+	bytes: Uint8Array,
+): Promise<boolean> {
 	try {
-		await getBindings().RECEIPTS.put(proof.objectKey, bytes, {
-			httpMetadata: { contentType: proof.contentType },
-		});
+		await storePrivateFile(actor, { ...proof, bytes });
 		return true;
 	} catch {
 		return false;
@@ -241,7 +244,7 @@ export async function recordActorTransfer(
 		...metadata.val,
 		objectKey: createTransferProofObjectKey(id, proofDigest!, metadata.val.contentType),
 	};
-	if (proof && !(await storeProof(proof, file.bytes))) {
+	if (proof && !(await storeProof(actor, proof, file.bytes))) {
 		await deletePaymentProofObjectIfUnreferenced(proof.objectKey);
 		return Err({ kind: "storage_error" });
 	}
@@ -306,7 +309,7 @@ export async function attachActorTransferProof(
 	};
 	// The key is the file's content, so a failure here leaves the object: a retry sent at the same
 	// time may already be using it.
-	if (!(await storeProof(proof, file.bytes))) return Err({ kind: "storage_error" });
+	if (!(await storeProof(actor, proof, file.bytes))) return Err({ kind: "storage_error" });
 	const attached = await attachTransferProof(actor, transferId, proof);
 	if (attached.err) return Err(databaseError(attached.val));
 	// A refusal is definitive. Keep any earlier reference to these same bytes.

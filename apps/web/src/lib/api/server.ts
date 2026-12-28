@@ -62,6 +62,14 @@ export function actorAuthenticationErrorResponse(
 		response.headers.set("Retry-After", "5");
 		return diagnostic(response);
 	}
+	if (result.kind === "rate_limited") {
+		const response = NextResponse.json(
+			{ code: "RATE_LIMITED", message: "Demasiadas solicitudes. Espera un minuto." },
+			{ status: 429 },
+		);
+		response.headers.set("Retry-After", "60");
+		return diagnostic(response);
+	}
 	if (result.kind === "household_required") {
 		return diagnostic(
 			NextResponse.json(
@@ -129,6 +137,14 @@ export function databaseErrorResponse() {
 	return NextResponse.json(
 		{ message: "No pudimos acceder a los datos. Inténtalo nuevamente." },
 		{ status: 503 },
+	);
+}
+
+/** The account reached an hourly limit. */
+export function accountLimitResponse() {
+	return NextResponse.json(
+		{ message: "Demasiadas solicitudes. Espera una hora e inténtalo de nuevo." },
+		{ headers: { "Cache-Control": "private, no-store", "Retry-After": "3600" }, status: 429 },
 	);
 }
 

@@ -1,5 +1,9 @@
 import { after, NextResponse } from "next/server";
-import { databaseErrorResponse, validationErrorResponse } from "@/lib/api/server";
+import {
+	accountLimitResponse,
+	databaseErrorResponse,
+	validationErrorResponse,
+} from "@/lib/api/server";
 import { RECOVERY_ADDRESS_LIMIT, RECOVERY_IDENTIFIER_LIMIT } from "@/lib/const/auth";
 import { consumeAccountRateLimit } from "@/lib/db/account-rate-limits";
 import { getBindings } from "@/lib/db/bindings";
@@ -35,10 +39,7 @@ export async function POST(request: Request): Promise<Response> {
 		const allowed = await consumeAccountRateLimit(operation, key, limit, bindings.DB);
 		if (allowed.err) return databaseErrorResponse();
 		if (!allowed.val) {
-			return NextResponse.json(
-				{ message: "Demasiadas solicitudes. Espera una hora e inténtalo de nuevo." },
-				{ status: 429 },
-			);
+			return accountLimitResponse();
 		}
 	}
 	after(() => sendPasswordRecovery(identifier, { config, database: bindings.DB }));

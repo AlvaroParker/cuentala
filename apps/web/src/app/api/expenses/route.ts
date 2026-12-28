@@ -59,7 +59,12 @@ export async function POST(request: Request): Promise<NextResponse> {
 					acknowledgedDuplicates ?? [],
 				)
 			: await createExpenseForActor(parsed.data, authenticated.actor);
-	if (result.kind === "possible_duplicate") return possibleDuplicateResponse(result.duplicates);
+	if (result.kind === "possible_duplicate") {
+		const { actor } = authenticated;
+		const canRead = actor.source === "session" || actor.scopes.has("expenses:read");
+		// The matches describe expenses that a write-only application was never allowed to see.
+		return possibleDuplicateResponse(canRead ? result.duplicates : []);
+	}
 	if (result.kind === "invalid") {
 		return NextResponse.json(
 			{

@@ -42,6 +42,15 @@
 			"preview_bucket_name": "expenses-receipts-preview",
 		},
 	],
+	// Requests per minute that one person's connected applications can make. Each Cloudflare
+	// location counts on its own. The other limits are hourly and live in D1: docs/account-access.md.
+	"ratelimits": [
+		{
+			"name": "CONNECTED_APP_RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": { "limit": 120, "period": 60 },
+		},
+	],
 	"images": {
 		// Enable image optimization
 		// see https://opennext.js.org/cloudflare/howtos/image

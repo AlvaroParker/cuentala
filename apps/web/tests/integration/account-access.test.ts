@@ -600,8 +600,15 @@ describe("account access", () => {
 		const open = (await start("ana", NOW, true))!;
 		await issuePasswordResetLink("ana", database, hoursLater(-72));
 		await resetToken("ana", NOW);
+		const failed = { clientAddress: "192.0.2.1", database };
+		await recordFailedLogin({ ...failed, now: hoursLater(-72), username: "ana" });
+		await recordFailedLogin({ ...failed, clientAddress: "192.0.2.2", now: NOW, username: "bruno" });
 		const cleaned = await cleanupAccountAccessRecords(database, NOW);
-		expect(cleaned.unwrap()).toMatchObject({ accountLinks: 1, accountSessions: 1 });
+		expect(cleaned.unwrap()).toMatchObject({
+			accountLinks: 1,
+			accountSessions: 1,
+			loginAttempts: 2,
+		});
 		expect(await resume(open.id, "ana")).not.toBeNull();
 	});
 });

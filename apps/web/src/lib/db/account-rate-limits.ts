@@ -6,9 +6,18 @@ import { getDatabase } from "@/lib/db/bindings";
 import { type DbError, safeDbCall } from "@/lib/db/safe-db-call";
 import { sha256Base64Url } from "@/lib/oauth/crypto";
 
+type LimitedOperation =
+	| "email_change"
+	| "expense_email"
+	| "export"
+	| "profile_change"
+	| "recovery_address"
+	| "recovery_identifier"
+	| "upload";
+
 /** Counts one request and reports whether it is within the hourly limit. */
 export async function consumeAccountRateLimit(
-	operation: "recovery_address" | "recovery_identifier",
+	operation: LimitedOperation,
 	key: string,
 	limit: number,
 	database: D1Database = getDatabase(),
@@ -41,17 +50,20 @@ export async function consumeAccountRateLimit(
 export function cleanupAccountAccessRecords(database: D1Database, now: Date = new Date()) {
 	return safeDbCall(async () => {
 		const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-		const [sessions, links, limits] = await database.batch([
+		const [sessions, links, limits, logins] = await database.batch([
 			database
 				.prepare("DELETE FROM account_sessions WHERE expires_at < ?1 OR ended_at < ?1")
 				.bind(cutoff),
 			database.prepare("DELETE FROM account_email_tokens WHERE expires_at < ?").bind(cutoff),
 			database.prepare("DELETE FROM account_rate_limits WHERE updated_at < ?").bind(cutoff),
+			// A lock lasts minutes, so an attempt this old no longer counts towards one.
+			database.prepare("DELETE FROM login_attempts WHERE updated_at < ?").bind(cutoff),
 		]);
 		return {
 			accountLinks: links.meta.changes,
 			accountRateLimits: limits.meta.changes,
 			accountSessions: sessions.meta.changes,
+			loginAttempts: logins.meta.changes,
 		};
 	});
 }
