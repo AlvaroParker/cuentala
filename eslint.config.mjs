@@ -11,7 +11,6 @@ export default defineConfig([
 		"**/.open-next/**",
 		"**/.wrangler/**",
 		"**/.agents/**",
-		"**/.specify/**",
 		"**/cloudflare-env.d.ts",
 		"**/out/**",
 		"**/build/**",

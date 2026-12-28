@@ -1,7 +1,8 @@
 # Salir de una casa y quedar al día
 
-Cuando alguien deja la casa, sus deudas no desaparecen. Cuentala permite indicar su último día, revisar
-lo pendiente, acordar las cuentas que faltan y pagar aunque ya no tenga acceso a la casa.
+Cuando alguien deja la casa, sus deudas no desaparecen. En **Ajustes → Salidas de la casa** puedes
+indicar tu último día y acordar las cuentas que faltan. Si ya saliste, entra en **Tus casas →
+Casas que dejaste** para revisar lo pendiente y registrar pagos.
 
 ## Dos fechas distintas
 
@@ -22,9 +23,9 @@ esa salida queda cerrada y conserva cuándo terminó el acceso. Una salida poste
 
 ## Qué mueve los saldos
 
-Solo los gastos y las transferencias. Indicar un día, proponer una cuenta o guardar un estado final
-no cambia ninguna deuda. Lo que alguien debe y lo que le deben se muestra siempre por separado, sin
-compensarlo.
+Los gastos, las transferencias aplicadas y los [acuerdos vigentes](#acuerdos-entre-varias-personas)
+determinan los saldos. Indicar un día, proponer una cuenta o guardar un estado final no cambia
+ninguna deuda. Lo que alguien debe y lo que le deben se muestra por separado.
 
 Una cuenta del último periodo o un ajuste pasa por estos estados:
 

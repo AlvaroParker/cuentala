@@ -1,8 +1,8 @@
 # Registro de transferencias
 
-Cuentala guarda cada pago entre dos personas como una **transferencia** y anota a qué gastos se aplicó.
-No mueve dinero: registra lo que alguien informó. Las partes de cada gasto siguen siendo la fuente
-de los saldos, y el registro explica qué transferencias los respaldan.
+Cuentala registra los pagos que las personas hacen fuera de la aplicación. Cada transferencia
+indica quién pagó, quién recibió el dinero y qué deudas cubre. Una
+[compensación sin transferencia](settlements.md) también reduce deudas, pero no crea un pago.
 
 ## Qué se guarda
 
@@ -15,6 +15,8 @@ de los saldos, y el registro explica qué transferencias los respaldan.
 `source` indica el origen: `exact` para un monto exacto, `mark` al marcar una parte como pagada,
 `bulk` al pagar una revisión completa e `initial` para una parte que ya estaba pagada al crear el
 gasto. Un pago completo es una sola transferencia aunque cubra muchos gastos.
+Los pagos nuevos confirmados por acuerdo también usan `exact`. La relación con el acuerdo se
+guarda en `settlement_redirects`, sin crear una aplicación por cada tramo de la cadena.
 
 Al crear un gasto o publicar un borrador, cada parte marcada como pagada registra una transferencia
 nueva. Deja pendiente la parte que deba usar saldo a favor. Para
@@ -84,7 +86,7 @@ El historial del gasto mantiene los importes de cada cambio, incluso al liberar 
 el pago.
 
 Aunque se elimine un gasto, las dos partes pueden consultar los comprobantes que quedaron
-asociados a su transferencia en **Transferencias**. La vista del gasto y MCP requieren un gasto
+asociados a su transferencia en **Pagos**. La vista del gasto y MCP requieren un gasto
 vigente. Las copias personales y de la casa omiten los archivos vinculados solo a gastos eliminados.
 
 En MCP, `read_expense_file` requiere el permiso `expenses:read` para la casa autorizada. Con
@@ -94,11 +96,12 @@ encuentra ninguno, devuelve `NOT_FOUND`.
 
 ## En la aplicación
 
-Las pantallas están en `/transfers`. Solo quien hizo una transferencia y quien la recibió pueden
-abrirla ahí. Ser administrador no da acceso.
+Abre **Resumen → Ver pagos** (`/transfers`). Solo quien hizo una transferencia y quien la
+recibió pueden abrirla ahí. Ser administrador no da acceso.
 
-1. **Registrar otro monto**, en el resumen, abre el formulario para esa persona. Pide el monto y el
-   día en que se transfirió. Paga primero los gastos más antiguos, o los que elijas y en tu orden.
+1. Elige **Registrar pago** y selecciona a la persona. Desde **Resumen** también puedes abrir
+   el formulario junto a su nombre. Indica el monto y el día de la transferencia. Puedes pagar
+   primero los gastos más antiguos o elegir los gastos y su orden.
 2. La revisión muestra cuánto paga de cada gasto y cuánto sigue pendiente. Si cambian los saldos,
    las transferencias parecidas o el dinero sin aplicar, Cuentala pide revisar de nuevo antes de guardar.
 3. Si se corta la conexión, vuelve a intentarlo desde el mismo formulario. No se registra dos veces.
@@ -110,18 +113,28 @@ abrirla ahí. Ser administrador no da acceso.
    comprobarlo en el banco, sin proponer un monto menor.
 6. Si el pago cubre una compra posterior a la transferencia, la revisión lo señala. La transferencia
    conserva su fecha, pero esa deuda baja desde el día de la compra.
-7. **Pagos** permite ver **Todos**, **Enviados** y **Recibidos**. En el detalle puedes
-   consultar el historial, agregar un comprobante o anular una transferencia que nunca se hizo.
+7. **Pagos** permite ver **Todos**, **Enviados** y **Recibidos**. Desde el detalle, quien envió
+   el dinero puede agregar un comprobante o elegir **Anular pago** si la transferencia nunca
+   se hizo. Si el pago cubre un acuerdo vigente, primero hay que deshacerlo.
 
-Si ya transferiste dinero que no paga ningún gasto, Cuentala lo avisa en todas las formas de pagar. En
-**Registrar otro monto** y **Registrar pago total** pide confirmar que se trata de otra transferencia.
-También avisa si ya registraste el mismo monto a la misma persona para el mismo día.
+Si pagaste toda la deuda y desconoces la fecha, usa **Pago total sin fecha** en **Deudas por persona**.
+Toda la casa podrá ver el comprobante que adjuntes allí. En **Registrar pago**, el comprobante
+solo lo ven quienes hicieron y recibieron la transferencia.
 
-Para recuperar un gasto, abre **Gastos → Gastos eliminados** y revisa
+Si ya transferiste dinero sin aplicar, ambas opciones piden confirmar que se trata de otra
+transferencia. Cuando indicas una fecha, Cuentala también avisa si ya registraste el mismo
+monto a la misma persona ese día.
+
+Para recuperar un gasto, abre **Gastos → Eliminados** y revisa
 qué deudas volverían a contar antes de restaurarlo. También puedes usar la herramienta MCP
 `restore_expense`.
 
 ## Actualizar una instalación
+
+Esta sección cubre el paso de `0029` a `0030`. Si ya aplicaste `0030`, no repitas la migración ni
+uses estas instrucciones para volver a una versión anterior. Consulta la
+[guía de despliegue](deployment.md) y los requisitos de las funciones que ya usas, en particular
+los [acuerdos](settlements.md) y las [cuentas del mes](household-bills.md#límites-de-acceso-y-despliegue).
 
 ### Antes de migrar
 
@@ -138,11 +151,12 @@ SELECT COUNT(*) FROM reimbursement_allocations WHERE applied_at IS NOT NULL;
 SELECT COUNT(*) FROM reimbursement_allocations WHERE reversed_at IS NOT NULL;
 ```
 
-Anota un punto de recuperación de D1, junto con la hora y la versión del Worker publicada:
+Desde `ca43a360`, anota un punto de recuperación de D1, la hora y la versión del Worker publicada.
+Esa revisión aún no tenía el comando `pnpm web`.
 
 ```bash
-pnpm web exec wrangler d1 time-travel info expenses-db
-pnpm web exec wrangler deployments list
+pnpm exec wrangler d1 time-travel info expenses-db
+pnpm exec wrangler deployments list
 ```
 
 El primer comando muestra un marcador (`bookmark`) del estado actual. Guárdalo fuera de la base. D1
@@ -171,7 +185,8 @@ revisar y volver a registrar a mano lo que se perdió.
 
 ### Migrar y publicar
 
-La versión `ca43a360` es la más antigua a la que puedes volver. Reconoce el reparto original por
+Para el paso de `0029` a `0030`, `ca43a360` es la versión más antigua a la que puedes volver.
+Reconoce el reparto original por
 `applied_at IS NULL`, limita los comprobantes de transferencia a las dos partes y rechaza las
 confirmaciones que no puede verificar. Con versiones anteriores, una pestaña abierta o un
 asistente puede registrar otro pago al intentar reutilizar dinero que ya se aplicó a otro gasto.
@@ -201,7 +216,10 @@ a consultar `tools/list` y espera a que el servicio muestre el estado actual ant
 otro pago. Si una conexión anterior rechaza la respuesta, actualiza las herramientas y reintenta
 con la misma clave y los mismos datos para recuperar el resultado.
 
-Aplica la migración antes de publicar el Worker nuevo:
+Para aplicar solo `0030_reimbursement_ledger.sql`, ejecuta estos comandos desde la revisión
+`7cab7093`, con la configuración de tu instalación. Esa revisión todavía usa la raíz del
+repositorio para el Worker y `.env.deploy`. En la rama actual, `pnpm db:migrate:remote`
+aplica también las migraciones posteriores pendientes.
 
 ```bash
 pnpm cf:build
@@ -209,7 +227,7 @@ pnpm db:migrate:remote
 pnpm run deploy:cf --secrets-file=.env.deploy
 ```
 
-Es una sola migración, `0030_reimbursement_ledger.sql`. Amplía las tablas, crea la transferencia de
+La migración `0030` amplía las tablas, crea la transferencia de
 cada parte que ya estaba pagada y registra los pagos desde ese momento. No cambia saldos, versiones,
 historial ni reintentos.
 
@@ -270,7 +288,10 @@ se conservan. No apliques reglas de expiración al prefijo `payment-proofs/`.
 
 Esta consulta cuenta las partes cuyo monto pagado no coincide con sus transferencias. Después de
 migrar no debe devolver filas. Un valor positivo es un pago antiguo con datos imposibles, que la
-migración omitió sin cambiar su saldo. Un valor negativo siempre es un error:
+migración omitió sin cambiar su saldo. Un valor negativo siempre es un error.
+
+Ejecuta la consulta desde el workspace actual. Si todavía estás en `7cab7093`, usa
+`pnpm exec wrangler` en lugar de `pnpm web exec wrangler`.
 
 ```bash
 pnpm web exec wrangler d1 execute expenses-db --remote --command \
@@ -284,14 +305,14 @@ pnpm web exec wrangler d1 execute expenses-db --remote --command \
 `apps/web/src/lib/db/transfer-history.ts` consulta el historial de una persona, y `apps/web/src/lib/db/transfers.ts`
 reúne las correcciones. La web usa las tres capas a través de `/api/transfers`, que exige una sesión
 y no acepta tokens. El contrato está en
-[`openapi.yaml`](../specs/001-shared-expense-tracker/contracts/openapi.yaml).
+[`openapi.yaml`](openapi.yaml).
 
 | Servicio                   | Uso                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------- |
 | `reviewActorTransfer`      | Revisar un monto. Incluye transferencias parecidas y dinero sin aplicar.        |
 | `recordActorTransfer`      | Registrar lo revisado, con o sin comprobante. Repetir la misma clave es seguro. |
 | `attachActorTransferProof` | Agregar un comprobante. Repetir el mismo archivo no lo duplica.                 |
-| `listTransfers`            | Transferencias enviadas, recibidas o por resolver.                              |
+| `listTransfers`            | Todas las transferencias de la persona o solo las enviadas o recibidas.         |
 | `findTransferDetail`       | Una transferencia con los nombres y los saldos actuales de los gastos que paga. |
 | `findUnappliedMoney`       | Dinero enviado que no paga ningún gasto, agrupado por quien lo recibió.         |
 
@@ -328,7 +349,7 @@ y no acepta tokens. El contrato está en
 - Llama a `reviewActorTransfer` con el actor del token. Solo lee y tiene su propio permiso,
   `reimbursements:preview`.
 - No entrega el `confirmationToken`. Con esa vista previa no se puede registrar nada. El contrato está en
-  [herramientas MCP](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#preview_reimbursement).
+  [herramientas MCP](mcp-tools.md#preview_reimbursement).
 - `similarTransfers` y `unappliedMinor` sirven para preguntar antes de registrar. Si hay dinero sin
   aplicar, confirma con la persona si ya anotó ese pago o si corresponde a otra transferencia.
 - `paidOn` es opcional y solo se usa para encontrar pagos parecidos. Envíalo solo si la persona dijo la
@@ -338,7 +359,7 @@ y no acepta tokens. El contrato está en
   Si la herramienta pasa a usar el servicio, conserva la huella anterior: de lo contrario, un
   reintento pendiente con comprobante se rechazaría como conflicto.
 
-### Pantallas nuevas
+### Formularios de pago
 
 - `transfer-draft.tsx` guarda las transferencias en curso y su clave de reintento en la memoria de
   la pestaña. Cada cuenta y casa tiene su propio `TransferDraftScope`. Al cambiar de casa o de
@@ -348,15 +369,16 @@ y no acepta tokens. El contrato está en
   navegador ni en la dirección.
 - Toda forma nueva de registrar un pago debe mostrar `UnappliedMoneyNotice`. **Marcar pagado** solo
   reutiliza una transferencia si la parte se reabrió, debe el mismo monto y nadie lo editó desde
-  entonces. **Registrar pago total** nunca reutiliza dinero: siempre crea otra transferencia.
+  entonces. **Pago total sin fecha** crea una transferencia nueva por cada confirmación distinta.
 - Envía siempre lo que la persona revisó: el `id` de la parte y cuánto debía, o cero si ya estaba
   pagada. Así Cuentala rechaza un cambio pedido sobre otra versión, también al reabrir o cambiar un
   comprobante.
 
 ## Para un estado de cuenta
 
-- Ordena y agrupa las transferencias por `paid_on`. Si es nula, usa el día de `created_at` en
-  `America/Santiago` e indica que es la fecha de registro.
+- Agrupa los pagos fechados por `paid_on`. Si es nula, incluye el pago en la sección sin fecha
+  del mes de registro (`created_at` en `America/Santiago`). No lo sumes al flujo fechado.
+  Consulta las [reglas del estado de cuenta](monthly-statements.md#correcciones-y-datos-incompletos).
 - Muestra las transferencias aparte de los gastos. La fecha del gasto es la de la compra.
 - Un pago parcial aparece una vez, por el monto completo, con el detalle de lo que pagó. Sumar sus
   asignaciones omitiría el dinero sin aplicar.
@@ -365,8 +387,9 @@ y no acepta tokens. El contrato está en
 
 ## Para quien exporte los datos
 
-- Exporta `reimbursements`, `reimbursement_allocations` y `reimbursement_proofs` completas, incluidas
-  las asignaciones liberadas y las transferencias anuladas.
+- Incluye las asignaciones liberadas y las transferencias anuladas dentro del alcance de la copia.
+  La copia personal solo muestra pagos enviados o recibidos por la persona. En ambas copias,
+  aplica las [reglas de acceso a los comprobantes](#quién-puede-ver-los-comprobantes).
 - Identifica cada asignación por su `id`. Una transferencia puede aplicarse más de una vez al mismo
   gasto, así que el par transferencia y gasto ya no es único.
 - Mantén separadas `created_at` y `paid_on`. Si `paid_on` es nula, informa que la fecha se desconoce.
@@ -374,8 +397,9 @@ y no acepta tokens. El contrato está en
 - `by_mark` indica que el monto se aplicó al marcar la parte completa como pagada, y no cambia.
   `counted_as_partial` y `reuse_closed_at` solo determinan qué pasa al reabrir o volver a pagar la
   parte. No los uses para describir el origen de un pago.
-- Suma los montos por separado con `reimbursement_totals`: aplicado, retenido en gastos eliminados y
-  sin aplicar. No descuentes el dinero sin aplicar de las deudas.
+- En `reimbursement_totals`, `applied_minor` ya incluye `settled_minor`, el monto aplicado por
+  acuerdo. No lo sumes otra vez. Separa el dinero retenido en gastos eliminados (`held_minor`)
+  del dinero sin aplicar (`unapplied_minor`). Ninguno descuenta deudas por sí solo.
 - `expense_share_payment_proofs` puede tener filas con `share_id` nulo. Solo evitan que una versión
   anterior borre un archivo. Usa `reimbursement_proofs` para el historial.
 - `idempotency_key` y `request_hash` son datos internos de reintento. No los exportes.

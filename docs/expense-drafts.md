@@ -7,8 +7,8 @@ a normal expense exactly once.
 ## Rules
 
 - **Access.** The creator sees the draft. Once shared, every active member of the household can see,
-  edit, and publish it. Anyone else gets the same `404` as for a draft that does not exist. Someone
-  who leaves the household or whose account is disabled loses access on the next request.
+  edit, and publish it. A member who cannot see a private draft gets the same `404` as for a
+  missing draft. Leaving the household or disabling the account revokes access.
 - **Sharing and discarding.** Only the creator changes who can see a draft. The creator can discard
   it, and so can an admin once it is shared.
 - **Versions.** Saving, sharing, changing the file, publishing, and discarding all name the version
@@ -18,6 +18,9 @@ a normal expense exactly once.
   in one D1 batch. It uses the same validation, allocation, and idempotency record as any new
   expense. Repeating the request with the same version returns the same expense. Notification emails
   are sent only by the attempt that created it.
+- **Monthly bills.** When a [bill](household-bills.md) is waiting for the draft, publication links
+  the expense to the bill and updates its revision in that same batch. The editor warns when the
+  saved draft amount differs from the bill. Check the amount before publishing.
 - **Similar expenses.** A draft that looks like a purchase already recorded stays open until the
   person reviews the match. See [expense reviews](expense-review.md).
 - **Payment marks.** "Ya pagó" refers to a part, as it was, and to whoever paid the expense. With
@@ -38,10 +41,9 @@ a normal expense exactly once.
 
 ## Editing on the web
 
-During a rollback from the product editor, the older web editor can save unrelated changes such
-as the description. If a draft contains product details, wait for the newer editor before changing
-its receipt lines or publishing. The older version cannot validate those details and keeps the
-draft open. A client correcting a line must preserve its ID. Removing a line also removes its details.
+Open **Gastos → Borradores** to resume a draft. Keep each receipt line's ID when correcting it.
+Removing a line also removes its product details. See [product compatibility](grocery-lines.md#going-back-to-the-previous-version)
+before rolling back the editor.
 
 - **Unsaved edits.** Links ask before dropping them. Back and Forward ask too when the browser lets a
   page stop them, which needs a recent interaction. Otherwise the edits stay in the memory of that tab
@@ -70,9 +72,10 @@ draft open. A client correcting a line must preserve its ID. Removing a line als
   lines, or when switching to or from them, a share can change without anyone looking at it. There a
   mark is cleared when that person's amount changes, they stop having a share, or someone else is the
   payer. The form says who has to be confirmed again, and why.
-- **Pasted lines.** Text left in the "Pegar líneas" panel stops every save until it is added or
-  discarded, even with the panel closed. It stays in the memory of the tab like other unsaved edits,
-  and never goes into a draft or an expense. A trailing unfinished product can wait in that panel.
+- **Pasted lines.** Use **Por productos → Pegar lista**. While this split is selected, pending text
+  blocks saving until it is added or discarded, even with the dialog closed. It stays in the
+  tab's memory and never goes into a draft or an expense. A trailing unfinished product can
+  wait in that dialog.
   If there are products after it, correct it first to preserve the order used for rounding.
   Only a plain offer belongs to the preceding product automatically. Coupons and promotions with
   additional wording, including loyalty points, wait for clarification. Write "Oferta -500" under
@@ -143,7 +146,7 @@ it, links to it, and can save what is written as a separate draft.
 ## HTTP API
 
 These routes require a browser session. Bearer tokens are refused. Connected assistants use the
-[MCP draft tools](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#expense-drafts), which
+[MCP draft tools](mcp-tools.md#expense-drafts), which
 need their own permissions.
 
 | Request                                                            | Result                                                 |
@@ -160,7 +163,12 @@ need their own permissions.
 | `DELETE /api/expense-drafts/:id/receipt?version=`                  | `{ draft }`                                            |
 
 Publishing also accepts `acknowledgedDuplicates`, the similar expenses the person has reviewed, each
-with its `expenseId`, `version`, and `reason`. See [Expense reviews](expense-review.md).
+with its `expenseId`, `version`, and `reason`. On replay after deletion, `expenseId` is preserved
+and `expense` is null. See [Expense reviews](expense-review.md).
+
+For a receipt upload, send the raw bytes with `Content-Type`, the URL-encoded filename in
+`x-receipt-filename` and the exact byte count in `x-receipt-size`. JPEG, PNG, WebP and PDF files
+up to 10 MiB are accepted. The draft version guards replacements and removals.
 
 `review` is either `{ ready: true, shares }`, with the exact amounts publishing would record, or
 `{ ready: false, errors }`, with Spanish messages by field.
@@ -185,7 +193,7 @@ marks along with any change to the division, because the form has already shown 
 amounts.
 
 The editor shows the merchant RUT, document type and folio when provided. You can correct or clear
-them under “Datos de la boleta o factura”. They help identify duplicate expenses. An invalid RUT
+them under **Más opciones**. They help identify duplicate expenses. An invalid RUT
 can be saved in a draft but prevents publication. In a manual split an empty amount is unfinished.
 Enter zero explicitly for a person who owes nothing. Entering the total later preserves those
 zeros. Supply at most one amount per person. If an older draft has conflicting amounts, the

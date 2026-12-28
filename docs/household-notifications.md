@@ -10,12 +10,14 @@ el resumen diario.
 
 ## Qué incluye
 
-- **Vencimientos próximos:** cuentas sin pagar que vencen dentro del plazo elegido. Una boleta
-  atrasada se revisa por su fecha de vencimiento. Cada enlace abre el mes que corresponde a la cuenta.
+- **Vencimientos próximos:** cuentas sin pagar que vencen dentro del plazo elegido. Si se interrumpió
+  el envío, todavía pueden aparecer hasta dos días después del vencimiento. Cada enlace abre el mes
+  que corresponde a la cuenta.
 - **Boletas por revisar:** cuántos avisos nuevos llegaron desde aplicaciones conectadas. El correo no
   repite lo que escribió la aplicación.
-- **Alzas inusuales:** boletas al menos 25 % y $3.000 sobre la mediana de las tres anteriores. Si no
-  hay anteriores se compara con el monto esperado de la regla.
+- **Alzas inusuales:** boletas al menos 25 % y $3.000 sobre la mediana de hasta tres boletas
+  anteriores de la misma regla. Sin boletas previas se usa el monto esperado. Si falta la
+  referencia o es cero, no se informa un alza.
 - **Gastos recurrentes sin registrar:** cuentas sin gasto vinculado, o sin uno que coincida con la
   regla en el mismo mes, 3 días después del vencimiento. Para usar un gasto de otro mes hay que
   vincularlo. Sin fecha de vencimiento se cuenta desde el fin del mes.
@@ -34,9 +36,10 @@ por revisar pueden llegar a cualquier integrante, porque todos pueden revisarlas
 
 ## Preferencias
 
-Cada persona puede usar las preferencias de la casa o elegir las suyas: tipos de aviso, hora entre
-07:00 y 21:00 y anticipación de los vencimientos. Quien administra la casa define sus preferencias
-comunes. Cambiarlas no activa el correo de nadie.
+Cada persona puede usar las preferencias de la casa o elegir los tipos de aviso, una hora
+entre las 07:00 y las 21:00 de Santiago y una anticipación de 1, 2, 3, 5, 7 o 14 días.
+El horario inicial es a las 09:00, con 3 días de anticipación. Quien administra la casa puede
+cambiar estas preferencias comunes. Cambiarlas no activa el correo de nadie.
 
 Al activar el resumen o un tipo de aviso solo cuentan las novedades desde ese momento. Los vencimientos
 y los reembolsos muestran lo que sigue pendiente ese día. Nada anterior a 14 días se informa como
@@ -86,15 +89,19 @@ Casos conocidos:
 
 ## Despliegue
 
-1. Aplica `0026_account_access.sql` y `0037_household_notifications.sql` antes de publicar el código.
-   La segunda agrega tablas, índices y la fecha opcional del último cambio de monto en `household_bills`.
+1. Aplica las migraciones en orden hasta `0037_household_notifications.sql` antes de habilitar
+   los resúmenes. Usan la verificación de correo de `0026` y las cuentas y avisos de `0035` y
+   `0036`. La migración `0037` agrega tablas, índices y la fecha opcional del último cambio de
+   monto en `household_bills`.
    El Worker anterior sigue funcionando. No se calculan fechas retroactivas para las boletas guardadas.
 2. Publica el Worker. Al publicar se registra el horario nuevo.
-3. Nadie recibe correo hasta activarlo. Sin `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y una
-   `APP_BASE_URL` con HTTPS no se prepara ningún envío ni se pierde ninguna novedad.
+3. Nadie recibe el resumen hasta activarlo. Sin `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y una
+   `APP_BASE_URL` con HTTPS no se prepara el envío. Al retomar el servicio se aplican los
+   mismos plazos de cada aviso, incluido el límite de 14 días para las novedades.
 
-Para detener todos los envíos quita `2 * * * *` de `triggers.crons` y publica. Si vuelves al Worker
-anterior, conserva la migración. Las preferencias quedan guardadas.
+Para detener los resúmenes quita `2 * * * *` de `triggers.crons` y publica. Esto no desactiva
+los correos de registro de gastos, verificación ni recuperación de contraseña. Si vuelves al
+Worker anterior, conserva la migración. Las preferencias quedan guardadas.
 
 ## Dependencias de otras funciones
 
@@ -102,7 +109,7 @@ anterior, conserva la migración. Las preferencias quedan guardadas.
   `/settings/account#correo`. Sin él nadie recibe resúmenes.
 - **Cambios financieros:** las correcciones leen `expense_history` (`action`, `before_json`,
   `after_json` y una sola `occurred_at` por cambio). Los reembolsos leen `expense_shares.remaining_minor`
-  y `created_at`. Si cambia alguno, o se agregan borradores de gastos, revisa
-  `apps/web/src/lib/db/notification-facts.ts`. Los borradores no deben contar como gastos registrados.
+  y `created_at`. Si cambia alguno, revisa `apps/web/src/lib/db/notification-facts.ts`.
+  Los borradores no cuentan como gastos registrados.
 - **Exportaciones:** las preferencias son datos de cada integrante. No incluyas
   `notification_deliveries.body`.

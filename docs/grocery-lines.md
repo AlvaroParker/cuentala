@@ -30,7 +30,9 @@ Some related facts already had a place and are not repeated here:
 - The merchant belongs to the expense: `merchantName` and `merchantRut`.
 - Discounts belong to the line: `originalAmountMinor`, `lineDiscountMinor` and `discountMinor`.
 
-A charge, such as delivery, cannot have a `product`.
+A charge, such as delivery, cannot have a `product`. Use `merchantCode` for store or scale
+barcodes. The GTIN validator strips spaces and hyphens and rejects internal codes and all-zero
+placeholders even if their check digit is valid.
 
 ## Units
 
@@ -41,7 +43,9 @@ stored as a decimal:
 - 0,345 kg are `345` in `kg`
 - 500 g are `500000` in `g`
 
-Units in `un` must be whole. An amount and its unit always go together.
+For a published expense, quantities and package sizes must be positive and at most 1,000,000
+units each. Values in `un` must be whole. An amount and its unit always go together.
+`packageCount` ranges from 1 to 1,000 and defaults to one for comparisons.
 
 `unitPriceMinor` is always per `un`, `kg`, `l` or `m`. Receipts print pesos per kilo even when the
 weight is in grams, so for `g` it is per kilo and for `ml` per litre. It needs a quantity.
@@ -86,20 +90,23 @@ every valid input, and the only division is the last one. It rounds to the neare
 
 ## Product history
 
-**Gastos → Productos** (`/expenses/products`) and MCP `get_product_history` share the same
+**Gastos → Productos y precios** (`/expenses/products`) and MCP `get_product_history` share the same
 read-only query in `apps/web/src/lib/db/product-history.ts`. The active membership or OAuth grant determines
 the household. The only source is the current JSON on active CLP expenses. Edits and restores
 affect the next query. Drafts, deleted expenses, charges and earlier revisions never count.
 No migration, backfill, new permission or price cache is needed.
 
 Search matches a literal substring of the printed label, name, brand, GTIN or store code.
-Case is folded, accents matter. A full GTIN also finds its zero-padded equivalents. Only lines
+Case is folded for ASCII and Latin-1 letters. Accents matter. A full GTIN also finds its
+zero-padded equivalents. Only lines
 matching the search and inclusive local expense dates contribute. The report keeps at most the
 newest 1,000 such lines, dropping any receipt split by that boundary. If truncated, narrow the
-dates. The group list and individual line history have separate pages.
+dates. Each page lists 12 product groups. To see up to 20 receipt lines per page for one
+group, pass its `source` (`expenseId` and `itemId`) with the same filters.
 
 Products must agree on name, brand, package count, size and purchase dimension even with the
-same identifier. A missing value stays separate from a known one. A GTIN takes precedence
+same identifier. A missing package count matches a count of one. Other missing attributes
+stay separate from known values. A GTIN takes precedence
 over a merchant code. A merchant code needs the same RUT or, with explicit opt-in, the same
 merchant name when both RUTs are absent. With that same option, products without either code
 can match on a recorded common name. The product page offers the same search option in both
@@ -140,7 +147,8 @@ SELECT e.id, e.expense_date, e.merchant_rut,
        i.value ->> '$.netAmountMinor' AS net_amount_minor,
        i.value ->  '$.product'        AS product
 FROM expenses e, json_each(e.itemization, '$.items') i
-WHERE e.household_id = ? AND e.deleted_at IS NULL AND e.expense_date >= ?
+WHERE e.household_id = ? AND e.deleted_at IS NULL AND e.currency = 'CLP'
+  AND e.expense_date >= ?
   AND COALESCE(i.value ->> '$.type', 'product') = 'product'
   AND i.value ->> '$.product.quantityMilli' IS NOT NULL
 ```
@@ -150,17 +158,14 @@ WHERE e.household_id = ? AND e.deleted_at IS NULL AND e.expense_date >= ?
 Keep the JSON as the only record, and read it with `json_each`. A table of lines would need its own
 migration, a copy on every write path, and a way to notice when the two disagree.
 
-As a rough local measure, with SQLite in Node and not D1, one home with 1.500 receipts of 40 detailed
-lines took about 90 ms to filter one year and 470 ms to filter five. That is far more than a home
-records, and the query only touches one home and one range of dates.
-
 Add an indexed table only if a real query is slow in D1, or if a search has to cross homes or years by
 barcode. Then it should be a projection that can be deleted and rebuilt from the JSON, written in the
 same batch as the expense, and never read to calculate what anyone owes.
 
 ## Going back to the previous version
 
-Use the receipt compatibility release as the oldest fallback once anyone has saved product details.
+The oldest Worker that preserves product details is `81b1801f` (PR #81). Check the
+[deployment guide](deployment.md) for any stricter rollback requirements.
 It can read these receipts and keeps the stored details when an older editor sends the same line
 IDs without them. It does not validate these fields, so a draft containing them stays open until a
 version with product support can publish it. An older client must keep the saved line IDs. Replacing

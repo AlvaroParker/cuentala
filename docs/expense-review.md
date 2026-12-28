@@ -1,8 +1,7 @@
 # Expense reviews
 
-Cuentala shows what a write would do before it happens in three cases: a purchase that looks already
-recorded, a correction that moves money, and a deletion. A review never writes. The write that
-follows names what was reviewed, and D1 refuses it when that is no longer true.
+Cuentala previews possible duplicates, corrections, deletions and restorations. A review never
+writes. The browser sends the reviewed facts with its confirmation so D1 can reject stale decisions.
 
 ## Similar expenses
 
@@ -16,13 +15,14 @@ missing folio never counts as a difference.
 | Medium     | Same day and total, plus the same merchant, RUT, or name    |
 | Low        | Same day and total, and nothing known that tells them apart |
 
-Two receipts with different folios, or two expenses that name different merchants, are not reported.
-Totals are compared in CLP. The same number in another currency is not the same total, but an exact
-fiscal match is reported in any currency. Each match says its `currency`.
+An exact fiscal identity matches even when dates, totals, merchant names or currencies differ.
+Otherwise both the date and CLP total must match. Conflicting RUTs, document types or folios
+rule out a match. Different merchant names also rule it out unless the RUTs agree. Each result
+includes its `currency`. The query returns up to 50 matches, prioritizing fiscal identity.
 
 - **Where it runs.** Publishing a draft always checks, in the app and through MCP. `POST /api/expenses` checks when the request
   carries `idempotencyKey` or `acknowledgedDuplicates`, as the browser form does. Clients that send
-  neither keep the earlier behavior. `create_expense` in MCP does not change.
+  neither skip the check. MCP clients can use `find_duplicate_expenses` before `create_expense`.
 - **Deliberate repeats.** The answer is `409 POSSIBLE_DUPLICATE` with the matches. The client repeats
   the request with what the person reviewed in `acknowledgedDuplicates`: the `expenseId`, `version`,
   and `reason` of each match. The write stops again for a match that is not on that list, that was
@@ -72,6 +72,10 @@ the `input` to save. The client sends that `input` to `PATCH /api/expenses/:id` 
   `updateExpense` keeps each payment up to the revised amount between the same people.
   A surplus becomes credit. Only new debt can use existing credit. The web review sends
   `expectedCredits` so a purchase made during review cannot silently change the result.
+- **Protected expenses.** A [departure agreement](departures.md) or a
+  [settlement](settlements.md) that covers a share prevents changing the date or financial
+  terms and prevents deletion. Both the review and the write can return `409 DEPARTURE_AGREED`
+  or `409 SETTLEMENT_LINKED`. Descriptive corrections remain possible.
 - **Net balance.** What a person is owed minus what they owe, over every active expense of the
   household. Former members are included.
 - **When it asks.** The form opens the review when shares, balances, payments, the total, the payer, or
@@ -138,7 +142,18 @@ An expense without payments can still be deleted without a version.
 Expenses in another currency are read-only. `softDeleteExpense` refuses them for REST, with or
 without `version`, and for MCP, with `UNSUPPORTED_CURRENCY`. They can still be read.
 
-Both review actions require a browser session.
+## Restorations
+
+Open **Gastos → Eliminados** to review a deleted CLP expense. `getExpenseHistoryView` in
+`apps/web/src/lib/services/expense-history.ts` supplies the outstanding debts, credits, payments
+and inactive participants. The browser posts `expectedVersion`, `expectedInactiveParticipantIds`
+and `expectedCredits` to `/api/expenses/:id/restore`. While the expense remains deleted, a change
+in any of these returns `409 VERSION_CONFLICT` and requires a fresh review. Success returns
+`status: "restored"` and `debts`. Repeating the request on an active expense returns
+`status: "already_active"` and an empty debt list.
+
+The review and restore endpoints require a browser session. Connected assistants use the
+[MCP tools](mcp-tools.md).
 
 ## Building on reviews
 

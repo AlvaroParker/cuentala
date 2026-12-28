@@ -1,10 +1,10 @@
-# Compensaciones de deudas
+# Compensaciones y pagos por acuerdo
 
 Cuando Ana le debe $8.000 a Beto y Beto le debe $5.000 a Ana, pueden acordar descontar
 $5.000 de cada deuda. Ana queda debiendo $3.000. Nadie transfirió los $5.000 y ese monto
 no genera saldo a favor. La misma regla funciona en una cadena que vuelve a la primera persona.
 
-En **Resumen → Simplificar deudas → Tus acuerdos**, cada participante puede revisar los
+En **Casa → Simplificar deudas → Tus acuerdos**, cada participante puede revisar los
 montos originales, las personas que aceptaron y las fechas. El resto de la casa conserva el
 historial de cada gasto. Las respuestas también se incluyen en la exportación completa que
 puede descargar quien administra la casa.
@@ -64,16 +64,16 @@ los tres pueden acordar que Ana le pague a Carla. La última aceptación deja lo
 La casa descuenta el monto de las dos deudas solo cuando Ana confirma el pago. Beto ve el
 ajuste en ambas deudas. El pago y sus comprobantes quedan entre Ana y Carla.
 
-1. En **Simplificar deudas**, Ana abre **Ver de qué deudas sale** y elige **Proponer pago**.
-   Cada propuesta cubre un solo grupo de gastos por el monto indicado. Aunque varias
-   propuestas tengan el mismo destinatario, cada una necesita su propia transferencia.
+1. En **Simplificar deudas**, Ana revisa **Ver todas las transferencias y deudas** y elige
+   **Proponer acuerdo** junto al pago que quiere hacer. En el diálogo **Proponer pago**,
+   comprueba el monto y el destinatario y elige **Proponer y aceptar**.
 2. Beto y Carla revisan a quién se pagaría y cómo quedaría cada deuda. Si ambos aceptan,
    Ana encuentra **Revisar pago acordado** en su resumen. Cuentala no envía dinero.
 3. Ana comprueba si ya hizo la transferencia. Si la hizo, indica la fecha real y confirma.
    Si ya la había registrado antes, identifica el pago existente. Cuentala cierra la propuesta
    sin aplicarlo por segunda vez. Si no va a pagar, elige **No envié el dinero**.
 4. Si cambiaron las deudas después de la aceptación y Ana ya pagó, puede guardar la
-   transferencia sin aplicarla. Podrá revisarla con Carla desde **Transferencias**.
+   transferencia sin aplicarla. Podrá revisarla con Carla desde **Resumen → Ver pagos**.
 
 Mientras falte la confirmación, no se puede registrar un nuevo pago a ninguno de los dos
 destinatarios posibles. Si la conexión se corta, revisa el acuerdo antes de volver a
@@ -102,4 +102,4 @@ en el resultado.
 
 ## Consultar el plan desde un asistente
 
-Con el permiso `settlements:read`, [`get_settlement_plan`](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#get_settlement_plan) muestra las deudas vigentes y explica las sugerencias de la casa conectada. Cada pago a otra persona requiere su propia transferencia. El asistente no recibe los datos para proponer, aceptar ni confirmar un pago. Esas decisiones se toman en la web.
+Con el permiso `settlements:read`, [`get_settlement_plan`](mcp-tools.md#get_settlement_plan) muestra las deudas vigentes y explica las sugerencias de la casa conectada. Cada pago a otra persona requiere su propia transferencia. El asistente no recibe los datos para proponer, aceptar ni confirmar un pago. Esas decisiones se toman en la web.

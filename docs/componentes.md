@@ -113,6 +113,15 @@ La barra delgada mide 14 px. `display` es la versión alta de la portada y lleva
 no caben en los bloques. `valueLabel` muestra un
 porcentaje o peso en vez del monto. `previousAmountMinor` añade el valor anterior al corregir.
 
+En `@cuentala/ui/agreement-flow`, `PeoplePair` recibe los identificadores `from` y `to`, el mapa
+`names` y, opcionalmente, `compact`. Acompaña los avatares con un texto que identifique quién
+paga a quién. Cada `AgreementStep` renderiza un `li` con `step`, `title` y `children`. Usa `done`
+para los pasos completados y `current` para el paso actual.
+
+`BudgetBar`, de `@cuentala/ui/budget-bar`, distingue los gastos registrados (`spentMinor`) de
+las cuentas previstas (`pendingMinor`). Si `limitMinor` es `null`, muestra una línea discontinua.
+La barra es decorativa. Muestra también los importes y el límite en texto.
+
 ## Listas y paneles
 
 ```tsx
@@ -133,7 +142,13 @@ type ListRowProps = {
 	chevron?: boolean;
 	selected?: boolean;
 	className?: string;
-} & ({ href: string; onClick?: never } | { onClick?: () => void; href?: never });
+} & (
+	| ({ href: string; onClick?: never } & Pick<
+			ComponentProps<typeof Link>,
+			"onNavigate" | "prefetch"
+	  >)
+	| { onClick?: () => void; href?: never; onNavigate?: never; prefetch?: never }
+);
 
 <RowList aria-label="Últimos gastos">
 	<ListRow
@@ -366,10 +381,20 @@ type ChoiceProps<T extends string> = {
 	onChange: (value: T) => void;
 	className?: string;
 };
-type SegmentedControlProps<T extends string> = ChoiceProps<T> & { columns?: 2 | 3 | 4 };
+type SegmentedControlProps<T extends string> = ChoiceProps<T> & {
+	columns?: 2 | 3 | 4;
+	name?: string;
+};
 
 <FilterChips label="Estado" options={filters} value={state} onChange={setState} />;
-<SegmentedControl label="Reparto" columns={2} options={modes} value={mode} onChange={setMode} />;
+<SegmentedControl
+	name="splitMode"
+	label="Reparto"
+	columns={2}
+	options={modes}
+	value={mode}
+	onChange={setMode}
+/>;
 
 // ui/month-stepper.tsx
 type Step = string | (() => void) | null;
@@ -384,7 +409,9 @@ type MonthStepperProps = {
 <MonthStepper label="Diciembre de 2026" previous="?month=2026-11" next={null} />;
 ```
 
-`FilterChips` recibe `ChoiceProps` y muestra el recuento cuando existe. El selector de mes acepta
+`FilterChips` recibe `ChoiceProps` y muestra el recuento cuando existe. En un formulario, pasa
+`name` a `SegmentedControl` para usar botones de opción nativos con navegación por teclado.
+Sin `name`, cada opción es un botón independiente. El selector de mes acepta
 un enlace o una función en cada dirección. Usa `null` para deshabilitarla.
 
 ## Acceso y estados de página
@@ -469,8 +496,13 @@ type HouseSwitcherProps = {
 <HouseSwitcher membership={current} memberships={memberships} user={account} />;
 
 // layout/navigation.tsx y layout/sign-out-button.tsx
-type SignOutButtonProps = { className?: string; showLabel?: boolean; menuItem?: boolean };
+type SignOutButtonProps = {
+	className?: string;
+	showLabel?: boolean;
+	menuItem?: boolean;
+	row?: boolean;
+};
 <DesktopNavigation />;
 <MobileNavigation />;
-<SignOutButton showLabel />;
+<SignOutButton showLabel row />;
 ```
