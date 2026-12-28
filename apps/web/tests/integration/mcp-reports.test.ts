@@ -8,11 +8,6 @@ import { DELETE, GET, POST } from "@/app/mcp/route";
 import { createExpense, softDeleteExpense } from "@/lib/db/expenses";
 import { endHouseholdMembership } from "@/lib/db/households";
 import { getMonthlyStatement } from "@/lib/db/monthly-statement";
-import {
-	createGrantAndAuthorizationCode,
-	createOAuthClient,
-	insertAccessAndRefreshTokens,
-} from "@/lib/db/oauth";
 import { recordReimbursement } from "@/lib/db/reimbursements";
 import { restoreExpense } from "@/lib/db/restore-expense";
 import { expenseActorBatch } from "@/lib/db/expense-history";
@@ -31,12 +26,12 @@ import {
 	ReimbursementPreviewSchema,
 	SettlementPlanSchema,
 } from "@/lib/mcp/report-schemas";
-import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import type { MemberActor } from "@/lib/types/actor";
 import type { OAuthScope } from "@/lib/types/oauth";
 import { TEST_HOUSEHOLD_ID as HOME } from "../fixtures/constants";
 import { insertTestHousehold, insertTestUser, prepareTestMembership } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
+import { issueTestToken } from "../fixtures/oauth";
 
 const state = vi.hoisted(() => ({
 	database: undefined as D1Database | undefined,
@@ -110,40 +105,11 @@ describe("MCP payment previews, settlement plans and statements", () => {
 	});
 
 	async function connect(actor: MemberActor, scopes: OAuthScope[] = ALL_REPORTS) {
-		const registered = (
-			await createOAuthClient({
-				clientSecretHash: null,
-				grantTypes: ["authorization_code"],
-				name: "SDK",
-				redirectUris: ["https://client.example/callback"],
-				responseTypes: ["code"],
-				scopes,
-				tokenEndpointAuthMethod: "none",
-			})
-		).unwrap();
-		const grant = (
-			await createGrantAndAuthorizationCode({
-				clientId: registered.id,
-				codeChallenge: "a".repeat(43),
-				codeHash: await sha256Base64Url(crypto.randomUUID()),
-				householdId: actor.householdId,
-				redirectUri: registered.redirectUris[0],
-				resource: origin,
-				scopes,
-				userId: actor.userId,
-			})
-		).unwrap()!;
-		const token = createOAuthCredential();
-		(
-			await insertAccessAndRefreshTokens({
-				accessTokenHash: await sha256Base64Url(token),
-				clientId: registered.id,
-				grantId: grant.grantId,
-				resource: origin,
-				scopes,
-				userId: actor.userId,
-			})
-		).unwrap();
+		const { token } = await issueTestToken({
+			householdId: actor.householdId,
+			userId: actor.userId,
+			scopes,
+		});
 		const client = new Client({ name: "reports-sdk", version: "1" });
 		clients.push(client);
 		await client.connect(

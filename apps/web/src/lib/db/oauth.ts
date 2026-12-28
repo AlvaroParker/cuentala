@@ -11,7 +11,13 @@ import type {
 } from "@/lib/types/oauth";
 import { createId } from "@/lib/util/ids";
 import { parseOAuthScopes, serializeOAuthScopes } from "@/lib/oauth/validation";
-import { DEFAULT_CLIENT_SCOPES } from "@/lib/oauth/constants";
+import {
+	ACCESS_TOKEN_TTL_SECONDS,
+	AUTHORIZATION_CODE_TTL_SECONDS,
+	DEFAULT_CLIENT_SCOPES,
+	LAST_USE_WRITE_INTERVAL_SECONDS,
+	REFRESH_TOKEN_TTL_SECONDS,
+} from "@/lib/oauth/constants";
 import { isHouseholdRole } from "@/lib/const/roles";
 import { activeMembershipSql } from "@/lib/db/membership-sql";
 
@@ -26,7 +32,7 @@ interface OAuthClientRow {
 	response_types_json: string;
 	scopes: string;
 	revoked_at: string | null;
-	token_endpoint_auth_method: "none" | "client_secret_post";
+	token_endpoint_auth_method: OAuthClient["tokenEndpointAuthMethod"];
 }
 
 interface AuthorizationCodeRow {
@@ -43,13 +49,13 @@ interface AuthorizationCodeRow {
 	resource: string;
 	revoked_at: string | null;
 	scopes: string;
-	token_endpoint_auth_method: "none" | "client_secret_post";
+	token_endpoint_auth_method: OAuthClient["tokenEndpointAuthMethod"];
 	membership_active: number;
 	user_disabled_at: string | null;
 	user_id: string;
 }
 
-export interface RefreshTokenRow {
+interface RefreshTokenRow {
 	client_id: string;
 	client_secret_hash: string | null;
 	client_revoked_at: string | null;
@@ -63,7 +69,7 @@ export interface RefreshTokenRow {
 	revoked_at: string | null;
 	rotated_at: string | null;
 	scopes: string;
-	token_endpoint_auth_method: "none" | "client_secret_post";
+	token_endpoint_auth_method: OAuthClient["tokenEndpointAuthMethod"];
 	membership_active: number;
 	user_disabled_at: string | null;
 	user_id: string;
@@ -98,17 +104,17 @@ async function loadAuthorizationCode(
 		.first<AuthorizationCodeRow>();
 }
 
-export interface RegisteredClientInput {
-	clientSecretHash: string | null;
-	grantTypes: ("authorization_code" | "refresh_token")[];
-	name: string;
-	redirectUris: string[];
-	responseTypes: ["code"];
-	scopes?: OAuthScope[];
-	tokenEndpointAuthMethod: "none" | "client_secret_post";
-}
+type RegisteredClientInput = Pick<
+	OAuthClient,
+	| "clientSecretHash"
+	| "grantTypes"
+	| "name"
+	| "redirectUris"
+	| "responseTypes"
+	| "tokenEndpointAuthMethod"
+> & { scopes?: OAuthScope[] };
 
-export interface AuthorizationCodeRecord {
+interface AuthorizationCodeRecord {
 	clientId: string;
 	clientSecretHash: string | null;
 	codeChallenge: string;
@@ -117,20 +123,7 @@ export interface AuthorizationCodeRecord {
 	redirectUri: string;
 	resource: string;
 	scopes: OAuthScope[];
-	tokenEndpointAuthMethod: "none" | "client_secret_post";
-	userId: string;
-}
-
-export interface RefreshTokenRecord {
-	clientId: string;
-	clientSecretHash: string | null;
-	familyId: string;
-	generation: number;
-	grantId: string;
-	id: string;
-	resource: string;
-	scopes: OAuthScope[];
-	tokenEndpointAuthMethod: "none" | "client_secret_post";
+	tokenEndpointAuthMethod: OAuthClient["tokenEndpointAuthMethod"];
 	userId: string;
 }
 
@@ -168,6 +161,7 @@ export async function createOAuthClient(
 	return safeDbCall(async () => {
 		const id = createId();
 		const timestamp = now.toISOString();
+		const scopes = input.scopes ?? DEFAULT_CLIENT_SCOPES;
 		await database
 			.prepare(
 				`INSERT INTO oauth_clients
@@ -185,7 +179,7 @@ export async function createOAuthClient(
 				input.clientSecretHash,
 				timestamp,
 				timestamp,
-				serializeOAuthScopes(input.scopes ?? DEFAULT_CLIENT_SCOPES),
+				serializeOAuthScopes(scopes),
 			)
 			.run();
 		return {
@@ -197,7 +191,7 @@ export async function createOAuthClient(
 			name: input.name,
 			redirectUris: input.redirectUris,
 			responseTypes: input.responseTypes,
-			scopes: [...(input.scopes ?? DEFAULT_CLIENT_SCOPES)],
+			scopes: [...scopes],
 			revokedAt: null,
 			tokenEndpointAuthMethod: input.tokenEndpointAuthMethod,
 		};
@@ -231,11 +225,11 @@ export async function createGrantAndAuthorizationCode(
 	},
 	database: D1Database = getDatabase(),
 	now = new Date(),
-	expiresAt = new Date(now.getTime() + 5 * 60_000),
 ): Promise<Result<{ codeId: string; grantId: string } | null, DbError>> {
 	return safeDbCall(async () => {
 		const grantId = createId();
 		const codeId = createId();
+		const scopes = serializeOAuthScopes(input.scopes);
 		const timestamp = now.toISOString();
 		const [, , grant] = await database.batch([
 			database
@@ -271,7 +265,7 @@ export async function createGrantAndAuthorizationCode(
 					input.clientId,
 					input.userId,
 					input.resource,
-					serializeOAuthScopes(input.scopes),
+					scopes,
 					timestamp,
 					input.householdId,
 				),
@@ -291,49 +285,13 @@ export async function createGrantAndAuthorizationCode(
 					input.userId,
 					input.redirectUri,
 					input.resource,
-					serializeOAuthScopes(input.scopes),
+					scopes,
 					input.codeChallenge,
 					timestamp,
-					expiresAt.toISOString(),
+					new Date(now.getTime() + AUTHORIZATION_CODE_TTL_SECONDS * 1_000).toISOString(),
 				),
 		]);
 		return grant.meta.changes === 1 ? { codeId, grantId } : null;
-	});
-}
-
-export async function consumeAuthorizationCode(
-	codeHash: string,
-	database: D1Database = getDatabase(),
-	now = new Date(),
-): Promise<Result<AuthorizationCodeRecord | null, DbError>> {
-	return safeDbCall(async () => {
-		const row = await loadAuthorizationCode(codeHash, database);
-		const timestamp = now.toISOString();
-		if (!row || row.consumed_at || row.revoked_at || !activeUserAndGrant(row, timestamp)) {
-			return null;
-		}
-		const consumed = await database
-			.prepare(
-				`UPDATE oauth_authorization_codes SET consumed_at = ?
-				 WHERE id = ? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
-			)
-			.bind(timestamp, row.id, timestamp)
-			.run();
-		if (consumed.meta.changes !== 1) return null;
-		const scopes = parseOAuthScopes(row.scopes);
-		if (!scopes) throw new Error("Stored OAuth scopes are invalid.");
-		return {
-			clientId: row.client_id,
-			clientSecretHash: row.client_secret_hash,
-			codeChallenge: row.code_challenge,
-			grantId: row.grant_id,
-			id: row.id,
-			redirectUri: row.redirect_uri,
-			resource: row.resource,
-			scopes,
-			tokenEndpointAuthMethod: row.token_endpoint_auth_method,
-			userId: row.user_id,
-		};
 	});
 }
 
@@ -393,7 +351,7 @@ export async function redeemAuthorizationCode(
 					input.accessTokenHash,
 					familyId,
 					timestamp,
-					new Date(now.getTime() + 3_600_000).toISOString(),
+					new Date(now.getTime() + ACCESS_TOKEN_TTL_SECONDS * 1_000).toISOString(),
 					code.id,
 					timestamp,
 				),
@@ -411,7 +369,7 @@ export async function redeemAuthorizationCode(
 						createId(),
 						input.refreshTokenHash,
 						timestamp,
-						new Date(now.getTime() + 90 * 86_400_000).toISOString(),
+						new Date(now.getTime() + REFRESH_TOKEN_TTL_SECONDS * 1_000).toISOString(),
 						accessId,
 					),
 			);
@@ -426,91 +384,6 @@ export async function redeemAuthorizationCode(
 		);
 		const [inserted] = await database.batch(statements);
 		return inserted.meta.changes === 1;
-	});
-}
-
-export async function markAuthorizationCodeConsumed(
-	id: string,
-	database: D1Database = getDatabase(),
-	now = new Date(),
-): Promise<Result<boolean, DbError>> {
-	return safeDbCall(async () => {
-		const timestamp = now.toISOString();
-		const result = await database
-			.prepare(
-				`UPDATE oauth_authorization_codes SET consumed_at = ?
-				 WHERE id = ? AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
-			)
-			.bind(timestamp, id, timestamp)
-			.run();
-		return result.meta.changes === 1;
-	});
-}
-
-export async function insertAccessAndRefreshTokens(
-	input: {
-		accessTokenHash: string;
-		clientId: string;
-		grantId: string;
-		refreshFamilyId?: string;
-		refreshTokenHash?: string;
-		resource: string;
-		scopes: OAuthScope[];
-		userId: string;
-	},
-	database: D1Database = getDatabase(),
-	now = new Date(),
-): Promise<Result<{ accessTokenId: string; refreshTokenId: string | null }, DbError>> {
-	return safeDbCall(async () => {
-		const accessTokenId = createId();
-		const refreshTokenId = input.refreshTokenHash ? createId() : null;
-		const timestamp = now.toISOString();
-		const statements = [
-			database
-				.prepare(
-					`INSERT INTO oauth_access_tokens
-					 (id, token_hash, grant_id, client_id, user_id, resource, scopes,
-					  refresh_family_id, created_at, expires_at)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				)
-				.bind(
-					accessTokenId,
-					input.accessTokenHash,
-					input.grantId,
-					input.clientId,
-					input.userId,
-					input.resource,
-					serializeOAuthScopes(input.scopes),
-					input.refreshFamilyId ?? null,
-					timestamp,
-					new Date(now.getTime() + 60 * 60_000).toISOString(),
-				),
-		];
-		if (refreshTokenId && input.refreshTokenHash && input.refreshFamilyId) {
-			statements.push(
-				database
-					.prepare(
-						`INSERT INTO oauth_refresh_tokens
-						 (id, token_hash, family_id, generation, grant_id, client_id, user_id,
-						  resource, scopes, created_at, expires_at)
-						 VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
-					)
-					.bind(
-						refreshTokenId,
-						input.refreshTokenHash,
-						input.refreshFamilyId,
-						input.grantId,
-						input.clientId,
-						input.userId,
-						input.resource,
-						serializeOAuthScopes(input.scopes),
-						timestamp,
-						new Date(now.getTime() + 90 * 24 * 60 * 60_000).toISOString(),
-					),
-			);
-		}
-		await database.batch(statements);
-		return { accessTokenId, refreshTokenId };
 	});
 }
 
@@ -536,7 +409,7 @@ export async function findRefreshToken(
 	);
 }
 
-export async function revokeRefreshFamily(
+async function revokeRefreshFamily(
 	familyId: string,
 	database: D1Database = getDatabase(),
 	now = new Date(),
@@ -564,7 +437,7 @@ export async function revokeRefreshFamily(
 
 export async function rotateRefreshToken(
 	row: RefreshTokenRow,
-	input: { accessTokenHash: string; refreshTokenHash: string; scopes?: OAuthScope[] },
+	input: { accessTokenHash: string; refreshTokenHash: string; scopes: OAuthScope[] },
 	database: D1Database = getDatabase(),
 	now = new Date(),
 ): Promise<Result<{ kind: "rotated" } | { kind: "reuse" } | { kind: "invalid" }, DbError>> {
@@ -596,9 +469,9 @@ export async function rotateRefreshToken(
 				.bind(
 					nextId,
 					input.refreshTokenHash,
-					input.scopes ? serializeOAuthScopes(input.scopes) : row.scopes,
+					serializeOAuthScopes(input.scopes),
 					timestamp,
-					new Date(now.getTime() + 90 * 24 * 60 * 60_000).toISOString(),
+					new Date(now.getTime() + REFRESH_TOKEN_TTL_SECONDS * 1_000).toISOString(),
 					row.id,
 					timestamp,
 				),
@@ -620,7 +493,7 @@ export async function rotateRefreshToken(
 					accessId,
 					input.accessTokenHash,
 					timestamp,
-					new Date(now.getTime() + 60 * 60_000).toISOString(),
+					new Date(now.getTime() + ACCESS_TOKEN_TTL_SECONDS * 1_000).toISOString(),
 					nextId,
 				),
 		]);
@@ -689,7 +562,7 @@ export async function findAccessTokenPrincipal(
 		}
 		const scopes = parseOAuthScopes(row.scopes);
 		if (!scopes) throw new Error("Stored OAuth scopes are invalid.");
-		const cutoff = new Date(now.getTime() - 60 * 60_000).toISOString();
+		const cutoff = new Date(now.getTime() - LAST_USE_WRITE_INTERVAL_SECONDS * 1_000).toISOString();
 		if (!row.last_used_at || row.last_used_at < cutoff) {
 			await database.batch([
 				database
@@ -882,10 +755,6 @@ export async function revokeOAuthGrantForUser(
 		]);
 		return grant.meta.changes === 1;
 	});
-}
-
-export function isRefreshTokenActive(row: RefreshTokenRow, now = new Date()): boolean {
-	return !row.rotated_at && !row.revoked_at && activeUserAndGrant(row, now.toISOString());
 }
 
 export async function consumeOAuthRateLimit(

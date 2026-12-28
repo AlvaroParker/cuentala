@@ -3,8 +3,8 @@ import { OAUTH_CREDENTIAL_BYTES } from "./constants";
 
 const encoder = new TextEncoder();
 
-export function createOAuthCredential(bytes = OAUTH_CREDENTIAL_BYTES): string {
-	const value = new Uint8Array(bytes);
+export function createOAuthCredential(): string {
+	const value = new Uint8Array(OAUTH_CREDENTIAL_BYTES);
 	crypto.getRandomValues(value);
 	return bytesToBase64Url(value);
 }

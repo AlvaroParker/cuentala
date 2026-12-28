@@ -1,27 +1,16 @@
-import { z } from "zod";
 import type { HouseholdRole } from "@/lib/const/roles";
+import type {
+	OAUTH_GRANT_TYPES,
+	OAUTH_SCOPES,
+	TOKEN_ENDPOINT_AUTH_METHODS,
+} from "@/lib/oauth/constants";
 
-export const OAuthScopeSchema = z.enum([
-	"bills:observe",
-	"bills:read",
-	"budgets:read",
-	"expenses:read",
-	"expenses:write",
-	"reimbursements:preview",
-	"reimbursements:write",
-	"settlements:read",
-	"statements:read",
-	"drafts:read",
-	"drafts:write",
-	"offline_access",
-]);
-
-export type OAuthScope = z.infer<typeof OAuthScopeSchema>;
+export type OAuthScope = (typeof OAUTH_SCOPES)[number];
 
 export interface OAuthClient {
 	clientSecretHash: string | null;
 	createdAt: string;
-	grantTypes: ("authorization_code" | "refresh_token")[];
+	grantTypes: (typeof OAUTH_GRANT_TYPES)[number][];
 	id: string;
 	lastUsedAt: string | null;
 	name: string;
@@ -29,7 +18,7 @@ export interface OAuthClient {
 	responseTypes: ["code"];
 	scopes: OAuthScope[];
 	revokedAt: string | null;
-	tokenEndpointAuthMethod: "none" | "client_secret_post";
+	tokenEndpointAuthMethod: (typeof TOKEN_ENDPOINT_AUTH_METHODS)[number];
 }
 
 export interface OAuthGrantSummary {

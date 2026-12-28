@@ -1,6 +1,15 @@
 import { z } from "zod";
-import { DRAFT_WRITE_SCOPES, OAUTH_SCOPES, ORIGINAL_OAUTH_SCOPES } from "./constants";
-import { OAuthScopeSchema, type OAuthClient, type OAuthScope } from "@/lib/types/oauth";
+import type { OAuthClient, OAuthScope } from "@/lib/types/oauth";
+import {
+	DEFAULT_OAUTH_SCOPE,
+	DRAFT_WRITE_SCOPES,
+	OAUTH_GRANT_TYPES,
+	OAUTH_SCOPES,
+	ORIGINAL_OAUTH_SCOPES,
+	TOKEN_ENDPOINT_AUTH_METHODS,
+} from "./constants";
+
+const scopesSchema = z.array(z.enum(OAUTH_SCOPES));
 
 const loopbackHosts = new Set(["127.0.0.1", "[::1]", "::1", "localhost"]);
 
@@ -31,18 +40,14 @@ export function isValidRedirectUri(value: string): boolean {
 }
 
 export function parseOAuthScopes(value: string | null | undefined): OAuthScope[] | null {
-	const requested = (value?.trim() || "expenses:read").split(/\s+/);
+	const requested = (value?.trim() || DEFAULT_OAUTH_SCOPE).split(/\s+/);
 	const unique = [...new Set(requested)];
-	const parsed = z.array(OAuthScopeSchema).safeParse(unique);
+	const parsed = scopesSchema.safeParse(unique);
 	return parsed.success ? parsed.data.sort() : null;
 }
 
 export function serializeOAuthScopes(scopes: Iterable<OAuthScope>): string {
 	return [...new Set(scopes)].sort().join(" ");
-}
-
-export function hasOAuthScope(granted: Iterable<OAuthScope>, required: OAuthScope): boolean {
-	return new Set(granted).has(required);
 }
 
 /** Draft changes return the private draft. Never add read access implicitly. */
@@ -73,10 +78,7 @@ const redirectUrisSchema = z
 
 export const DynamicClientRegistrationSchema = z.object({
 	client_name: z.string().trim().min(1).max(100),
-	grant_types: z
-		.array(z.enum(["authorization_code", "refresh_token"]))
-		.min(1)
-		.default(["authorization_code"]),
+	grant_types: z.array(z.enum(OAUTH_GRANT_TYPES)).min(1).default(["authorization_code"]),
 	redirect_uris: redirectUrisSchema,
 	response_types: z.array(z.literal("code")).length(1).default(["code"]),
 	scope: z
@@ -86,7 +88,5 @@ export const DynamicClientRegistrationSchema = z.object({
 			(value) => value === undefined || parseOAuthScopes(value) !== null,
 			"Unsupported scope.",
 		),
-	token_endpoint_auth_method: z.enum(["none", "client_secret_post"]).default("none"),
+	token_endpoint_auth_method: z.enum(TOKEN_ENDPOINT_AUTH_METHODS).default("none"),
 });
-
-export const SUPPORTED_OAUTH_SCOPES = new Set<string>(OAUTH_SCOPES);
