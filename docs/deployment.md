@@ -142,3 +142,8 @@ La portada se publica en `cuentala.cl`. Para usar otro dominio, cambia `routes` 
 compilar. En Workers Builds, usa `apps/landing` como directorio raíz, `pnpm build` para compilar y
 `pnpm exec wrangler deploy` para publicar. La portada no ofrece registrarse mientras
 `NEXT_PUBLIC_REGISTER_URL` esté vacío.
+
+También publica `/privacidad`, `/terminos` y `/soporte`, que la app enlaza mediante `PUBLIC_SITE_URL`. Son
+borradores hasta que completes los datos de quien opera el servicio. Publica la portada antes que la
+app para que esos enlaces existan. Consulta [la preparación para el público](public-readiness.md). En
+otra instalación, define `PUBLIC_SITE_URL` con tu propio sitio o déjala vacía para no mostrar enlaces.
