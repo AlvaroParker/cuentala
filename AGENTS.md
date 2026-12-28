@@ -46,9 +46,4 @@
 
 ## Git commits
 
-Keep the user's configured Git identity and signing key. For Codex-assisted commits,
-append this trailer after a blank line in the commit message.
-
-```text
-Co-authored-by: codex <codex@openai.com>
-```
+Keep the user's configured Git identity and signing key.
