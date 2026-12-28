@@ -4,6 +4,7 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { SessionUnavailable } from "@/components/auth/auth-card";
+import { Notice } from "@/components/ui/notice";
 import { LoginForm } from "@/components/auth/login-form";
 import { getSessionPolicy } from "@/lib/auth/session-policy";
 import { getRegistrationMode } from "@/lib/db/bindings";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Ingresar" };
 export const dynamic = "force-dynamic";
 
 interface LoginPageProps {
-	searchParams: Promise<{ callbackUrl?: string | string[] }>;
+	searchParams: Promise<{ callbackUrl?: string | string[]; cuenta?: string | string[] }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
@@ -23,11 +24,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 	if (!configured.val) redirect("/setup");
 	const session = await auth();
 	if (session?.storageUnavailable) return <SessionUnavailable />;
-	const callbackUrl = safeLocalPath((await searchParams).callbackUrl);
+	const query = await searchParams;
+	const callbackUrl = safeLocalPath(query.callbackUrl);
 	if (session?.user) redirect(/^\/login\/*(?:[?#]|$)/.test(callbackUrl) ? "/" : callbackUrl);
 
 	return (
 		<AuthLayout>
+			{query.cuenta === "eliminada" && (
+				<Notice className="mb-6" tone="success">
+					Eliminamos tu cuenta y cerramos tus sesiones.
+				</Notice>
+			)}
 			<h1 className="font-display text-[2.25rem] leading-[1.08] md:text-[2.875rem]">
 				Qué bueno verte.
 			</h1>

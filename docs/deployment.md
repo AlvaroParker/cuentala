@@ -34,7 +34,7 @@ Edita [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) para tu cuenta.
   `WORKER_SELF_REFERENCE`.
 - Conserva [`custom-worker.ts`](../apps/web/custom-worker.ts) como punto de entrada. Entrega las
   exportaciones y gestiona los dos horarios de `triggers.crons`. El de las 04:17 UTC limpia
-  registros de acceso y OAuth. El del minuto 2 de cada hora comprueba los avisos pendientes
+  registros de acceso y OAuth, y borra los archivos de las cuentas eliminadas. El del minuto 2 de cada hora comprueba los avisos pendientes
   según la hora de Santiago y debe coincidir con
   [`NOTIFICATION_CRON`](../apps/web/src/lib/const/notifications.ts).
 - Para activar el **correo**, verifica tu dominio en Resend y configura `vars.RESEND_FROM_EMAIL`. Si
@@ -101,6 +101,9 @@ Usa siempre el dominio, la base, el bucket y los secretos de tu instalación.
 - **Cuentas, avisos y presupuestos (`0035` a `0038`).** Consulta las notas de
   [boletas](household-bills.md#límites-de-acceso-y-despliegue),
   [avisos por correo](household-notifications.md#despliegue) y [presupuestos](monthly-budgets.md).
+- **Límites y eliminación de cuentas (`0039` y `0040`).** Solo agregan tablas y columnas, y rehacen un
+  contador y los triggers que impiden borrar acuerdos y salidas. La versión anterior sigue funcionando y
+  trata una [cuenta eliminada](account-deletion.md) como deshabilitada.
 
 De vuelta en la revisión actual, instala las dependencias del workspace y compila antes de modificar
 D1. Si el Worker ya tiene sus secretos, no necesitas volver a enviarlos.

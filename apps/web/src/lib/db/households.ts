@@ -22,7 +22,7 @@ import { createId } from "@/lib/util/ids";
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60_000;
 
 // SQLite reports trigger aborts only through the error message.
-function isLastAdminViolation(cause: unknown): boolean {
+export function isLastAdminViolation(cause: unknown): boolean {
 	const text =
 		cause instanceof Error ? `${cause.message} ${String(cause.cause ?? "")}` : String(cause);
 	return text.includes("last_active_admin");

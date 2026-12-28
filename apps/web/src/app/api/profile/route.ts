@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
-import { accountConflictResponse } from "@/lib/api/household-responses";
+import { after, NextResponse } from "next/server";
+import { confirmWithCurrentPassword } from "@/lib/api/current-password";
+import { accountConflictResponse, lastAdminResponse } from "@/lib/api/household-responses";
 import {
 	accountLimitResponse,
 	databaseErrorResponse,
@@ -8,9 +9,12 @@ import {
 } from "@/lib/api/server";
 import { authenticateRequestAccount } from "@/lib/auth/actor";
 import { PROFILE_CHANGE_HOURLY_LIMIT } from "@/lib/const/account-limits";
+import { deleteOwnAccount } from "@/lib/db/account-deletion";
 import { consumeAccountRateLimit } from "@/lib/db/account-rate-limits";
+import { getBindings } from "@/lib/db/bindings";
 import { updateOwnProfile } from "@/lib/db/users";
-import { ProfileInputSchema } from "@/lib/types/user";
+import { deletePendingFiles } from "@/lib/services/file-deletions";
+import { AccountDeletionInputSchema, ProfileInputSchema } from "@/lib/types/user";
 
 export async function PATCH(request: Request): Promise<Response> {
 	const authenticated = await authenticateRequestAccount(request);
@@ -34,5 +38,35 @@ export async function PATCH(request: Request): Promise<Response> {
 		return NextResponse.json({ errors: { email: [message] }, message }, { status: 409 });
 	}
 	if (result.val === "username_taken") return accountConflictResponse("username_taken");
+	return new Response(null, { status: 204 });
+}
+
+/** Deletes the account for good. See docs/account-deletion.md for what goes and what stays. */
+export async function DELETE(request: Request): Promise<Response> {
+	const authenticated = await authenticateRequestAccount(request);
+	if (authenticated.kind === "storage_error") return databaseErrorResponse();
+	if (authenticated.kind !== "authenticated") return unauthorizedResponse();
+	const body: unknown = await request.json().catch(() => null);
+	const parsed = AccountDeletionInputSchema.safeParse(body);
+	if (!parsed.success) return validationErrorResponse(parsed.error);
+	const { account } = authenticated;
+	const confirmed = await confirmWithCurrentPassword(request, account.username, () =>
+		deleteOwnAccount(account.id, parsed.data.currentPassword),
+	);
+	if ("response" in confirmed) return confirmed.response;
+	if (confirmed.outcome === "last_admin") return lastAdminResponse();
+	if (confirmed.outcome === "pending_redirect") {
+		return NextResponse.json(
+			{
+				code: "PENDING_REDIRECT",
+				message:
+					"Tienes un pago por revisar en Simplificar deudas. Respóndelo antes de eliminar tu cuenta.",
+			},
+			{ status: 409 },
+		);
+	}
+	const { DB, RECEIPTS } = getBindings();
+	// The records are gone already. The daily maintenance retries any file left behind.
+	after(() => deletePendingFiles(DB, RECEIPTS));
 	return new Response(null, { status: 204 });
 }

@@ -1262,8 +1262,9 @@ describe("departures", () => {
 			).map(({ results }, index) => [tables[index].name, results]);
 		const before = await everything();
 
-		await applyMigrations(database, files.slice(own));
+		await applyMigrations(database, files.slice(own, own + 1));
 		expect(await everything()).toEqual(before);
+		await applyMigrations(database, files.slice(own + 1));
 		expect((await database.prepare("PRAGMA foreign_key_check").all()).results).toEqual([]);
 		// Nobody stated a last day, so none is invented. What was agreed can still be undone.
 		expect((await database.prepare("SELECT * FROM departures").all()).results).toEqual([]);

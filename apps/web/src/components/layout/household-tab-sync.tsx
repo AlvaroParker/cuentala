@@ -14,6 +14,8 @@ import {
 } from "react";
 
 const CHANNEL_NAME = "depto-household";
+/** A channel also delivers to the listener in the tab that sends the message. */
+const THIS_TAB = Math.random();
 
 type Identity = { accountId: string; householdId: string | null };
 const MountedHousehold = createContext<Identity | null>(null);
@@ -56,7 +58,7 @@ function openChannel() {
 /** Sign-in can lead straight to an invitation or OAuth consent, outside this layout. */
 export function announceSessionChange(session: "signed-in" | "signed-out") {
 	const channel = openChannel();
-	channel?.postMessage({ session });
+	channel?.postMessage({ session, tab: THIS_TAB });
 	channel?.close();
 }
 
@@ -139,7 +141,9 @@ export function HouseholdTabSync({
 			if (typeof data === "string" && data !== householdId) router.refresh();
 			if (typeof data !== "object" || !data) return;
 			if ("session" in data) {
-				if (data.session === "signed-out") setDestination("/login");
+				// The tab that signs out already goes to a page of its choice.
+				if (data.session === "signed-out" && !("tab" in data && data.tab === THIS_TAB))
+					setDestination("/login");
 				// Hide the previous session while the server identifies the account. A
 				// renewal in the same household keeps unsaved work, including selected files.
 				if (data.session === "signed-in") startCheck(() => router.refresh());

@@ -4,6 +4,7 @@ import generatedWorker from "./.open-next/worker.js";
 import { NOTIFICATION_CRON } from "@/lib/const/notifications";
 import { cleanupAccountAccessRecords } from "@/lib/db/account-rate-limits";
 import { cleanupOAuthRecords } from "@/lib/db/oauth";
+import { deletePendingFiles } from "@/lib/services/file-deletions";
 import { sendDueHouseholdNotifications } from "@/lib/services/household-notifications";
 import { limitRequestBody } from "@/worker/request-limits";
 
@@ -51,7 +52,11 @@ export default {
 		const result = await cleanupOAuthRecords(env.DB);
 		if (result.err) console.error(JSON.stringify({ event: "oauth_cleanup_failed" }));
 		else console.info(JSON.stringify({ event: "oauth_cleanup", ...result.val }));
-		if (access.err || result.err) throw new Error("Scheduled account maintenance failed.");
+		const files = await deletePendingFiles(env.DB, env.RECEIPTS);
+		if (files.err) console.error(JSON.stringify({ event: "file_deletion_failed" }));
+		else console.info(JSON.stringify({ event: "file_deletion", ...files.val }));
+		if (access.err || result.err || files.err)
+			throw new Error("Scheduled account maintenance failed.");
 	},
 } satisfies ExportedHandler<CloudflareEnv>;
 

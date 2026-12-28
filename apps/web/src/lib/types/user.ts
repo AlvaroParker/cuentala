@@ -118,6 +118,8 @@ export const EmailChangeInputSchema = z.object({
 	previousEmail: emailSchema.nullable().optional(),
 });
 
+export const AccountDeletionInputSchema = EmailChangeInputSchema.pick({ currentPassword: true });
+
 export type EmailChangeInput = z.infer<typeof EmailChangeInputSchema>;
 
 export const PasswordRecoveryInputSchema = z.object({
