@@ -9,7 +9,8 @@ contraseña actual. No hay plazo de espera ni forma de deshacerlo desde la aplic
 Siempre se borran:
 
 - El nombre, el usuario, el correo y la contraseña.
-- Los datos bancarios, los borradores privados con su archivo y los presupuestos personales.
+- Los datos bancarios, los borradores privados con su archivo, aunque ya se hayan publicado como gasto,
+  y los presupuestos personales.
 - Las sesiones, los enlaces enviados por correo, las preferencias de avisos y sus envíos.
 - Los permisos y tokens de las aplicaciones conectadas. Si una aplicación envió una boleta, queda solo
   el registro del permiso, ya revocado.
@@ -26,7 +27,15 @@ desaparecen, y los saldos no cambian. Pueden conservar datos de quien se fue:
 
 - Los comprobantes que subió a gastos o transferencias de esa casa.
 - Los estados finales ya guardados, que son copias con los nombres de ese momento.
-- Los textos que alguien escribió, como la descripción de un gasto.
+- Los textos que alguien escribió, como la descripción de un gasto. También la descripción de los
+  cobros de salida acordados antes de `0040`, que nombraba a quien se fue.
+
+Los acuerdos de deudas que firmó quedan firmes, porque deshacerlos necesita su respuesta. Tampoco se
+pueden corregir ni eliminar los gastos que dependen de ellos.
+
+Una cuenta deshabilitada por quien opera el sitio todavía cuenta como una cuenta en la casa. Si las
+demás personas eliminan las suyas, los registros se mantienen hasta que esa cuenta se vuelva a
+habilitar y se elimine.
 
 La fila de `app_users` se mantiene vacía, con `deleted_at`, porque esos registros todavía la citan. Así
 tampoco se vuelve a abrir `/setup`. El usuario y el correo quedan libres para otra cuenta.
@@ -37,6 +46,9 @@ tampoco se vuelve a abrir `/setup`. El usuario y el correo quedan libres para ot
   asignar ese rol a alguien más.
 - Tiene por responder un pago desviado en **Simplificar deudas** de una casa que continúa. Nadie más
   puede decir qué pasó con ese dinero, y sin su respuesta las demás no pueden corregir esos gastos.
+
+- Cambió lo que pasaría con alguna casa desde que se abrió la página, por ejemplo porque otra persona
+  eliminó su cuenta y ahora la casa se borraría completa. La pantalla se actualiza para volver a leerlo.
 
 Tener deudas pendientes no lo impide. La pantalla avisa que eliminar la cuenta no paga ni cobra nada.
 

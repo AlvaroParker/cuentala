@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 import { DELETE as deleteAccount } from "@/app/api/profile/route";
 import { auth } from "@/auth";
 import { DELETED_ACCOUNT_NAME } from "@/lib/const/account-deletion";
-import { deleteOwnAccount } from "@/lib/db/account-deletion";
+import { deleteOwnAccount, listDeletionEffects } from "@/lib/db/account-deletion";
 import { issueFinalStatement, reviewFinalStatement } from "@/lib/db/departure-accounts";
 import { answerCharge, proposeCharge } from "@/lib/db/departure-charges";
 import { findCurrentDeparture, setDepartureDay } from "@/lib/db/departures";
@@ -10,6 +10,10 @@ import { attachSharePaymentProof } from "@/lib/db/expense-shares";
 import { createExpense, findExpenseById, softDeleteExpense } from "@/lib/db/expenses";
 import { createHousehold, endHouseholdMembership } from "@/lib/db/households";
 import { attachExpenseReceipt } from "@/lib/db/receipts";
+import {
+	type NotificationRecipient,
+	startNotificationDelivery,
+} from "@/lib/db/notification-deliveries";
 import { recordReimbursement } from "@/lib/db/reimbursements";
 import { deletePendingFiles } from "@/lib/services/file-deletions";
 import type { MemberActor } from "@/lib/types/actor";
@@ -114,8 +118,21 @@ describe("account deletion", () => {
 			.bind(...Object.values(row))
 			.run();
 
-	const erase = async (actor: MemberActor, password = PASSWORD) =>
-		(await deleteOwnAccount(actor.userId, password, database)).unwrap();
+	/** The households that the screen says will be erased. */
+	const reviewErasures = async (actor: MemberActor) =>
+		(await listDeletionEffects(actor.userId, database))
+			.unwrap()
+			.flatMap(({ erased, id }) => (erased ? [id] : []));
+
+	const erase = async (actor: MemberActor, password = PASSWORD, reviewed?: string[]) =>
+		(
+			await deleteOwnAccount(
+				actor.userId,
+				password,
+				reviewed ?? (await reviewErasures(actor)),
+				database,
+			)
+		).unwrap();
 
 	const store = async (objectKey: string) => {
 		await bindings.receipts.put(objectKey, "archivo");
@@ -532,6 +549,21 @@ describe("account deletion", () => {
 		const { receipt, share } = await fillHome();
 		await insertDraft(BETO, "draft-private", "private");
 		await insertDraft(BETO, "draft-beto", "household");
+		await insert("expense_drafts", {
+			closed_at: AT,
+			closed_by_user_id: BETO.userId,
+			content: JSON.stringify({ name: "Ya publicado" }),
+			created_at: AT,
+			created_by_user_id: BETO.userId,
+			household_id: HOME,
+			id: "draft-published",
+			published_expense_id: receipt.id,
+			status: "published",
+			updated_at: AT,
+			updated_by_user_id: BETO.userId,
+			visibility: "private",
+		});
+		await database.prepare("UPDATE household_bills SET draft_id = 'draft-published'").run();
 		await insert("participant_bank_accounts", {
 			account_number: "12345678",
 			account_type: "Cuenta Vista",
@@ -576,10 +608,9 @@ describe("account deletion", () => {
 		]);
 		expect(expense.shares.map(({ id }) => id)).not.toContain(share.id);
 
-		// Only the private draft goes. The one shared with the household is still theirs to finish.
-		const drafts = Object.fromEntries(rows.get("expense_drafts")!.map((row) => [row.id, row]));
-		expect(drafts["draft-private"]).toMatchObject({ content: "{}", status: "discarded" });
-		expect(drafts["draft-beto"]).toMatchObject({ status: "open" });
+		// Only private drafts go. The one shared with the household is still theirs to finish.
+		expect(rows.get("expense_drafts")!.map(({ id }) => id)).toEqual(["draft-shared", "draft-beto"]);
+		expect(rows.get("household_bills")).toMatchObject([{ actual_minor: 1000, draft_id: null }]);
 		expect(rows.get("file_deletions")).toMatchObject([{ object_key: "receipts/draft-private" }]);
 
 		for (const table of ["account_sessions", "oauth_access_tokens", "oauth_refresh_tokens"])
@@ -594,6 +625,18 @@ describe("account deletion", () => {
 			participantId: "participant_other",
 			username: "beto",
 		});
+
+		// The expense that settled Sol's departure does not name them either.
+		expect(await erase(SOL)).toBe("deleted");
+		const shared = [...(await dump())].filter(([table]) => table !== "departure_statements");
+		expect(JSON.stringify(shared)).not.toContain("Sol Vega");
+	});
+
+	it("starts no summary for a household erased after its recipients were listed", async () => {
+		const recipient = { householdId: HOME, userId: ANA.userId } as NotificationRecipient;
+		for (const person of [SOL, BETO, ANA]) await erase(person);
+		const started = startNotificationDelivery(database, recipient, "2026-06-20", new Date(AT));
+		expect(await started).toBeNull();
 	});
 
 	it("waits for the last person with an account, including those who already left", async () => {
@@ -627,6 +670,13 @@ describe("account deletion", () => {
 			expect(await attempt()).toBe(outcome);
 			expect(await dump()).toEqual(before);
 		}
+
+		it("needs another look when a household that was staying would now be erased", async () => {
+			const reviewed = await reviewErasures(ANA);
+			for (const person of [SOL, BETO]) await erase(person);
+			await refused(() => erase(ANA, PASSWORD, reviewed), "changed");
+			expect(await erase(ANA)).toBe("deleted");
+		});
 
 		it("needs the current password", () => refused(() => erase(BETO, "otra"), "wrong_password"));
 
@@ -670,24 +720,29 @@ describe("account deletion", () => {
 
 		it("explains a refusal and removes the files once it succeeds", async () => {
 			await insertDraft(ANA, "draft-ana", "private");
-			const wrong = await deleteAccount(request({ currentPassword: "otra" }));
+			const stay = { currentPassword: PASSWORD, erasedHouseholdIds: [] };
+			const wrong = await deleteAccount(request({ ...stay, currentPassword: "otra" }));
 			expect(wrong.status).toBe(400);
 			expect(await wrong.json()).toMatchObject({
 				errors: { currentPassword: [expect.any(String)] },
 			});
-			const alone = await deleteAccount(request({ currentPassword: PASSWORD }));
+			const alone = await deleteAccount(request(stay));
 			expect(alone.status).toBe(409);
 			expect(await alone.json()).toMatchObject({ code: "LAST_ADMIN" });
 
 			await erase(BETO);
 			await erase(SOL);
-			expect((await deleteAccount(request({ currentPassword: PASSWORD }))).status).toBe(204);
+			const stale = await deleteAccount(request(stay));
+			expect(stale.status).toBe(409);
+			expect(await stale.json()).toMatchObject({ code: "DELETION_CHANGED" });
+			const agreed = await deleteAccount(request({ ...stay, erasedHouseholdIds: [HOME] }));
+			expect(agreed.status).toBe(204);
 			await Promise.all(state.background);
 			expect(await storedFiles()).toEqual([]);
 		});
 
 		it("cannot be made by a connected application or another site", async () => {
-			const body = { currentPassword: PASSWORD };
+			const body = { currentPassword: PASSWORD, erasedHouseholdIds: [] };
 			const connected = await deleteAccount(
 				request(body, { authorization: `Bearer ${"a".repeat(43)}` }),
 			);

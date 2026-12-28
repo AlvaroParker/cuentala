@@ -299,7 +299,6 @@ interface ChargeRow {
 	closedAt: string | null;
 	daysPresent: number | null;
 	daysTotal: number | null;
-	departingName: string;
 	hasPart: number;
 	kind: "bill" | "adjustment";
 	peopleCount: number | null;
@@ -308,12 +307,12 @@ interface ChargeRow {
 	proposedBy: string;
 }
 
+/** Without the name of who left: a stored text would keep it after they delete their account. */
 function describe(charge: ChargeRow): string {
-	if (charge.kind === "adjustment")
-		return `Ajuste acordado en la salida de ${charge.departingName}.`;
+	if (charge.kind === "adjustment") return "Ajuste acordado en una salida de la casa.";
 	const period = `${formatExpenseDate(charge.periodStart!)} al ${formatExpenseDate(charge.periodEnd!)}`;
 	return (
-		`Acordado en la salida de ${charge.departingName}: ${charge.daysPresent} de ` +
+		`Acordado en una salida de la casa: ${charge.daysPresent} de ` +
 		`${charge.daysTotal} días, entre ${charge.peopleCount} personas. Periodo del ${period}.`
 	);
 }
@@ -335,10 +334,9 @@ export function answerCharge(
 				.prepare(
 					`SELECT c.kind, c.proposed_by AS proposedBy, c.closed_at AS closedAt,
 					        c.days_present AS daysPresent, c.days_total AS daysTotal, c.people_count AS peopleCount,
-					        c.period_start AS periodStart, c.period_end AS periodEnd, leaver.name AS departingName,
+					        c.period_start AS periodStart, c.period_end AS periodEnd,
 					        mine.participant_id IS NOT NULL AS hasPart, mine.agreed_at AS agreedAt
 					 FROM departure_charges c JOIN departures d ON d.id = c.departure_id
-					 JOIN participants leaver ON leaver.id = d.participant_id
 					 LEFT JOIN departure_charge_parts mine ON mine.charge_id = c.id AND mine.participant_id = ?3
 					 WHERE c.id = ?1 AND d.household_id = ?2
 					   ${actor.former ? "AND (d.participant_id = ?3 OR mine.participant_id IS NOT NULL)" : ""}`,

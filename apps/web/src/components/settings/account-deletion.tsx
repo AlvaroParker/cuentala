@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState, useTransition } from "react";
 import { Button, ButtonLink } from "@cuentala/ui/button";
 import { SectionHeading } from "@cuentala/ui/page";
@@ -13,7 +14,7 @@ import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { deleteAccount } from "@/lib/api/account-access";
 import type { HouseholdDeletionEffect } from "@/lib/db/account-deletion";
 
-/** `households` is null when the consequences for each one could not be read. */
+/** `households` is null when the consequences for each one could not be read, so none can be agreed to. */
 export function AccountDeletion({ households }: { households: HouseholdDeletionEffect[] | null }) {
 	const formId = useId();
 	const [confirming, setConfirming] = useState(false);
@@ -21,15 +22,21 @@ export function AccountDeletion({ households }: { households: HouseholdDeletionE
 	const [pending, startTransition] = useTransition();
 	const hydrated = useHydrated();
 	const formRef = useInvalidFieldFocus(pending, errors);
+	const router = useRouter();
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (!households) return;
 		const password = String(new FormData(event.currentTarget).get("currentPassword") ?? "");
 		setErrors({});
 		startTransition(async () => {
-			const result = await deleteAccount(password);
+			const result = await deleteAccount(
+				password,
+				households.filter(({ erased }) => erased).map(({ id }) => id),
+			);
 			if (result.err) {
 				const { code, errors, message } = result.val;
+				if (code === "DELETION_CHANGED") router.refresh();
 				setErrors(
 					errors ?? {
 						form: [
@@ -71,15 +78,14 @@ export function AccountDeletion({ households }: { households: HouseholdDeletionE
 						<p key={id}>
 							En la casa <strong className="text-ink">{name}</strong> se mantienen los gastos, los
 							pagos y sus comprobantes, porque también son de las demás personas. Tu nombre se
-							reemplazará por «Cuenta eliminada», salvo en los estados finales ya guardados y en lo
-							que alguien haya escrito.
+							reemplazará por «Cuenta eliminada», salvo en los estados finales y los textos ya
+							guardados. Los acuerdos que firmaste no se podrán deshacer.
 						</p>
 					),
 				)}
 				{households === null && (
 					<p>
-						Si nadie más tiene una cuenta en una de tus casas, esa casa se eliminará completa, con
-						sus gastos, pagos y archivos. En las demás se mantienen, pero sin tu nombre.
+						No pudimos revisar qué pasaría con tus casas. Recarga la página para eliminar tu cuenta.
 					</p>
 				)}
 				<p>Eliminar tu cuenta no paga lo que debes ni cobra lo que te deben.</p>
@@ -92,7 +98,7 @@ export function AccountDeletion({ households }: { households: HouseholdDeletionE
 					aria-controls={formId}
 					aria-expanded={confirming}
 					className="text-danger"
-					disabled={pending}
+					disabled={!households || pending}
 					onClick={() => {
 						setErrors({});
 						setConfirming(!confirming);

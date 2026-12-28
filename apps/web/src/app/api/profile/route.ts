@@ -51,7 +51,7 @@ export async function DELETE(request: Request): Promise<Response> {
 	if (!parsed.success) return validationErrorResponse(parsed.error);
 	const { account } = authenticated;
 	const confirmed = await confirmWithCurrentPassword(request, account.username, () =>
-		deleteOwnAccount(account.id, parsed.data.currentPassword),
+		deleteOwnAccount(account.id, parsed.data.currentPassword, parsed.data.erasedHouseholdIds),
 	);
 	if ("response" in confirmed) return confirmed.response;
 	if (confirmed.outcome === "last_admin") return lastAdminResponse();
@@ -60,7 +60,17 @@ export async function DELETE(request: Request): Promise<Response> {
 			{
 				code: "PENDING_REDIRECT",
 				message:
-					"Tienes un pago por revisar en Simplificar deudas. Respóndelo antes de eliminar tu cuenta.",
+					"Falta que digas qué pasó con un pago desviado. Respóndelo en Simplificar deudas o, si ya saliste de esa casa, entra a ella desde Tus casas.",
+			},
+			{ status: 409 },
+		);
+	}
+	if (confirmed.outcome === "changed") {
+		return NextResponse.json(
+			{
+				code: "DELETION_CHANGED",
+				message:
+					"Cambió lo que pasará con tus casas. Vuelve a leer qué se borrará antes de confirmar.",
 			},
 			{ status: 409 },
 		);

@@ -9,7 +9,7 @@ import { createId } from "@/lib/util/ids";
 import { verifyPassword } from "@/lib/util/password";
 
 export type AccountDeletionOutcome =
-	"deleted" | "last_admin" | "pending_redirect" | "wrong_password";
+	"changed" | "deleted" | "last_admin" | "pending_redirect" | "wrong_password";
 
 export interface HouseholdDeletionEffect {
 	/** Whether the household goes too, because nobody else has an account in it. */
@@ -31,6 +31,14 @@ const NOBODY_ELSE_SQL = `NOT EXISTS (
 const PENDING_REDIRECT_SQL = `SELECT 1 FROM pending_redirects r
 	JOIN participants p ON p.id = r.payer_id
 	WHERE p.user_id = ?1 AND NOT (${NOBODY_ELSE_SQL})`;
+
+/**
+ * A household whose fate is no longer the one the person reviewed. `?` receives the JSON list of the
+ * households shown as erased, so losing one that was going to stay always needs another look.
+ */
+const changedEffectSql = (reviewed: string) => `SELECT 1 FROM participants p
+	WHERE p.user_id = ?1
+	  AND (${NOBODY_ELSE_SQL}) <> (p.household_id IN (SELECT value FROM json_each(${reviewed})))`;
 
 const ERASED = "(SELECT household_id FROM household_erasures)";
 const ERASED_EXPENSES = `(SELECT id FROM expenses WHERE household_id IN ${ERASED})`;
@@ -109,15 +117,14 @@ const ERASE_HOUSEHOLDS_SQL = [
  */
 const ME = "(SELECT id FROM app_users WHERE id = ?1 AND deleted_at = ?2)";
 const MY_GRANTS = `(SELECT id FROM oauth_grants WHERE user_id IN ${ME})`;
-const MY_PRIVATE_DRAFTS = `created_by_user_id IN ${ME} AND visibility = 'private' AND status = 'open'`;
+const MY_PRIVATE_DRAFTS = `created_by_user_id IN ${ME} AND visibility = 'private'`;
 const ERASE_PERSON_SQL = [
 	`INSERT OR IGNORE INTO file_deletions (object_key, created_at)
 	   SELECT receipt_object_key, ?2 FROM expense_drafts
 	   WHERE ${MY_PRIVATE_DRAFTS} AND receipt_object_key IS NOT NULL`,
-	`UPDATE expense_drafts SET status = 'discarded', closed_at = ?2, closed_by_user_id = ?1,
-	   updated_at = ?2, version = version + 1, content = '{}', receipt_object_key = NULL,
-	   receipt_filename = NULL, receipt_content_type = NULL, receipt_size_bytes = NULL
-	   WHERE ${MY_PRIVATE_DRAFTS}`,
+	`UPDATE household_bills SET draft_id = NULL
+	   WHERE draft_id IN (SELECT id FROM expense_drafts WHERE ${MY_PRIVATE_DRAFTS})`,
+	`DELETE FROM expense_drafts WHERE ${MY_PRIVATE_DRAFTS}`,
 	`DELETE FROM monthly_budgets
 	   WHERE owner_id IN (SELECT id FROM participants WHERE user_id IN ${ME})`,
 	`DELETE FROM participant_bank_accounts
@@ -163,10 +170,13 @@ export function listDeletionEffects(
  * Deletes the account in one transaction. A household where nobody else has an account goes with it,
  * including its files. In any other household the shared expenses and payments stay, because they are
  * also the records of the people in it, but they no longer say who this person was.
+ *
+ * `reviewedErasures` are the households the person was told would be erased.
  */
 export function deleteOwnAccount(
 	userId: string,
 	currentPassword: string,
+	reviewedErasures: string[],
 	database: D1Database = getDatabase(),
 	now: Date = new Date(),
 ): Promise<Result<AccountDeletionOutcome, DbError>> {
@@ -178,9 +188,7 @@ export function deleteOwnAccount(
 		if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
 			return "wrong_password";
 		const timestamp = now.toISOString();
-		const hasPendingRedirect = async () =>
-			Boolean(await database.prepare(PENDING_REDIRECT_SQL).bind(userId).first());
-		if (await hasPendingRedirect()) return "pending_redirect";
+		const reviewed = JSON.stringify(reviewedErasures);
 		try {
 			const [deleted] = await database.batch([
 				// The triggers on `disabled_at` end every membership, session and connected application,
@@ -193,9 +201,16 @@ export function deleteOwnAccount(
 						     verified_email = NULL, email_verified_at = NULL, retired_participant_id = NULL
 						 WHERE id = ?1 AND password_hash = ?3 AND disabled_at IS NULL
 						   AND NOT EXISTS (${PENDING_REDIRECT_SQL})
+						   AND NOT EXISTS (${changedEffectSql("?5")})
 						 RETURNING id`,
 					)
-					.bind(userId, timestamp, account.password_hash, `eliminada-${createId().toLowerCase()}`),
+					.bind(
+						userId,
+						timestamp,
+						account.password_hash,
+						`eliminada-${createId().toLowerCase()}`,
+						reviewed,
+					),
 				...ERASE_PERSON_SQL.map((sql) => database.prepare(sql).bind(userId, timestamp)),
 				database
 					.prepare(
@@ -219,6 +234,14 @@ export function deleteOwnAccount(
 			if (isLastAdminViolation(cause)) return "last_admin";
 			throw cause;
 		}
-		return (await hasPendingRedirect()) ? "pending_redirect" : "wrong_password";
+		const reason = await database
+			.prepare(
+				`SELECT EXISTS (${PENDING_REDIRECT_SQL}) AS redirect,
+				        EXISTS (${changedEffectSql("?2")}) AS changed`,
+			)
+			.bind(userId, reviewed)
+			.first<{ changed: number; redirect: number }>();
+		if (reason?.redirect) return "pending_redirect";
+		return reason?.changed ? "changed" : "wrong_password";
 	});
 }

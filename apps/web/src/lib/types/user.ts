@@ -122,7 +122,12 @@ export const EmailChangeInputSchema = z.object({
 	previousEmail: emailSchema.nullable().optional(),
 });
 
-export const AccountDeletionInputSchema = EmailChangeInputSchema.pick({ currentPassword: true });
+export const AccountDeletionInputSchema = EmailChangeInputSchema.pick({
+	currentPassword: true,
+}).extend({
+	/** The households the person was told would be erased along with the account. */
+	erasedHouseholdIds: z.array(z.string().max(64)).max(1000),
+});
 
 export type EmailChangeInput = z.infer<typeof EmailChangeInputSchema>;
 
