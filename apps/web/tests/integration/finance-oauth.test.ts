@@ -21,6 +21,8 @@ vi.mock("@/lib/db/bindings", () => ({
 	},
 }));
 
+import { POST as createKind } from "@/app/api/admin/expense-kinds/route";
+import { PATCH as updateKind } from "@/app/api/admin/expense-kinds/[id]/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
 import { PATCH as changeAmount } from "@/app/api/expense-shares/[id]/amount/route";
 import { PUT as attachProof } from "@/app/api/expense-shares/[id]/proof/route";
@@ -28,6 +30,9 @@ import { PATCH as changeStatus } from "@/app/api/expense-shares/[id]/status/rout
 import { POST as createExpenseRoute } from "@/app/api/expenses/route";
 import { PATCH as editExpenseRoute } from "@/app/api/expenses/[id]/route";
 import { PUT as uploadReceipt } from "@/app/api/expenses/[id]/receipt/route";
+import { POST as createInfo } from "@/app/api/household-information/route";
+import { PATCH as updateInfo } from "@/app/api/household-information/[id]/route";
+import { GET as participants } from "@/app/api/participants/route";
 import { PNG_BYTES } from "../fixtures/files";
 import {
 	GET as previewPayAllRoute,
@@ -110,6 +115,45 @@ describe("finance API OAuth scope integration", () => {
 			.prepare("UPDATE participants SET active = 0 WHERE id = 'participant_alvaro'")
 			.run();
 		expect((await dashboard(bearerRequest("/api/dashboard", readToken))).status).toBe(401);
+	});
+
+	it("challenges insufficient scopes before reading expense and payment inputs", async () => {
+		const read = await issue(["expenses:read"]);
+		const write = await issue(["expenses:write"]);
+		const context = { params: Promise.resolve({ id: "item" }) };
+		for (const [method, path, handler, token, required] of [
+			["GET", "/api/participants", participants, write, "expenses:read"],
+			["PATCH", "/api/expenses/item", editExpenseRoute, read, "expenses:write"],
+			["PUT", "/api/expenses/item/receipt", uploadReceipt, read, "expenses:write"],
+			["PATCH", "/api/expense-shares/item/status", changeStatus, write, "reimbursements:write"],
+			["PATCH", "/api/expense-shares/item/amount", changeAmount, write, "reimbursements:write"],
+			["PUT", "/api/expense-shares/item/proof", attachProof, write, "reimbursements:write"],
+		] as const) {
+			const response = await handler(bearerRequest(path, token, { method }), context);
+			expect(response.status, path).toBe(403);
+			expect(response.headers.get("www-authenticate"), path).toContain(required);
+		}
+		expect(state.auth).not.toHaveBeenCalled();
+	});
+
+	it("requires a household admin session for category and household information changes", async () => {
+		state.auth.mockResolvedValue(FINANCE_SESSION);
+		const token = await issue(["expenses:write"]);
+		const context = { params: Promise.resolve({ id: "item" }) };
+		for (const [method, path, handler] of [
+			["POST", "/api/admin/expense-kinds", createKind],
+			["PATCH", "/api/admin/expense-kinds/item", updateKind],
+			["POST", "/api/household-information", createInfo],
+			["PATCH", "/api/household-information/item", updateInfo],
+		] as const) {
+			const bearer = await handler(bearerRequest(path, token, { method }), context);
+			expect(bearer.status, path).toBe(401);
+			const member = await handler(
+				new Request(`https://expenses.example${path}`, { method }),
+				context,
+			);
+			expect(member.status, path).toBe(403);
+		}
 	});
 
 	it("distinguishes a failed session lookup from an unanswered proof write", async () => {

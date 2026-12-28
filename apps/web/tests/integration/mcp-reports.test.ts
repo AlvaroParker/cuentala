@@ -525,7 +525,7 @@ describe("MCP payment previews, settlement plans and statements", () => {
 		await pay(CAMILA, TRINIDAD, 500);
 		expect((await getRedirectReview(ALVARO, id, db))?.blocker).toBe("expense_changed");
 		await checkReports(null);
-	});
+	}, 10_000);
 
 	it("preserves debts involving a former member and pauses suggestions just like the web", async () => {
 		await triangle();

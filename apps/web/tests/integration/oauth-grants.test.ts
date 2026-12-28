@@ -80,6 +80,20 @@ describe("session-only connected application management", () => {
 		expect(bearer.status).toBe(401);
 	});
 
+	it("refuses bearer and cross-origin requests to disconnect a grant even with a session", async () => {
+		const url = `https://expenses.example/api/oauth/grants/${grantId}`;
+		for (const headers of [
+			new Headers({ authorization: `Bearer ${rawToken}` }),
+			new Headers({ origin: "https://other.example" }),
+		]) {
+			const response = await disconnectGrant(new Request(url, { method: "DELETE", headers }), {
+				params: Promise.resolve({ id: grantId }),
+			});
+			expect(response.status).toBe(401);
+		}
+		expect(state.auth).not.toHaveBeenCalled();
+	});
+
 	it("disconnects an owned grant and invalidates its unexpired access token", async () => {
 		const response = await disconnectGrant(
 			new Request(`https://expenses.example/api/oauth/grants/${grantId}`, { method: "DELETE" }),
