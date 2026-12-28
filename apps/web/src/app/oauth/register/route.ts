@@ -1,5 +1,5 @@
 import { consumeOAuthRateLimit, createOAuthClient } from "@/lib/db/oauth";
-import { DEFAULT_CLIENT_SCOPES } from "@/lib/oauth/constants";
+import { OAUTH_RATE_LIMIT } from "@/lib/oauth/constants";
 import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import { oauthErrorResponse, oauthJsonResponse } from "@/lib/oauth/errors";
 import {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 	const rateLimit = await consumeOAuthRateLimit(
 		"registration",
 		await sha256Base64Url(getClientAddress(request)),
-		{ blockMs: 15 * 60_000, limit: 10, windowMs: 60 * 60_000 },
+		{ ...OAUTH_RATE_LIMIT, limit: 10 },
 	);
 	if (rateLimit.err) {
 		return oauthErrorResponse(
@@ -35,10 +35,8 @@ export async function POST(request: Request) {
 	if (!parsed.success) {
 		return oauthErrorResponse("invalid_request", "Client metadata is invalid.");
 	}
-	const scopes = parsed.data.scope
-		? parseOAuthScopes(parsed.data.scope)!
-		: [...DEFAULT_CLIENT_SCOPES];
-	const scopeError = draftScopeError(scopes);
+	const scopes = parsed.data.scope ? parseOAuthScopes(parsed.data.scope)! : undefined;
+	const scopeError = scopes && draftScopeError(scopes);
 	if (scopeError) return oauthErrorResponse("invalid_scope", scopeError);
 	const clientSecret =
 		parsed.data.token_endpoint_auth_method === "client_secret_post"

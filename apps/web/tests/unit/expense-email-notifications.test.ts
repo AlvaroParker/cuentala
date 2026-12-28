@@ -39,8 +39,8 @@ describe("expense-created email delivery", () => {
 			"Creador <root>",
 			{
 				apiKey: "re_test",
-				appBaseUrl: "https://depto.parker.ci/",
-				from: "Cuentala <info@depto.parker.ci>",
+				appBaseUrl: "https://app.example.com/",
+				from: "Cuentala <info@app.example.com>",
 			},
 			fetcher as unknown as typeof fetch,
 		);
@@ -60,10 +60,10 @@ describe("expense-created email delivery", () => {
 			to: string[];
 		}>;
 		expect(messages.map(({ to }) => to)).toEqual([["alvaro@example.com"], ["camila@example.com"]]);
-		expect(messages[0].from).toBe("Cuentala <info@depto.parker.ci>");
+		expect(messages[0].from).toBe("Cuentala <info@app.example.com>");
 		expect(messages[0].text).toContain("Tu parte: $15.000");
 		expect(messages[0].text).toContain(
-			"https://depto.parker.ci/households/open?household=household-1&next=%2Fexpenses%2Fexpense-1",
+			"https://app.example.com/households/open?household=household-1&next=%2Fexpenses%2Fexpense-1",
 		);
 		expect(messages[0].html).toContain("Creador &lt;root&gt;");
 		expect(messages[0].html).toContain("Compra &lt;semanal&gt;");

@@ -40,7 +40,7 @@ import {
 	createOAuthClient,
 	findAccessTokenPrincipal,
 	findAuthorizationCode,
-	insertAccessAndRefreshTokens,
+	redeemAuthorizationCode,
 } from "@/lib/db/oauth";
 import { changeOwnPassword, updateOwnProfile } from "@/lib/db/users";
 import { HouseholdInformationInputSchema } from "@/lib/types/household-information";
@@ -59,6 +59,7 @@ import {
 	prepareTestMembership,
 } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
+import { issueTestToken } from "../fixtures/oauth";
 
 const state = vi.hoisted(() => ({
 	database: undefined as D1Database | undefined,
@@ -642,7 +643,7 @@ describe("households, memberships, and roles", () => {
 				},
 				database,
 			);
-		const cabinGrant = await grant(CABIN, "ana", cabinScopes, cabinCodeHash);
+		expect((await grant(CABIN, "ana", cabinScopes, cabinCodeHash)).unwrap()).not.toBeNull();
 		// Bruno has no cabin membership, so a grant for him there is refused outright.
 		const refused = await grant(
 			CABIN,
@@ -651,21 +652,13 @@ describe("households, memberships, and roles", () => {
 			await sha256Base64Url(crypto.randomUUID()),
 		);
 		expect(refused.unwrap()).toBeNull();
-		async function connect(grantId: string, scopes: OAuthScope[], browserHouseholdId: string) {
+		async function connect(codeHash: string, browserHouseholdId: string) {
 			const token = createOAuthCredential();
-			(
-				await insertAccessAndRefreshTokens(
-					{
-						accessTokenHash: await sha256Base64Url(token),
-						clientId: client.unwrap().id,
-						grantId,
-						resource: origin,
-						scopes,
-						userId: "ana",
-					},
-					database,
-				)
-			).unwrap();
+			const code = (await findAuthorizationCode(codeHash, database)).unwrap();
+			if (!code) throw new Error("Expected a pending code.");
+			const accessTokenHash = await sha256Base64Url(token);
+			const redeemed = await redeemAuthorizationCode(code, { accessTokenHash }, database);
+			expect(redeemed.unwrap()).toBe(true);
 			const mcp = new Client({ name: "household-binding", version: "1" });
 			await mcp.connect(
 				new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {
@@ -682,16 +675,18 @@ describe("households, memberships, and roles", () => {
 			await mcp.listTools(); // Validate results against the published SDK output schemas.
 			return mcp;
 		}
-		const cabinMcp = await connect(cabinGrant.unwrap()!.grantId, cabinScopes, HOME);
-		// A second consent must preserve both the outstanding code and the existing connection.
-		const homeGrant = await grant(
+		// A home consent must preserve both a pending cabin code and an established connection.
+		const firstHome = await grant(
 			HOME,
 			"ana",
 			homeScopes,
 			await sha256Base64Url(crypto.randomUUID()),
 		);
-		expect((await findAuthorizationCode(cabinCodeHash, database)).unwrap()).not.toBeNull();
-		const homeMcp = await connect(homeGrant.unwrap()!.grantId, homeScopes, CABIN);
+		expect(firstHome.unwrap()).not.toBeNull();
+		const cabinMcp = await connect(cabinCodeHash, HOME);
+		const homeCodeHash = await sha256Base64Url(crypto.randomUUID());
+		expect((await grant(HOME, "ana", homeScopes, homeCodeHash)).unwrap()).not.toBeNull();
+		const homeMcp = await connect(homeCodeHash, CABIN);
 		const reference = (mcp: Client) =>
 			mcp.callTool({ arguments: {}, name: "get_expense_reference_data" });
 		try {
@@ -749,47 +744,9 @@ describe("households, memberships, and roles", () => {
 	});
 
 	it("ends connected apps and pending invitations on a password change or account disable", async () => {
-		const client = (
-			await createOAuthClient(
-				{
-					clientSecretHash: null,
-					grantTypes: ["authorization_code"],
-					name: "Agente",
-					redirectUris: ["https://client.example/callback"],
-					responseTypes: ["code"],
-					tokenEndpointAuthMethod: "none",
-				},
-				database,
-			)
-		).unwrap();
 		const connect = async (userId: string, householdId: string) => {
-			const scopes = ["expenses:read" as const];
-			const grant = await createGrantAndAuthorizationCode(
-				{
-					clientId: client.id,
-					codeChallenge: "a".repeat(43),
-					codeHash: await sha256Base64Url(crypto.randomUUID()),
-					householdId,
-					redirectUri: "https://client.example/callback",
-					resource: origin,
-					scopes,
-					userId,
-				},
-				database,
-			);
-			const tokenHash = await sha256Base64Url(createOAuthCredential());
-			await insertAccessAndRefreshTokens(
-				{
-					accessTokenHash: tokenHash,
-					clientId: client.id,
-					grantId: grant.unwrap()!.grantId,
-					resource: origin,
-					scopes,
-					userId,
-				},
-				database,
-			);
-			return tokenHash;
+			const { token } = await issueTestToken({ householdId, userId, scopes: ["expenses:read"] });
+			return sha256Base64Url(token);
 		};
 		const principal = async (tokenHash: string) =>
 			(await findAccessTokenPrincipal(tokenHash, origin, database)).unwrap();

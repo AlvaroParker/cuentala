@@ -14,7 +14,7 @@ export interface AccountMailConfig {
 	origin: string;
 }
 
-export type AccountMailResult = { kind: "sent" } | { kind: "failed"; status?: number };
+type AccountMailResult = { kind: "sent" } | { kind: "failed"; status?: number };
 
 /**
  * Null when this installation cannot send account mail. Links use the configured origin, never the
@@ -48,7 +48,7 @@ const CONTENT = {
 	},
 } as const;
 
-export function buildAccountLinkMessage(link: IssuedAccountLink, config: AccountMailConfig) {
+function buildAccountLinkMessage(link: IssuedAccountLink, config: AccountMailConfig) {
 	const content = CONTENT[link.purpose];
 	// The secret travels in the fragment, which browsers never send to servers or in referrers, so
 	// it stays out of request logs.

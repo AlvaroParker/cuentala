@@ -6,11 +6,6 @@ import { auth } from "@/auth";
 import { GET as openHousehold } from "@/app/households/open/route";
 import { DELETE, GET, POST } from "@/app/mcp/route";
 import { endHouseholdMembership } from "@/lib/db/households";
-import {
-	createGrantAndAuthorizationCode,
-	createOAuthClient,
-	insertAccessAndRefreshTokens,
-} from "@/lib/db/oauth";
 import { changeSplitPreset } from "@/lib/db/split-presets";
 import {
 	DraftDuplicateSchema,
@@ -19,7 +14,6 @@ import {
 	PresetSchema,
 } from "@/lib/mcp/draft-schemas";
 import { ExpenseSchema } from "@/lib/mcp/schemas";
-import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import type { OAuthScope } from "@/lib/types/oauth";
 import { TEST_HOUSEHOLD_ID as HOME } from "../fixtures/constants";
 import { PNG_BASE64 } from "../fixtures/files";
@@ -29,6 +23,7 @@ import {
 	prepareTestMembership,
 } from "../fixtures/households";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
+import { issueTestToken } from "../fixtures/oauth";
 
 const state = vi.hoisted(() => ({
 	database: undefined as D1Database | undefined,
@@ -107,41 +102,9 @@ describe("MCP expense drafts and split presets", () => {
 		scopes: OAuthScope[] = ALL,
 		householdId = HOME,
 		/** What the person accepted. A refresh can leave the access token with fewer scopes. */
-		consented = scopes,
+		consentedScopes?: OAuthScope[],
 	) {
-		const registered = (
-			await createOAuthClient({
-				clientSecretHash: null,
-				grantTypes: ["authorization_code"],
-				name: "SDK",
-				redirectUris: ["https://client.example/callback"],
-				responseTypes: ["code"],
-				tokenEndpointAuthMethod: "none",
-			})
-		).unwrap();
-		const grant = (
-			await createGrantAndAuthorizationCode({
-				clientId: registered.id,
-				codeChallenge: "a".repeat(43),
-				codeHash: await sha256Base64Url(crypto.randomUUID()),
-				householdId,
-				redirectUri: registered.redirectUris[0],
-				resource: origin,
-				scopes: consented,
-				userId,
-			})
-		).unwrap()!;
-		const token = createOAuthCredential();
-		(
-			await insertAccessAndRefreshTokens({
-				accessTokenHash: await sha256Base64Url(token),
-				clientId: registered.id,
-				grantId: grant.grantId,
-				resource: origin,
-				scopes,
-				userId,
-			})
-		).unwrap();
+		const { token } = await issueTestToken({ userId, householdId, scopes, consentedScopes });
 		const client = new Client({ name: "drafts-sdk", version: "1" });
 		clients.push(client);
 		await client.connect(

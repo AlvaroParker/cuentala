@@ -10,8 +10,8 @@ Casas que dejaste** para revisar lo pendiente y registrar pagos.
   administra. Sirve para repartir cuentas y fechar el estado final. No quita el acceso.
 - **Término del acceso** (`participants.left_at`): lo registra Cuentala al salir o quitar a alguien.
 
-Una puede ocurrir mucho antes que la otra. Ninguna se deduce de la otra. La migración no inventa
-salidas para quienes ya no estaban: aparecen sin último día hasta que alguien lo indique.
+Una puede ocurrir mucho antes que la otra. Si solo se conoce el término del acceso,
+el último día queda en blanco hasta que alguien lo indique.
 
 Lo pendiente se puede revisar y pagar después de cualquiera de las dos. La página de la salida lo dice
 junto a las fechas.
@@ -249,23 +249,6 @@ La lectura para otros módulos está en `getAccounts` (vista restringida) y `get
 `apps/web/src/lib/db/departure-accounts.ts`. Un `AccountLine` conserva `shareId`, `expenseId` y
 `expenseVersion`, y separa `paidMinor` (transferencias) de `settledMinor` (acuerdos). Revisa `currency`
 antes de sumar.
-
-## Actualizar una instalación
-
-`0034_household_departures.sql` agrega tablas y disparadores. Reemplaza la vista
-`settlement_blockers` de `0033` conservando sus columnas y el disparador
-`settlement_participants_insert_guard` para que los firmantes puedan deshacer un acuerdo después
-de salir. No cambia filas. Aplícala antes de publicar el
-Worker.
-
-La versión anterior sigue funcionando sobre el esquema nuevo. Después de volver atrás hay tres
-diferencias:
-
-- No existe la página de quien salió, así que una solicitud para deshacer un acuerdo con esa persona
-  queda esperando su respuesta hasta que regrese la versión nueva. El acuerdo sigue aplicado.
-- Si intenta cambiar un gasto acordado, la base lo impide y muestra un error genérico.
-- Si alguien vuelve a entrar, no se copia el término de su acceso anterior a la salida. La página
-  muestra que terminó, sin fecha.
 
 ## En la exportación
 

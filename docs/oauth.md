@@ -17,20 +17,16 @@ Returns issuer, authorization/token/registration/revocation endpoints, supported
 
 ## Dynamic registration
 
-`bills:read`, `bills:observe`, `reimbursements:preview`, `settlements:read`, `statements:read` and `budgets:read` are
-advertised separately and each must be requested explicitly at registration and authorization.
-Without a scope list, registration allows requests for
-`expenses:read expenses:write reimbursements:write offline_access drafts:read drafts:write`, and later
-scopes are never added to that list. Omitted authorization scope still means `expenses:read`. A client
-registered without `expenses:read` must therefore specify its scopes to authorize.
+Omitting `scope` at registration allows the client to request
+`expenses:read expenses:write reimbursements:write offline_access drafts:read drafts:write`.
+This [default list](../apps/web/src/lib/oauth/constants.ts) stays fixed. All other
+[scopes](#scopes) require explicit registration and consent. Each of those grants access
+to just one MCP tool, independently of the others, and has no effect on REST permissions.
+Reviewing bill notices and proposing or accepting agreements require a browser session.
 
-Each of the six covers a single MCP tool. No other scope implies any of them, they do not imply each
-other, and none works on the REST API. Reading and reviewing bill notices, and proposing or accepting
-agreements, require a browser session in the selected household.
-
-`budgets:read` covers `get_monthly_budget` only, including the person’s private limits in the
-granted household. A refresh cannot add this permission. Clients registered without it must
-register again and obtain fresh consent.
+Omitting `scope` at authorization requests only `expenses:read`. A client registered without
+that permission must specify its scopes. A fresh registration creates a different client ID,
+even with the same name. Disconnect unwanted grants in Settings.
 
 `POST /oauth/register` accepts RFC 7591 client metadata:
 
@@ -69,7 +65,7 @@ Denial returns `error=access_denied` and `state`. Invalid client and callback re
 
 | Scope                    | Allows                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------- |
-| `expenses:read`          | Read expenses, balances, reports, saved splits and their private files          |
+| `expenses:read`          | Read expenses, balances, reports, saved splits and files visible to the caller  |
 | `expenses:write`         | Create, edit and delete expenses                                                |
 | `reimbursements:write`   | Record the person's own payments                                                |
 | `offline_access`         | Receive a rotating refresh token                                                |
@@ -84,21 +80,14 @@ Denial returns `error=access_denied` and `state`. Invalid client and callback re
 
 ### Draft permissions
 
-A private draft is visible only to its author, so no earlier consent covers it.
+Only the author can see a private draft. Granting draft access includes those drafts.
 
-- Every draft change returns its contents. Request `drafts:read` together with `drafts:write` at
-  registration, authorization and refresh. Asking for write alone returns `invalid_scope`.
-  Read alone is valid. Cuentala never adds access to private drafts on behalf of the client.
-- Existing grants, access tokens and refresh tokens keep exactly their scopes. A refresh never adds
-  `drafts:read` or `drafts:write`.
-- Only a new consent grants them. The consent screen names them and says that private drafts are
-  included. That consent replaces the earlier one for the same client ID, person and household.
-  The client must request every scope it still needs. MCP and REST challenges include the prior
-  consent. A fresh registration has a different client ID even if its name is identical. Previous
-  connections remain active until revoked or expired. Disconnect each unwanted grant in Settings.
+- Every draft change returns its contents. Request `drafts:read` with `drafts:write` at
+  registration, authorization and refresh. Write alone returns `invalid_scope`.
 - A client registered for all four original scopes (`expenses:read`, `expenses:write`,
   `reimbursements:write`, `offline_access`) can request draft access without registering again.
   This exception applies only to drafts. Other clients must register again for missing scopes.
+  In either case, obtain new consent for every permission the connection still needs.
 - Publishing also needs `expenses:write`. Draft permissions alone cannot change a balance.
 - The REST draft routes accept browser sessions only. Bearer tokens reach drafts through MCP.
 

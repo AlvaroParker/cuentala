@@ -13,5 +13,3 @@ export const UNSUPPORTED_PAYMENT_CURRENCY = {
 } as const;
 
 export const SUPPORTED_CURRENCIES = [DEFAULT_CURRENCY] as const;
-
-export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];

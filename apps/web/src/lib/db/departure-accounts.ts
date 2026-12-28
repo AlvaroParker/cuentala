@@ -542,19 +542,6 @@ async function buildReview(
 	return { kind: "review", reviewToken: `f1.${digest}`, snapshot };
 }
 
-/** What a final statement would say right now. Issue it with the token to keep exactly this. */
-export function reviewFinalStatement(
-	actor: MemberActor,
-	departure: Departure,
-	database: D1Database = getDatabase(),
-	now: Date = new Date(),
-) {
-	return safeDbCall(
-		async () =>
-			(await readDepartureDetails(actor, departure, database, now, "review"))?.review ?? null,
-	);
-}
-
 const STATEMENTS = `SELECT f.id, f.departure_id AS departureId, f.number, f.issued_at AS issuedAt,
 	issuer.name AS issuedByName, f.review_token AS reviewToken, f.snapshot
 	FROM departure_statements f JOIN departures d ON d.id = f.departure_id

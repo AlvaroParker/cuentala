@@ -31,7 +31,7 @@ export function forbiddenResponse() {
 	);
 }
 
-export function bearerUnauthorizedResponse(request: Request) {
+function bearerUnauthorizedResponse(request: Request) {
 	const response = unauthorizedResponse();
 	try {
 		response.headers.set(

@@ -8,7 +8,7 @@ import {
 import { formatMoney } from "@/lib/util/format";
 
 /** The units prices are compared in. Grams and millilitres are read as parts of a kilo or a litre. */
-export type ReferenceUnit = "kg" | "l" | "m" | "un";
+type ReferenceUnit = "kg" | "l" | "m" | "un";
 
 const UNITS: Record<
 	ProductUnit,
@@ -35,7 +35,7 @@ export function referenceUnit(unit: ProductUnit): ReferenceUnit {
  * An exact amount of product in billionths of a reference unit. Quantity and package size bring
  * three decimals each, and grams or millilitres three more, so nothing is ever rounded here.
  */
-export interface Content {
+interface Content {
 	nano: bigint;
 	unit: ReferenceUnit;
 }
@@ -46,7 +46,7 @@ export function contentOf(milli: number, unit: ProductUnit, times = BigInt(MILLI
 	return { nano: (BigInt(milli) * times * 1_000n) / perReference, unit: reference };
 }
 
-export interface DerivedPrice {
+interface DerivedPrice {
 	/** The division leaves decimals, and `minor` is the nearest whole peso. */
 	approximate: boolean;
 	minor: number;

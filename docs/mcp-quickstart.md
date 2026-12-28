@@ -39,8 +39,9 @@ a client that supports both versions can then use `initialize` (200), `notificat
 (202) and `tools/list` (200) on the same endpoint. A successful fallback is expected. If the
 client rejects a tool after receiving the list, check the [serialized schemas](mcp-tools.md#schema-compatibility).
 
-- Initialize the client and run `tools/list`. Compare the version, tool count and permissions
-  with the [tool contract](mcp-tools.md). Run `get_expense_reference_data` and check the
+- Initialize the client and run `tools/list`. Compare the version with the
+  [server](../apps/web/src/lib/mcp/server.ts) and permissions with the
+  [tool contract](mcp-tools.md). Run `get_expense_reference_data` and check the
   household, participant, role and capabilities. Compare `get_my_balance` with the web app.
 - With the read-only connection, call `list_expense_drafts` with `{}`. Expect
   `INSUFFICIENT_SCOPE`. A POST to `/mcp` without a token returns a bearer challenge.

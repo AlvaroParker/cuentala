@@ -49,6 +49,7 @@ describe("OAuth validation", () => {
 	});
 
 	it("normalizes supported scopes and rejects unknown scopes", () => {
+		expect(parseOAuthScopes(null)).toEqual(["expenses:read"]);
 		expect(parseOAuthScopes("expenses:write expenses:read expenses:read")).toEqual([
 			"expenses:read",
 			"expenses:write",
@@ -68,6 +69,7 @@ describe("OAuth validation", () => {
 			for (const later of [
 				"bills:observe",
 				"bills:read",
+				"budgets:read",
 				"reimbursements:preview",
 				"settlements:read",
 				"statements:read",

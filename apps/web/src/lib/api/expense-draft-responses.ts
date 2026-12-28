@@ -34,7 +34,7 @@ export function draftNotFoundResponse() {
 	});
 }
 
-export function alreadyPublishedResponse(expenseId: string) {
+function alreadyPublishedResponse(expenseId: string) {
 	return draftErrorResponse(409, {
 		code: "DRAFT_ALREADY_PUBLISHED",
 		expenseId,

@@ -16,10 +16,10 @@ interface ExpenseKindRow {
 	sort_order: number;
 }
 
-export type CreateExpenseKindOutcome =
+type CreateExpenseKindOutcome =
 	{ kind: "created"; expenseKind: ExpenseKind } | { kind: "name_taken" } | { kind: "forbidden" };
 
-export type UpdateExpenseKindOutcome =
+type UpdateExpenseKindOutcome =
 	{ kind: "not_found" } | { kind: "name_taken" } | { kind: "updated"; expenseKind: ExpenseKind };
 
 const KIND_COLUMNS = "id, name, icon_key, sort_order";

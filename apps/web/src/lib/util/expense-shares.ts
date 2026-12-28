@@ -20,7 +20,7 @@ export function equalShares(amountMinor: number, participantIds: string[]): Shar
 }
 
 /** What each person owes from the receipt lines, or nothing while the lines do not add up yet. */
-export function receiptShares(
+function receiptShares(
 	amountMinor: number,
 	participantIds: string[],
 	itemization: DraftItemization,
@@ -90,7 +90,7 @@ export const DEBT_FIELDS = [
 type Debt = Pick<ExpenseDraftContent, (typeof DEBT_FIELDS)[number]>;
 
 /** A payment mark that no longer describes what it was made for. */
-export interface UnsettledMark {
+interface UnsettledMark {
 	participantId: string;
 	/** `null` while that division cannot be calculated yet. */
 	previousAmountMinor: number | null;

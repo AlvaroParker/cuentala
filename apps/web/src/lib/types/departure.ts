@@ -211,12 +211,12 @@ export interface AccountTransfer {
 	voidedAt: string | null;
 }
 
-export interface AgreementPerson extends AccountPerson {
+interface AgreementPerson extends AccountPerson {
 	agreedAt: string | null;
 }
 
 /** What an agreement takes from one debt of the person. */
-export interface AgreementLine {
+interface AgreementLine {
 	amountMinor: number;
 	creditorId: string;
 	debtorId: string;

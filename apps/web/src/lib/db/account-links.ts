@@ -9,7 +9,7 @@ import { createOAuthCredential, sha256Base64Url } from "@/lib/oauth/crypto";
 import { createId } from "@/lib/util/ids";
 import { hashPassword } from "@/lib/util/password";
 
-export type AccountLinkPurpose = "reset_password" | "verify_email";
+type AccountLinkPurpose = "reset_password" | "verify_email";
 
 export interface IssuedAccountLink {
 	displayName: string;

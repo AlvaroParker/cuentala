@@ -12,7 +12,7 @@ export interface ExpenseEmailConfig {
 	from: string;
 }
 
-export type ExpenseEmailResult =
+type ExpenseEmailResult =
 	| { kind: "sent"; count: number }
 	| { kind: "skipped"; reason: "missing_api_key" | "no_recipients" }
 	| { kind: "failed"; message: string; status?: number };

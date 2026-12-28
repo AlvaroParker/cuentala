@@ -41,18 +41,6 @@ el reparto, el total o quién pagó, o para eliminar un gasto vinculado, el grup
 primero el acuerdo. La reversa necesita una nueva aceptación de todas las personas. Recupera
 solo lo compensado, conserva los pagos reales y deja constancia de ambas decisiones.
 
-## Actualizar la instalación
-
-Antes de aplicar `0032_debt_offsets.sql`, guarda un marcador de Time Travel. Esta migración
-añade el registro de acuerdos y ajusta el cálculo de cobertura sin cambiar pagos ni saldos previos.
-Conserva las decisiones de guardar saldo, anular o archivar de la migración `0031`.
-
-Publica primero la versión que muestra los acuerdos y comprueba que recibe todo el tráfico.
-Antes de habilitar las decisiones, verifica saldos, estados de cuenta y exportaciones.
-Si falla la primera publicación y no se han registrado acuerdos, el Worker de `0031`
-puede seguir atendiendo con la migración instalada. Desde el primer acuerdo, vuelve solo a
-una versión que lea las compensaciones. Conserva el esquema y los archivos.
-
 ## Registro de pagos por acuerdo
 
 Cada pago que cambia de destinatario se confirma por separado. Si aparecen dos montos
@@ -79,17 +67,9 @@ Mientras falte la confirmación, no se puede registrar un nuevo pago a ninguno d
 destinatarios posibles. Si la conexión se corta, revisa el acuerdo antes de volver a
 transferir dinero. Para agregar un comprobante, abre **Ver transferencia**.
 
-La migración `0033_settlement_redirects.sql` conserva las compensaciones existentes. Amplía
-la vista de totales con el monto aplicado a la cadena, sin crear pagos ficticios en sus tramos.
+El acuerdo descuenta el monto de la cadena sin crear pagos ficticios en sus tramos.
 Una reversa recupera las deudas y deja el pago en el historial, disponible para corregirlo.
 Un pago guardado sin aplicar nunca se descuenta automáticamente de otros gastos.
-
-Antes de migrar, guarda un nuevo marcador de Time Travel. Actualiza primero la versión que
-muestra estos pagos. Mientras nadie haya propuesto uno, la versión anterior puede seguir
-registrando compensaciones. Una vez habilitados los pagos por acuerdo, vuelve solo a una
-versión que permita revisar los pagos pendientes. Aunque no esté disponible proponer ni
-aceptar otros acuerdos de pago, quien iba a transferir puede confirmar el envío, identificar
-el pago existente o cerrar el acuerdo si no envió el dinero.
 
 Si quien pagó había registrado el mismo monto a esa persona al marcar un gasto o pagar
 varios juntos, también puede reconocer ese pago. Se conserva el destino que ya tenía.

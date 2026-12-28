@@ -102,10 +102,8 @@ nueva no reconoce los avisos que envió la anterior, así que envía solo las bo
 
 ## Contrato para otras funciones
 
-Después de autorizar la casa, usa `listHouseholdBills(householdId, month, db)` en
-[`apps/web/src/lib/db/household-bills.ts`](../apps/web/src/lib/db/household-bills.ts). El resultado es
-`Result<BillInbox, DbError>`. Los tipos están en
-[`apps/web/src/lib/types/household-bills.ts`](../apps/web/src/lib/types/household-bills.ts).
+Autoriza la casa antes de [consultar las cuentas](../apps/web/src/lib/db/household-bills.ts).
+El [resultado](../apps/web/src/lib/types/household-bills.ts) distingue reglas, boletas y gastos.
 
 - Identifica una cuenta por la tupla `(householdId, month, ruleId)`. El ID de regla solo es único
   dentro de la casa. `month` es el período de facturación en formato `AAAA-MM`. Usa `santiagoDate()`
@@ -137,8 +135,8 @@ Después de autorizar la casa, usa `listHouseholdBills(householdId, month, db)` 
 - `departures` son las salidas que la cuenta podría tener que repartir. Mira un ciclo de la regla
   hacia atrás, porque las boletas no siempre cobran del 1 al último día.
 - `listBillCandidates` acepta un mes del gasto independiente del de facturación y páginas desde 1.
-  Sugiere coincidencias sin exigir que el monto sea igual. Incluso una coincidencia única del
-  informe anterior `listExpectedExpenses` requiere confirmación explícita.
+  Sugiere coincidencias sin exigir que el monto sea igual. Incluso una coincidencia única
+  requiere confirmación explícita.
 - Las reglas nuevas solo aceptan integrantes activos de esa casa.
 - La `revision` es opaca y cambia con cada acción sobre la cuenta, también cuando se publica su
   borrador o se acuerda su propuesta. Antes de la primera acción depende de la regla, del proveedor y
@@ -219,32 +217,14 @@ La copia personal incluye las cuentas a cargo de la persona y las de gastos o sa
 se exportan borradores, claves de R2, ni el número de cliente y el enlace de pago que guarda cada mes.
 Los avisos tampoco se exportan. Al aceptar uno, su monto y su vencimiento quedan en `cuentas`.
 
-## Límites de acceso y despliegue
+## Límites de acceso
 
 Las rutas de `/api/household-bills` usan la sesión de la casa elegida. Solo administradores pueden
-escribir `/rules` y las herramientas anteriores no pueden sobrescribir reglas administradas desde
-Casa. Los archivos viven en el bucket privado `RECEIPTS`
+escribir `/rules`. La herramienta MCP `configure_expense_expectation` no puede sobrescribir reglas
+administradas desde Casa. Los archivos viven en el bucket privado `RECEIPTS`
 bajo claves propias. Para leerlos usa `/invoice` con la sesión vigente. No publiques claves de R2,
 referencias de cliente ni enlaces de pago en avisos o informes sin comprobar el acceso.
-
-Aplica `0035_household_bills.sql` antes de publicar el código. Es aditiva.
-Necesita las tablas de borradores y de salidas, que crean migraciones anteriores.
-El lector anterior puede seguir consultando las expectativas. La migración no crea gastos ni
-modifica pagos, comprobantes o reembolsos.
-
-Mientras no haya cuentas guardadas se puede volver al Worker anterior manteniendo la migración.
-Una vez guardadas, corrige hacia adelante con una versión que mantenga los vínculos de la cuenta.
-El Worker anterior puede publicar un borrador o aceptar un reparto sin vincular el gasto, y no
-comprueba si cambió el monto de la boleta. Antes de corregir un vínculo, revisa el gasto existente.
 
 Si se interrumpe una carga y no se conoce el resultado, vuelve a abrir la cuenta. El archivo
 puede quedar guardado aunque la aplicación haya recibido un error. Se conserva la carga ante la
 duda porque la base de datos todavía puede completar la escritura.
-
-Luego aplica `0036_bill_observations.sql`. Solo agrega la tabla, los índices y la vista. El Worker
-anterior puede seguir usando las cuentas y los permisos anteriores. Publica la nueva versión en
-todo el tráfico antes de registrar clientes con `bills:observe` o `bills:read`. `bills:read` no
-necesita otra migración. Para habilitar estos permisos registra un cliente que los pida de forma
-explícita y autoriza la casa en el navegador. Los clientes y permisos anteriores no cambian al
-actualizar o renovar tokens. Si vuelves al Worker anterior, conserva la migración. Ese Worker no
-admite los clientes ni las autorizaciones con permisos que no conoce.

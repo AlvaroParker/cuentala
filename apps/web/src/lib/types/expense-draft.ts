@@ -179,7 +179,7 @@ export interface ExpenseDraft extends ExpenseDraftSummary {
 	version: number;
 }
 
-export interface DraftSharePreview {
+interface DraftSharePreview {
 	participant: Participant;
 	shareAmountMinor: number;
 	status: ShareStatus;

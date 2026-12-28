@@ -27,10 +27,10 @@ interface BankTransferDetailsRow extends BankAccountRow {
 	name: string;
 }
 
-export type UpsertBankAccountOutcome =
+type UpsertBankAccountOutcome =
 	{ kind: "not_found" } | { bankAccount: ParticipantBankAccount; kind: "updated" };
 
-export type DeleteBankAccountOutcome =
+type DeleteBankAccountOutcome =
 	{ kind: "deleted" } | { kind: "not_found" } | { kind: "no_account" };
 
 // Current members share their account email. Former members' later email changes stay private,
@@ -71,26 +71,6 @@ const MANAGEABLE_PARTICIPANT = `
 	SELECT p.id FROM participants p
 	WHERE p.household_id = ?1 AND p.id = ?3
 	  AND ${activeMembershipSql("p")} AND ${activeAdminSql("?1", "?2")}`;
-
-export async function findParticipantBankAccount(
-	householdId: string,
-	participantId: string,
-	database: D1Database = getDatabase(),
-): Promise<Result<ParticipantBankAccount | null, DbError>> {
-	return safeDbCall(async () => {
-		const row = await database
-			.prepare(
-				`SELECT a.participant_id, a.rut, a.account_type, a.account_number, a.bank_name,
-				        a.created_at, a.updated_at
-				 FROM participant_bank_accounts a
-				 JOIN participants p ON p.id = a.participant_id
-				 WHERE p.household_id = ? AND a.participant_id = ?`,
-			)
-			.bind(householdId, participantId)
-			.first<BankAccountRow>();
-		return row ? mapBankAccount(row) : null;
-	});
-}
 
 export async function findBankTransferDetails(
 	householdId: string,

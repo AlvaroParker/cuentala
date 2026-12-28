@@ -5,7 +5,7 @@ import { actorAuthenticationErrorResponse, forbiddenResponse } from "@/lib/api/s
 import { canManageHousehold } from "@/lib/const/roles";
 import type { AuthenticatedActor } from "@/lib/types/actor";
 
-export type HouseholdAuthorization =
+type HouseholdAuthorization =
 	{ actor: AuthenticatedActor; allowed: true } | { allowed: false; response: Response };
 
 export async function authorizeHouseholdMember(request: Request): Promise<HouseholdAuthorization> {

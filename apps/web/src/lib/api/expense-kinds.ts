@@ -1,9 +1,5 @@
 import { apiRequest, type ApiResult } from "@/lib/api/client";
-import type {
-	ExpenseKindInput,
-	ExpenseKindListResponse,
-	ExpenseKindResponse,
-} from "@/lib/types/expense-kind";
+import type { ExpenseKindInput, ExpenseKindResponse } from "@/lib/types/expense-kind";
 
 export function createExpenseKind(
 	input: ExpenseKindInput,
@@ -12,10 +8,6 @@ export function createExpenseKind(
 		body: JSON.stringify(input),
 		method: "POST",
 	});
-}
-
-export function getExpenseKinds(): Promise<ApiResult<ExpenseKindListResponse>> {
-	return apiRequest<ExpenseKindListResponse>("/api/admin/expense-kinds");
 }
 
 export function updateExpenseKind(

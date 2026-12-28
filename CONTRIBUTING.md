@@ -15,10 +15,6 @@ Ejecuta los comandos desde la raíz. `pnpm dev`, `pnpm build` y los demás sin p
 aplicación. Usa `pnpm web …` o `pnpm landing …` para un comando de un proyecto específico. Las versiones
 que comparten varios proyectos están en `catalog`, dentro de `pnpm-workspace.yaml`.
 
-Si ya tenías el repositorio antes de esta estructura, mueve a `apps/web` tus archivos locales
-`.dev.vars`, `.env.local`, `.env.development.local` y `.env.deploy`, y la carpeta `.wrangler` con tus
-datos de desarrollo.
-
 ## Desarrollo local
 
 Sigue los [pasos de desarrollo local](README.md#desarrollo-local) para iniciar la aplicación y crear
@@ -30,7 +26,7 @@ Para probar varias casas, crea otra desde **Tus casas**. Usa `pnpm preview` para
 compilación en un entorno local de Workers.
 
 Para conservar los datos locales, aplica las migraciones pendientes con `pnpm db:migrate:local`.
-Tanto `pnpm db:reset:local` como `pnpm run init` borran `apps/web/.wrangler/state`, incluidos
+El comando `pnpm db:reset:local` borra `apps/web/.wrangler/state`, incluidos
 los datos locales de D1 y los archivos de R2.
 
 ### Portada
@@ -46,6 +42,8 @@ aplicación local, copia `apps/landing/.env.example` a `apps/landing/.env.local`
 ## Comprobaciones
 
 Antes de abrir un pull request, ejecuta `pnpm format:check`, `pnpm lint` y `pnpm typecheck`.
+El servidor de desarrollo, la compilación y `pnpm typecheck` generan los tipos de Cloudflare
+a partir de `apps/web/wrangler.jsonc`. Para generarlos solo para el editor, usa `pnpm cf-typegen`.
 Elige las pruebas que cubren el comportamiento que cambiaste.
 
 | Comando                      | Qué comprueba                                       |
@@ -56,10 +54,10 @@ Elige las pruebas que cubren el comportamiento que cambiaste.
 | `pnpm test:e2e:bootstrap`    | Configuración inicial y creación de la primera casa |
 | `pnpm test:e2e:registration` | Creación de casas sin cuenta, en modo `public`      |
 | `pnpm build`                 | Compilación de producción de Next.js                |
-| `pnpm cf:build`              | Compilación para Cloudflare Workers                 |
+| `pnpm cf:build`              | Compilación de Next.js y empaquetado para Workers   |
 | `pnpm landing test:e2e`      | Compilación y navegador de la portada               |
 
-Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install chromium`.
+Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install --only-shell chromium`.
 Detén el servidor de desarrollo antes de ejecutar las pruebas de la aplicación. Playwright inicia
 Next.js en `127.0.0.1:3000`, recrea `apps/web/.wrangler/e2e` y captura el correo en un archivo
 temporal. Conserva los datos locales de `.wrangler/state`. Las pruebas de la portada sirven la

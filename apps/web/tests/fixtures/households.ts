@@ -36,7 +36,7 @@ export async function insertTestHousehold(
 	]);
 }
 
-export interface TestAccountInput {
+interface TestAccountInput {
 	disabledAt?: string | null;
 	displayName?: string;
 	email?: string | null;
@@ -62,7 +62,7 @@ export function prepareTestAccount(database: D1Database, input: TestAccountInput
 		);
 }
 
-export interface TestMembershipInput {
+interface TestMembershipInput {
 	active?: boolean;
 	householdId?: string;
 	name?: string;

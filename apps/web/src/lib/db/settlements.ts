@@ -31,7 +31,7 @@ export interface Agreement {
 	blocker: string | null;
 }
 
-export interface AgreementLine {
+interface AgreementLine {
 	shareId: string;
 	reserved: number;
 	expenseId: string;
@@ -44,7 +44,7 @@ export interface AgreementLine {
 	deletedAt: string | null;
 }
 
-export interface AgreementParticipant {
+interface AgreementParticipant {
 	participantId: string;
 	agreedAt: string | null;
 	joinedAt: string | null;

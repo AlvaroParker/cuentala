@@ -230,7 +230,7 @@ export function isBlankLine(item: DraftItem, unreadable: UnreadableAmounts = {})
 	);
 }
 
-export type LineProblem = "discount" | "label" | "people" | "price" | "product";
+type LineProblem = "discount" | "label" | "people" | "price" | "product";
 
 const LINE_PROBLEM_MESSAGES: Record<LineProblem, string> = {
 	discount: "el descuento supera el precio",

@@ -25,7 +25,7 @@ export function billPeriodProblem(start: string, end: string): string | undefine
 	if (days > MAX_BILL_DAYS) return `Son ${days} días. El periodo no puede superar un año.`;
 }
 
-export interface ChargePartAmount {
+interface ChargePartAmount {
 	amountMinor: number;
 	participantId: string;
 }
