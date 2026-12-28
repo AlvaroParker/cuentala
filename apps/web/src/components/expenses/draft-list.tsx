@@ -1,8 +1,8 @@
 import { FilePenLine } from "lucide-react";
 import { draftEditedLabel } from "@/components/expenses/draft-labels";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ButtonLink } from "@/components/ui/button";
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { ButtonLink } from "@cuentala/ui/button";
+import { IconDisc, ListRow, RowList } from "@cuentala/ui/list-row";
 import { type ExpenseDraftSummary, expenseDraftPath } from "@/lib/types/expense-draft";
 import { santiagoDate, addDays } from "@/lib/util/calendar";
 import { formatMoney } from "@/lib/util/format";

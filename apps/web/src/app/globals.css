@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@cuentala/brand/theme.css";
+@import "@cuentala/ui/styles.css";
 
 @layer base {
 	/* Keep focus and the export shortcut clear of the fixed navigation. */

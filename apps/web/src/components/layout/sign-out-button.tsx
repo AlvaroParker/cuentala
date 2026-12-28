@@ -3,10 +3,10 @@
 import { LogOut } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
-import { Button } from "@/components/ui/button";
-import { IconDisc } from "@/components/ui/list-row";
+import { Button } from "@cuentala/ui/button";
+import { IconDisc } from "@cuentala/ui/list-row";
 import { useHydrated } from "@/components/ui/use-hydrated";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 interface SignOutButtonProps {
 	className?: string;

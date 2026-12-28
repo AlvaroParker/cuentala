@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorMessage } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { cancelDeparture } from "@/lib/api/departures";
 
 export function CancelDeparture({

@@ -9,7 +9,7 @@ import {
 	ReviewActions,
 	StaleNotice,
 } from "@/components/expenses/review/review-parts";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { reviewCorrection, saveCorrection } from "@/lib/api/expense-review";
 import type { ExpenseDetail, ExpenseInput } from "@/lib/types/expense";
 import type {

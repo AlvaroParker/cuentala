@@ -1,8 +1,8 @@
 import { ExpenseRow } from "@/components/expenses/expense-list";
 import { BillIcon } from "@/components/household/bill-display";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { shortDate } from "@/components/payments/short-date";
-import { ListRow, RowList } from "@/components/ui/list-row";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
 import { Notice } from "@/components/ui/notice";
 import type { ExpenseSummary } from "@/lib/types/expense";
 import type { ExpenseKind } from "@/lib/types/expense-kind";

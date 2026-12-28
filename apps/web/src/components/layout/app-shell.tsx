@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { HouseSwitcher } from "@/components/layout/house-switcher";
 import { DesktopNavigation, MobileNavigation } from "@/components/layout/navigation";
 import { SignOutButton } from "@/components/layout/sign-out-button";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { HOUSEHOLD_META_NAME } from "@/lib/api/household-header";
 import { BRAND } from "@cuentala/brand";
 import type { HouseholdMembership } from "@/lib/types/household";

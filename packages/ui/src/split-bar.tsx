@@ -1,9 +1,9 @@
 "use client";
 
-import { usePersonColors } from "@/components/ui/avatar";
-import { cn } from "@/lib/util/cn";
-import { formatMoney } from "@/lib/util/format";
-import { personColor } from "@/lib/util/person-colors";
+import { usePersonColors } from "./avatar";
+import { cn } from "./cn";
+import { formatMoney } from "./money";
+import { personColor } from "./person-colors";
 
 export interface SplitPart {
 	participantId: string;
@@ -116,7 +116,7 @@ export function SplitBar({
 			{separate && (
 				<div
 					aria-hidden
-					className="absolute inset-x-0 top-0 flex h-[14px] [scrollbar-width:none] gap-[3px] overflow-x-auto"
+					className="absolute inset-x-0 top-0 flex h-[14px] gap-[3px] overflow-x-auto [scrollbar-width:none]"
 				>
 					{parts
 						.filter((part) => part.amountMinor > 0)
@@ -133,7 +133,7 @@ export function SplitBar({
 				</div>
 			)}
 			{scroll ? (
-				<div className="[scrollbar-width:thin] overflow-x-auto overscroll-x-contain">{list}</div>
+				<div className="overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">{list}</div>
 			) : (
 				list
 			)}

@@ -1,7 +1,7 @@
 import { formatMonth } from "@/lib/util/format";
 import { ReceiptText } from "lucide-react";
 import { ExpenseKindIcon } from "@/components/expenses/expense-kind-icon";
-import { IconDisc } from "@/components/ui/list-row";
+import { IconDisc } from "@cuentala/ui/list-row";
 
 export function BillIcon({
 	iconKey,

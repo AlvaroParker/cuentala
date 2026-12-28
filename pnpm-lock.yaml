@@ -64,6 +64,9 @@ importers:
       '@cuentala/brand':
         specifier: workspace:*
         version: link:../../packages/brand
+      '@cuentala/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -73,9 +76,6 @@ importers:
       client-zip:
         specifier: 2.6.0
         version: 2.6.0
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
       lucide-react:
         specifier: 'catalog:'
         version: 1.23.0(react@19.2.7)
@@ -94,9 +94,6 @@ importers:
       rut.js:
         specifier: 2.1.0
         version: 2.1.0
-      tailwind-merge:
-        specifier: ^3.6.0
-        version: 3.6.0
       ts-results:
         specifier: ^3.3.0
         version: 3.3.0
@@ -161,6 +158,37 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.17
+      next:
+        specifier: 'catalog:'
+        version: 16.4.6(@babel/core@7.29.7)(@playwright/test@1.61.1)(@types/node@20.19.43)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      react:
+        specifier: 'catalog:'
+        version: 19.2.7
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.7(react@19.2.7)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/ui:
+    dependencies:
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.23.0(react@19.2.7)
+      tailwind-merge:
+        specifier: ^3.6.0
+        version: 3.6.0
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.2.3(@types/react@19.2.17)
       next:
         specifier: 'catalog:'
         version: 16.4.6(@babel/core@7.29.7)(@playwright/test@1.61.1)(@types/node@20.19.43)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)

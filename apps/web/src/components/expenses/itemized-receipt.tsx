@@ -3,12 +3,12 @@
 import { ArrowDown, ArrowUp, CircleAlert } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Panel } from "@/components/ui/panel";
-import { Avatar } from "@/components/ui/avatar";
-import { SectionHeading } from "@/components/layout/page";
+import { Panel } from "@cuentala/ui/panel";
+import { Avatar } from "@cuentala/ui/avatar";
+import { SectionHeading } from "@cuentala/ui/page";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/util/cn";
+import { Button } from "@cuentala/ui/button";
+import { cn } from "@cuentala/ui/cn";
 import { formatMoney } from "@/lib/util/format";
 import {
 	derivePrices,

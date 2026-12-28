@@ -3,10 +3,10 @@
 import { ExternalLink, LoaderCircle, Paperclip } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { SectionHeading } from "@/components/layout/page";
-import { IconDisc } from "@/components/ui/list-row";
-import { Panel } from "@/components/ui/panel";
-import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@cuentala/ui/page";
+import { IconDisc } from "@cuentala/ui/list-row";
+import { Panel } from "@cuentala/ui/panel";
+import { Button } from "@cuentala/ui/button";
 import { addTransferProof } from "@/lib/api/transfers";
 import { PAYMENT_PROOF_CONTENT_TYPES } from "@/lib/const/payment-proofs";
 import type { TransferDetail } from "@/lib/types/transfer";

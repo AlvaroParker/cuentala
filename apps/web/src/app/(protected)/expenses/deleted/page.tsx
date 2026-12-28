@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { redirect } from "next/navigation";
 import { DeletedExpenseList } from "@/components/expenses/deleted-expense-list";
 import { EmptyState } from "@/components/ui/empty-state";

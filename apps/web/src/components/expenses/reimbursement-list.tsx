@@ -11,13 +11,13 @@ import {
 import { BankAccountCopyAction } from "@/components/payments/bank-account-copy-action";
 import { UnappliedMoneyNotice } from "@/components/transfers/notice";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { Panel } from "@/components/ui/panel";
+import { Panel } from "@cuentala/ui/panel";
 import { Notice } from "@/components/ui/notice";
-import { SplitBar } from "@/components/ui/split-bar";
-import { SectionHeading } from "@/components/layout/page";
+import { SplitBar } from "@cuentala/ui/split-bar";
+import { SectionHeading } from "@cuentala/ui/page";
 import { PersonShare, remainingMinor, splitLabel, splitParts } from "./expense-summary";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button, ButtonLink } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { DEFAULT_CURRENCY } from "@/lib/const/currencies";

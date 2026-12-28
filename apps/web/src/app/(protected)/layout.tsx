@@ -3,13 +3,13 @@ import { AppShell } from "@/components/layout/app-shell";
 import { HouseholdTabSync } from "@/components/layout/household-tab-sync";
 import { StatementPositionScope } from "@/components/statements/statement-position";
 import { TransferDraftScope } from "@/components/transfers/transfer-draft";
-import { PersonColorProvider } from "@/components/ui/avatar";
+import { PersonColorProvider } from "@cuentala/ui/avatar";
 import { ACCOUNT_META_NAME } from "@/lib/api/household-header";
 import { getPageContext } from "@/lib/auth/page";
 import { getDatabase } from "@/lib/db/bindings";
 import { readParticipantNames } from "@/lib/db/participants";
 import { safeDbCall } from "@/lib/db/safe-db-call";
-import { personColors } from "@/lib/util/person-colors";
+import { personColors } from "@cuentala/ui/person-colors";
 
 export const dynamic = "force-dynamic";
 

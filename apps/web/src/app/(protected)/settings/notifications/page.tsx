@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { NotificationSettings } from "@/components/settings/notification-settings";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";

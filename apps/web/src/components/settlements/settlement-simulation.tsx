@@ -1,19 +1,19 @@
 import Link from "next/link";
-import { ListRow, RowList } from "@/components/ui/list-row";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
 import type {
 	SettlementOffer,
 	SettlementSimulation,
 	SimulationDebt,
 } from "@/lib/db/settlement-simulation";
 
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatExpenseDate as date, formatMoney } from "@/lib/util/format";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
-import { Panel } from "@/components/ui/panel";
+import { Panel } from "@cuentala/ui/panel";
 import { BRAND } from "@cuentala/brand";
-import { AgreementStep, PeoplePair } from "./agreement-flow";
+import { AgreementStep, PeoplePair } from "@cuentala/ui/agreement-flow";
 import { ProposeAgreement } from "./agreement-actions";
 import { listNames, participantNames, relationText } from "./agreement-terms";
 import { PlanDisclosure } from "./plan-disclosure";

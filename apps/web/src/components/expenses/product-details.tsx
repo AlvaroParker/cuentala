@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { MoneyInput } from "@/components/ui/money-input";
 import type { DraftItem } from "@/lib/types/expense-draft";
 import {
@@ -12,7 +12,7 @@ import {
 	productIssues,
 	type ProductUnit,
 } from "@/lib/types/product";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatMoney } from "@/lib/util/format";
 import {
 	derivePrices,

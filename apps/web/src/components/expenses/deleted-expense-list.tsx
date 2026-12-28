@@ -1,4 +1,4 @@
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { IconDisc, ListRow, RowList } from "@cuentala/ui/list-row";
 import { expenseKindIcon } from "./expense-kind-icon";
 import { expenseMeta } from "./expense-summary";
 import { shortDate } from "@/components/payments/short-date";

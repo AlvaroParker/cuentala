@@ -7,10 +7,10 @@ import {
 	ExpenseKindIcon,
 	EXPENSE_KIND_ICON_OPTIONS,
 } from "@/components/expenses/expense-kind-icon";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Field } from "@/components/ui/field";
 import {
 	createExpenseKind as createExpenseKindRequest,
@@ -18,7 +18,7 @@ import {
 } from "@/lib/api/expense-kinds";
 import type { ExpenseKindIconKey } from "@/lib/const/expense-kinds";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 interface ExpenseKindManagementProps {
 	initialKinds: ExpenseKind[];

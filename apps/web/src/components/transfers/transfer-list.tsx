@@ -1,9 +1,9 @@
-import { Avatar } from "@/components/ui/avatar";
-import { ListRow, RowList } from "@/components/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
 import { shortDate } from "@/components/payments/short-date";
 import type { TransferSummary } from "@/lib/types/transfer";
 import { santiagoDate } from "@/lib/util/calendar";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";
 

@@ -1,4 +1,4 @@
-import { splitAmount } from "@/lib/util/split-amount";
+import { splitAmount } from "@cuentala/ui/split-amount";
 
 const names = new Intl.ListFormat("es-CL", { type: "conjunction" });
 export const joinNames = (people: string[]) =>

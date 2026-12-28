@@ -2,16 +2,16 @@
 
 import { Landmark, Check, UserCog } from "lucide-react";
 import { LeaveNotice, leaveDescription } from "@/components/households/leave-notice";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { ChoiceField } from "@/components/ui/choice-field";
-import { RowList } from "@/components/ui/list-row";
+import { RowList } from "@cuentala/ui/list-row";
 import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { ParticipantBankAccountDialog } from "@/components/settings/participant-bank-account-dialog";
 import { deleteUser, updateUserRole } from "@/lib/api/users";
 import { HOUSEHOLD_ROLE_LABELS, ownHouseholdRole, type HouseholdRole } from "@/lib/const/roles";

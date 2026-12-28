@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 interface ActiveNavigationLinkProps extends ComponentProps<typeof Link> {
 	activeClassName: string;

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { SplitBar } from "@/components/ui/split-bar";
-import { Button } from "@/components/ui/button";
+import { SplitBar } from "@cuentala/ui/split-bar";
+import { Button } from "@cuentala/ui/button";
 import { expenseDraftPath } from "@/lib/types/expense-draft";
 import { type BillDeparture, type MonthlyBill } from "@/lib/types/household-bills";
 import { formatExpenseDate, formatMoney } from "@/lib/util/format";

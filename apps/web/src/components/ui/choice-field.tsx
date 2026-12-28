@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 interface ChoiceFieldProps extends Omit<ComponentProps<"input">, "type" | "id"> {
 	id: string;

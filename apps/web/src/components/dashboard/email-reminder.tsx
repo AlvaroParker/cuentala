@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Mail, X } from "lucide-react";
 import { useState } from "react";

@@ -1,7 +1,7 @@
 import { Paperclip } from "lucide-react";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { IconDisc, ListRow, RowList } from "@cuentala/ui/list-row";
 import { formatMoney } from "@/lib/util/format";
 import { expenseKindIcon } from "./expense-kind-icon";
 import { type ExpensePreview, expenseBalance, expenseMeta, splitLabel } from "./expense-summary";

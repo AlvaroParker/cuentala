@@ -1,5 +1,5 @@
 import { ExternalLink, Paperclip } from "lucide-react";
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@cuentala/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import type { ExpenseShare } from "@/lib/types/expense";
 import type { PreviousPaymentProof } from "@/lib/types/payment-proof";

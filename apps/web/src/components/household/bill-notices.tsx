@@ -3,10 +3,10 @@
 import { Check, Inbox } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { shortDate } from "@/components/payments/short-date";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { Panel } from "@/components/ui/panel";
-import { Dialog } from "@/components/ui/dialog";
+import { Panel } from "@cuentala/ui/panel";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api/client";
 import type { ApiError } from "@/lib/types/api";

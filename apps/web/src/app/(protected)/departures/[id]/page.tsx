@@ -1,6 +1,6 @@
 import { withoutDepartureNote } from "@/lib/util/participant-names";
-import { Avatar } from "@/components/ui/avatar";
-import { Page } from "@/components/layout/page";
+import { Avatar } from "@cuentala/ui/avatar";
+import { Page } from "@cuentala/ui/page";
 import { DepartureDayForm } from "@/components/departures/departure-day-form";
 import "@/components/departures/print-statement.css";
 import type { Metadata } from "next";

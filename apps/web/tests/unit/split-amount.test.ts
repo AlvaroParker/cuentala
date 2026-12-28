@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitAmount } from "@/lib/util/split-amount";
+import { splitAmount } from "@cuentala/ui/split-amount";
 
 describe("splitAmount", () => {
 	it("splits divisible amounts equally", () => {

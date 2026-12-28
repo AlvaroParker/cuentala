@@ -10,7 +10,7 @@ import {
 	AuthText,
 } from "@/components/auth/auth-card";
 import { useLinkToken } from "@/components/auth/use-link-token";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { Skeleton } from "@/components/ui/skeleton";

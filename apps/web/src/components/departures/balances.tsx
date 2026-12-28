@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { formerParty, nameOf, rowName, type Names, linkStyle } from "@/components/departures/parts";
 import { TransferForm } from "@/components/departures/transfer-form";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Avatar } from "@/components/ui/avatar";
-import { Panel } from "@/components/ui/panel";
-import { RowList } from "@/components/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { Panel } from "@cuentala/ui/panel";
+import { RowList } from "@cuentala/ui/list-row";
 import { shortDate } from "@/components/payments/short-date";
 import { BRAND } from "@cuentala/brand";
 import { Badge } from "@/components/ui/badge";

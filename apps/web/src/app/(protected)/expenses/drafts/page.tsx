@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { Plus } from "lucide-react";
 import { DraftList } from "@/components/expenses/draft-list";
 import { requireHouseholdPage } from "@/lib/auth/page";

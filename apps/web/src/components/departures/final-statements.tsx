@@ -1,6 +1,6 @@
-import { Page, SectionHeading } from "@/components/layout/page";
-import { ListRow, RowList } from "@/components/ui/list-row";
-import { Panel } from "@/components/ui/panel";
+import { Page, SectionHeading } from "@cuentala/ui/page";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
+import { Panel } from "@cuentala/ui/panel";
 import { PrintStatement } from "@/components/departures/print-statement";
 import { BRAND } from "@cuentala/brand";
 import { Check } from "lucide-react";

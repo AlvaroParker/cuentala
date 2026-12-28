@@ -1,15 +1,15 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
-import { HeroAmount, Panel } from "@/components/ui/panel";
+import { Avatar } from "@cuentala/ui/avatar";
+import { HeroAmount, Panel } from "@cuentala/ui/panel";
 import { Notice } from "@/components/ui/notice";
 import { BRAND } from "@cuentala/brand";
 import type { BankTransferDetails } from "@/lib/types/bank-account";
 import { formatBankTransferDetails } from "@/lib/util/bank-accounts";
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import type { RedirectReview } from "@/lib/db/redirect-payment";
 import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";

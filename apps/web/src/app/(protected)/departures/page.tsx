@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Page, SectionHeading } from "@/components/layout/page";
-import { Avatar } from "@/components/ui/avatar";
-import { RowList, ListRow } from "@/components/ui/list-row";
-import { Panel } from "@/components/ui/panel";
+import { Page, SectionHeading } from "@cuentala/ui/page";
+import { Avatar } from "@cuentala/ui/avatar";
+import { RowList, ListRow } from "@cuentala/ui/list-row";
+import { Panel } from "@cuentala/ui/panel";
 import { DepartureDayForm } from "@/components/departures/departure-day-form";
 
 import { HouseholdMain } from "@/components/layout/household-tab-sync";

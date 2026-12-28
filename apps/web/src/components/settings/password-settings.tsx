@@ -1,10 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { Field } from "@/components/ui/field";
 import { useHydrated } from "@/components/ui/use-hydrated";

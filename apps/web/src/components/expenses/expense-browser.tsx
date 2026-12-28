@@ -2,9 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { ButtonLink } from "@/components/ui/button";
-import { Panel } from "@/components/ui/panel";
-import { SplitBar } from "@/components/ui/split-bar";
+import { ButtonLink } from "@cuentala/ui/button";
+import { Panel } from "@cuentala/ui/panel";
+import { SplitBar } from "@cuentala/ui/split-bar";
 import { DEFAULT_CURRENCY } from "@/lib/const/currencies";
 import { expenseCountLabel } from "@/lib/util/format";
 import { ExpenseList } from "./expense-list";

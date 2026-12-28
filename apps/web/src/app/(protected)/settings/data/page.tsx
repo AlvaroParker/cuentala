@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { ConnectedApplications } from "@/components/settings/connected-applications";
 import { ExportSettings } from "@/components/settings/export-settings";
 import { SettingsFallback } from "@/components/settings/settings-fallback";

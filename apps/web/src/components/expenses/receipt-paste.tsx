@@ -2,13 +2,13 @@
 
 import { CircleAlert, CircleCheck, Plus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef } from "react";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Disclosure } from "@/components/ui/disclosure";
 import { TextareaField } from "@/components/ui/field";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import type { DraftItem } from "@/lib/types/expense-draft";
 import type { Participant } from "@/lib/types/participant";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatMoney } from "@/lib/util/format";
 import { isCharge, linePrice } from "@/lib/util/receipt-lines";
 import { parseReceiptText, type ReceiptTextEntry, unreadText } from "@/lib/util/receipt-text";

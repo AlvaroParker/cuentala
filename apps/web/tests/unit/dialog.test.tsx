@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 
 function DialogHarness({ description = "Detalles de la acción." }: { description?: string }) {
 	const [open, setOpen] = useState(false);

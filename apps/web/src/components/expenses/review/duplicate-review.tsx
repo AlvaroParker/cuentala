@@ -3,9 +3,9 @@
 import { ExternalLink, ShoppingCart } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { ReviewActions } from "@/components/expenses/review/review-parts";
-import { IconDisc } from "@/components/ui/list-row";
+import { IconDisc } from "@cuentala/ui/list-row";
 import { Badge } from "@/components/ui/badge";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import type {
 	AcknowledgedDuplicate,
 	DuplicateConfidence,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { notFound } from "next/navigation";
 import { TransferDetailView } from "@/components/transfers/transfer-detail";

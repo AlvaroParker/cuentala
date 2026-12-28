@@ -1,7 +1,7 @@
 import { Disclosure } from "@/components/ui/disclosure";
-import { Page } from "@/components/layout/page";
-import { PersonColorProvider } from "@/components/ui/avatar";
-import { personColors } from "@/lib/util/person-colors";
+import { Page } from "@cuentala/ui/page";
+import { PersonColorProvider } from "@cuentala/ui/avatar";
+import { personColors } from "@cuentala/ui/person-colors";
 import "@/components/departures/print-statement.css";
 import type { Metadata } from "next";
 

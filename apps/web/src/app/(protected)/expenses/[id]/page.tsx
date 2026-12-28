@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { History, Pencil, ReceiptText } from "lucide-react";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Page, SectionHeading } from "@/components/layout/page";
-import { IconDisc } from "@/components/ui/list-row";
-import { ButtonLink } from "@/components/ui/button";
-import { SplitBar } from "@/components/ui/split-bar";
+import { Page, SectionHeading } from "@cuentala/ui/page";
+import { IconDisc } from "@cuentala/ui/list-row";
+import { ButtonLink } from "@cuentala/ui/button";
+import { SplitBar } from "@cuentala/ui/split-bar";
 import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
 import { ExpenseHeading, splitParts } from "@/components/expenses/expense-summary";
 import { ExpenseNotice } from "@/components/expenses/expense-notice";

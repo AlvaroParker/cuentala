@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { TransferList } from "@/components/transfers/transfer-list";
@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { listTransfers } from "@/lib/db/transfer-history";
 import { type TransferListQuery, TransferListQuerySchema } from "@/lib/types/transfer";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 export const metadata: Metadata = { title: "Pagos" };
 

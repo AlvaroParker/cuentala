@@ -1,7 +1,7 @@
 import { ArrowRight, ExternalLink, FileCheck2 } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { Notice } from "@/components/ui/notice";
-import { SplitBar } from "@/components/ui/split-bar";
+import { SplitBar } from "@cuentala/ui/split-bar";
 import Link from "next/link";
 import { draftReceiptUrl } from "@/lib/api/expense-drafts";
 import {

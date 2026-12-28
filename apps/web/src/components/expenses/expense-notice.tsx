@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { Notice } from "@/components/ui/notice";
 
 const messages = {

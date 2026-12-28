@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { DialogGuard } from "@/components/departures/use-dialog-guard";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 
 /** Takes the place of a form's buttons while it asks whether to lose what was typed. */
 export function LeavePrompt({ guard }: { guard: Pick<DialogGuard, "discard" | "resume"> }) {

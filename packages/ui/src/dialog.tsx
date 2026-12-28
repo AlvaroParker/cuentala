@@ -10,9 +10,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Page } from "@/components/layout/page";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/util/cn";
+import { Page } from "./page";
+import { Button } from "./button";
+import { cn } from "./cn";
 
 const focusableSelector = [
 	"a[href]",

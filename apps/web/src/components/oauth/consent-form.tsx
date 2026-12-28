@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import logo from "@cuentala/brand/assets/cuentala.svg";
 import { Eye, Pencil, RefreshCw, ReceiptText } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Panel } from "@/components/ui/panel";
+import { Panel } from "@cuentala/ui/panel";
 import { SelectField } from "@/components/ui/field";
-import { RowList } from "@/components/ui/list-row";
+import { RowList } from "@cuentala/ui/list-row";
 import { BRAND } from "@cuentala/brand";
 import type { HouseholdSummary } from "@/lib/types/household";
 

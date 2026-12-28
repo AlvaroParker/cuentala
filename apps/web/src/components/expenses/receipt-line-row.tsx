@@ -2,13 +2,13 @@
 
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { memo, useRef, useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { Field } from "@/components/ui/field";
 import { ProductDetails } from "@/components/expenses/product-details";
 import { MoneyInput } from "@/components/ui/money-input";
 import type { Participant } from "@/lib/types/participant";
 import type { DraftItem } from "@/lib/types/expense-draft";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { summarizeProduct } from "@/lib/util/product-measure";
 import {
 	amountFieldId,

@@ -13,7 +13,7 @@ import {
 	useTransition,
 } from "react";
 import { SignOutButton } from "@/components/layout/sign-out-button";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { ownHouseholdRole } from "@/lib/const/roles";
 import { selectHousehold } from "@/lib/api/households";
 import { mayLeavePage } from "@/lib/hooks/use-unsaved-changes";

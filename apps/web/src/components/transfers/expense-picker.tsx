@@ -6,7 +6,7 @@ import type { LabelPurchase } from "@/components/transfers/purchase-labels";
 import { MAX_SELECTED_EXPENSES } from "@/lib/const/transfers";
 import type { PayableExpense } from "@/lib/util/allocate-transfer";
 import { allocateTransfer } from "@/lib/util/allocate-transfer";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@cuentala/ui/segmented-control";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { formatMoney } from "@/lib/util/format";
 

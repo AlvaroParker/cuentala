@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { redirect } from "next/navigation";
 import { SessionUnavailable } from "@/components/auth/auth-card";
 import { ConsentForm, ConsentPanel } from "@/components/oauth/consent-form";

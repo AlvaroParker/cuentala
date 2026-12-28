@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChoiceProps } from "@/components/ui/segmented-control";
-import { cn } from "@/lib/util/cn";
+import type { ChoiceProps } from "./segmented-control";
+import { cn } from "./cn";
 
 export function FilterChips<T extends string>({
 	label,

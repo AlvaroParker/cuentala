@@ -2,12 +2,12 @@
 
 import { Copy, Link2, UserPlus } from "lucide-react";
 import { type ReactNode, useRef, useState, useTransition } from "react";
-import { Page, SectionHeading } from "@/components/layout/page";
-import { Dialog } from "@/components/ui/dialog";
-import { IconDisc, RowList } from "@/components/ui/list-row";
-import { Panel } from "@/components/ui/panel";
+import { Page, SectionHeading } from "@cuentala/ui/page";
+import { Dialog } from "@cuentala/ui/dialog";
+import { IconDisc, RowList } from "@cuentala/ui/list-row";
+import { Panel } from "@cuentala/ui/panel";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { createInvitation, revokeInvitation } from "@/lib/api/households";
 import { HOUSEHOLD_ROLE_LABELS, type HouseholdRole } from "@/lib/const/roles";

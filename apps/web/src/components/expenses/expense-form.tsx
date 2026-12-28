@@ -11,7 +11,7 @@ import {
 	useExpenseFields,
 	usePresetRoster,
 } from "@/components/expenses/expense-fields";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import type { ReceiptEditorHandle } from "@/components/expenses/receipt-editor";
 import {
 	CorrectionDialog,
@@ -28,7 +28,7 @@ import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirma
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { SavingLabel } from "@/components/expenses/draft-saving-label";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { createDraft, type CreatedDraft, uploadDraftReceipt } from "@/lib/api/expense-drafts";
 import { createReviewedExpense } from "@/lib/api/expense-review";
 import { DEFAULT_EXPENSE_KIND_ID } from "@/lib/const/expense-kinds";

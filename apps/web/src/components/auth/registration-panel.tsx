@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { auth } from "@/auth";
 import { AccountCreationForm } from "@/components/auth/account-creation-form";
-import { ButtonLink, buttonClassName } from "@/components/ui/button";
+import { ButtonLink, buttonClassName } from "@cuentala/ui/button";
 import { AuthCard, AuthText, AuthFooter, SessionUnavailable } from "@/components/auth/auth-card";
 import { registrationAccess } from "@/lib/const/registration";
 import { getRegistrationMode } from "@/lib/db/bindings";

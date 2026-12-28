@@ -1,7 +1,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode, ComponentProps } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "./cn";
 
 type DiscProps = {
 	size?: number;

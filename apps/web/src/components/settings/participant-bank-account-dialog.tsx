@@ -3,8 +3,8 @@
 import { Check, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Field, SelectField } from "@/components/ui/field";
 import { removeParticipantBankAccount, saveParticipantBankAccount } from "@/lib/api/bank-accounts";
 import { BANK_ACCOUNT_TYPES, type ParticipantBankAccount } from "@/lib/types/bank-account";

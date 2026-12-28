@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AuthCard, authPrimaryLinkClassName, AuthText } from "@/components/auth/auth-card";
 import { useLinkToken } from "@/components/auth/use-link-token";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import { verifyEmail } from "@/lib/api/account-access";
 

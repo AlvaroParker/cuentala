@@ -5,7 +5,7 @@ import llave from "@cuentala/brand/assets/llave.webp";
 import mudanza from "@cuentala/brand/assets/mudanza.webp";
 import type { ReactNode } from "react";
 import { BRAND, SLOGAN_LINES } from "@cuentala/brand";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 const artworks = { boleta, llave, mudanza };
 

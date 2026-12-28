@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "./cn";
 
 const panels = {
 	surface: "border border-line bg-surface text-ink",

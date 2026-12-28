@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { startTransition, useLayoutEffect, useRef, useState } from "react";
 import { ReviewActions } from "@/components/expenses/review/review-parts";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { uploadReceipt } from "@/lib/api/receipts";
 import type { StoredReceipt } from "@/lib/types/receipt";
 import { formatFileSize } from "@/lib/util/format";

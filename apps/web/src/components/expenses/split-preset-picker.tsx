@@ -1,8 +1,8 @@
 "use client";
 
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { SelectField } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api/client";
 import {

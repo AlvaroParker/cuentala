@@ -1,7 +1,7 @@
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "./cn";
 
 interface ActionProps {
 	arrow?: boolean;

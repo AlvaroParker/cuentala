@@ -10,10 +10,10 @@ import {
 	useState,
 	useTransition,
 } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { SelectField } from "@/components/ui/field";
-import { FilterChips } from "@/components/ui/filter-chips";
-import { Panel } from "@/components/ui/panel";
+import { FilterChips } from "@cuentala/ui/filter-chips";
+import { Panel } from "@cuentala/ui/panel";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import type { ExpenseChipCounts } from "@/lib/db/expenses";
 import type { ExpenseQuery } from "@/lib/types/expense";

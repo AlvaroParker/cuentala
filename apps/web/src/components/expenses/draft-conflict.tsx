@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { useEffect, useId, useRef, useState } from "react";
 import {
 	changedLineOrder,
@@ -16,7 +16,7 @@ import {
 	storedContent,
 } from "@/components/expenses/draft-content";
 import { SavingLabel } from "@/components/expenses/draft-saving-label";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { ExpenseDateSchema } from "@/lib/types/expense";
 import type { DraftItem, ExpenseDraft, ExpenseDraftContent } from "@/lib/types/expense-draft";
 import type { ExpenseKind } from "@/lib/types/expense-kind";

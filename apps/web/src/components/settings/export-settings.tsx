@@ -2,10 +2,10 @@
 
 import { Download, LoaderCircle } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { ChoiceField } from "@/components/ui/choice-field";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { isApiError } from "@/lib/api/client";
 import { householdRequestHeaders } from "@/lib/api/household-header";
 

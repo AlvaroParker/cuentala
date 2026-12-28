@@ -3,9 +3,9 @@
 import { Check, Mail, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState, useTransition } from "react";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";

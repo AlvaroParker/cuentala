@@ -1,8 +1,8 @@
 import { TriangleAlert } from "lucide-react";
 import type { ExpenseFieldState } from "@/components/expenses/expense-fields";
-import { SplitBar } from "@/components/ui/split-bar";
+import { SplitBar } from "@cuentala/ui/split-bar";
 import type { ExpenseDetail } from "@/lib/types/expense";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatMoney } from "@/lib/util/format";
 import { itemizationProblem } from "@/lib/util/receipt-lines";
 

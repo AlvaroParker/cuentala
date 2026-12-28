@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { personColor, type PersonColors } from "@/lib/util/person-colors";
-import { cn } from "@/lib/util/cn";
+import { personColor, type PersonColors } from "./person-colors";
+import { cn } from "./cn";
 
 const Colors = createContext<PersonColors>(new Map());
 

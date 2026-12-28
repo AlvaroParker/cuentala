@@ -1,15 +1,15 @@
 "use client";
 
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { EmptyState } from "@/components/ui/empty-state";
-import { RowList } from "@/components/ui/list-row";
+import { RowList } from "@cuentala/ui/list-row";
 import { PresetSplit } from "@/components/settings/preset-split";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { PresetEditor } from "@/components/settings/preset-editor";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { apiRequest } from "@/lib/api/client";
 import { foldText } from "@/lib/db/text-fold";
 import {

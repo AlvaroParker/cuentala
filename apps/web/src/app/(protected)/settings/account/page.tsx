@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { EmailSettings } from "@/components/settings/email-settings";
 import { PasswordSettings } from "@/components/settings/password-settings";
 import { ProfileSettings } from "@/components/settings/profile-settings";

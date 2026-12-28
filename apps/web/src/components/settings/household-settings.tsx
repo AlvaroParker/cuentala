@@ -3,9 +3,9 @@
 import { Check, House } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { IconDisc, ListRow } from "@/components/ui/list-row";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
+import { IconDisc, ListRow } from "@cuentala/ui/list-row";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { Field } from "@/components/ui/field";
 import { renameHousehold } from "@/lib/api/households";

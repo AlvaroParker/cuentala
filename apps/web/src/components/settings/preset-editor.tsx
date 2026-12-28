@@ -2,14 +2,14 @@
 
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { Check, TriangleAlert } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
-import { Dialog } from "@/components/ui/dialog";
+import { Avatar } from "@cuentala/ui/avatar";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Disclosure } from "@/components/ui/disclosure";
 import { ChoiceField } from "@/components/ui/choice-field";
-import { FilterChips } from "@/components/ui/filter-chips";
+import { FilterChips } from "@cuentala/ui/filter-chips";
 import { Notice } from "@/components/ui/notice";
 import { PresetSplit } from "@/components/settings/preset-split";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { foldText } from "@/lib/db/text-fold";
@@ -25,7 +25,7 @@ import {
 	splitMethods,
 } from "@/lib/split-presets";
 import type { ExpenseKind } from "@/lib/types/expense-kind";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { parseClpAmount } from "@/lib/util/clp-input";
 import { formatCount, formatMoney } from "@/lib/util/format";
 import { participantNames } from "@/lib/util/participant-names";

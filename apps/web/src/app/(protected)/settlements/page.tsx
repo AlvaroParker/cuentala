@@ -1,4 +1,4 @@
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";

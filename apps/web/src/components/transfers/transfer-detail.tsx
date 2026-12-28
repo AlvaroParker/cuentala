@@ -2,12 +2,12 @@
 
 import { Ban } from "lucide-react";
 import { paymentIcon } from "@/components/transfers/payment-icon";
-import { Avatar } from "@/components/ui/avatar";
-import { SectionHeading } from "@/components/layout/page";
-import { Panel } from "@/components/ui/panel";
+import { Avatar } from "@cuentala/ui/avatar";
+import { SectionHeading } from "@cuentala/ui/page";
+import { Panel } from "@cuentala/ui/panel";
 import { Notice as Status } from "@/components/ui/notice";
 import { Disclosure } from "@/components/ui/disclosure";
-import { ListRow, RowList, IconDisc } from "@/components/ui/list-row";
+import { ListRow, RowList, IconDisc } from "@cuentala/ui/list-row";
 import { shortDate } from "@/components/payments/short-date";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,10 +16,10 @@ import { Notice, UnsupportedCurrencyNotice } from "@/components/transfers/notice
 import { VoidDialog } from "@/components/transfers/transfer-corrections";
 import { TransferProofs } from "@/components/transfers/transfer-proofs";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import type { TransferAllocation, TransferDetail } from "@/lib/types/transfer";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatDateTime, formatExpenseDate, formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";
 

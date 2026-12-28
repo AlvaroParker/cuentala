@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { auth } from "@/auth";
 import { AuthCard, AuthText, SessionUnavailable } from "@/components/auth/auth-card";
 import { InvitationResponse } from "@/components/households/invitation-response";

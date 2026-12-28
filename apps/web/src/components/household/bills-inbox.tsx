@@ -1,16 +1,16 @@
 "use client";
 
 import { ArrowRight, Paperclip, Plus, SlidersHorizontal } from "lucide-react";
-import { Page, SectionHeading } from "@/components/layout/page";
+import { Page, SectionHeading } from "@cuentala/ui/page";
 import { MonthStepper } from "@/components/ui/month-stepper";
-import { ListRow, RowList } from "@/components/ui/list-row";
-import { Panel } from "@/components/ui/panel";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
+import { Panel } from "@cuentala/ui/panel";
 import { BillIcon, monthLabel, shortDate } from "./bill-display";
 import { useSubview } from "./use-subview";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import type { BillInbox, MonthlyBill } from "@/lib/types/household-bills";

@@ -1,5 +1,5 @@
 import { paymentIcon } from "@/components/transfers/payment-icon";
-import { IconDisc, ListRow } from "@/components/ui/list-row";
+import { IconDisc, ListRow } from "@cuentala/ui/list-row";
 import { ChevronDown } from "lucide-react";
 import { joinLabels, type LabelPurchase } from "@/components/transfers/purchase-labels";
 import type { TransferLine } from "@/lib/types/transfer";

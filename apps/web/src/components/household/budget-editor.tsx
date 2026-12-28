@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Check } from "lucide-react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { SelectField } from "@/components/ui/field";

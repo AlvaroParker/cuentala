@@ -1,7 +1,7 @@
 import { ArrowRight, Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { cn } from "@/lib/util/cn";
+import { Avatar } from "./avatar";
+import { cn } from "./cn";
 
 export function PeoplePair({
 	from,

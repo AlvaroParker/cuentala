@@ -32,8 +32,8 @@ import {
 	ReceiptOriginalView,
 } from "@/components/expenses/receipt-original";
 import { type PastedReceipt, ReceiptPaste } from "@/components/expenses/receipt-paste";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { MoneyInput } from "@/components/ui/money-input";
 import type { DraftItem, DraftItemization } from "@/lib/types/expense-draft";
 import type { Participant } from "@/lib/types/participant";

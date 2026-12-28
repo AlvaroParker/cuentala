@@ -6,7 +6,7 @@ import { StickyActions } from "@/components/layout/sticky-actions";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Disclosure } from "@/components/ui/disclosure";
 import { MoneyInput } from "@/components/ui/money-input";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@cuentala/ui/segmented-control";
 import { ExpensePeople } from "@/components/expenses/people-picker";
 import { allocationMessage, ExpensePreview } from "@/components/expenses/expense-preview";
 import {
@@ -20,8 +20,8 @@ import {
 	type ReceiptEditorHandle,
 } from "@/components/expenses/receipt-editor";
 import { type ReceiptOriginal, ReceiptOriginalView } from "@/components/expenses/receipt-original";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { type AppliedPreset, SplitPresetPicker } from "@/components/expenses/split-preset-picker";
 import { Field, SelectField, TextareaField } from "@/components/ui/field";
 import type { PresetAllocation, PresetCatalog, SplitPreset } from "@/lib/split-presets";

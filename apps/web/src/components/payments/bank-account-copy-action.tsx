@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import type { BankTransferDetails } from "@/lib/types/bank-account";
 import { formatBankTransferDetails } from "@/lib/util/bank-accounts";
 

@@ -1,17 +1,18 @@
 "use client";
 
 import { Pencil, Plus, TriangleAlert } from "lucide-react";
-import { Page, SectionHeading } from "@/components/layout/page";
+import { BudgetBar } from "@cuentala/ui/budget-bar";
+import { Page, SectionHeading } from "@cuentala/ui/page";
 import { Disclosure } from "@/components/ui/disclosure";
-import { ListRow, RowList } from "@/components/ui/list-row";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
 import { MonthStepper } from "@/components/ui/month-stepper";
-import { HeroAmount, Panel } from "@/components/ui/panel";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { HeroAmount, Panel } from "@cuentala/ui/panel";
+import { SegmentedControl } from "@cuentala/ui/segmented-control";
 import { BillIcon, shortDate } from "./bill-display";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import type { BudgetCategory, BudgetReport } from "@/lib/types/monthly-budgets";
@@ -49,31 +50,6 @@ function Calculation({
 			<p className="text-ink-muted mt-2">
 				Previsto originalmente en cuentas: {money(c.expectedMinor)}
 			</p>
-		</div>
-	);
-}
-
-function BudgetBar({ category: c }: { category: BudgetCategory }) {
-	// Without a limit there is nothing to fill, and a full bar would look like a reached one.
-	if (c.limitMinor === null)
-		return (
-			<div
-				aria-hidden
-				className="border-control group-hover/bar:border-ink mt-[13px] mb-1 border-t border-dashed"
-			/>
-		);
-	const over = c.actualMinor > c.limitMinor;
-	const total = Math.max(c.projectedMinor, c.limitMinor, 1);
-	return (
-		<div
-			aria-hidden
-			className="bg-paper-strong group-hover/bar:outline-control mt-[9px] flex h-[9px] overflow-hidden rounded-full group-hover/bar:outline-1 group-hover/bar:outline-offset-2"
-		>
-			<span
-				className={over ? "bg-danger" : "bg-ink"}
-				style={{ width: (c.actualMinor / total) * 100 + "%" }}
-			/>
-			<span className="bg-person-1" style={{ width: (c.additionalMinor / total) * 100 + "%" }} />
 		</div>
 	);
 }
@@ -365,7 +341,11 @@ export function MonthlyBudgets({
 											<details>
 												<summary className="group/bar min-h-11 cursor-pointer list-none pt-px [&::-webkit-details-marker]:hidden">
 													<span className="sr-only">Cálculo de {c.name}</span>
-													<BudgetBar category={c} />
+													<BudgetBar
+														spentMinor={c.actualMinor}
+														pendingMinor={c.additionalMinor}
+														limitMinor={c.limitMinor}
+													/>
 													{c.limitMinor !== null && c.additionalMinor > 0 && (
 														<span className="text-ink-muted mt-2 flex items-center gap-2 text-sm">
 															<span className="bg-person-1 size-2.5 shrink-0 rounded-[3px]" />

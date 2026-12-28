@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { Notice } from "@/components/ui/notice";
 
 export const leaveDescription =

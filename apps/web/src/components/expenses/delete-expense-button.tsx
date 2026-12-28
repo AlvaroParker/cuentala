@@ -10,9 +10,9 @@ import {
 	StaleNotice,
 } from "@/components/expenses/review/review-parts";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { ChoiceField } from "@/components/ui/choice-field";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteExpenseVersion, reviewDeletion } from "@/lib/api/expense-review";
 import { formatMoney } from "@/lib/util/format";

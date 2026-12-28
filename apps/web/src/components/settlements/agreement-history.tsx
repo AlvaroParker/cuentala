@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { SectionHeading } from "@/components/layout/page";
-import { ListRow, RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@cuentala/ui/page";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
 import type { Agreement } from "@/lib/db/settlements";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 

@@ -7,13 +7,13 @@ import {
 	priceText,
 	priceChange,
 } from "@/components/expenses/product-history";
-import { Page, SectionHeading } from "@/components/layout/page";
+import { Page, SectionHeading } from "@cuentala/ui/page";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
-import { Panel } from "@/components/ui/panel";
+import { Panel } from "@cuentala/ui/panel";
 import { shortDate } from "@/components/payments/short-date";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import { requireHouseholdPage } from "@/lib/auth/page";

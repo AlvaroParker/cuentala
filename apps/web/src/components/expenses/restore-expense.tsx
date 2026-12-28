@@ -1,14 +1,14 @@
 "use client";
 
 import { CheckCircle2, RotateCcw } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { Notice } from "@/components/ui/notice";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ReviewActions } from "@/components/expenses/review/review-parts";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button, ButtonLink } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { apiRequest } from "@/lib/api/client";
 import { UNSUPPORTED_RESTORATION_CURRENCY } from "@/lib/const/currencies";
 import type { ApiError } from "@/lib/types/api";

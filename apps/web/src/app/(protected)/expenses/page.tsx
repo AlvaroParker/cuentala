@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { FilePenLine, Plus, Tag, Trash2 } from "lucide-react";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { expensePreview } from "@/components/expenses/expense-summary";
 import { ExpenseFilters } from "@/components/expenses/expense-filters";

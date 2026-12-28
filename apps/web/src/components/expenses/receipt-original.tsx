@@ -2,8 +2,8 @@
 
 import { ExternalLink, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/util/cn";
+import { Button } from "@cuentala/ui/button";
+import { cn } from "@cuentala/ui/cn";
 
 /** The receipt being copied: a file just chosen, or the one already stored at `url`. */
 export interface ReceiptOriginal {

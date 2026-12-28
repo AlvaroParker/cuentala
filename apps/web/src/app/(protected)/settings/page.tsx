@@ -17,12 +17,12 @@ import { connectedApplicationCount, householdCounts } from "@/lib/db/settings-co
 import { formatCount } from "@/lib/util/format";
 import type { Metadata } from "next";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Page, SectionHeading } from "@/components/layout/page";
+import { Page, SectionHeading } from "@cuentala/ui/page";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { HouseholdSettings } from "@/components/settings/household-settings";
 import { LegacySettingsLinks } from "@/components/settings/legacy-settings-links";
-import { Avatar } from "@/components/ui/avatar";
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { IconDisc, ListRow, RowList } from "@cuentala/ui/list-row";
 import { SettingsFallback } from "@/components/settings/settings-fallback";
 import { requireAccountPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";

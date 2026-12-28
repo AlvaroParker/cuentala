@@ -3,12 +3,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Check, Pencil, Plus } from "lucide-react";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Disclosure } from "@/components/ui/disclosure";
-import { RowList } from "@/components/ui/list-row";
+import { RowList } from "@cuentala/ui/list-row";
 import { formatMoney } from "@/lib/util/format";
 import { BillIcon } from "./bill-display";
 import { useSubview } from "./use-subview";

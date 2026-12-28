@@ -1,7 +1,7 @@
 "use client";
 
 import { BRAND } from "@cuentala/brand";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { useState } from "react";
 import {
 	ErrorMessage,
@@ -13,10 +13,10 @@ import {
 	reconstructionNote,
 } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
-import { RowList } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/layout/page";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { RowList } from "@cuentala/ui/list-row";
+import { SectionHeading } from "@cuentala/ui/page";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import {
 	applyFormerTransfer,
 	formerProofUrl,

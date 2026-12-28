@@ -15,10 +15,10 @@ import {
 	type Names,
 } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
-import { SplitBar } from "@/components/ui/split-bar";
-import { RowList } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/layout/page";
-import { Button } from "@/components/ui/button";
+import { SplitBar } from "@cuentala/ui/split-bar";
+import { RowList } from "@cuentala/ui/list-row";
+import { SectionHeading } from "@cuentala/ui/page";
+import { Button } from "@cuentala/ui/button";
 import { answerCharge, type DepartureScope } from "@/lib/api/departures";
 import type { ChargeState, DepartureCharge, AccountPerson } from "@/lib/types/departure";
 import type { DepartureBill } from "@/lib/types/household-bills";

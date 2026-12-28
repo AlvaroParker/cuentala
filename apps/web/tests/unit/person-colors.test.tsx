@@ -3,9 +3,9 @@
 import { renderToString } from "react-dom/server";
 import { within } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { Avatar, PersonColorProvider } from "@/components/ui/avatar";
-import { SplitBar } from "@/components/ui/split-bar";
-import { personColors } from "@/lib/util/person-colors";
+import { Avatar, PersonColorProvider } from "@cuentala/ui/avatar";
+import { SplitBar } from "@cuentala/ui/split-bar";
+import { personColors } from "@cuentala/ui/person-colors";
 
 it("reserves the first color for the viewer, counts past participants and cycles after five", () => {
 	const colors = personColors("me", ["a", "former", "me", "b", "c", "d"]);

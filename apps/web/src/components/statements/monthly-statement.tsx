@@ -1,12 +1,12 @@
-import { Avatar } from "@/components/ui/avatar";
-import { RowList, ListRow } from "@/components/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { RowList, ListRow } from "@cuentala/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Panel, HeroAmount } from "@/components/ui/panel";
+import { Panel, HeroAmount } from "@cuentala/ui/panel";
 import { BRAND } from "@cuentala/brand";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { priorReleaseWarning } from "@/components/transfers/notice";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { formatExpenseDate as date, formatMoney as money } from "@/lib/util/format";
 import {
 	type ExpenseChange,

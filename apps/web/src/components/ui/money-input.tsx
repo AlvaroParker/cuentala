@@ -9,7 +9,7 @@ import {
 	useState,
 } from "react";
 import { fieldDescription, FieldShell } from "@/components/ui/field";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import { parseClpAmount } from "@/lib/util/clp-input";
 
 interface MoneyInputProps extends Omit<

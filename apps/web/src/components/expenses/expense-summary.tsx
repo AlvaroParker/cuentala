@@ -1,7 +1,7 @@
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { shortDate } from "@/components/payments/short-date";
-import { IconDisc } from "@/components/ui/list-row";
-import { HeroAmount } from "@/components/ui/panel";
+import { IconDisc } from "@cuentala/ui/list-row";
+import { HeroAmount } from "@cuentala/ui/panel";
 import type { ExpenseShare, ExpenseSummary } from "@/lib/types/expense";
 import { santiagoDate } from "@/lib/util/calendar";
 import { formatDateTime, formatMoney } from "@/lib/util/format";

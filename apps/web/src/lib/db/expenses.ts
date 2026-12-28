@@ -38,7 +38,7 @@ import type { ReceiptMetadata } from "@/lib/types/receipt";
 import { sha256Base64Url } from "@/lib/oauth/crypto";
 import { createId } from "@/lib/util/ids";
 import { receiptDiscount, reviseReceipt } from "@/lib/util/receipt-lines";
-import { splitAmount } from "@/lib/util/split-amount";
+import { splitAmount } from "@cuentala/ui/split-amount";
 
 import { allocateReceipt, type AllocatedReceipt } from "@/lib/types/itemization";
 import { withStoredProducts } from "@/lib/types/product";

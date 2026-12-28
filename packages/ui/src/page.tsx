@@ -1,7 +1,7 @@
 import { ArrowLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { cn } from "@/lib/util/cn";
+import { Button, ButtonLink } from "./button";
+import { cn } from "./cn";
 
 interface PageLink {
 	href: string;

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { Avatar } from "@/components/ui/avatar";
-import { RowList, ListRow } from "@/components/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { RowList, ListRow } from "@cuentala/ui/list-row";
 import { notFound } from "next/navigation";
 import { UnsupportedCurrencyNotice } from "@/components/transfers/notice";
 import { TransferForm, UnansweredTransfers } from "@/components/transfers/transfer-form";

@@ -10,7 +10,7 @@ import {
 	Trash2,
 	Undo2,
 } from "lucide-react";
-import { IconDisc } from "@/components/ui/list-row";
+import { IconDisc } from "@cuentala/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
 import type { HistoryChange, HistoryEntry, HistoryEntryKind } from "@/lib/types/expense-history";
 import { formatDateTime } from "@/lib/util/format";

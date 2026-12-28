@@ -3,11 +3,11 @@
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import { updateProfile } from "@/lib/api/users";
 

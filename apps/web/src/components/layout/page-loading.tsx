@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useHasHousehold } from "@/components/layout/household-tab-sync";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 // A loading boundary can be reused for sibling routes. Read the destination on each navigation.
 export function loadingShell(pathname: string, recipients: string[], hasHousehold: boolean) {

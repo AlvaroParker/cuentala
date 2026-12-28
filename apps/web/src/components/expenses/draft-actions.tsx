@@ -7,11 +7,11 @@ import { useState, useTransition } from "react";
 import { useUnsavedDraft } from "@/components/expenses/draft-unsaved";
 import { DuplicateDialog, useDuplicateReview } from "@/components/expenses/review/duplicate-review";
 import { ReviewTaps, useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Panel } from "@/components/ui/panel";
+import { Button, ButtonLink } from "@cuentala/ui/button";
+import { Panel } from "@cuentala/ui/panel";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Notice } from "@/components/ui/notice";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { discardDraft, publishDraft, setDraftVisibility } from "@/lib/api/expense-drafts";
 import {
 	type ExpenseDraft,

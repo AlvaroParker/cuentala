@@ -1,13 +1,13 @@
 "use client";
 
 import { Calendar } from "lucide-react";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { ErrorMessage } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
 import { setDeparture } from "@/lib/api/departures";
 

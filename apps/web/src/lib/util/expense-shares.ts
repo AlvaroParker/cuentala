@@ -5,7 +5,7 @@ import {
 	receiptReadyForPayment,
 	sumReceipt,
 } from "@/lib/util/receipt-lines";
-import { splitAmount } from "@/lib/util/split-amount";
+import { splitAmount } from "@cuentala/ui/split-amount";
 
 /** Amount by participant ID. */
 export type Shares = Record<string, number>;

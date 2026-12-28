@@ -1,4 +1,4 @@
-import { SplitBar } from "@/components/ui/split-bar";
+import { SplitBar } from "@cuentala/ui/split-bar";
 import { formatBasisPoints, type SplitPreset } from "@/lib/split-presets";
 import { formatCount, formatMoney } from "@/lib/util/format";
 

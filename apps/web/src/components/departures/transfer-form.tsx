@@ -18,8 +18,8 @@ import { type DialogGuard, useDialogGuard } from "@/components/departures/use-di
 import { useRequest } from "@/components/departures/use-request";
 import { Notice } from "@/components/ui/notice";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { previewFormerTransfer, recordFormerTransfer } from "@/lib/api/departures";
 import { UNSUPPORTED_PAYMENT_CURRENCY } from "@/lib/const/currencies";

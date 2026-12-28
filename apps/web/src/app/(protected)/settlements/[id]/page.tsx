@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { shortDate } from "@/components/household/bill-display";
-import { Page, SectionHeading } from "@/components/layout/page";
-import { Panel } from "@/components/ui/panel";
-import { ListRow, RowList } from "@/components/ui/list-row";
-import { AgreementStep, PeoplePair } from "@/components/settlements/agreement-flow";
+import { Page, SectionHeading } from "@cuentala/ui/page";
+import { Panel } from "@cuentala/ui/panel";
+import { ListRow, RowList } from "@cuentala/ui/list-row";
+import { AgreementStep, PeoplePair } from "@cuentala/ui/agreement-flow";
 import { findBankTransferDetails } from "@/lib/db/bank-accounts";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import {

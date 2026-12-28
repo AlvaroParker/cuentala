@@ -1,6 +1,6 @@
 import { DoorOpen } from "lucide-react";
-import { SectionHeading } from "@/components/layout/page";
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@cuentala/ui/page";
+import { IconDisc, ListRow, RowList } from "@cuentala/ui/list-row";
 import type { FormerHousehold } from "@/lib/types/departure";
 import { shortDate } from "@/components/payments/short-date";
 import { santiagoDay } from "@/lib/util/monthly-statement";

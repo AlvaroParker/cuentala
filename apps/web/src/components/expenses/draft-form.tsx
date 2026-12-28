@@ -49,7 +49,7 @@ import {
 	usePresetRoster,
 } from "@/components/expenses/expense-fields";
 import type { ReceiptEditorHandle } from "@/components/expenses/receipt-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { Field } from "@/components/ui/field";
 import {

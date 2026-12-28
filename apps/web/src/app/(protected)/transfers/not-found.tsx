@@ -1,5 +1,5 @@
 import { SystemMessage } from "@/components/layout/system-message";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 
 export default function TransferNotFound() {
 	return (

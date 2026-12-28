@@ -1,7 +1,7 @@
 import { BookOpen, House, Plus, ReceiptText, Settings } from "lucide-react";
 import Link from "next/link";
 import { ActiveNavigationLink } from "@/components/layout/active-navigation-link";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 const navigation = [
 	{ href: "/", icon: House, label: "Resumen" },

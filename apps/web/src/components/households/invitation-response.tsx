@@ -2,13 +2,13 @@
 
 import { signOut } from "next-auth/react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
-import { Avatar, PersonColorProvider } from "@/components/ui/avatar";
-import { personColors } from "@/lib/util/person-colors";
+import { Avatar, PersonColorProvider } from "@cuentala/ui/avatar";
+import { personColors } from "@cuentala/ui/person-colors";
 import { FormAlert } from "@/components/ui/form-alert";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AccountCreationForm } from "@/components/auth/account-creation-form";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { acceptInvitation } from "@/lib/api/households";
 
 interface InvitationResponseProps {

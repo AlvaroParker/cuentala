@@ -1,11 +1,11 @@
 "use client";
 
 import { paymentIcon } from "@/components/transfers/payment-icon";
-import { IconDisc } from "@/components/ui/list-row";
+import { IconDisc } from "@cuentala/ui/list-row";
 import { useRef, useState, useTransition } from "react";
 import type { Result } from "ts-results";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { voidTransfer } from "@/lib/api/transfers";
 import { UNSUPPORTED_PAYMENT_CURRENCY } from "@/lib/const/currencies";

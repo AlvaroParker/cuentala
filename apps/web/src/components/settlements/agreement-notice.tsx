@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Info } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 /** What the person just did, read from the agreement as it is now. */
 export function AgreementNotice({

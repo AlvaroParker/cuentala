@@ -1,4 +1,4 @@
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@cuentala/ui/button";
 import { Eye } from "lucide-react";
 
 export function ReceiptViewer({ expenseId, filename }: { expenseId: string; filename: string }) {

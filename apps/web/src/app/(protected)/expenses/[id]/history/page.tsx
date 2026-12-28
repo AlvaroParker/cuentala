@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { ButtonLink } from "@/components/ui/button";
-import { IconDisc, ListRow, RowList } from "@/components/ui/list-row";
-import { Avatar } from "@/components/ui/avatar";
-import { HeroAmount } from "@/components/ui/panel";
-import { SplitBar } from "@/components/ui/split-bar";
+import { ButtonLink } from "@cuentala/ui/button";
+import { IconDisc, ListRow, RowList } from "@cuentala/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { HeroAmount } from "@cuentala/ui/panel";
+import { SplitBar } from "@cuentala/ui/split-bar";
 import { expenseKindIcon } from "@/components/expenses/expense-kind-icon";
 import { shortDate } from "@/components/payments/short-date";
 import { readRestorationParticipants } from "@/lib/db/restore-expense";

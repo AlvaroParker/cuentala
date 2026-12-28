@@ -7,14 +7,14 @@ import {
 	ExpenseKindIcon,
 	EXPENSE_KIND_ICON_OPTIONS,
 } from "@/components/expenses/expense-kind-icon";
-import { Page } from "@/components/layout/page";
-import { Button, buttonClassName } from "@/components/ui/button";
-import { FilterChips } from "@/components/ui/filter-chips";
+import { Page } from "@cuentala/ui/page";
+import { Button, buttonClassName } from "@cuentala/ui/button";
+import { FilterChips } from "@cuentala/ui/filter-chips";
 import { Notice } from "@/components/ui/notice";
 import { FormAlert } from "@/components/ui/form-alert";
-import { IconDisc, RowList } from "@/components/ui/list-row";
+import { IconDisc, RowList } from "@cuentala/ui/list-row";
 import { useSubview } from "./use-subview";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, SelectField, TextareaField } from "@/components/ui/field";
 import {

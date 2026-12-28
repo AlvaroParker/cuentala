@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BulkPaymentObligation } from "@/lib/types/bulk-payment";
 import { formatExpenseDate, formatMoney } from "@/lib/util/format";

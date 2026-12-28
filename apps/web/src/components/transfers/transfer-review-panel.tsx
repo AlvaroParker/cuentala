@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { ChoiceField } from "@/components/ui/choice-field";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { BRAND } from "@cuentala/brand";
 import { shortDate } from "@/components/payments/short-date";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import {
 	type Purchase,
 } from "@/components/transfers/purchase-labels";
 import { TransferLines } from "@/components/transfers/transfer-lines";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import type { TransferLine, TransferReview } from "@/lib/types/transfer";
 import { formatDateTime, formatMoney } from "@/lib/util/format";
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import { signInWithCredentials } from "@/lib/api/credential-sign-in";
 import { registerHousehold, registerWithInvitation } from "@/lib/api/households";

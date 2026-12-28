@@ -2,11 +2,11 @@
 
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Avatar } from "@cuentala/ui/avatar";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import type { Participant } from "@/lib/types/participant";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 
 interface PeoplePickerProps {
 	/** Without a default, this is the whole expense's own list. */

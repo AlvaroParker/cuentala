@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@cuentala/ui/button";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";

@@ -9,7 +9,7 @@ import {
 } from "@/components/departures/charge-form";
 import { useDialogGuard } from "@/components/departures/use-dialog-guard";
 import { useRequest } from "@/components/departures/use-request";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@cuentala/ui/dialog";
 import { type DepartureScope, proposeBillCharge, proposeCharge } from "@/lib/api/departures";
 import { ChargeInputSchema, type DepartureCharge } from "@/lib/types/departure";
 import type { DepartureBill } from "@/lib/types/household-bills";

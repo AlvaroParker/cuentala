@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState, useTransition } from "react";
 import { AuthCard, AuthFooter, authLinkClassName, AuthText } from "@/components/auth/auth-card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";

@@ -3,11 +3,11 @@
 import { Monitor, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
-import { IconDisc, RowList } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/layout/page";
+import { IconDisc, RowList } from "@cuentala/ui/list-row";
+import { SectionHeading } from "@cuentala/ui/page";
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { endOtherSessions, endSession } from "@/lib/api/account-access";

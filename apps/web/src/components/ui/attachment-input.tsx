@@ -2,7 +2,7 @@
 
 import { ClipboardPaste, Paperclip, LoaderCircle, X } from "lucide-react";
 import { type ClipboardEvent, useCallback, useLayoutEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { useHydrated } from "@/components/ui/use-hydrated";
 
 interface AttachmentInputProps {

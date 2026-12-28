@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { cn } from "@/lib/util/cn";
+import { cn } from "./cn";
 
 export interface ChoiceProps<T extends string> {
 	label: string;

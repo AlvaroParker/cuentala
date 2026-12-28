@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
-import { ButtonLink } from "@/components/ui/button";
-import { HeroAmount } from "@/components/ui/panel";
+import { ButtonLink } from "@cuentala/ui/button";
+import { HeroAmount } from "@cuentala/ui/panel";
 import { notFound, redirect } from "next/navigation";
 import { DraftActions } from "@/components/expenses/draft-actions";
 import { DraftBillNote } from "@/components/expenses/draft-bill-note";

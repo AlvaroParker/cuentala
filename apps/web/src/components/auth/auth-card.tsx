@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AuthLayout, type AuthArtwork } from "@/components/auth/auth-layout";
-import { buttonClassName } from "@/components/ui/button";
+import { buttonClassName } from "@cuentala/ui/button";
 
 function focusHeading(heading: HTMLHeadingElement | null) {
 	heading?.focus();

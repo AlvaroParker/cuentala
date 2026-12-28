@@ -3,8 +3,8 @@
 import { ExternalLink, FileCheck2, Trash2 } from "lucide-react";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { DRAFT_RECEIPT_UNCONFIRMED, draftReceiptUrl } from "@/lib/api/expense-drafts";
 import { RECEIPT_CONTENT_TYPES } from "@/lib/const/receipts";

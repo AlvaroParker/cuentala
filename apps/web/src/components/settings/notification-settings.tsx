@@ -1,11 +1,11 @@
 "use client";
 
 import { Check, LoaderCircle, RefreshCw } from "lucide-react";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Notice } from "@/components/ui/notice";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@cuentala/ui/button";
 import { SelectField } from "@/components/ui/field";
 import type { ApiResult } from "@/lib/api/client";
 import { saveNotificationDefaults, saveNotificationPreferences } from "@/lib/api/notifications";

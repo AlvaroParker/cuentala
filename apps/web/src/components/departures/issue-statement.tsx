@@ -3,7 +3,7 @@
 import { FileCheck2 } from "lucide-react";
 import { ErrorMessage } from "@/components/departures/parts";
 import { useRequest } from "@/components/departures/use-request";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { type DepartureScope, issueStatement } from "@/lib/api/departures";
 
 export function IssueStatement({

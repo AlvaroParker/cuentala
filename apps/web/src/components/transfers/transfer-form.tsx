@@ -1,11 +1,11 @@
 "use client";
 
 import { StickyActions } from "@/components/layout/sticky-actions";
-import { SectionHeading } from "@/components/layout/page";
+import { SectionHeading } from "@cuentala/ui/page";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Avatar } from "@/components/ui/avatar";
-import { Panel } from "@/components/ui/panel";
-import { IconDisc, RowList, ListRow } from "@/components/ui/list-row";
+import { Avatar } from "@cuentala/ui/avatar";
+import { Panel } from "@cuentala/ui/panel";
+import { IconDisc, RowList, ListRow } from "@cuentala/ui/list-row";
 import { paymentIcon } from "@/components/transfers/payment-icon";
 import { BRAND } from "@cuentala/brand";
 import { allocateTransfer } from "@/lib/util/allocate-transfer";
@@ -34,7 +34,7 @@ import {
 } from "@/components/transfers/transfer-draft";
 import { TransferReviewPanel } from "@/components/transfers/transfer-review-panel";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import { Field } from "@/components/ui/field";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Page } from "@/components/layout/page";
+import { Page } from "@cuentala/ui/page";
 import { notFound } from "next/navigation";
 import { requireHouseholdPage } from "@/lib/auth/page";
 import { DEFAULT_CURRENCY } from "@/lib/const/currencies";

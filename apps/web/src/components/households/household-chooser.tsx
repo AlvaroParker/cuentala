@@ -1,16 +1,16 @@
 "use client";
 
 import { House } from "lucide-react";
-import { SectionHeading } from "@/components/layout/page";
-import { IconDisc, RowList } from "@/components/ui/list-row";
+import { SectionHeading } from "@cuentala/ui/page";
+import { IconDisc, RowList } from "@cuentala/ui/list-row";
 import { Notice } from "@/components/ui/notice";
-import { Panel } from "@/components/ui/panel";
+import { Panel } from "@cuentala/ui/panel";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 
 import { LeaveNotice, leaveDescription } from "@/components/households/leave-notice";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { useInvalidFieldFocus } from "@/components/ui/use-invalid-field-focus";
 import { createHousehold, leaveHousehold, selectHousehold } from "@/lib/api/households";

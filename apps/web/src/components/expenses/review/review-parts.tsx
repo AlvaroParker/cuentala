@@ -1,12 +1,12 @@
 import { ArrowRight, Check, ExternalLink, LoaderCircle, TriangleAlert, Undo2 } from "lucide-react";
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import { shortDate } from "@/components/payments/short-date";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@cuentala/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cuentala/ui/button";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
 import type { ExpenseFacts, PersonImpact } from "@/lib/types/expense-review";
-import { cn } from "@/lib/util/cn";
+import { cn } from "@cuentala/ui/cn";
 import type { FactChange } from "@/lib/util/expense-review";
 import { formatMoney } from "@/lib/util/format";
 import { withoutDepartureNote } from "@/lib/util/participant-names";

@@ -2,11 +2,11 @@
 
 import { focusLinkedSection } from "@/components/settings/focus-linked-section";
 import { MessageCircle } from "lucide-react";
-import { IconDisc, RowList } from "@/components/ui/list-row";
+import { IconDisc, RowList } from "@cuentala/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@cuentala/ui/button";
+import { Dialog } from "@cuentala/ui/dialog";
 import { shortDate } from "@/components/payments/short-date";
 import { santiagoDate } from "@/lib/util/calendar";
 import { LocalDateTime } from "@/components/ui/local-date-time";
