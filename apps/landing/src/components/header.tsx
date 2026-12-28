@@ -6,10 +6,10 @@ import { buttonClassName } from "@cuentala/ui/button";
 import { links } from "@/config";
 
 const sections = [
-	{ href: "#ejemplo", label: "Cómo funciona" },
-	{ href: "#casa", label: "Tu casa al día" },
-	{ href: "#asistentes", label: "Asistentes de IA" },
-	{ href: "#preguntas", label: "Preguntas" },
+	{ href: "/#ejemplo", label: "Cómo funciona" },
+	{ href: "/#casa", label: "Tu casa al día" },
+	{ href: "/#asistentes", label: "Asistentes de IA" },
+	{ href: "/#preguntas", label: "Preguntas" },
 ];
 
 export function Header() {

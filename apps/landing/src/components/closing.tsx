@@ -5,7 +5,13 @@ import logo from "@cuentala/brand/assets/cuentala.svg";
 import { buttonClassName } from "@cuentala/ui/button";
 import { links } from "@/config";
 
-export function Closing() {
+const pages = [
+	{ href: links.privacy, label: "Privacidad" },
+	{ href: links.terms, label: "Términos" },
+	{ href: links.support, label: "Soporte" },
+];
+
+export function Closing({ note }: { note?: string }) {
 	return (
 		<footer className="bg-peach gutters pt-12 pb-8 md:pt-16">
 			<div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
@@ -37,7 +43,18 @@ export function Closing() {
 			</div>
 			<div className="border-ink/25 mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t pt-6 text-[.9375rem] md:mt-16">
 				<Image alt={BRAND.name} className="h-auto w-[128px]" src={logo} width={557} height={104} />
-				<p>Las personas y los montos de esta página son de ejemplo.</p>
+				<nav aria-label="Información">
+					<ul className="flex flex-wrap gap-x-6">
+						{pages.map(({ href, label }) => (
+							<li key={href}>
+								<a className="inline-flex min-h-11 items-center hover:underline" href={href}>
+									{label}
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+				{note && <p className="basis-full">{note}</p>}
 			</div>
 		</footer>
 	);

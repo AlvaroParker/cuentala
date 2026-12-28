@@ -5,6 +5,16 @@ function shares(page: Page) {
 	return page.getByRole("list", { name: "Cuánto le toca a cada persona" });
 }
 
+/** Links to a part of this same page that does not exist. */
+function brokenAnchors(page: Page) {
+	return page.locator('a[href*="#"]').evaluateAll((links) =>
+		(links as HTMLAnchorElement[])
+			.filter(({ origin, pathname }) => origin + pathname === location.origin + location.pathname)
+			.filter(({ hash }) => !document.getElementById(hash.slice(1)))
+			.map(({ href }) => href),
+	);
+}
+
 test("splits the receipt again when the people change", async ({ page }) => {
 	await page.goto("/");
 	await expect(shares(page).getByRole("listitem")).toHaveText([
@@ -130,12 +140,7 @@ test("has working links and no public registration", async ({ page, request }) =
 	for (const link of await page.getByRole("link", { name: "Ingresar" }).all())
 		await expect(link).toHaveAttribute("href", "https://app.example.com/login");
 	await expect(page.getByRole("link", { name: "Crear una cuenta" })).toHaveCount(0);
-	const targets = await page
-		.locator('a[href^="#"]')
-		.evaluateAll((links) =>
-			links.filter((link) => !document.querySelector(link.getAttribute("href") ?? "")),
-		);
-	expect(targets).toHaveLength(0);
+	expect(await brokenAnchors(page)).toEqual([]);
 
 	const card = await page.locator('meta[property="og:image"]').getAttribute("content");
 	const image = await request.get(new URL(card ?? "").pathname);
@@ -160,4 +165,29 @@ test("is accessible and fits narrow screens", async ({ page, isMobile }) => {
 	await page.keyboard.press("Escape");
 	await expect(dialog).toBeHidden();
 	await expect(opener).toBeFocused();
+});
+
+test("explains privacy, terms and support, as drafts until someone answers for them", async ({
+	page,
+	request,
+	isMobile,
+}) => {
+	if (isMobile) await page.setViewportSize({ width: 320, height: 700 });
+	for (const [name, title, notice] of [
+		["Privacidad", "Política de privacidad", "Esto es un borrador."],
+		["Términos", "Términos de uso", "Esto es un borrador."],
+		["Soporte", "Soporte", "Todavía no hay un correo de soporte."],
+	]) {
+		await page.goto("/");
+		await page.getByRole("navigation", { name: "Información" }).getByRole("link", { name }).click();
+		await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+		await expect(page.getByRole("note")).toContainText(notice);
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+		expect(await brokenAnchors(page)).toEqual([]);
+		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+		).toBeLessThanOrEqual(0);
+	}
+	expect(await (await request.get("/sitemap.xml")).text()).not.toContain("privacidad");
 });
