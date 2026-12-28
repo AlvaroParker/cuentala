@@ -116,6 +116,10 @@ de aceptar reintentos.
 Si Cloudflare publica la aplicación desde el repositorio con Workers Builds, usa `apps/web` como
 **directorio raíz** del Worker. Los comandos de compilación y despliegue se ejecutan desde ahí.
 
+Workers Builds publica cada cambio que llega a `main`, pero `wrangler deploy` no aplica migraciones. Si el
+cambio trae alguna, ejecuta `pnpm db:migrate:remote` desde su rama **antes de fusionarla**. Sin `0039` y
+`0040`, la app no puede guardar archivos, exportar ni crear cuentas.
+
 ## Portada
 
 [`apps/landing`](../apps/landing) es la portada pública. Se exporta como archivos estáticos y se publica en

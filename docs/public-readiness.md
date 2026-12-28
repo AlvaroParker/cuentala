@@ -53,7 +53,9 @@ revisar:
 
 ## Publicar
 
-El orden importa: la app enlaza las páginas de la portada.
+El orden importa: la app enlaza las páginas de la portada. Si usas
+[Workers Builds](deployment.md#despliegue-desde-git), fusionar en `main` publica la app y la portada a la vez.
+Aplica antes las migraciones, y define las variables de la portada en su configuración de compilación.
 
 1. Completa las variables de [`apps/landing/.env.example`](../apps/landing/.env.example) y publica la
    [portada](deployment.md#portada). Van las cuatro o ninguna; si falta una, la compilación se detiene.
