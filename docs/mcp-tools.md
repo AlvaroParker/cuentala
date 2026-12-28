@@ -169,8 +169,8 @@ check the current expense, payment and receipt before deciding whether to retry.
 
 If an upload times out, the file may still be saved. For `create_expense`, the expense is
 already recorded and the response includes a warning. For `attach_expense_receipt`, an
-unanswered write returns `TEMPORARILY_UNAVAILABLE`. Check the expense and file in Cuentala before replacing anything. To retry
-`record_reimbursement`, send the original data and idempotency key.
+unanswered write returns `TEMPORARILY_UNAVAILABLE`. Check the expense and file in Cuentala before
+replacing anything. To retry `record_reimbursement`, send the original data and idempotency key.
 
 Attaching a proof in the web app is tied to the share, creditor, amount, balance, payment status
 and previous file seen before the upload. If any of these change, `PAYMENT_CHANGED` requires a new

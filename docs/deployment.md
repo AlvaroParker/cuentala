@@ -34,8 +34,8 @@ Edita [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) para tu cuenta.
   `WORKER_SELF_REFERENCE`.
 - Conserva [`custom-worker.ts`](../apps/web/custom-worker.ts) como punto de entrada. Entrega las
   exportaciones y gestiona los dos horarios de `triggers.crons`. El de las 04:17 UTC limpia
-  registros de acceso y OAuth, y borra los archivos de las cuentas eliminadas. El del minuto 2 de cada hora comprueba los avisos pendientes
-  según la hora de Santiago y debe coincidir con
+  registros de acceso y OAuth, y borra los archivos de las cuentas eliminadas. El del minuto 2 de cada
+  hora comprueba los avisos pendientes según la hora de Santiago y debe coincidir con
   [`NOTIFICATION_CRON`](../apps/web/src/lib/const/notifications.ts).
 - Para activar el **correo**, verifica tu dominio en Resend y configura `vars.RESEND_FROM_EMAIL`. Si
   prescindes del correo, elimina `RESEND_API_KEY` de `secrets.required`. Sin correo, nadie podrá

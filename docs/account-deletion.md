@@ -46,7 +46,6 @@ tampoco se vuelve a abrir `/setup`. El usuario y el correo quedan libres para ot
   asignar ese rol a alguien más.
 - Tiene por responder un pago desviado en **Simplificar deudas** de una casa que continúa. Nadie más
   puede decir qué pasó con ese dinero, y sin su respuesta las demás no pueden corregir esos gastos.
-
 - Cambió lo que pasaría con alguna casa desde que se abrió la página, por ejemplo porque otra persona
   eliminó su cuenta y ahora la casa se borraría completa. La pantalla se actualiza para volver a leerlo.
 
