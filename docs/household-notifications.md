@@ -58,7 +58,7 @@ incluyen personas, casas ni mensajes.
 
 ## Programación y reintentos
 
-El Worker tiene dos horarios en `wrangler.jsonc`. `17 4 * * *` mantiene la limpieza de OAuth.
+El Worker tiene dos horarios en `apps/web/wrangler.jsonc`. `17 4 * * *` mantiene la limpieza de OAuth.
 `2 * * * *` prepara los resúmenes y debe coincidir con `NOTIFICATION_CRON`. Revisar cada hora permite
 respetar la hora de Santiago durante los cambios de horario.
 
