@@ -1,0 +1,34 @@
+{
+	"name": "@cuentala/ui",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./styles.css": "./src/styles.css",
+		"./cn": "./src/cn.ts",
+		"./money": "./src/money.ts",
+		"./person-colors": "./src/person-colors.ts",
+		"./split-amount": "./src/split-amount.ts",
+		"./*": "./src/*.tsx"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"clsx": "^2.1.1",
+		"lucide-react": "catalog:",
+		"tailwind-merge": "^3.6.0"
+	},
+	"peerDependencies": {
+		"next": "catalog:",
+		"react": "catalog:"
+	},
+	"devDependencies": {
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:"
+	}
+}

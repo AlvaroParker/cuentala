@@ -178,7 +178,7 @@ with its `expenseId`, `version`, and `reason`. See [Expense reviews](expense-rev
 
 ## Content
 
-`ExpenseDraftPatchSchema` in `src/lib/types/expense-draft.ts` defines the content. Every field is
+`ExpenseDraftPatchSchema` in `apps/web/src/lib/types/expense-draft.ts` defines the content. Every field is
 optional and may be incomplete. A save replaces only the top-level fields it sends, so an editor
 never erases a field it does not know. Unknown fields are refused. The web editor sends the payment
 marks along with any change to the division, because the form has already shown them next to the new
@@ -226,9 +226,9 @@ edit keeps the mark visible. Remove it or review that person's payment when assi
 
 ## Building on drafts
 
-**The receipt editor** is `ReceiptEditor` in `src/components/expenses/`, shown by `ExpenseFields` when
+**The receipt editor** is `ReceiptEditor` in `apps/web/src/components/expenses/`, shown by `ExpenseFields` when
 the split is "Por productos". New expenses, drafts, and saved expenses share it. `receipt-lines.ts` in
-`src/lib/util/` holds its rules, and `receipt-text.ts` reads pasted lines and documents their format.
+`apps/web/src/lib/util/` holds its rules, and `receipt-text.ts` reads pasted lines and documents their format.
 All amounts come from `allocateReceipt`, the same engine that records the expense.
 
 When two people edit one draft, the editor combines independent changes by line `id`. Conflicting
@@ -242,10 +242,10 @@ price while another adds the barcode. [Which details go together](grocery-lines.
 A new field per line must be added to `DraftItemSchema` and to `ExpenseItemSchema`. `allocateReceipt`
 has to write it in the same key order as the schema, or the expense history shows edits nobody made.
 
-Update `sameLineContent` in `src/lib/util/draft-lines.ts` too, so retries compare every part of the line.
+Update `sameLineContent` in `apps/web/src/lib/util/draft-lines.ts` too, so retries compare every part of the line.
 
-**Other entry points** call the functions in `src/lib/services/expense-drafts.ts` with an
-authenticated actor, as the MCP tools in `src/lib/mcp/draft-tools.ts` do. They check membership
+**Other entry points** call the functions in `apps/web/src/lib/services/expense-drafts.ts` with an
+authenticated actor, as the MCP tools in `apps/web/src/lib/mcp/draft-tools.ts` do. They check membership
 themselves, but the caller must check its own scopes:
 
 - `createDraftForActor`, `saveDraftForActor`, `discardDraftForActor`. A save can also change who sees
@@ -258,7 +258,7 @@ Repeating a save against an older version returns the current draft, including t
 to any new lines. An identical patch from another editor is also a conflict.
 
 `findExpenseDraft`, `listExpenseDrafts`, and `setExpenseDraftVisibility` are in
-`src/lib/db/expense-drafts.ts`.
+`apps/web/src/lib/db/expense-drafts.ts`.
 
 A tool that saves should return the whole current draft on `version_conflict`, and let the caller
 compare it before trying again. It should not repeat the same patch on the newer version by itself.

@@ -141,8 +141,8 @@ SELECT COUNT(*) FROM reimbursement_allocations WHERE reversed_at IS NOT NULL;
 Anota un punto de recuperación de D1, junto con la hora y la versión del Worker publicada:
 
 ```bash
-pnpm exec wrangler d1 time-travel info expenses-db
-pnpm exec wrangler deployments list
+pnpm web exec wrangler d1 time-travel info expenses-db
+pnpm web exec wrangler deployments list
 ```
 
 El primer comando muestra un marcador (`bookmark`) del estado actual. Guárdalo fuera de la base. D1
@@ -273,15 +273,15 @@ migrar no debe devolver filas. Un valor positivo es un pago antiguo con datos im
 migración omitió sin cambiar su saldo. Un valor negativo siempre es un error:
 
 ```bash
-pnpm exec wrangler d1 execute expenses-db --remote --command \
+pnpm web exec wrangler d1 execute expenses-db --remote --command \
   "SELECT SIGN(uncovered_minor) AS sign, COUNT(*) AS shares, SUM(uncovered_minor) AS minor
    FROM expense_share_coverage WHERE uncovered_minor <> 0 GROUP BY 1"
 ```
 
 ## Para quien construya sobre el registro
 
-`src/lib/services/transfers.ts` revisa y registra transferencias, y valida y guarda sus comprobantes.
-`src/lib/db/transfer-history.ts` consulta el historial de una persona, y `src/lib/db/transfers.ts`
+`apps/web/src/lib/services/transfers.ts` revisa y registra transferencias, y valida y guarda sus comprobantes.
+`apps/web/src/lib/db/transfer-history.ts` consulta el historial de una persona, y `apps/web/src/lib/db/transfers.ts`
 reúne las correcciones. La web usa las tres capas a través de `/api/transfers`, que exige una sesión
 y no acepta tokens. El contrato está en
 [`openapi.yaml`](../specs/001-shared-expense-tracker/contracts/openapi.yaml).

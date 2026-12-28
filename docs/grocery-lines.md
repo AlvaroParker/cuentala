@@ -4,7 +4,7 @@ A receipt line can say what was bought: how much, in which package, which brand,
 codes. All of it is optional. None of it takes part in the division of the expense: `allocateReceipt`
 copies the details and never reads them.
 
-`src/lib/types/product.ts` defines the fields, and `src/lib/util/product-measure.ts` does the
+`apps/web/src/lib/types/product.ts` defines the fields, and `apps/web/src/lib/util/product-measure.ts` does the
 arithmetic.
 
 ## Where they live
@@ -87,7 +87,7 @@ every valid input, and the only division is the last one. It rounds to the neare
 ## Product history
 
 **Gastos → Productos** (`/expenses/products`) and MCP `get_product_history` share the same
-read-only query in `src/lib/db/product-history.ts`. The active membership or OAuth grant determines
+read-only query in `apps/web/src/lib/db/product-history.ts`. The active membership or OAuth grant determines
 the household. The only source is the current JSON on active CLP expenses. Edits and restores
 affect the next query. Drafts, deleted expenses, charges and earlier revisions never count.
 No migration, backfill, new permission or price cache is needed.

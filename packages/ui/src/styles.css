@@ -1,0 +1,2 @@
+/* Tailwind skips linked packages, so name the folder whose class names it has to read. */
+@source ".";

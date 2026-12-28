@@ -26,14 +26,14 @@ usar los recursos existentes de tu instalación.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm exec wrangler login
-pnpm exec wrangler d1 create expenses-db --update-config=false
-pnpm exec wrangler r2 bucket create expenses-receipts --update-config=false
+pnpm web exec wrangler login
+pnpm web exec wrangler d1 create expenses-db --update-config=false
+pnpm web exec wrangler r2 bucket create expenses-receipts --update-config=false
 ```
 
 ### 2. Configura el Worker
 
-Edita [`wrangler.jsonc`](wrangler.jsonc) para tu cuenta.
+Edita [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc) para tu cuenta.
 
 - En **D1**, sustituye `database_id` por el ID que devolvió Wrangler. Conserva `DB` como nombre del
   binding y `migrations` como directorio de migraciones. Usa `expenses-db` como nombre de la base
@@ -73,8 +73,8 @@ aplicar todas las migraciones de una vez.
 Si ya tienes datos, anota otro marcador **antes de aplicar `0030`** y lee
 [qué se pierde al restaurarlo](docs/transfer-ledger.md#actualizar-una-instalación).
 
-Ejecuta `pnpm auth:secret` y guarda la línea `AUTH_SECRET=...` que genera en un archivo `.env.deploy`
-en la raíz del repositorio. Si usas Resend, añade una segunda línea `RESEND_API_KEY=...`. Mantén ese
+Ejecuta `pnpm auth:secret` y guarda la línea `AUTH_SECRET=...` que genera en un archivo
+`apps/web/.env.deploy`. Si usas Resend, añade una segunda línea `RESEND_API_KEY=...`. Mantén ese
 archivo fuera de Git.
 
 ```bash
@@ -115,6 +115,27 @@ comprobantes anteriores. Consulta la [guía de recuperación](docs/transfer-ledg
 Desde `0030`, Cuentala conserva los comprobantes de pago reemplazados.
 Consulta [cómo actualizar y comprobar el registro de
 transferencias](docs/transfer-ledger.md#actualizar-una-instalación).
+
+### Despliegue desde Git
+
+Si Cloudflare publica la aplicación desde el repositorio con Workers Builds, usa `apps/web` como
+**directorio raíz** del Worker. Los comandos de compilación y despliegue se ejecutan desde ahí.
+
+### Portada
+
+[`apps/landing`](apps/landing) es la portada pública. Se exporta como archivos estáticos y se publica en
+su propio Worker, `cuentala-landing`, sin D1, R2 ni autenticación. Define las direcciones antes de compilar.
+Los valores predeterminados y las opciones están en
+[`apps/landing/.env.example`](apps/landing/.env.example).
+
+```bash
+NEXT_PUBLIC_SITE_URL=https://example.com NEXT_PUBLIC_APP_URL=https://gastos.example.com \
+  pnpm landing run deploy
+```
+
+El Worker se publica en `workers.dev`. Para usar tu dominio, agrégalo en `routes` dentro de
+[`apps/landing/wrangler.jsonc`](apps/landing/wrangler.jsonc). La portada no ofrece registrarse mientras
+`NEXT_PUBLIC_REGISTER_URL` esté vacío.
 
 ## Casas y roles
 

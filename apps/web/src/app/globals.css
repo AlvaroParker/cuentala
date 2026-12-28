@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@import "@cuentala/brand/theme.css";
+@import "@cuentala/ui/styles.css";
+
+@layer base {
+	/* Keep focus and the export shortcut clear of the fixed navigation. */
+	html:has(:focus-visible, a[href="#exportar"]:focus, #exportar:focus) {
+		scroll-behavior: auto;
+	}
+
+	input,
+	select,
+	textarea {
+		min-width: 0;
+	}
+
+	/* The same chevron as Disclosure, for compact rows that open in place. */
+	summary {
+		list-style: none;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary:not(.list-none, :has(svg))::after {
+		display: inline-block;
+		width: 18px;
+		height: 18px;
+		margin-left: 6px;
+		vertical-align: -4px;
+		background: currentColor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		content: "";
+	}
+
+	details[open] > summary:not(.list-none, :has(svg))::after {
+		transform: rotate(180deg);
+	}
+
+	input::placeholder,
+	textarea::placeholder {
+		color: var(--ink-muted);
+		font-weight: 500;
+		opacity: 1;
+	}
+}
+
+@media (width < 48rem) {
+	html:has([data-mobile-navigation]):not(:has([data-task])) {
+		--mobile-navigation-offset: var(--bar-height, calc(77px + env(safe-area-inset-bottom)));
+		scroll-padding-bottom: var(--mobile-navigation-offset);
+	}
+	html:has([data-page-back]) [data-app-header],
+	html:has([data-task]) [data-mobile-navigation] {
+		display: none;
+	}
+	html:has([data-sticky-actions]) {
+		scroll-padding-bottom: calc(
+			var(--actions-height, 0px) + var(--mobile-navigation-offset, 0px) + 12px
+		);
+	}
+}
+@media (width < 20rem) {
+	[data-mobile-navigation] {
+		gap: 2px;
+	}
+	[data-mobile-navigation] a:first-child {
+		flex-basis: 3.5rem;
+	}
+}
+@media (width < 17rem) {
+	html:has([data-mobile-navigation]):not(:has([data-task])) {
+		--mobile-navigation-offset: var(--bar-height, calc(135px + env(safe-area-inset-bottom)));
+	}
+}
+
+.house-menu {
+	transform-origin: top right;
+	animation: open-menu 160ms var(--ease-ui);
+}
+
+[data-app-header],
+[data-mobile-navigation] {
+	text-rendering: geometricPrecision;
+}
+@keyframes open-menu {
+	from {
+		opacity: 0;
+		transform: scale(0.96) translateY(-6px);
+	}
+}
+
+.field:focus-within {
+	border-color: var(--ink);
+	outline: 1px solid var(--ink);
+}
+
+/* Action groups designed for a wide page stay stacked inside a narrow sheet. */
+dialog .flex-col-reverse:has(> button) {
+	flex-direction: column-reverse;
+}
+
+dialog [role="region"]:focus-visible {
+	outline-offset: -3px;
+}
+
+.field :is(input, textarea, select):focus {
+	outline: none;
+}
+
+/* The browser's own arrow insets the text and clips long options on a phone. */
+.field select {
+	padding-right: 26px;
+	overflow: hidden;
+	appearance: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23511431' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+		no-repeat right center / 20px;
+	text-overflow: ellipsis;
+}
+
+.field:has([aria-invalid="true"]) {
+	border-color: var(--danger);
+	outline: 1px solid var(--danger);
+}
+
+.field :is([type="date"], [type="month"]) {
+	font-size: 1rem;
+	min-inline-size: 0;
+	text-align: left;
+}

@@ -36,10 +36,10 @@ preferencias de la casa.
 
 - Aplica `0028_split_presets.sql` antes de publicar. Solo añade una tabla y sus índices.
   La versión anterior de la aplicación sigue leyendo y escribiendo los mismos gastos.
-- `readPresetCatalog(actor)` en `src/lib/db/split-presets.ts` obtiene las divisiones, las personas
+- `readPresetCatalog(actor)` en `apps/web/src/lib/db/split-presets.ts` obtiene las divisiones, las personas
   en orden de reparto y las reglas habilitadas de la casa del actor. Para gestionar divisiones,
   `changeSplitPreset` comprueba la administración, las referencias y la versión en la escritura.
-- `suggestSplitPreset(catalog, context)` en `src/lib/split-presets.ts` prioriza la regla recurrente,
+- `suggestSplitPreset(catalog, context)` en `apps/web/src/lib/split-presets.ts` prioriza la regla recurrente,
   el comercio, la categoría y la casa, en ese orden. Sin una regla explícita, usa la periodicidad
   y los filtros de las reglas del mes. Entre varias coincidencias con división gana la menor
   clave de regla en orden lexicográfico. Las comparaciones de texto conservan los acentos.

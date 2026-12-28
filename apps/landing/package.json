@@ -1,0 +1,36 @@
+{
+	"name": "@cuentala/landing",
+	"version": "0.1.0",
+	"private": true,
+	"scripts": {
+		"dev": "next dev --port 3001",
+		"build": "next build",
+		"preview": "pnpm build && wrangler dev",
+		"typegen": "next typegen",
+		"typecheck": "pnpm typegen && tsc --noEmit",
+		"test": "vitest run",
+		"test:e2e": "NEXT_PUBLIC_APP_URL=https://app.example.com pnpm build && playwright test",
+		"deploy": "pnpm build && wrangler deploy"
+	},
+	"dependencies": {
+		"@cuentala/brand": "workspace:*",
+		"@cuentala/ui": "workspace:*",
+		"lucide-react": "catalog:",
+		"motion": "^12.43.0",
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "catalog:",
+		"@playwright/test": "catalog:",
+		"@tailwindcss/postcss": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:",
+		"wrangler": "catalog:"
+	}
+}

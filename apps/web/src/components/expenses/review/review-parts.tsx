@@ -1,0 +1,357 @@
+import { ArrowRight, Check, ExternalLink, LoaderCircle, TriangleAlert, Undo2 } from "lucide-react";
+import { type ReactNode, type Ref, useEffect, useRef } from "react";
+import { shortDate } from "@/components/payments/short-date";
+import { Avatar } from "@cuentala/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@cuentala/ui/button";
+import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";
+import type { ExpenseFacts, PersonImpact } from "@/lib/types/expense-review";
+import { cn } from "@cuentala/ui/cn";
+import type { FactChange } from "@/lib/util/expense-review";
+import { formatMoney } from "@/lib/util/format";
+import { withoutDepartureNote } from "@/lib/util/participant-names";
+
+export function purchaseDescription(expense: ExpenseFacts, householdName?: string): string {
+	return [
+		expense.name,
+		shortDate(expense.expenseDate),
+		formatMoney(expense.amountMinor, expense.currency),
+		householdName,
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
+function ChangeRow({
+	after,
+	before,
+	label,
+	collapseText = false,
+}: {
+	after: string;
+	before?: string;
+	label: string;
+	collapseText?: boolean;
+}) {
+	const changed = before !== undefined && before !== after;
+	if (changed && Math.max(before.length, after.length) > 80) {
+		const comparison = (
+			<>
+				<p className="whitespace-pre-wrap">
+					<strong>Antes</strong> · {before}
+				</p>
+				<p className="mt-2 whitespace-pre-wrap">
+					<strong>Después</strong> · {after}
+				</p>
+			</>
+		);
+		return (
+			<div className="min-w-0 [overflow-wrap:anywhere]">
+				<dt className="text-ink-muted">{label}</dt>
+				<dd>
+					{collapseText ? (
+						<details>
+							<summary className="cursor-pointer py-2.5 font-semibold underline underline-offset-4">
+								Comparar los textos completos
+							</summary>
+							{comparison}
+						</details>
+					) : (
+						comparison
+					)}
+				</dd>
+			</div>
+		);
+	}
+	return (
+		<div className="relative flex min-w-0 flex-wrap justify-between gap-x-2 gap-y-0.5">
+			<dt className="text-ink-muted min-w-0 [overflow-wrap:anywhere]">{label}</dt>
+			<dd className="ml-auto min-w-0 text-right [overflow-wrap:anywhere] tabular-nums">
+				{changed ? (
+					<>
+						<span className="sr-only">Antes: </span>
+						<span className="text-ink-muted">{before}</span>
+						<ArrowRight
+							aria-hidden
+							className="text-ink-faint mx-1.5 inline-block align-[-0.125em]"
+							size={14}
+						/>
+						<span className="sr-only">. Después: </span>
+					</>
+				) : before !== undefined ? (
+					<span className="text-ink-muted">Sin cambios · </span>
+				) : null}
+				<strong className="font-semibold">{after}</strong>
+			</dd>
+		</div>
+	);
+}
+
+export function FieldChanges({ changes }: { changes: FactChange[] }) {
+	return (
+		<dl className="grid min-w-0 gap-2 text-sm leading-6">
+			{changes.map(({ key, ...change }) => (
+				<ChangeRow collapseText={key === "description"} key={key} {...change} />
+			))}
+		</dl>
+	);
+}
+
+function formatBalance(amountMinor: number, currency: string): string {
+	if (amountMinor === 0) return formatMoney(0, currency);
+	return `${amountMinor > 0 ? "A favor" : "Debe"} ${formatMoney(Math.abs(amountMinor), currency)}`;
+}
+
+/** What happens to the payments someone had already recorded on this expense. */
+function PaymentConsequence({
+	action,
+	currency,
+	person,
+}: {
+	action: "correct" | "delete";
+	currency: string;
+	person: PersonImpact;
+}) {
+	if (person.paymentMinor === 0 && !person.proofRemoved) return null;
+	const amount = formatMoney(person.paymentMinor, currency);
+	const proof = person.proofFilename ? ` «${person.proofFilename}»` : "";
+	return (
+		<p className="text-pending-strong mt-2 flex gap-2 text-sm leading-5">
+			<Undo2 aria-hidden className="mt-0.5 shrink-0" size={16} />
+			<span className="min-w-0 [overflow-wrap:anywhere]">
+				{action === "delete"
+					? `${person.isViewer ? "Ya pagaste" : "Ya pagó"} ${amount} por este gasto.`
+					: person.paymentMinor > 0
+						? `${person.isViewer ? "Te quedan" : "Le quedan"} ${amount} a favor.`
+						: null}
+				{person.proofRemoved ? ` El comprobante${proof} se conserva en el historial.` : null}
+			</span>
+		</p>
+	);
+}
+
+/** Everyone whose part, payment, or balance changes, with the figures before and after. */
+export function ImpactList({
+	action,
+	currency,
+	headingRef,
+	people,
+}: {
+	action: "correct" | "delete";
+	currency: string;
+	headingRef?: Ref<HTMLHeadingElement>;
+	people: PersonImpact[];
+}) {
+	const share = (amount: number | null) =>
+		amount === null ? "No participa" : formatMoney(amount, currency);
+	return (
+		<section aria-labelledby="impact-title" className="min-w-0">
+			<h3 className="font-semibold" id="impact-title" ref={headingRef} tabIndex={-1}>
+				{people.length === 1 ? "Cambia 1 persona" : `Cambian ${people.length} personas`}
+			</h3>
+			<p className="text-ink-muted mt-0.5 text-sm leading-5">
+				Saldo neto: lo que le deben menos lo que debe en toda la casa.
+			</p>
+			<ul className="divide-line border-line mt-3 divide-y border-y">
+				{people.map((person) => (
+					<li
+						className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 py-3 max-[340px]:grid-cols-1"
+						key={person.id}
+					>
+						<Avatar
+							participantId={person.id}
+							name={person.name}
+							size={40}
+							className="row-span-3 max-[340px]:hidden"
+						/>
+						<p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 leading-6 font-bold">
+							<span className="min-w-0 [overflow-wrap:anywhere]">
+								{person.active ? person.name : withoutDepartureNote(person.name)}
+							</span>
+							{person.isViewer ? <Badge className="py-0.5">Tú</Badge> : null}
+							{person.active ? null : <Badge className="py-0.5">Ya no está en la casa</Badge>}
+						</p>
+						<dl className="mt-1 grid gap-0.5 text-sm leading-6">
+							{person.shareBeforeMinor === null && person.shareAfterMinor === null ? null : (
+								<ChangeRow
+									after={share(
+										action === "delete" ? person.shareBeforeMinor : person.shareAfterMinor,
+									)}
+									before={action === "delete" ? undefined : share(person.shareBeforeMinor)}
+									label={action === "delete" ? "Parte que deja de contar" : "Parte"}
+								/>
+							)}
+							{person.creditorChange ? (
+								<ChangeRow
+									after={person.creditorChange.after}
+									before={person.creditorChange.before ?? "Nadie"}
+									label="Paga su parte a"
+								/>
+							) : null}
+							<ChangeRow
+								after={formatBalance(person.balanceAfterMinor, currency)}
+								before={formatBalance(person.balanceBeforeMinor, currency)}
+								label="Saldo neto"
+							/>
+						</dl>
+						<PaymentConsequence action={action} currency={currency} person={person} />
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+/**
+ * Says what someone else changed since the person last looked. It takes focus, because the figures
+ * below are new and confirming the old ones is no longer possible.
+ */
+export function StaleNotice({
+	changes,
+	children,
+	expenseId,
+}: {
+	changes: FactChange[];
+	children: ReactNode;
+	expenseId: string;
+}) {
+	const ref = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		ref.current?.focus();
+	}, [changes]);
+	return (
+		<div
+			className="bg-peach [&_.text-ink-muted]:text-ink [&_.text-ink-faint]:text-ink focus-visible:outline-ink min-w-0 rounded-2xl p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-2"
+			data-dialog-initial-focus
+			ref={ref}
+			role="alert"
+			tabIndex={-1}
+		>
+			<p className="text-pending-strong flex gap-2 font-semibold">
+				<TriangleAlert aria-hidden className="mt-1 shrink-0" size={16} />
+				El gasto cambió mientras lo revisabas
+			</p>
+			<p className="mt-1">{children}</p>
+			{changes.length > 0 ? (
+				<div className="border-pending/30 mt-3 border-t pt-3">
+					<FieldChanges changes={changes} />
+				</div>
+			) : (
+				<p className="mt-1">Cambió un detalle que no aparece aquí, como el folio.</p>
+			)}
+			<a
+				className="text-pending-strong focus-visible:outline-ink -mb-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
+				href={`/expenses/${expenseId}`}
+				rel="noreferrer"
+				target="_blank"
+			>
+				Ver el gasto guardado <ExternalLink aria-hidden size={14} />
+				<span className="sr-only">Se abre en otra pestaña</span>
+			</a>
+		</div>
+	);
+}
+
+/**
+ * Keep payment consequences visible during retries. Without a `confirmLabel` only the way out is
+ * left, for a failure that trying again cannot fix.
+ */
+export function ReviewActions({
+	cancelLabel,
+	children,
+	confirmLabel,
+	inFooter = false,
+	disabled = false,
+	error,
+	onCancel,
+	onConfirm,
+	pending,
+	pendingLabel,
+	variant = "primary",
+}: {
+	cancelLabel: string;
+	children?: ReactNode;
+	confirmLabel: string | null;
+	inFooter?: boolean;
+	disabled?: boolean;
+	error: string;
+	onCancel: () => void;
+	onConfirm: () => void;
+	pending: boolean;
+	pendingLabel: string;
+	variant?: "danger" | "primary";
+}) {
+	const blocked = pending || disabled;
+	const alert = useRef<HTMLParagraphElement>(null);
+	const gesture = useConfirmationGesture();
+	// Removing the confirm button would otherwise leave keyboard focus outside the dialog.
+	useEffect(() => {
+		if (error && document.activeElement === document.body) alert.current?.focus();
+	}, [confirmLabel, error]);
+	return (
+		<div
+			className={
+				inFooter ? "border-line -mt-[22px] grid w-full min-w-0 gap-3 border-t pt-4" : "min-w-0"
+			}
+		>
+			<div className="grid gap-2 text-sm leading-5 empty:hidden">
+				{children ? <p className="text-ink-muted">{children}</p> : null}
+				{error ? (
+					<p className="text-danger outline-none" ref={alert} role="alert" tabIndex={-1}>
+						{error}
+					</p>
+				) : null}
+			</div>
+			<div
+				className={cn(
+					"flex flex-col gap-2.5 md:flex-row md:justify-end",
+					!inFooter && "mt-4 md:flex-wrap",
+				)}
+			>
+				{/* Tab reaches the safe way out first, including after a stale review. */}
+				<Button
+					className="order-last md:order-none md:px-4"
+					disabled={pending}
+					onClick={onCancel}
+					variant="secondary"
+				>
+					{cancelLabel}
+				</Button>
+				{/* Keep focus during a write. A preview still loading has no action to confirm. */}
+				{confirmLabel ? (
+					<Button
+						aria-busy={pending}
+						aria-disabled={blocked}
+						disabled={disabled}
+						className="aria-disabled:bg-paper-strong aria-disabled:text-ink-muted transition-transform aria-disabled:cursor-not-allowed aria-disabled:shadow-none md:px-4"
+						onPointerDown={gesture.onPointerDown}
+						onClick={(event) => {
+							if (gesture.accept(event) && !blocked) onConfirm();
+						}}
+						variant={variant}
+					>
+						<span className="grid min-w-0 items-center *:col-start-1 *:row-start-1">
+							<span
+								aria-hidden={pending}
+								className={cn(
+									"inline-flex items-center justify-center gap-2",
+									pending && "invisible",
+								)}
+							>
+								{confirmLabel === "Guardar cambios" && <Check aria-hidden size={18} />}
+								{confirmLabel}
+							</span>
+							<span
+								aria-hidden={!pending}
+								className={cn("flex items-center justify-center gap-2", !pending && "invisible")}
+							>
+								<LoaderCircle aria-hidden className={cn(pending && "animate-spin")} size={16} />
+								{pendingLabel}
+							</span>
+						</span>
+					</Button>
+				) : null}
+			</div>
+		</div>
+	);
+}

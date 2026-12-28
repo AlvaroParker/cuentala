@@ -12,13 +12,13 @@ se pagó todo el saldo pendiente de esa parte. Si hubo un abono parcial y aún q
 deja la parte pendiente. Este botón da por pagado todo el saldo restante.
 
 1. **Respalda la base.** Anota un marcador de Time Travel de D1 o exporta la base:
-   `pnpm exec wrangler d1 time-travel info expenses-db`. No hay migración inversa; para revertir,
+   `pnpm web exec wrangler d1 time-travel info expenses-db`. No hay migración inversa; para revertir,
    restaura ese marcador y vuelve a publicar la versión anterior.
 
    Si hay cuentas, al menos una debe estar habilitada. Si todas están deshabilitadas, la casa
    inicial quedaría sin nadie que la administre y `/setup` no se abre. Habilita una antes de
    migrar. Esta consulta debe devolver un número mayor que 0, salvo en una instalación sin cuentas:
-   `pnpm exec wrangler d1 execute expenses-db --remote --command "SELECT COUNT(*) FROM app_users WHERE disabled_at IS NULL"`.
+   `pnpm web exec wrangler d1 execute expenses-db --remote --command "SELECT COUNT(*) FROM app_users WHERE disabled_at IS NULL"`.
 
 2. **Compila antes de migrar:** `pnpm cf:build`.
 3. **Aplica la migración:** `pnpm db:migrate:remote`.
@@ -73,7 +73,7 @@ deja la parte pendiente. Este botón da por pagado todo el saldo restante.
    `active = 0`. Después de cambiar roles, la consulta mostrará los roles nuevos.
 
    ```bash
-   pnpm exec wrangler d1 execute expenses-db --remote --command \
+   pnpm web exec wrangler d1 execute expenses-db --remote --command \
      "SELECT m.former_role, p.role, p.active, u.disabled_at IS NOT NULL AS disabled, COUNT(*) AS accounts
       FROM household_migration_accounts m
       JOIN app_users u ON u.id = m.user_id

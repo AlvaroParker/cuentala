@@ -135,14 +135,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Read Playwright version
         id: playwright
-        run: echo "version=$(jq -r .version node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
       - name: Install Chromium
-        run: pnpm exec playwright install --only-shell chromium
+        run: pnpm web exec playwright install --only-shell chromium
       - name: Run browser tests
         run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list
       - name: Upload failure traces
@@ -150,7 +150,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: e2e-results-${{ matrix.shardIndex }}
-          path: test-results/
+          path: apps/web/test-results/
           retention-days: 7
 
   bootstrap-e2e:
@@ -171,14 +171,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Read Playwright version
         id: playwright
-        run: echo "version=$(jq -r .version node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
       - name: Install Chromium
-        run: pnpm exec playwright install --only-shell chromium
+        run: pnpm web exec playwright install --only-shell chromium
       - name: Run first-deployment browser test
         run: pnpm test:e2e:bootstrap
       - name: Run household registration browser test
@@ -188,7 +188,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bootstrap-e2e-results
-          path: test-results/
+          path: apps/web/test-results/
           retention-days: 7
 
   next-build:
@@ -229,6 +229,44 @@ jobs:
       - name: Build for Cloudflare Workers
         run: pnpm cf:build
 
+  landing:
+    name: Landing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(jq -r .version apps/landing/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+      - name: Install Chromium
+        run: pnpm landing exec playwright install --only-shell chromium
+      - name: Build the page and run browser tests
+        run: pnpm landing test:e2e --reporter=list
+      - name: Check the Cloudflare deployment
+        run: pnpm landing exec wrangler deploy --dry-run
+      - name: Upload failure traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: landing-results
+          path: apps/landing/test-results/
+          retention-days: 7
+
   # The only check branch protection needs to require. Add every new job to `needs`.
   # `!cancelled()` runs this job even when a dependency fails, so it reports a
   # failure instead of being skipped; GitHub treats a skipped required check as passing.
@@ -245,6 +283,7 @@ jobs:
       - bootstrap-e2e
       - next-build
       - cloudflare-build
+      - landing
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
