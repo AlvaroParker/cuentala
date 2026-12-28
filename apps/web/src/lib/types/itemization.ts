@@ -1,3 +1,4 @@
+import { splitLine } from "@cuentala/ui/split-amount";
 import { z } from "zod";
 import { compactProduct, ProductInputSchema, ProductSchema } from "./product";
 
@@ -121,21 +122,11 @@ export function allocateReceipt(input: ItemizationInput) {
 	const totals = new Map(input.participantIds.map((id) => [id, 0]));
 	const allocated = items.map((item, index) => {
 		const finalAmountMinor = item.netAmountMinor - discounts[index].whole;
-		const recipients = [...(item.participantIds ?? input.participantIds)].sort();
-		const each = Math.floor(finalAmountMinor / recipients.length);
-		const extra = finalAmountMinor % recipients.length;
-		// Leftover units go to whoever has been allocated the least so far, so rounding
-		// spreads across the receipt instead of always landing on the same participant.
-		const extraRecipients = new Set(
-			[...recipients]
-				.sort((a, b) => (totals.get(a) ?? 0) - (totals.get(b) ?? 0) || (a < b ? -1 : 1))
-				.slice(0, extra),
+		const shareAllocations = splitLine(
+			finalAmountMinor,
+			item.participantIds ?? input.participantIds,
+			totals,
 		);
-		const shareAllocations = recipients.map((participantId) => {
-			const shareAmountMinor = each + Number(extraRecipients.has(participantId));
-			totals.set(participantId, (totals.get(participantId) ?? 0) + shareAmountMinor);
-			return { participantId, shareAmountMinor };
-		});
 		// The details describe the product. Nothing above reads them, so they never move a peso.
 		const product = compactProduct(item.product);
 		// Keep keys in AllocatedReceiptSchema order. Re-parsing a stored item through Zod
