@@ -2,7 +2,7 @@
 
 ## Local setup
 
-1. Follow the [local setup instructions](../CONTRIBUTING.md#desarrollo-local) to install dependencies, configure authentication and apply D1 migrations.
+1. Follow the [local setup instructions](../README.md#desarrollo-local) to install dependencies, configure authentication and apply D1 migrations.
 2. Set `APP_BASE_URL` in `apps/web/.dev.vars` to a stable HTTPS URL for connector testing.
 3. Start the application with `pnpm dev` or the Workers preview flow.
 

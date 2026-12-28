@@ -21,27 +21,13 @@ datos de desarrollo.
 
 ## Desarrollo local
 
-Usa Node.js 24 y pnpm 11. Wrangler simula D1 y R2 en tu equipo, sin una cuenta de Cloudflare.
+Sigue los [pasos de desarrollo local](README.md#desarrollo-local) para iniciar la aplicación y crear
+la primera casa. Wrangler simula D1 y R2 en tu equipo. Puedes dejar `RESEND_API_KEY` vacío para
+omitir el envío de correos.
 
-```bash
-pnpm install --frozen-lockfile
-cp apps/web/.dev.vars.example apps/web/.dev.vars
-pnpm auth:secret
-```
-
-Guarda la línea `AUTH_SECRET=...` generada en `apps/web/.env.local` para Next.js. Copia la misma línea
-en `apps/web/.dev.vars`, reemplazando la línea vacía, para el entorno local de Workers. Puedes dejar
-`RESEND_API_KEY` vacío para omitir el envío de correos.
-
-```bash
-pnpm db:migrate:local
-pnpm dev
-```
-
-Abre `http://localhost:3000/setup` para crear tu cuenta y la primera casa, que administrarás. Crea
-otras cuentas con enlaces de invitación desde **Ajustes → Administrar usuarios** para probar los
-flujos de gastos. Para probar varias casas, crea otra desde **Tus casas**. Para probar la compilación
-en un entorno local de Workers, usa `pnpm preview`.
+Para probar gastos compartidos, invita a otras personas desde **Ajustes → Personas y accesos**.
+Para probar varias casas, crea otra desde **Tus casas**. Usa `pnpm preview` para probar la
+compilación en un entorno local de Workers.
 
 ### Portada
 

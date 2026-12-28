@@ -31,7 +31,7 @@ iniciales. Quien opera el sitio no necesita una cuenta en Cuentala y no obtiene 
 
 ## Activar el registro en una instalación propia
 
-1. Sigue primero la [guía de actualización](../README.md#3-aplica-las-migraciones-y-publica) si
+1. Sigue primero la [guía de actualización](deployment.md#3-aplica-las-migraciones-y-publica) si
    tu instalación aún usa la vinculación de Telegram. Aplica `pnpm db:migrate:remote` antes de
    publicar. La migración `0025_household_creation_invitations.sql` solo agrega una tabla, así que
    la versión anterior del Worker sigue funcionando.
