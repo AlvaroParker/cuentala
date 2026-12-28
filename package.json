@@ -13,7 +13,7 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"typegen": "pnpm -r typegen",
-		"lint": "pnpm typegen && eslint .",
+		"lint": "eslint .",
 		"typecheck": "pnpm -r typecheck",
 		"test": "pnpm -r test",
 		"test:watch": "pnpm web test:watch",

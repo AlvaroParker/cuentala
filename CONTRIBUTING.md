@@ -42,6 +42,8 @@ aplicación local, copia `apps/landing/.env.example` a `apps/landing/.env.local`
 ## Comprobaciones
 
 Antes de abrir un pull request, ejecuta `pnpm format:check`, `pnpm lint` y `pnpm typecheck`.
+El servidor de desarrollo, la compilación y `pnpm typecheck` generan los tipos de Cloudflare
+a partir de `apps/web/wrangler.jsonc`. Para generarlos solo para el editor, usa `pnpm cf-typegen`.
 Elige las pruebas que cubren el comportamiento que cambiaste.
 
 | Comando                      | Qué comprueba                                       |
@@ -52,7 +54,7 @@ Elige las pruebas que cubren el comportamiento que cambiaste.
 | `pnpm test:e2e:bootstrap`    | Configuración inicial y creación de la primera casa |
 | `pnpm test:e2e:registration` | Creación de casas sin cuenta, en modo `public`      |
 | `pnpm build`                 | Compilación de producción de Next.js                |
-| `pnpm cf:build`              | Compilación para Cloudflare Workers                 |
+| `pnpm cf:build`              | Compilación de Next.js y empaquetado para Workers   |
 | `pnpm landing test:e2e`      | Compilación y navegador de la portada               |
 
 Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install --only-shell chromium`.
