@@ -1,5 +1,24 @@
 # Contribuir a Cuentala
 
+## Estructura
+
+El repositorio es un workspace de pnpm. La aplicación y la portada se compilan y despliegan por separado.
+
+| Carpeta          | Contenido                                                             |
+| ---------------- | --------------------------------------------------------------------- |
+| `apps/web`       | La aplicación, con D1, R2 y autenticación                             |
+| `apps/landing`   | La portada pública, exportada como archivos estáticos                 |
+| `packages/ui`    | Los componentes de presentación que usan ambas                        |
+| `packages/brand` | Colores, tipografía, logos, ilustraciones y la tarjeta para compartir |
+
+Ejecuta los comandos desde la raíz. `pnpm dev`, `pnpm build` y los demás sin prefijo corresponden a la
+aplicación. Usa `pnpm web …` o `pnpm landing …` para un comando de un proyecto específico. Las versiones
+que comparten varios proyectos están en `catalog`, dentro de `pnpm-workspace.yaml`.
+
+Si ya tenías el repositorio antes de esta estructura, mueve a `apps/web` tus archivos locales
+`.dev.vars`, `.env.local`, `.env.development.local` y `.env.deploy`, y la carpeta `.wrangler` con tus
+datos de desarrollo.
+
 ## Desarrollo local
 
 Usa Node.js 24 y pnpm 11. Wrangler simula D1 y R2 en tu equipo, sin una cuenta de Cloudflare.
@@ -24,6 +43,16 @@ otras cuentas con enlaces de invitación desde **Ajustes → Administrar usuario
 flujos de gastos. Para probar varias casas, crea otra desde **Tus casas**. Para probar la compilación
 en un entorno local de Workers, usa `pnpm preview`.
 
+### Portada
+
+```bash
+pnpm landing dev
+```
+
+Abre `http://localhost:3001`. No necesita base de datos ni secretos. Para que los enlaces lleven a tu
+aplicación local, copia `apps/landing/.env.example` a `apps/landing/.env.local` y cambia
+`NEXT_PUBLIC_APP_URL`. Las personas y los montos de la portada son inventados. No uses datos de una casa real.
+
 ## Comprobaciones
 
 Antes de abrir un pull request, ejecuta `pnpm format:check`, `pnpm lint` y `pnpm typecheck`.
@@ -38,6 +67,7 @@ Elige las pruebas que cubren el comportamiento que cambiaste.
 | `pnpm test:e2e:registration` | Creación de casas sin cuenta, en modo `public`      |
 | `pnpm build`                 | Compilación de producción de Next.js                |
 | `pnpm cf:build`              | Compilación para Cloudflare Workers                 |
+| `pnpm landing test:e2e`      | Compilación y navegador de la portada               |
 
 Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install chromium` y
 detén el servidor local. Playwright inicia el servidor en `127.0.0.1` con sus propias variables y

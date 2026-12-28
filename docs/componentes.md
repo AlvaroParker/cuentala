@@ -1,13 +1,18 @@
 # Componentes de Cuentala
 
-Las rutas de esta guía son relativas a `apps/web/src/components/`. Cada firma usa los tipos de React.
+Los componentes que también usa la portada viven en `packages/ui/src/` y se importan por archivo, por
+ejemplo `@cuentala/ui/button`. Aquí aparecen con la ruta `@cuentala/ui/`. Las demás rutas son relativas
+a `apps/web/src/components/`. Los colores, la tipografía, el logo y las ilustraciones están en
+`packages/brand`. Lleva un componente a `packages/ui` solo cuando ambas aplicaciones lo usen.
+
+Cada firma usa los tipos de React.
 `?` indica una propiedad opcional. Los ejemplos muestran fragmentos de uso y suponen que la
 pantalla ya tiene sus datos y manejadores. Conserva la carga de datos y los permisos en el servidor.
 Pasa funciones de interacción solo desde componentes de cliente.
 
 ## Pantallas
 
-`layout/page.tsx` controla el ancho, el título y la navegación de vuelta. El ancho máximo predeterminado
+`@cuentala/ui/page` controla el ancho, el título y la navegación de vuelta. El ancho máximo predeterminado
 es 1184 px. Un ancho menor se alinea a la izquierda dentro de esa columna. Usa `Page` directamente
 dentro de `main` o de `HouseholdMain` sin añadir márgenes al contenedor. Este último vive en
 `layout/household-tab-sync.tsx` y comprueba la identidad de la casa y la cuenta.
@@ -63,7 +68,7 @@ página. Las demás personas, incluidas las inactivas, siguen el orden históric
 se repiten. Usa el ID del participante, incluso cuando varias personas comparten el mismo nombre.
 
 ```tsx
-// ui/avatar.tsx y ui/split-bar.tsx
+// @cuentala/ui/avatar y @cuentala/ui/split-bar
 type PersonColors = ReadonlyMap<string, 1 | 2 | 3 | 4 | 5>;
 type PersonColorProviderProps = { colors: PersonColors; children: ReactNode };
 type AvatarProps = { participantId: string; name: string; size?: number; className?: string };
@@ -76,14 +81,14 @@ type SplitPart = {
 };
 type SplitBarProps = {
 	parts: readonly SplitPart[];
-	variant?: "large" | "thin";
+	variant?: "large" | "thin" | "display";
 	scroll?: boolean;
 	currency?: string;
 	label?: string;
 	className?: string;
 };
 
-// En el servidor, con el padrón completo. Funciones de @/lib/util/person-colors.
+// En el servidor, con el padrón completo. Funciones de @cuentala/ui/person-colors.
 const colors = personColors(viewerId, roster.participants.keys());
 const backgroundColor = personColor(colors, participantId);
 <PersonColorProvider colors={colors}>{children}</PersonColorProvider>;
@@ -104,13 +109,14 @@ El avatar es decorativo y mide 44 px por defecto. Acompáñalo con el nombre. Am
 exponen nombres y montos a lectores de pantalla. Los montos se entregan en unidades menores.
 Si una parte es menor al 20 %, la barra grande muestra las proporciones en una franja de 14 px
 y los nombres y montos debajo. Con `scroll`, las etiquetas se desplazan en una sola fila.
-La barra delgada mide 14 px. `valueLabel` muestra un
+La barra delgada mide 14 px. `display` es la versión alta de la portada y lleva los nombres debajo cuando
+no caben en los bloques. `valueLabel` muestra un
 porcentaje o peso en vez del monto. `previousAmountMinor` añade el valor anterior al corregir.
 
 ## Listas y paneles
 
 ```tsx
-// ui/list-row.tsx
+// @cuentala/ui/list-row
 type RowListProps = ComponentProps<"ul">;
 type IconDiscProps = {
 	size?: number;
@@ -141,7 +147,7 @@ type ListRowProps = {
 	/>
 </RowList>;
 
-// ui/panel.tsx y ui/disclosure.tsx
+// @cuentala/ui/panel y ui/disclosure.tsx
 type PanelProps = ComponentProps<"div"> & { tone?: "surface" | "blush" | "plum" };
 type HeroAmountProps = ComponentProps<"p"> & { size?: "default" | "home" };
 type DisclosureProps = ComponentProps<"details"> & { summary: ReactNode };
@@ -162,7 +168,7 @@ para una deuda o un pago enviado. Los importes de `HeroAmount` se formatean en l
 ## Botones, estados y diálogos
 
 ```tsx
-// ui/button.tsx
+// @cuentala/ui/button
 type ActionProps = {
 	arrow?: boolean;
 	size?: "sm" | "md";
@@ -219,7 +225,7 @@ type SkeletonProps = { className?: string };
 <EmptyState title="Todo pagado." illustration="ampolleta" description="No quedan cuentas." />;
 <Skeleton className="h-11 w-60" />;
 
-// ui/dialog.tsx
+// @cuentala/ui/dialog
 type DialogProps = {
 	open: boolean;
 	onClose: () => void;
@@ -352,7 +358,7 @@ interpretar y evita guardar una compra mientras se lee una imagen del portapapel
 ## Filtros y períodos
 
 ```tsx
-// ui/filter-chips.tsx y ui/segmented-control.tsx
+// @cuentala/ui/filter-chips y @cuentala/ui/segmented-control
 type ChoiceProps<T extends string> = {
 	label: string;
 	options: readonly { value: T; label: ReactNode; count?: number; disabled?: boolean }[];

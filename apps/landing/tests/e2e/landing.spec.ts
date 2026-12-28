@@ -1,0 +1,109 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.cuentala.cl";
+
+function shares(page: Page) {
+	return page.getByRole("list", { name: "Cuánto le toca a cada persona" });
+}
+
+test("splits the receipt again when the people change", async ({ page }) => {
+	await page.goto("/");
+	await expect(shares(page).getByRole("listitem")).toHaveText([
+		/Cami\s*\$11\.566/,
+		/Nico\s*\$11\.316/,
+		/Vale\s*\$14\.308/,
+	]);
+
+	const avocado = page.getByRole("group", { name: "Quién comparte Palta hass" });
+	await avocado.getByRole("button", { name: "Vale" }).click();
+	await expect(shares(page).getByRole("listitem").first()).toHaveText(/Cami\s*\$14\.561/);
+	// The last person stays, because someone has to pay for it.
+	await avocado.getByRole("button", { name: "Cami" }).click({ force: true });
+	await expect(avocado.getByRole("button", { name: "Cami" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+
+	await page.getByRole("button", { name: "Una persona más" }).click();
+	await page.getByRole("button", { name: "Una persona más" }).click();
+	await expect(shares(page).getByRole("listitem")).toHaveCount(5);
+	await expect(page.getByRole("button", { name: "Una persona más" })).toBeDisabled();
+
+	await page.getByRole("button", { name: "Arriendo" }).click();
+	await expect(shares(page).getByRole("listitem").last()).toHaveText(/Javi\s*\$138\.000/);
+	await expect(page.getByText("A Nico le tienen que devolver")).toContainText("$552.000");
+});
+
+test("keeps the demo controls in place", async ({ page }) => {
+	await page.goto("/");
+	const more = page.getByRole("button", { name: "Una persona más" });
+	// Measured inside the section, because clicking can scroll the page.
+	const position = () =>
+		more.evaluate((button) => {
+			const section = button.closest("section")!.getBoundingClientRect();
+			const { left, top } = button.getBoundingClientRect();
+			return { left: left - section.left, top: top - section.top };
+		});
+	const before = await position();
+	await page.getByRole("button", { name: "Luz" }).click();
+	await more.click();
+	await more.click();
+	expect(await position()).toEqual(before);
+});
+
+test("shows the app in the phone on desktop and excerpts on mobile", async ({ page, isMobile }) => {
+	await page.goto("/");
+	const phone = page.getByRole("region", { name: "Teléfono con la app de ejemplo" });
+	if (isMobile) {
+		await expect(phone).toBeHidden();
+		await expect(
+			page.getByText("Le debes a Nico", { exact: true }).filter({ visible: true }),
+		).toBeVisible();
+		return;
+	}
+	await page.getByRole("button", { name: /Que no se pase ninguna cuenta/ }).click();
+	await phone.getByRole("button", { name: "Registrar pago" }).click();
+	await expect(phone.getByText("$84.000 por pagar")).toBeVisible();
+	await page.getByRole("button", { name: /Cómo va a cerrar el mes/ }).click();
+	await expect(phone.getByText("$944.700")).toBeVisible();
+	await phone.getByRole("button", { name: "Cerrar y volver al resumen" }).click();
+	await expect(phone.getByRole("heading", { name: "Hola, Cami." })).toBeVisible();
+});
+
+test("has working links and no public registration", async ({ page, request }) => {
+	await page.goto("/");
+	for (const link of await page.getByRole("link", { name: "Ingresar" }).all())
+		await expect(link).toHaveAttribute("href", new URL("/login", appUrl).href);
+	await expect(page.getByRole("link", { name: "Crear una cuenta" })).toHaveCount(0);
+	const targets = await page
+		.locator('a[href^="#"]')
+		.evaluateAll((links) =>
+			links.filter((link) => !document.querySelector(link.getAttribute("href") ?? "")),
+		);
+	expect(targets).toHaveLength(0);
+
+	const card = await page.locator('meta[property="og:image"]').getAttribute("content");
+	const image = await request.get(new URL(card ?? "").pathname);
+	expect(image.headers()["content-type"]).toBe("image/png");
+	expect((await request.get("/no-existe")).status()).toBe(404);
+});
+
+test("is accessible and fits narrow screens", async ({ page, isMobile }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	if (isMobile) await page.setViewportSize({ width: 320, height: 700 });
+	await page.goto("/");
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+	).toBeLessThanOrEqual(0);
+
+	const opener = page.getByRole("button", { name: "¿Qué asistentes puedo usar?" });
+	await opener.click();
+	const dialog = page.getByRole("dialog", { name: "Asistentes de IA" });
+	await expect(dialog.getByRole("link", { name: /ChatGPT/ })).toBeVisible();
+	expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+	await page.keyboard.press("Escape");
+	await expect(dialog).toBeHidden();
+	await expect(opener).toBeFocused();
+});

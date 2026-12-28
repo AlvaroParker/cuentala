@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@cuentala/brand/theme.css";
+@import "@cuentala/ui/styles.css";
+
+/* Full-width sections share the 1184px column of the app. */
+@utility gutters {
+	padding-inline: max(20px, min(40px, 4vw), calc(50% - 592px));
+}
