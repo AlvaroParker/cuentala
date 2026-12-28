@@ -101,9 +101,9 @@ nueva no reconoce los avisos que envió la anterior, así que envía solo las bo
 ## Contrato para otras funciones
 
 Después de autorizar la casa, usa `listHouseholdBills(householdId, month, db)` en
-[`src/lib/db/household-bills.ts`](../src/lib/db/household-bills.ts). El resultado es
+[`apps/web/src/lib/db/household-bills.ts`](../apps/web/src/lib/db/household-bills.ts). El resultado es
 `Result<BillInbox, DbError>`. Los tipos están en
-[`src/lib/types/household-bills.ts`](../src/lib/types/household-bills.ts).
+[`apps/web/src/lib/types/household-bills.ts`](../apps/web/src/lib/types/household-bills.ts).
 
 - Identifica una cuenta por la tupla `(householdId, month, ruleId)`. El ID de regla solo es único
   dentro de la casa. `month` es el período de facturación en formato `AAAA-MM`. Usa `santiagoDate()`
@@ -146,7 +146,7 @@ Después de autorizar la casa, usa `listHouseholdBills(householdId, month, db)` 
 
 ### Crear el gasto
 
-`src/lib/services/bill-expenses.ts` lleva la cuenta a los servicios que ya crean gastos. No escribas
+`apps/web/src/lib/services/bill-expenses.ts` lleva la cuenta a los servicios que ya crean gastos. No escribas
 gastos desde otro módulo de cuentas.
 
 | Ruta                                    | Uso                                                                                                                                     |
@@ -157,7 +157,7 @@ gastos desde otro módulo de cuentas.
 
 - Una propuesta `bill` debe usar el monto exacto de la boleta, y `replacesId` la propuesta vigente de
   la cuenta. Si algo cambió, responde `409 DEPARTURE_CHANGED` y no propone nada.
-- El vínculo se escribe en la misma transacción que crea el gasto (`src/lib/db/bill-links.ts`). Por eso
+- El vínculo se escribe en la misma transacción que crea el gasto (`apps/web/src/lib/db/bill-links.ts`). Por eso
   un gasto parecido nunca se vincula solo, y publicar dos veces no crea dos gastos.
 - `household_bills.expense_id` sigue siendo la única referencia al gasto. `draft_id` y `charge_id`
   guardan de dónde viene y pueden apuntar a algo ya cerrado.

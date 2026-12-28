@@ -100,7 +100,7 @@ para las personas afectadas. Hay que revisar los datos de origen antes de atribu
 
 ## Contrato de lectura
 
-`getMonthlyStatement(actor, "AAAA-MM", db?)` en `src/lib/db/monthly-statement.ts` usa una sola
+`getMonthlyStatement(actor, "AAAA-MM", db?)` en `apps/web/src/lib/db/monthly-statement.ts` usa una sola
 lectura por lotes de D1. Recibe el `MemberActor` autenticado y comprueba cuenta, casa y participante
 activo en ese mismo lote. Devuelve `Ok(null)` si ya no hay acceso. Conserva a las contrapartes que
 salieron. Quien dejó la casa no puede consultar el informe mensual ni exportar datos.
@@ -112,7 +112,7 @@ casa puede revisar ese estado. La copia guarda los totales del mes en ambos sent
 
 La herramienta MCP [`get_monthly_statement`](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#get_monthly_statement) consulta el mismo estado con el permiso `statements:read`, siempre para la persona conectada.
 
-`MonthlyStatement` en `src/lib/util/monthly-statement.ts` identifica la base `current_restated`,
+`MonthlyStatement` en `apps/web/src/lib/util/monthly-statement.ts` identifica la base `current_restated`,
 la casa y el participante. `owed` y `due` son las dos direcciones. Si `amountMinor` es nulo, usa
 `minimumMinor` y `beforeUndatedMinor`. Las líneas de `counterparties` enlazan `expenseId`, `shareId`,
 `transferId` y `allocationId`. `changes` incluye `eventId`. Solo `cash` suma al flujo del mes.

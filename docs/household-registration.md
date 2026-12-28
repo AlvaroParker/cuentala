@@ -35,8 +35,8 @@ iniciales. Quien opera el sitio no necesita una cuenta en Cuentala y no obtiene 
    tu instalación aún usa la vinculación de Telegram. Aplica `pnpm db:migrate:remote` antes de
    publicar. La migración `0025_household_creation_invitations.sql` solo agrega una tabla, así que
    la versión anterior del Worker sigue funcionando.
-2. Cambia `vars.REGISTRATION_MODE` en [`wrangler.jsonc`](../wrangler.jsonc) y publica. En local,
-   defínelo en `.dev.vars` y reinicia el servidor.
+2. Cambia `vars.REGISTRATION_MODE` en [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) y publica. En local,
+   defínelo en `apps/web/.dev.vars` y reinicia el servidor.
 
 Con `public`, cualquiera que conozca la URL puede crear una cuenta. La aplicación limita los
 registros a 10 intentos por hora desde una misma conexión. La verificación del correo se solicita

@@ -26,14 +26,14 @@ usar los recursos existentes de tu instalación.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm exec wrangler login
-pnpm exec wrangler d1 create expenses-db --update-config=false
-pnpm exec wrangler r2 bucket create expenses-receipts --update-config=false
+pnpm web exec wrangler login
+pnpm web exec wrangler d1 create expenses-db --update-config=false
+pnpm web exec wrangler r2 bucket create expenses-receipts --update-config=false
 ```
 
 ### 2. Configura el Worker
 
-Edita [`wrangler.jsonc`](wrangler.jsonc) para tu cuenta.
+Edita [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc) para tu cuenta.
 
 - En **D1**, sustituye `database_id` por el ID que devolvió Wrangler. Conserva `DB` como nombre del
   binding y `migrations` como directorio de migraciones. Usa `expenses-db` como nombre de la base
@@ -73,8 +73,8 @@ aplicar todas las migraciones de una vez.
 Si ya tienes datos, anota otro marcador **antes de aplicar `0030`** y lee
 [qué se pierde al restaurarlo](docs/transfer-ledger.md#actualizar-una-instalación).
 
-Ejecuta `pnpm auth:secret` y guarda la línea `AUTH_SECRET=...` que genera en un archivo `.env.deploy`
-en la raíz del repositorio. Si usas Resend, añade una segunda línea `RESEND_API_KEY=...`. Mantén ese
+Ejecuta `pnpm auth:secret` y guarda la línea `AUTH_SECRET=...` que genera en un archivo
+`apps/web/.env.deploy`. Si usas Resend, añade una segunda línea `RESEND_API_KEY=...`. Mantén ese
 archivo fuera de Git.
 
 ```bash

@@ -135,14 +135,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Read Playwright version
         id: playwright
-        run: echo "version=$(jq -r .version node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
       - name: Install Chromium
-        run: pnpm exec playwright install --only-shell chromium
+        run: pnpm web exec playwright install --only-shell chromium
       - name: Run browser tests
         run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list
       - name: Upload failure traces
@@ -150,7 +150,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: e2e-results-${{ matrix.shardIndex }}
-          path: test-results/
+          path: apps/web/test-results/
           retention-days: 7
 
   bootstrap-e2e:
@@ -171,14 +171,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Read Playwright version
         id: playwright
-        run: echo "version=$(jq -r .version node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
       - name: Install Chromium
-        run: pnpm exec playwright install --only-shell chromium
+        run: pnpm web exec playwright install --only-shell chromium
       - name: Run first-deployment browser test
         run: pnpm test:e2e:bootstrap
       - name: Run household registration browser test
@@ -188,7 +188,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bootstrap-e2e-results
-          path: test-results/
+          path: apps/web/test-results/
           retention-days: 7
 
   next-build:

@@ -103,6 +103,6 @@ anterior, conserva la migración. Las preferencias quedan guardadas.
 - **Cambios financieros:** las correcciones leen `expense_history` (`action`, `before_json`,
   `after_json` y una sola `occurred_at` por cambio). Los reembolsos leen `expense_shares.remaining_minor`
   y `created_at`. Si cambia alguno, o se agregan borradores de gastos, revisa
-  `src/lib/db/notification-facts.ts`. Los borradores no deben contar como gastos registrados.
+  `apps/web/src/lib/db/notification-facts.ts`. Los borradores no deben contar como gastos registrados.
 - **Exportaciones:** las preferencias son datos de cada integrante. No incluyas
   `notification_deliveries.body`.

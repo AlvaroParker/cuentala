@@ -6,14 +6,14 @@ sesiones, y qué cambia al desplegar la migración `0026_account_access.sql`.
 ## Despliegue
 
 1. Compila con `pnpm cf:build` y comprueba que `0026_account_access.sql` sea la única migración
-   pendiente con `pnpm exec wrangler d1 migrations list expenses-db --remote`.
-2. Anota la versión activa con `pnpm exec wrangler deployments status` y guarda el marcador de
-   recuperación de `pnpm exec wrangler d1 time-travel info expenses-db` antes de migrar.
+   pendiente con `pnpm web exec wrangler d1 migrations list expenses-db --remote`.
+2. Anota la versión activa con `pnpm web exec wrangler deployments status` y guarda el marcador de
+   recuperación de `pnpm web exec wrangler d1 time-travel info expenses-db` antes de migrar.
    Restaurarlo descartaría los movimientos posteriores. Resérvalo para una emergencia.
 3. Aplica la migración con `pnpm db:migrate:remote`. Solo agrega columnas y tablas.
    La versión anterior las ignora y sigue funcionando hasta que publiques la nueva.
 4. Comprueba que no quedan migraciones pendientes y que
-   `pnpm exec wrangler d1 execute expenses-db --remote --command "PRAGMA foreign_key_check"`
+   `pnpm web exec wrangler d1 execute expenses-db --remote --command "PRAGMA foreign_key_check"`
    no devuelve filas. Publica la compilación con `pnpm deploy:cf --secrets-file=.env.deploy`.
 5. Comprueba el ingreso, el resumen, las sesiones y el correo en Ajustes. Si tienes despliegue
    automático, verifica esos mismos pasos en la ejecución y evita una segunda publicación.
@@ -28,7 +28,7 @@ Al publicar:
   Si cambia de dirección, debe verificar la nueva para volver a recibirlos.
 
 Si debes volver a la versión anterior, conserva la base migrada y usa
-`pnpm exec wrangler rollback <id-de-la-version-anterior>`. El Worker anterior rechaza las
+`pnpm web exec wrangler rollback <id-de-la-version-anterior>`. El Worker anterior rechaza las
 sesiones emitidas por la nueva versión porque no puede consultar las revocaciones por dispositivo.
 Quienes usaron la versión nueva tendrán que ingresar otra vez. Las cookies anteriores a esta
 actualización que aún no hayan vencido podrían volver a funcionar en la versión anterior. Para
@@ -44,9 +44,9 @@ la duración configurada, por defecto 30 días.
 | Recordada  | 30 días después de ingresar, aunque se use todos los días                |
 | Sin marcar | Tras 8 horas sin uso y, como máximo, 24 horas después de haber ingresado |
 
-Puedes cambiar ambos plazos en `vars` de `wrangler.jsonc`. Escribe los valores entre comillas,
+Puedes cambiar ambos plazos en `vars` de `apps/web/wrangler.jsonc`. Escribe los valores entre comillas,
 por ejemplo `"SESSION_IDLE_HOURS": "4"` y `"SESSION_REMEMBERED_DAYS": "14"`. En desarrollo local,
-defínelos en `.env.development.local` para que la compilación de producción no los incorpore.
+defínelos en `apps/web/.env.development.local` para que la compilación de producción no los incorpore.
 
 | Variable                  | Predeterminado | Rango  |
 | ------------------------- | -------------- | ------ |
@@ -93,7 +93,7 @@ la instalación puede marcar el correo como verificado.
 2. Revisa que el correo registrado sea suyo:
 
    ```bash
-   pnpm exec wrangler d1 execute expenses-db --remote --command \
+   pnpm web exec wrangler d1 execute expenses-db --remote --command \
      "SELECT username, email, verified_email, disabled_at FROM app_users WHERE username = 'usuario'"
    ```
 
@@ -101,7 +101,7 @@ la instalación puede marcar el correo como verificado.
    acabas de confirmar para que una modificación posterior del correo deje la operación sin efecto.
 
    ```bash
-   pnpm exec wrangler d1 execute expenses-db --remote --command \
+   pnpm web exec wrangler d1 execute expenses-db --remote --command \
      "UPDATE app_users
       SET verified_email = email, email_verified_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE username = 'usuario' AND email = 'correo-confirmado@example.org' AND disabled_at IS NULL"

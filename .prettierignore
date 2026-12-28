@@ -8,6 +8,7 @@ cloudflare-env.d.ts
 coverage/
 dist/
 node_modules/
+out/
 playwright-report/
 pnpm-lock.yaml
 test-results/

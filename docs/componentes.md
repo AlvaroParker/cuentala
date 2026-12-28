@@ -1,6 +1,6 @@
 # Componentes de Cuentala
 
-Las rutas de esta guía son relativas a `src/components/`. Cada firma usa los tipos de React.
+Las rutas de esta guía son relativas a `apps/web/src/components/`. Cada firma usa los tipos de React.
 `?` indica una propiedad opcional. Los ejemplos muestran fragmentos de uso y suponen que la
 pantalla ya tiene sus datos y manejadores. Conserva la carga de datos y los permisos en el servidor.
 Pasa funciones de interacción solo desde componentes de cliente.

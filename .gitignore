@@ -1,8 +1,8 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
-/.pnp
+node_modules
+.pnp
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -11,19 +11,19 @@
 !.yarn/versions
 
 # testing
-/coverage
-/playwright-report
-/test-results
-/blob-report
-/playwright/.auth
+coverage
+playwright-report
+test-results
+blob-report
+playwright/.auth
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
-/build
-/dist
+build
+dist
 *.log
 
 # misc
@@ -48,7 +48,7 @@ yarn-error.log*
 next-env.d.ts
 
 # OpenNext
-/.open-next
+.open-next
 
 # wrangler files
 .wrangler

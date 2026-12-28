@@ -103,6 +103,9 @@ specs/002-mcp-expense-integration/
 
 ### Source Code
 
+The application lives in `apps/web`, one of the projects in the pnpm workspace described in
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md). Source paths in these specs are relative to that directory.
+
 ```text
 migrations/0010_add_oauth_mcp.sql
 src/

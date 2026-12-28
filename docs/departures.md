@@ -245,7 +245,7 @@ vuelve a calcular las partes y responde `changed` si no coinciden con las revisa
 las tablas `departure_*` directamente: los disparadores exigen una persona que actúe.
 
 La lectura para otros módulos está en `getAccounts` (vista restringida) y `getAccountsForMembers`, de
-`src/lib/db/departure-accounts.ts`. Un `AccountLine` conserva `shareId`, `expenseId` y
+`apps/web/src/lib/db/departure-accounts.ts`. Un `AccountLine` conserva `shareId`, `expenseId` y
 `expenseVersion`, y separa `paidMinor` (transferencias) de `settledMinor` (acuerdos). Revisa `currency`
 antes de sumar.
 

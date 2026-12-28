@@ -6,7 +6,7 @@ follows names what was reviewed, and D1 refuses it when that is no longer true.
 
 ## Similar expenses
 
-`findDuplicateExpenses` in `src/lib/db/duplicate-expenses.ts` finds the matches. MCP uses the same
+`findDuplicateExpenses` in `apps/web/src/lib/db/duplicate-expenses.ts` finds the matches. MCP uses the same
 query through `find_duplicate_expenses`. Only facts that both expenses record are compared, so a
 missing folio never counts as a difference.
 

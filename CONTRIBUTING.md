@@ -6,12 +6,12 @@ Usa Node.js 24 y pnpm 11. Wrangler simula D1 y R2 en tu equipo, sin una cuenta d
 
 ```bash
 pnpm install --frozen-lockfile
-cp .dev.vars.example .dev.vars
+cp apps/web/.dev.vars.example apps/web/.dev.vars
 pnpm auth:secret
 ```
 
-Guarda la línea `AUTH_SECRET=...` generada en `.env.local` para Next.js. Copia la misma línea en
-`.dev.vars`, reemplazando la línea vacía, para el entorno local de Workers. Puedes dejar
+Guarda la línea `AUTH_SECRET=...` generada en `apps/web/.env.local` para Next.js. Copia la misma línea
+en `apps/web/.dev.vars`, reemplazando la línea vacía, para el entorno local de Workers. Puedes dejar
 `RESEND_API_KEY` vacío para omitir el envío de correos.
 
 ```bash
@@ -39,9 +39,9 @@ Elige las pruebas que cubren el comportamiento que cambiaste.
 | `pnpm build`                 | Compilación de producción de Next.js                |
 | `pnpm cf:build`              | Compilación para Cloudflare Workers                 |
 
-Para las pruebas de navegador, instala Chromium con `pnpm exec playwright install chromium` y
+Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install chromium` y
 detén el servidor local. Playwright inicia el servidor en `127.0.0.1` con sus propias variables y
-reinicia solo la base D1 y el bucket R2 de `.wrangler/e2e`. Las pruebas no usan tu `.dev.vars` ni
+reinicia solo la base D1 y el bucket R2 de `apps/web/.wrangler/e2e`. Las pruebas no usan tu `.dev.vars` ni
 modifican los datos de desarrollo de `.wrangler/state`.
 
 ## Enviar cambios
@@ -53,7 +53,7 @@ modifican los datos de desarrollo de `.wrangler/state`.
    los commits.
 3. Abre un pull request hacia `main`. Explica qué cambia, por qué y cómo lo verificaste. Si cambias la
    interfaz, incluye capturas cuando ayuden a revisar el cambio. Si cambias el esquema, agrega una
-   migración numerada en `migrations/` y comprueba que se puede aplicar a una base existente.
+   migración numerada en `apps/web/migrations/` y comprueba que se puede aplicar a una base existente.
 
 Para trabajar en la integración con asistentes, consulta el
 [plan de MCP](specs/002-mcp-expense-integration/plan.md) y el
