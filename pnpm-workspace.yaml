@@ -25,5 +25,8 @@ overrides:
   # Miniflare pins these dependencies below their patched releases.
   miniflare>sharp@>=0.35.0 <0.35.5: 0.35.5
   miniflare>undici@>=7.0.0 <7.30.1: 7.30.1
+  miniflare>ws@>=8.0.0 <8.23.0: 8.23.4
+  # OpenNext uses @node-minify/terser, which pins Terser to 5.46.0.
+  "@node-minify/terser>terser@>=5.0.0 <5.51.3": 5.51.4
   # Keep Vitest's transitive Vite dependency on a patched version of v8.
-  vite@>=8.0.0 <8.1.6: 8.1.6
+  vite@>=8.0.0 <8.1.7: 8.1.7
