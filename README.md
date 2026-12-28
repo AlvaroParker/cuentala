@@ -133,8 +133,10 @@ NEXT_PUBLIC_SITE_URL=https://example.com NEXT_PUBLIC_APP_URL=https://gastos.exam
   pnpm landing run deploy
 ```
 
-El Worker se publica en `workers.dev`. Para usar tu dominio, agrégalo en `routes` dentro de
-[`apps/landing/wrangler.jsonc`](apps/landing/wrangler.jsonc). La portada no ofrece registrarse mientras
+La portada se publica en `cuentala.cl`. Para usar otro dominio, cambia `routes` en
+[`apps/landing/wrangler.jsonc`](apps/landing/wrangler.jsonc) y define `NEXT_PUBLIC_SITE_URL` antes de
+compilar. En Workers Builds, usa `apps/landing` como directorio raíz, `pnpm build` para compilar y
+`pnpm exec wrangler deploy` para publicar. La portada no ofrece registrarse mientras
 `NEXT_PUBLIC_REGISTER_URL` esté vacío.
 
 ## Casas y roles

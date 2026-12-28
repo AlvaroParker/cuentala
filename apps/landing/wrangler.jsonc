@@ -2,8 +2,13 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "cuentala-landing",
 	"compatibility_date": "2026-07-09",
-	// cuentala.cl is not connected yet. Until then the page is only on workers.dev.
-	"workers_dev": true,
+	"workers_dev": false,
+	"routes": [
+		{
+			"pattern": "cuentala.cl",
+			"custom_domain": true,
+		},
+	],
 	"preview_urls": false,
 	"assets": {
 		"directory": "./out",
