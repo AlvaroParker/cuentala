@@ -1,14 +1,17 @@
 openapi: 3.1.0
 info:
-  title: Shared Expense Tracker API
+  title: Cuentala API
   version: 1.2.0
   description: >-
-    Authenticated application endpoints used by the Spanish household expense UI and by
-    user-authorized OAuth clients. Bootstrap, administration, household management, and OAuth grant
-    management remain session-only.
+    REST operations for household membership, expenses, payments and exports. This reference
+    covers the OAuth-enabled finance routes and selected browser workflows. Other browser
+    routes, including drafts, account recovery and departures, are documented in their guides.
+    A session uses the selected household. A bearer token uses the household chosen at consent.
+    Only operations listing expenseOAuth accept bearer tokens. Bootstrap is public and can
+    create an account only before the installation has any accounts.
   license:
-    name: Private household use
-    identifier: LicenseRef-Proprietary
+    name: MIT
+    identifier: MIT
 servers:
   - url: /api
 security:
@@ -40,7 +43,8 @@ components:
     sessionCookie:
       type: apiKey
       in: cookie
-      name: authjs.session-token
+      name: __Secure-authjs.session-token
+      description: Auth.js uses authjs.session-token without the secure prefix in local development.
     expenseOAuth:
       type: oauth2
       description: OAuth 2.1 authorization code flow with mandatory PKCE-S256 and resource indicator.
@@ -85,55 +89,55 @@ components:
           additionalProperties:
             type: array
             items: { type: string }
-    UserRole:
+    HouseholdRole:
       type: string
-      enum: [root, admin, user]
+      enum: [admin, member]
+      description: Role within one household. The same account may have a different role elsewhere.
     ManagedUser:
       type: object
-      required: [id, username, displayName, email, participantId, role, createdAt]
+      required: [id, username, displayName, email, participantId, role, createdAt, bankAccount]
       properties:
         id: { type: string }
         username: { type: string }
         displayName: { type: string }
-        email:
-          type: [string, "null"]
-          format: email
-          description: Required for regular users; null for root and admin.
-        participantId:
-          type: [string, "null"]
-          description: Required for regular users and null for root or admin.
-        role: { $ref: "#/components/schemas/UserRole" }
+        email: { type: [string, "null"], format: email }
+        participantId: { type: string }
+        role: { $ref: "#/components/schemas/HouseholdRole" }
         createdAt: { type: string, format: date-time }
-        disabledAt: { type: [string, "null"], format: date-time }
-    ManagedUserInput:
+        bankAccount:
+          type: [object, "null"]
+          properties:
+            participantId: { type: string }
+            rut: { type: string }
+            bankName: { type: string }
+            accountNumber: { type: string }
+            accountType: { type: string }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    AccountInput:
       type: object
-      required: [username, displayName, password, role]
+      required: [username, displayName, email, password, passwordConfirmation]
       properties:
-        username: { type: string, minLength: 3, maxLength: 32 }
-        displayName: { type: string, minLength: 1, maxLength: 80 }
-        email:
-          type: string
-          format: email
-          maxLength: 254
-          description: Required when role is user and omitted when role is admin.
-        password: { type: string, minLength: 12, maxLength: 128 }
-        role: { type: string, enum: [admin, user] }
-    ManagedUserUpdateInput:
-      type: object
-      required: [username, displayName, email]
-      properties:
-        username: { type: string, minLength: 3, maxLength: 32 }
+        username: { type: string, minLength: 3, maxLength: 32, pattern: "^[a-zA-Z0-9._-]+$" }
         displayName: { type: string, minLength: 1, maxLength: 80 }
         email: { type: string, format: email, maxLength: 254 }
-        password: { type: string, minLength: 12, maxLength: 128 }
-    BootstrapRootInput:
+        password: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
+        passwordConfirmation: { type: string, writeOnly: true, description: Must match password }
+    NewHouseholdInput:
+      allOf:
+        - { $ref: "#/components/schemas/AccountInput" }
+        - type: object
+          required: [householdName]
+          properties:
+            householdName: { type: string, minLength: 1, maxLength: 80 }
+    InvitationToken:
+      type: string
+      pattern: "^[A-Za-z0-9_-]{43}$"
+    HouseholdSelection:
       type: object
-      required: [username, displayName, password, passwordConfirmation]
+      required: [householdId]
       properties:
-        username: { type: string, minLength: 3, maxLength: 32 }
-        displayName: { type: string, minLength: 1, maxLength: 80 }
-        password: { type: string, minLength: 12, maxLength: 128 }
-        passwordConfirmation: { type: string, minLength: 12, maxLength: 128 }
+        householdId: { type: string, minLength: 1 }
     Participant:
       type: object
       required: [id, name, slug, sortOrder]
@@ -240,6 +244,7 @@ components:
         shareAmountMinor: { type: integer, minimum: 0 }
         paidToParticipantId: { type: [string, "null"] }
         reimbursedMinor: { type: integer, minimum: 0 }
+        settledMinor: { type: integer, minimum: 0, description: Portion covered by agreements }
         remainingMinor: { type: integer, minimum: 0 }
         paymentEffect:
           type: object
@@ -396,7 +401,7 @@ components:
           type: integer
           minimum: 1
           description: >-
-            What Depto can account for. Less than amountPaidMinor only for an older payment whose
+            What Cuentala can account for. Less than amountPaidMinor only for an older payment whose
             evidence is reconstructed_unverified. Nothing says what became of the difference.
         evidence: { type: string, enum: [recorded, reconstructed, reconstructed_unverified] }
         appliedMinor:
@@ -569,6 +574,7 @@ components:
         kind: { $ref: "#/components/schemas/ExpenseKind" }
         payer: { $ref: "#/components/schemas/Participant" }
         hasReceipt: { type: boolean }
+        itemized: { type: boolean }
         splitMode: { $ref: "#/components/schemas/ExpenseSplitMode" }
         shares:
           type: array
@@ -580,6 +586,29 @@ components:
         - type: object
           required: [createdByUserId, createdAt, updatedAt]
           properties:
+            version: { type: integer, minimum: 1 }
+            merchantName: { type: [string, "null"] }
+            merchantRut: { type: [string, "null"] }
+            receiptType: { type: [string, "null"] }
+            folio: { type: [string, "null"] }
+            itemization:
+              description: Allocated lines with final amounts, discounts and per-person shares.
+              type: [object, "null"]
+              properties:
+                defaultParticipantIds: { type: array, items: { type: string } }
+                discountMinor: { type: integer, minimum: 0 }
+                items:
+                  type: array
+                  items:
+                    allOf:
+                      - { $ref: "#/components/schemas/ReceiptLine" }
+                      - type: object
+                        properties:
+                          discountMinor: { type: integer, minimum: 0 }
+                          finalAmountMinor: { type: integer, minimum: 0 }
+                          shareAllocations:
+                            type: array
+                            items: { $ref: "#/components/schemas/ExpenseShareAllocation" }
             receiptFilename: { type: [string, "null"] }
             receiptContentType: { type: [string, "null"] }
             receiptSizeBytes: { type: [integer, "null"] }
@@ -593,15 +622,68 @@ components:
             createdByUserId: { type: string }
             createdAt: { type: string, format: date-time }
             updatedAt: { type: string, format: date-time }
+    ReceiptLine:
+      type: object
+      required: [label, netAmountMinor]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        label: { type: string, minLength: 1, maxLength: 200 }
+        type: { type: string, enum: [product, charge], default: product }
+        netAmountMinor:
+          type: integer
+          minimum: 0
+          description: Original price less the line discount, before the global discount.
+        originalAmountMinor: { type: integer, minimum: 0 }
+        lineDiscountMinor: { type: integer, minimum: 0 }
+        participantIds:
+          type: array
+          minItems: 1
+          maxItems: 90
+          uniqueItems: true
+          items: { type: string }
+        product:
+          type: [object, "null"]
+          description: Product details as described in docs/grocery-lines.md. Omit to retain, null to clear.
+      dependentRequired:
+        originalAmountMinor: [lineDiscountMinor]
+        lineDiscountMinor: [originalAmountMinor]
+    ReviewedCredits:
+      type: array
+      description: Ordered pairs of participant ID and credit in pesos. Return the list as reviewed.
+      items:
+        type: array
+        minItems: 2
+        maxItems: 2
+        prefixItems:
+          - { type: string }
+          - { type: integer, minimum: 1 }
     ExpenseInput:
       type: object
-      required:
-        [name, amountMinor, currency, expenseDate, kindId, paidByParticipantId, participantIds]
+      required: [name, amountMinor, expenseDate, kindId, paidByParticipantId, participantIds]
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
         description: { type: [string, "null"], maxLength: 2000 }
         amountMinor: { type: integer, minimum: 1 }
-        currency: { type: string, pattern: "^[A-Z]{3}$" }
+        currency: { type: string, const: CLP, default: CLP }
+        merchantName: { type: [string, "null"], minLength: 1, maxLength: 150 }
+        merchantRut:
+          { type: [string, "null"], minLength: 1, maxLength: 16, description: Valid Chilean RUT }
+        receiptType: { type: [string, "null"], minLength: 1, maxLength: 50 }
+        folio: { type: [string, "null"], minLength: 1, maxLength: 64 }
+        itemization:
+          type: object
+          description: >-
+            Lines determine the split. Do not supply an open split or manual allocations.
+            The sum of net amounts less the global discount must equal amountMinor.
+            The global discount applies to products only. Charges such as delivery are split at face value.
+          required: [items]
+          properties:
+            discountMinor: { type: integer, minimum: 0, default: 0 }
+            items:
+              type: array
+              minItems: 1
+              maxItems: 300
+              items: { $ref: "#/components/schemas/ReceiptLine" }
         expenseDate: { type: string, format: date }
         kindId: { type: string }
         paidByParticipantId:
@@ -623,7 +705,7 @@ components:
           type: array
           uniqueItems: true
           description: >-
-            Required for custom and open modes, with one non-negative allocation per share recipient
+            Required for non-itemized custom and open modes, with one non-negative allocation per share recipient
             and an exact sum equal to amountMinor. Open mode requires the payer among the recipients.
             Omitted for equal mode.
           items: { $ref: "#/components/schemas/ExpenseShareAllocation" }
@@ -632,6 +714,7 @@ components:
         - { $ref: "#/components/schemas/ExpenseInput" }
         - type: object
           properties:
+            sendEmailNotifications: { type: boolean, default: true }
             initialPaidParticipantIds:
               type: array
               uniqueItems: true
@@ -715,32 +798,44 @@ components:
     Dashboard:
       type: object
       required:
-        [expenseCount, totalAmountMinor, pendingTotalMinor, balances, pendingMatrix, recentExpenses]
+        - view
+        - participantId
+        - amountOwedMinor
+        - owedExpenseCount
+        - amountDueToMeMinor
+        - dueToMeExpenseCount
+        - spentSoFarMinor
+        - expectedSpendMinor
+        - debtsByParticipant
+        - recentExpenses
       properties:
-        expenseCount: { type: integer, minimum: 0 }
-        totalAmountMinor: { type: integer, minimum: 0 }
-        pendingTotalMinor: { type: integer, minimum: 0 }
-        balances:
+        view: { type: string, const: personal }
+        participantId: { type: string }
+        amountOwedMinor: { type: integer, minimum: 0 }
+        owedExpenseCount: { type: integer, minimum: 0 }
+        amountDueToMeMinor: { type: integer, minimum: 0 }
+        dueToMeExpenseCount: { type: integer, minimum: 0 }
+        spentSoFarMinor: { type: integer }
+        expectedSpendMinor: { type: integer }
+        debtsByParticipant:
           type: array
           items:
             type: object
-            required: [participant, totalPaidMinor, totalShareMinor, netBalanceMinor]
+            required:
+              - participant
+              - amountOwedMinor
+              - amountDueToMeMinor
+              - amountOwedExpenseCount
+              - amountDueToMeExpenseCount
             properties:
               participant: { $ref: "#/components/schemas/Participant" }
-              totalPaidMinor: { type: integer }
-              totalShareMinor: { type: integer }
-              netBalanceMinor:
-                type: integer
-                description: Outstanding net position; positive is owed to the participant and negative is owed by them.
-        pendingMatrix:
-          type: array
-          items:
-            type: object
-            required: [from, to, amountMinor]
-            properties:
-              from: { $ref: "#/components/schemas/Participant" }
-              to: { $ref: "#/components/schemas/Participant" }
-              amountMinor: { type: integer, minimum: 1 }
+              amountOwedMinor: { type: integer }
+              amountDueToMeMinor: { type: integer }
+              amountOwedExpenseCount: { type: integer }
+              amountDueToMeExpenseCount: { type: integer }
+              unsupportedCurrency:
+                type: boolean
+                description: Totals include only CLP. Other currencies block transfers with this person.
         recentExpenses:
           type: array
           items: { $ref: "#/components/schemas/ExpenseSummary" }
@@ -748,7 +843,7 @@ paths:
   /household-information:
     get:
       operationId: listHouseholdInformation
-      summary: List active household information for any authenticated user
+      summary: List information for members of the selected household
       responses:
         "200":
           description: Ordered active household information
@@ -764,7 +859,7 @@ paths:
         "401": { description: Unauthenticated }
     post:
       operationId: createHouseholdInformation
-      summary: Create household information as root or admin
+      summary: Create household information as a household administrator
       requestBody:
         required: true
         content:
@@ -780,7 +875,7 @@ paths:
       - { in: path, name: itemId, required: true, schema: { type: string } }
     patch:
       operationId: updateHouseholdInformation
-      summary: Replace household information and its open fields as root or admin
+      summary: Replace household information and its fields as a household administrator
       requestBody:
         required: true
         content:
@@ -794,7 +889,7 @@ paths:
         "404": { description: Item not found or archived }
     delete:
       operationId: archiveHouseholdInformation
-      summary: Archive household information as root or admin
+      summary: Archive household information as a household administrator
       responses:
         "204": { description: Household information archived }
         "401": { description: Unauthenticated }
@@ -803,7 +898,7 @@ paths:
   /bootstrap:
     get:
       operationId: getBootstrapStatus
-      summary: Report whether the one-time root setup is available
+      summary: Check whether the installation still needs its first account
       security: []
       responses:
         "200":
@@ -816,22 +911,175 @@ paths:
                 properties:
                   needsBootstrap: { type: boolean }
     post:
-      operationId: createRootUser
-      summary: Create the single root account when none exists
+      operationId: bootstrapInstallation
+      summary: Create the first household and its first administrator
       security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/BootstrapRootInput" }
+            schema: { $ref: "#/components/schemas/NewHouseholdInput" }
       responses:
-        "201": { description: Root created }
+        "201":
+          description: First account and household created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HouseholdSelection" }
         "400": { description: Validation failed }
-        "409": { description: Root already exists or username is occupied }
+        "409": { description: The installation already has an account (SETUP_COMPLETED) }
+  /register:
+    post:
+      operationId: registerHousehold
+      summary: Create an account with its own household after initial setup
+      description: >-
+        Disabled in private mode. In invite_only mode a household creation token is required.
+        An invitation to join an existing household cannot be used here.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/NewHouseholdInput" }
+                - type: object
+                  properties:
+                    token: { $ref: "#/components/schemas/InvitationToken" }
+      responses:
+        "201":
+          description: Account and household created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HouseholdSelection" }
+        "400": { description: Invalid registration }
+        "403": { description: Registration closed or invitation required }
+        "409": { description: "Setup required, already signed in or account details in use" }
+        "410": { description: Creation invitation no longer valid }
+        "429": { description: Too many registration attempts }
+  /households:
+    post:
+      operationId: createHousehold
+      summary: Create another household for the signed-in account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "201": { description: Household created and selected }
+        "400": { description: Invalid household name }
+        "401": { description: Sign-in required }
+  /households/current:
+    put:
+      operationId: selectHousehold
+      summary: Select an active membership for this browser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HouseholdSelection" }
+      responses:
+        "200": { description: Household selected }
+        "404": { description: No active membership }
+  /households/leave:
+    post:
+      operationId: leaveHousehold
+      summary: Leave a household while retaining the member's financial history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HouseholdSelection" }
+      responses:
+        "200":
+          { description: Membership ended. householdClosed indicates whether the household closed. }
+        "404": { description: No active membership }
+        "409": { description: Another administrator is needed (LAST_ADMIN) }
+  /admin/invitations:
+    post:
+      operationId: inviteHouseholdMember
+      summary: Create a single-use invitation as a household administrator
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { $ref: "#/components/schemas/HouseholdRole", default: member }
+      responses:
+        "201":
+          description: The token is returned only when the invitation is created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitation]
+                properties:
+                  invitation:
+                    type: object
+                    required: [id, token, role, createdAt, expiresAt]
+                    properties:
+                      id: { type: string }
+                      token: { $ref: "#/components/schemas/InvitationToken" }
+                      role: { $ref: "#/components/schemas/HouseholdRole" }
+                      createdAt: { type: string, format: date-time }
+                      expiresAt: { type: string, format: date-time }
+        "403": { description: Household administrator required }
+  /admin/invitations/{invitationId}:
+    delete:
+      operationId: revokeHouseholdInvitation
+      summary: Revoke a pending invitation as a household administrator
+      parameters:
+        - { in: path, name: invitationId, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Invitation revoked }
+        "404": { description: Invitation unavailable }
+  /invitations/register:
+    post:
+      operationId: registerInvitedMember
+      summary: Create an account and join the inviting household
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/AccountInput" }
+                - type: object
+                  required: [token]
+                  properties:
+                    token: { $ref: "#/components/schemas/InvitationToken" }
+      responses:
+        "201": { description: Membership created }
+        "409": { description: Username or email already in use }
+        "410": { description: Invitation unavailable }
+  /invitations/accept:
+    post:
+      operationId: acceptHouseholdInvitation
+      summary: Join with the account shown on the invitation page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, token]
+              properties:
+                accountId: { type: string, minLength: 1 }
+                token: { $ref: "#/components/schemas/InvitationToken" }
+      responses:
+        "200": { description: Membership selected. Existing members keep their role. }
+        "409": { description: Signed-in account changed }
+        "410": { description: Invitation unavailable }
   /admin/users:
     get:
       operationId: listManagedUsers
-      summary: List active application users for root and admin
+      summary: List active members of the selected household as an administrator
       responses:
         "200":
           description: Active users
@@ -846,59 +1094,44 @@ paths:
                     items: { $ref: "#/components/schemas/ManagedUser" }
         "401": { description: Unauthenticated }
         "403": { description: Insufficient role }
-    post:
-      operationId: createManagedUser
-      summary: Create an admin or regular user
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/ManagedUserInput" }
-      responses:
-        "201": { description: User created }
-        "400": { description: Validation failed }
-        "401": { description: Unauthenticated }
-        "403": { description: Insufficient role }
-        "409": { description: Username or participant email already exists }
   /admin/users/{userId}:
     parameters:
       - { in: path, name: userId, required: true, schema: { type: string } }
-    patch:
-      operationId: updateManagedUser
-      summary: Update a regular user's username, display name, email, and optionally password
+    delete:
+      operationId: removeHouseholdMember
+      summary: End membership in the selected household as an administrator
+      description: Preserves past expenses, the login account and access to other households.
+      responses:
+        "204": { description: Membership ended }
+        "401": { description: Unauthenticated }
+        "403": { description: Insufficient role }
+        "404": { description: Member not found }
+        "409": { description: The household needs an administrator (LAST_ADMIN) }
+  /admin/users/{userId}/role:
+    put:
+      operationId: changeHouseholdRole
+      summary: Change a member's role as a household administrator
+      parameters:
+        - { in: path, name: userId, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ManagedUserUpdateInput" }
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { $ref: "#/components/schemas/HouseholdRole" }
       responses:
-        "200":
-          description: Regular user updated
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [user]
-                properties:
-                  user: { $ref: "#/components/schemas/ManagedUser" }
-        "400": { description: Validation failed }
-        "401": { description: Unauthenticated }
+        "200": { description: Member's userId and role }
+        "400": { description: Invalid role }
         "403": { description: Insufficient role }
-        "404": { description: User not found }
-        "409": { description: Username/email occupied or target role is protected }
-    delete:
-      operationId: deleteManagedUser
-      summary: Disable a non-root account while preserving audit history
-      responses:
-        "204": { description: Access removed }
-        "401": { description: Unauthenticated }
-        "403": { description: Insufficient role }
-        "404": { description: User not found }
-        "409": { description: Root or current account is protected }
+        "404": { description: Member not found }
+        "409": { description: The household needs an administrator (LAST_ADMIN) }
   /admin/expense-kinds:
     get:
       operationId: listExpenseKinds
-      summary: List expense categories for root and admin
+      summary: List expense categories as a household administrator
       responses:
         "200":
           description: Expense categories
@@ -967,7 +1200,11 @@ paths:
   /dashboard:
     get:
       operationId: getDashboard
-      summary: Return dashboard totals and recent expenses
+      summary: Return the current participant's balances, spending and recent expenses
+      description: >-
+        Both members and administrators see a personal dashboard. Each counterparty has
+        separate amounts owed in either direction. Do not subtract one from the other
+        to determine how much to pay.
       security:
         - sessionCookie: []
         - expenseOAuth: [expenses:read]
@@ -986,8 +1223,9 @@ paths:
         Requires a browser session. Members can export their own purchases, shares, transfers and
         related records. Shared allocations are retained, but other parties' payment details and
         payment events are omitted. Administrators can also export the household's full financial history and
-        provider information. Totals exclude deleted expenses. Optional attachments are included
-        once per stored object, with a manifest of references and unavailable files.
+        provider information. Even in a household export, proofs attached directly to a transfer
+        are private to its two parties. Totals exclude deleted expenses. Optional attachments
+        include a manifest of references and unavailable files.
       security:
         - sessionCookie: []
       parameters:
@@ -1020,7 +1258,7 @@ paths:
   /expenses:
     get:
       operationId: listExpenses
-      summary: Search, filter, sort, and paginate non-deleted expenses
+      summary: Search, filter and paginate active expenses
       security:
         - sessionCookie: []
         - expenseOAuth: [expenses:read]
@@ -1028,11 +1266,13 @@ paths:
         - { in: query, name: q, schema: { type: string, maxLength: 120 } }
         - { in: query, name: kind, schema: { type: string } }
         - { in: query, name: payer, schema: { type: string } }
+        - { in: query, name: dateFrom, schema: { type: string, format: date } }
+        - { in: query, name: dateTo, schema: { type: string, format: date } }
         - in: query
           name: pending
           description: >-
             Reimbursement state. `true` finds any household pending share, `false` finds fully
-            reimbursed expenses, `mine` finds pending shares for the authenticated regular user's
+            reimbursed expenses, `mine` finds pending shares for the authenticated account's
             participant, and `all` explicitly disables the reimbursement filter.
           schema: { type: string, enum: [all, "true", "false", mine] }
         - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
@@ -1058,7 +1298,7 @@ paths:
                   total: { type: integer }
         "400": { description: Invalid filters }
         "401": { description: Unauthenticated }
-        "403": { description: Personal filter requested by an account without a participant }
+        "403": { description: Membership or read permission required }
     post:
       operationId: createExpense
       summary: Atomically create an expense and one share per selected participant
@@ -1135,6 +1375,7 @@ paths:
                 - type: object
                   properties:
                     resetPaidReimbursements: { type: boolean, default: false }
+                    expectedCredits: { $ref: "#/components/schemas/ReviewedCredits" }
                     expectedVersion:
                       type: integer
                       minimum: 1
@@ -1152,12 +1393,14 @@ paths:
             Validation failed. PARTICIPANT_UNAVAILABLE means a new payer or recipient is
             unavailable. No changes were saved. Request a fresh review of the correction.
         "401": { description: Unauthenticated }
-        "403": { description: Only root/admin may structurally edit an existing open expense }
+        "403":
+          { description: Recalculating an open expense requires an administrator's browser session }
         "404": { description: Expense not found }
         "409":
           description: >-
             `VERSION_CONFLICT` when expectedVersion is no longer current. `PAID_RESET_REQUIRED` when
-            paid reimbursements would be reset without confirmation.
+            paid reimbursements would be reset without confirmation. DEPARTURE_AGREED,
+            SETTLEMENT_LINKED and edits that omit required receipt lines also block the update.
         "422": { $ref: "#/components/responses/UnsupportedPaymentCurrency" }
     delete:
       operationId: deleteExpense
@@ -1167,6 +1410,10 @@ paths:
         - expenseOAuth: [expenses:write]
       parameters:
         - in: query
+          name: payments
+          description: Keep applied payments as credit or cancel them when deleting the expense.
+          schema: { type: string, enum: [credit, cancel] }
+        - in: query
           name: version
           required: false
           description: >-
@@ -1174,11 +1421,14 @@ paths:
           schema: { type: integer, minimum: 1 }
       responses:
         "204": { description: Expense deleted }
-        "400": { description: Invalid version }
+        "400": { description: Invalid version or payment choice }
         "401": { description: Unauthenticated }
         "403": { description: The person no longer belongs to the household }
         "404": { description: Expense not found }
-        "409": { description: VERSION_CONFLICT; the expense changed since it was reviewed }
+        "409":
+          description: >-
+            The version changed, payments need a decision (PAYMENT_CHOICE_REQUIRED),
+            or an agreement blocks deletion (DEPARTURE_AGREED or SETTLEMENT_LINKED).
         "422": { $ref: "#/components/responses/UnsupportedPaymentCurrency" }
   /expenses/{expenseId}/review:
     parameters:
@@ -1242,8 +1492,8 @@ paths:
         "409":
           description: >-
             `VERSION_CONFLICT` when the expense changed since openedVersion and the correction no
-            longer fits it, with the stored facts in `before` and their `version`. Otherwise, the
-            receipt lines must change to change its shares.
+            longer fits it, with the stored facts in `before` and their `version`. Other conflicts
+            include missing receipt lines, DEPARTURE_AGREED and SETTLEMENT_LINKED.
         "422": { $ref: "#/components/responses/UnsupportedPaymentCurrency" }
   /expenses/{expenseId}/restore:
     parameters:
@@ -1262,6 +1512,9 @@ paths:
               required: [expectedVersion]
               properties:
                 expectedVersion: { type: integer, minimum: 1 }
+                expectedCredits:
+                  $ref: "#/components/schemas/ReviewedCredits"
+                  default: []
                 expectedInactiveParticipantIds:
                   type: array
                   items: { type: string, minLength: 1 }
@@ -1303,7 +1556,7 @@ paths:
         "403": { description: Not an active member of the household }
         "404": { description: Expense not found in the active household }
         "409":
-          description: The expense or its inactive participants changed after review (VERSION_CONFLICT)
+          description: The expense, inactive participants or credits changed after review (VERSION_CONFLICT)
         "422": { description: Only a CLP expense can be restored (UNSUPPORTED_CURRENCY) }
   /expenses/{expenseId}/receipt:
     parameters:
@@ -1387,7 +1640,7 @@ paths:
         - sessionCookie: []
         - expenseOAuth: [expenses:write]
       responses:
-        "204": { description: Receipt removed, or expense retained without a receipt }
+        "204": { description: Receipt removed or already absent }
         "401": { description: Unauthenticated }
         "404": { description: Expense not found }
   /expenses/{expenseId}/payment-proofs/{proofId}:
@@ -1454,6 +1707,8 @@ paths:
           description: >-
             The reviewed balance or payment changed. Paying returns SHARE_CHANGED and
             reopening returns PAYMENT_CHANGED. Read the share again before confirming.
+            SETTLEMENT_LINKED blocks changes to a share in an agreement. Resolve any
+            REDIRECT_REVIEW_REQUIRED in the web app before recording another payment.
         "422": { $ref: "#/components/responses/UnsupportedPaymentCurrency" }
   /reimbursements/pay-all/{paidToParticipantId}:
     get:
@@ -1523,14 +1778,14 @@ paths:
         "403": { description: Actor lacks a participant or required OAuth scope }
         "404": { description: Target participant not found }
         "409":
-          description: The reviewed debt changed and nothing was paid
+          description: The reviewed debt changed or a payment agreement needs attention
           content:
             application/json:
               schema:
                 type: object
                 required: [code, message]
                 properties:
-                  code: { type: string, enum: [BULK_PAYMENT_CHANGED] }
+                  code: { type: string, enum: [BULK_PAYMENT_CHANGED, REDIRECT_REVIEW_REQUIRED] }
                   message: { type: string }
                   preview:
                     description: New review to confirm. Omitted for OAuth tokens without expenses:read.
@@ -1582,7 +1837,7 @@ paths:
   /transfers:
     post:
       operationId: recordTransfer
-      summary: Record a reviewed transfer that was already made outside Depto
+      summary: Record a reviewed transfer that was already made outside Cuentala
       description: >-
         Repeating the request with the same idempotencyKey, data, and file returns the original
         transfer with its current state, even if it was released or voided. It never records twice
@@ -1636,6 +1891,7 @@ paths:
             Nothing was recorded. TRANSFER_CHANGED carries the review to confirm instead.
             TRANSFER_CONFLICT means the key already recorded other data, in transferId.
             INSUFFICIENT_BALANCE and SELECTION_UNAVAILABLE mean it can no longer be paid.
+            REDIRECT_REVIEW_REQUIRED means an agreed payment needs review in the web app.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TransferError" }
@@ -1826,10 +2082,12 @@ paths:
                     items: { $ref: "#/components/schemas/Share" }
         "400": { description: Invalid body or payer share mutation }
         "401": { description: Unauthenticated }
-        "403": { description: Only the share owner or root/admin may mutate it }
+        "403": { description: Only the participant who owns the share may change its amount }
         "404": { description: Share not found }
         "409":
-          { description: Expense is not open, share is paid, or amount exceeds available total }
+          description: >-
+            Expense is not open, share has payment coverage, a settlement prevents changes
+            (SETTLEMENT_LINKED) or amount exceeds the available total.
         "422": { $ref: "#/components/responses/UnsupportedPaymentCurrency" }
   /expense-shares/{shareId}/proof:
     put:
@@ -1887,7 +2145,10 @@ paths:
             description: "Share not found (SHARE_NOT_FOUND), or replaced when its expense was edited",
           }
         "409":
-          description: PAYMENT_CHANGED for a payment review or SHARE_CHANGED for a changed remaining amount. Confirm the amount, creditor and proof again.
+          description: >-
+            For PAYMENT_CHANGED or SHARE_CHANGED, confirm the amount, creditor and proof again.
+            A linked settlement (SETTLEMENT_LINKED) or a pending payment review
+            (REDIRECT_REVIEW_REQUIRED) may also block this upload.
         "413": { description: Proof exceeds 10 MB }
         "422": { $ref: "#/components/responses/UnsupportedPaymentCurrency" }
         "503":

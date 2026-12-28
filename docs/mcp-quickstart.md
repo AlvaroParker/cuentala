@@ -1,69 +1,77 @@
-# Quickstart: OAuth-Authenticated Expense MCP
+# Connect an MCP client to Cuentala
 
-## Local setup
+Use an isolated test household with fictional purchases, payments and attachments. Some checks
+below change balances or revoke credentials.
 
-1. Follow the [local setup instructions](../README.md#desarrollo-local) to install dependencies, configure authentication and apply D1 migrations.
-2. Set `APP_BASE_URL` in `apps/web/.dev.vars` to a stable HTTPS URL for connector testing.
-3. Start the application with `pnpm dev` or the Workers preview flow.
+## Start the server
 
-## OAuth smoke flow
+1. Follow the [local setup instructions](../README.md#desarrollo-local) and create a household.
+   Invite a second test account for the expense and payment checks.
+2. For an external connector, set `APP_BASE_URL` in `apps/web/.dev.vars` to a stable HTTPS origin
+   and restart `pnpm dev` behind that origin. For a deployed Worker, configure
+   [the Worker and its bindings](deployment.md#2-configura-el-worker) instead.
+3. Point the client at `https://gastos.example.com/mcp`, substituting your origin. Select
+   Streamable HTTP. The [OAuth resource](oauth.md#discovery) is `https://gastos.example.com`
+   without a trailing slash or `/mcp`.
 
-1. `POST /oauth/register` with a client name, exact callback URI, `grant_types=["authorization_code", "refresh_token"]`, and `scope="expenses:read expenses:write reimbursements:write offline_access drafts:read drafts:write"`.
-2. Open `/oauth/authorize` with the returned client ID, `response_type=code`, `state`, the same `scope`, the application-origin `resource`, and an S256 challenge.
-3. Sign in as any account with an active household membership, choose the household the connection may use, and approve the Spanish consent screen.
-4. Exchange the returned code at `/oauth/token` using the verifier, exact callback, and exact resource.
-5. Call `/api/dashboard` with `Authorization: Bearer ...`.
-6. Rotate the refresh token once and confirm the predecessor is rejected and family reuse revokes the successor.
-7. Open settings, inspect **Asistentes de IA**, disconnect the client, and confirm the access token is rejected.
+## Authorize a connection
 
-## MCP smoke flow
+A client with OAuth discovery can handle registration and sign-in. For a manual test:
 
-1. Configure MCP Inspector with the public `/mcp` URL.
-2. Complete OAuth discovery and consent.
-3. Initialize and confirm 43 tools are listed, with per-tool OAuth scopes, concrete file descriptors and typed success/error output schemas. The finance scopes above cannot list household bills, submit notices, preview payments or read settlement plans, statements or budgets. For a separate bills assistant, specify `scope=bills:read bills:observe` at registration and authorization, approve the household and follow the [tool contract](mcp-tools.md). Confirm that `list_expenses` and `delete_expense` return `INSUFFICIENT_SCOPE` on that connection.
-4. Call `get_expense_reference_data` and verify the consented household ID and name, caller's
-   participant and role, and scope-based capabilities. Switch households in the browser and verify
-   the same connection still reports the consented household. Call balance, expense list, and
-   expense detail.
-5. Create an expense with a unique idempotency key; repeat it and confirm the same expense is returned.
-6. Exercise paid/pending, proof, and open-share tools as the connected participant.
-7. Edit an expense, retry a failed receipt attachment with the original key, read its private file, and remove the receipt. Verify that deletion removes the expense from active balances.
-8. Compare debt details and date-range reports with the web UI. Call `preview_pay_all_my_debt`, edit one of the listed expenses, and confirm `pay_all_my_debt` rejects the old token and returns a new preview. Pay with the new token, repeat the call, and confirm it returns the same payment. Only the caller's reviewed shares toward the selected person change.
-9. Confirm GET and DELETE `/mcp` return 405 and unauthenticated POST includes `resource_metadata` in `WWW-Authenticate`.
-10. Call `get_expense_comparison` for two explicit periods and verify peso/percentage changes. Call `get_expense_trends` across an empty month and verify the zero bucket. Call `get_my_spending_report` as two different users and confirm each receives their own shares and payments. Use read-only credentials for all three.
-11. Call `create_expense_draft` with receipt lines, a discount and a charge. Check the shares in
-    `review`, open `reviewUrl` while another household is selected in the browser, and confirm it
-    opens the draft in its own household. Edit it there, confirm the old version is refused, and
-    publish the current one twice. Both calls return the same `expenseId`.
-12. Publish a second draft with the same data and confirm `POSSIBLE_DUPLICATE`. Repeat with the
-    reviewed `expenseId`, `reason` and `version` of each match in `acknowledgedDuplicates`.
-13. Connect with only the first four scopes. Confirm the draft tools return `INSUFFICIENT_SCOPE`, then
-    connect again with the draft scopes and confirm they work.
-14. Register a client with `scope="reimbursements:preview settlements:read statements:read"` and approve
-    it. Compare `preview_reimbursement`, `get_settlement_plan` and `get_monthly_statement` with **Registrar
-    transferencia**, **Simplificar deudas** and **Estado de cuenta** for the same person. Confirm that no balance
-    changed, that `reviewUrl` opens the connected household while the browser uses another one, and
-    that `list_expenses` and `record_reimbursement` return `INSUFFICIENT_SCOPE`.
+1. [Register a client](oauth.md#dynamic-registration) with its exact callback URI, both
+   `authorization_code` and `refresh_token` grant types, and scope
+   `expenses:read offline_access`.
+2. Open `/oauth/authorize` with the returned `client_id`, `redirect_uri`, `response_type=code`,
+   non-empty `state`, the same `scope`, the origin as `resource`, and the PKCE
+   `code_challenge` and `code_challenge_method=S256`.
+3. Sign in, choose a household and approve. Verify the callback's `state`. Exchange the code
+   at [`/oauth/token`](oauth.md#token-endpoint) with the original verifier, callback and resource.
+4. Call `GET /api/dashboard` with `Authorization: Bearer <access_token>`. The household is
+   fixed at consent, even if you select another one in the web app.
 
-## Quality gates
+## Verify the connection
+
+- Initialize the client and run `tools/list`. Compare the version, tool count and permissions
+  with the [tool contract](mcp-tools.md). Run `get_expense_reference_data` and check the
+  household, participant, role and capabilities. Compare `get_my_balance` with the web app.
+- With the read-only connection, call `list_expense_drafts` with `{}`. Expect
+  `INSUFFICIENT_SCOPE`. A POST to `/mcp` without a token returns a bearer challenge.
+  GET and DELETE return `405`.
+- Rotate the refresh token once and verify the new access token works. Disconnect the client
+  in **Ajustes → Asistentes de IA** and verify the next authenticated request returns `401`.
+  Test predecessor reuse on a separate connection. It revokes the entire token family, so
+  the successor must also fail.
+
+## Check optional workflows
+
+Register a separate test client for each set of [scopes](oauth.md#scopes) and request those same
+scopes at authorization. A refresh cannot add them.
+
+- **Expenses and payments** (`expenses:read expenses:write reimbursements:write`). Create an
+  expense twice with the same key and check that both calls return the same ID. Attach a test
+  receipt and read it with `read_expense_file`. Run `preview_pay_all_my_debt` as the debtor,
+  change an obligation and verify that `pay_all_my_debt` returns `BULK_PAYMENT_CHANGED`.
+  Confirm the new preview, submit it and repeat the call. The retry should replay the payment.
+- **Drafts** (`drafts:read drafts:write expenses:read expenses:write`). Create a draft, open
+  `reviewUrl` and edit it in the browser. Verify that publishing the older version fails.
+  Publishing the reviewed version twice should return the same `expenseId`. Check duplicate
+  handling with a second draft using the [draft contract](mcp-tools.md#publishing).
+- **Bills** (`bills:read bills:observe`). List the billing month, submit an
+  [observation](mcp-tools.md#record_bill_observation) and check its review link.
+  `list_expenses` must return `INSUFFICIENT_SCOPE`.
+- **Reports** (`reimbursements:preview settlements:read statements:read budgets:read`).
+  Compare the payment preview, settlement plan, monthly statement and personal budget with the
+  web app. These tools leave balances unchanged. `get_monthly_budget` takes both a month and
+  a scope, for example `{"month":"2026-12","scope":"personal"}`.
+
+## Automated checks
+
+Run these from the repository root. The tests use local fixtures. Verify external connector
+support, including refresh and file uploads, separately against an HTTPS test deployment.
 
 ```sh
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm test:integration
-pnpm test:e2e
-pnpm build
-pnpm cf:build
+pnpm web exec vitest run tests/unit/mcp-server.test.ts tests/unit/oauth.test.ts
+pnpm web exec vitest run --config vitest.integration.config.ts tests/integration/mcp tests/integration/oauth
 ```
 
-Finally run MCP Inspector, ChatGPT developer mode, and a Claude custom connector against an HTTPS Workers preview.
-
-## Reliability verification — 2026-09-30
-
-The audit follow-up passed formatting, lint, TypeScript, 207 unit tests, 136 Miniflare integration tests, 68 desktop/mobile browser tests, and the isolated first-install browser test. Next.js and OpenNext Cloudflare production builds passed. The full browser run also exposed a category summary overflow at 200px; allowing that header to wrap resolved it.
-
-A local OpenNext Workers preview passed discovery, unauthenticated challenges, unsupported-method responses, dynamic client registration, PKCE code exchange, SDK initialization and all sixteen tool definitions, a reference-data read, an insufficient-scope tool challenge, refresh rotation, reuse-triggered family revocation, and scheduled maintenance. The preview used local D1/R2 fixtures and no production credentials.
-
-Live ChatGPT/MCP Inspector/Claude acceptance remains a deployment check. Apply migrations `0015` and `0016` before deploying, refresh the connector's tool schemas, and verify automatic access renewal and real ChatGPT attachments. Local SDK and Workers checks do not establish that the deployed ChatGPT reconnect issue is resolved.
+See the [contributor guide](../CONTRIBUTING.md#comprobaciones) for the full set of checks.
