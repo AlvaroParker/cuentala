@@ -219,8 +219,12 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		.describe(
 			"ID de la parte que el usuario revisó, de shares en get_expense o shareId en get_my_debt_breakdown. Identifica el monto y a quién se le debe. Envíalo siempre: si la parte fue reemplazada, no se registra nada y se devuelve SHARE_CHANGED.",
 		);
-	const write = { mutation: true };
+	// Describe the most consequential supported call, including optional email
+	// sends, retained payment proofs and changes to existing balances.
+	const additive = { mutation: true };
 	const destructive = { mutation: true, destructive: true };
+	// Even identical edits can advance a revision or store another file.
+	const nonIdempotent = { ...destructive, idempotent: false };
 	const fileInput = {
 		receipt: McpRemoteFileSchema.optional(),
 		receiptInline: McpInlineFileSchema.optional(),
@@ -295,7 +299,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		ExpectationInput.shape,
 		{ expectation: ExpectationInput },
 		(input) => handlers.configureExpenseExpectationTool(input, actor),
-		write,
+		nonIdempotent,
 	);
 	const reviewUrl = z
 		.string()
@@ -320,7 +324,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 	register(
 		"record_bill_observation",
 		"bills:observe",
-		"Envía un aviso de boleta a Casa para revisión. No crea gastos ni registra pagos. Reutiliza la misma clave por boleta y versión en cada reintento. No envíes archivos, enlaces ni datos de acceso. Entrega reviewUrl a la persona para que lo revise.",
+		"Envía un aviso de boleta a Casa para revisión. No crea gastos ni registra pagos. Reintenta con la misma clave y versión. Una versión nueva reemplaza el aviso pendiente. No envíes archivos, enlaces ni datos de acceso. Entrega reviewUrl a la persona para que lo revise.",
 		BillObservationInput.shape,
 		{
 			observationId: z.uuid(),
@@ -329,7 +333,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 			reviewUrl,
 		},
 		(input) => handlers.recordBillObservationTool(input, actor),
-		{ ...write, strict: true },
+		{ ...destructive, strict: true },
 	);
 	register(
 		"list_expected_expenses",
@@ -420,7 +424,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 			warning: z.string().optional(),
 		},
 		(input) => handlers.createExpenseTool(input, actor),
-		{ ...write, fileParams: ["receipt"] },
+		{ ...destructive, fileParams: ["receipt"] },
 	);
 	register(
 		"set_my_payment_status",
@@ -460,7 +464,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 				input.shareId,
 				input.paymentReview,
 			),
-		{ ...destructive, fileParams: ["proof"], idempotent: false },
+		{ ...nonIdempotent, fileParams: ["proof"] },
 	);
 	register(
 		"update_my_open_share_amount",
@@ -469,7 +473,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ expenseId, amountMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER) },
 		{ shares: z.array(ShareSchema) },
 		(input) => handlers.updateMyOpenShareAmountTool(input.expenseId, input.amountMinor, actor),
-		write,
+		nonIdempotent,
 	);
 	register(
 		"preview_expense_update",
@@ -486,7 +490,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ expenseId, ...SparseExpensePatchSchema.shape },
 		{ expense: ExpenseSchema },
 		(input) => handlers.updateExpenseTool(input.expenseId, input, actor),
-		destructive,
+		nonIdempotent,
 	);
 	register(
 		"restore_expense",
@@ -499,7 +503,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 			balanceImpact: RestoreImpactSchema,
 		},
 		(input) => handlers.restoreExpenseTool(input.expenseId, input.previewOnly, actor),
-		write,
+		destructive,
 	);
 	register(
 		"delete_expense",
@@ -523,7 +527,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ expense: ExpenseSchema },
 		(input) =>
 			handlers.attachReceiptTool(input.expenseId, input.receipt ?? input.receiptInline, actor),
-		{ ...destructive, fileParams: ["receipt"], idempotent: false },
+		{ ...nonIdempotent, fileParams: ["receipt"] },
 	);
 	register(
 		"remove_expense_receipt",
@@ -532,7 +536,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ expenseId },
 		{ expenseId: z.string(), removed: z.boolean() },
 		(input) => handlers.removeReceiptTool(input.expenseId, actor),
-		destructive,
+		nonIdempotent,
 	);
 	register(
 		"read_expense_file",
@@ -555,7 +559,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ ...RecordReimbursementSchema.shape, ...proofInput },
 		{ payment: ReimbursementResultSchema, replayed: z.boolean() },
 		(input) => handlers.recordReimbursementTool(input, input.proof ?? input.proofInline, actor),
-		{ ...write, fileParams: ["proof"] },
+		{ ...destructive, fileParams: ["proof"] },
 	);
 	const paidToParticipantId = z
 		.string()
@@ -590,7 +594,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ payment: PaymentSchema, replayed: z.boolean() },
 		(input) => handlers.payAllMyDebtTool(input, input.proof ?? input.proofInline, actor),
 		{
-			...write,
+			...destructive,
 			errorDetails: {
 				household: household.optional(),
 				preview: BulkPaymentPreviewSchema.optional(),
@@ -741,7 +745,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		{ ...draftOutput, replayed: z.boolean(), warning: z.string().optional() },
 		({ receipt, receiptInline, ...input }) =>
 			drafts.createExpenseDraftTool({ ...input, receipt: receipt ?? receiptInline }, actor),
-		{ ...write, errorDetails: currentDraft, fileParams: ["receipt"] },
+		{ ...additive, errorDetails: currentDraft, fileParams: ["receipt"] },
 	);
 	register(
 		"update_expense_draft",
@@ -797,7 +801,7 @@ export function createExpenseMcpServer(actor: OAuthActor): McpServer {
 		},
 		(input) => drafts.publishExpenseDraftTool(input, actor),
 		{
-			...write,
+			...destructive,
 			errorDetails: {
 				...currentDraft,
 				...publishedElsewhere,

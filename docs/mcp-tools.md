@@ -15,6 +15,21 @@ Use `Authorization: Bearer <access_token>`, `Content-Type: application/json` and
 `Host` must match the application host including any port (`400 invalid_host` on mismatch).
 Omit `Origin` or set it to the configured origin (`403 invalid_origin` on mismatch).
 
+## Schema compatibility
+
+Discovery uses [JSON Schema 2020-12](https://modelcontextprotocol.io/specification/latest/basic#json-schema-usage)
+with object roots for both inputs and outputs. The SDK validates calls against the registered
+Zod objects. The custom `tools/list` handler uses those same objects to publish the OAuth
+metadata, structured business errors and the fields that may be absent during a Worker rollback.
+Keep the current Worker's success checks strict even when older responses can omit fields.
+
+[Zod's JSON Schema export](https://zod.dev/json-schema) turns `.regex()` into a `pattern`.
+Use [portable patterns](https://json-schema.org/understanding-json-schema/reference/regular_expressions)
+for constraints clients can check. Keep Unicode property checks in `.refine()` because
+[Python jsonschema](https://python-jsonschema.readthedocs.io/en/stable/validate/#regex) uses
+Python's regex syntax. Run `pnpm web test tests/unit/mcp-server.test.ts` to check the serialized
+catalog, then refresh the tools in ChatGPT to verify client acceptance against the updated server.
+
 ## Common result
 
 Every success returns concise Spanish `content` and typed `structuredContent`. Expected validation, authorization, conflict, and financial-rule failures are tool results with `isError: true`, not uncaught protocol errors. Private object keys, credentials, authorization headers, and temporary URLs are absent.
@@ -25,6 +40,20 @@ the resource metadata URL and `scope`. The list includes all scopes already appr
 connection, including `offline_access` if granted, plus the missing ones. Request the whole list
 because a new consent replaces the previous one. Output schemas cover both the success object
 and business errors with `code`, `message`, optional `issues` and any tool-specific details.
+
+## Tool annotations
+
+[Client safeguards](https://developers.openai.com/plugins/plugin-guidelines#63-correct-annotation)
+use the most consequential operation each tool allows. Creating a draft is purely additive.
+Other writes can replace or remove data, change existing obligations, apply
+credit, retain proof files in the ledger or send email. These tools set `destructiveHint` even
+when a particular call only previews the operation or omits the file or notification. None of
+the tools moves money.
+
+Check `idempotentHint` separately. Repeating a rule replacement changes its revision. An open
+share edit, an expense update without `expectedVersion` or a receipt removal can advance the
+expense version again. Uploading a replacement receipt or proof creates fresh file metadata.
+After an uncertain result from these operations, check the current state before retrying.
 
 ## Tools
 
@@ -96,7 +125,7 @@ household. The tool rejects a household selector.
 ### `create_expense`
 
 - Scope: `expenses:write`
-- Annotation: not read-only, non-destructive, idempotent
+- Annotation: potentially destructive, idempotent with the same key
 - Input: every existing creation field; `participantIds` as share recipients; equal/custom/open split inputs; explicit allocations; initially paid participants; optional `sendEmailNotifications` (defaults to `true`); optional `receipt`; required `idempotencyKey`. An active payer may be outside equal/custom recipients; open requires a payer share.
 - Output: created/original expense, `replayed`, notification status, and optional receipt warning.
 - Email goes only to active participants in the split whose current address is verified. A new or
@@ -180,7 +209,7 @@ A connection with only `reimbursements:write` cannot recover from this error alo
 ### `update_my_open_share_amount`
 
 - Scope: `reimbursements:write`
-- Annotation: not read-only, non-destructive, idempotent
+- Annotation: potentially destructive, non-idempotent
 - Input: `expenseId`, non-negative integer `amountMinor`
 - Output: updated caller pending share and recalculated payer remainder.
 
@@ -195,7 +224,7 @@ A connection with only `reimbursements:write` cannot recover from this error alo
 ### `pay_all_my_debt`
 
 - Scope: `reimbursements:write`
-- Annotation: not read-only, non-destructive, idempotent
+- Annotation: potentially destructive, idempotent with the same confirmation token
 - Input: `paidToParticipantId`, `confirmationToken` from the approved preview, and at most one of `proof` or `proofInline`.
 - For a new payment when the preview includes `unapplied`, show the unused money and ask if the user made another transfer. Send `confirmedSeparateTransfer: true` only after confirmation. Otherwise the tool returns `CONFIRMATION_REQUIRED` without saving the payment or proof. Recorded retries still work with just the original recipient and token.
 - Output: `{payment, replayed}`. It marks exactly the previewed shares as paid and does not transfer money.
@@ -450,8 +479,9 @@ before anything runs.
 
 ### `record_bill_observation`
 
-Requires only `bills:observe`. This is an idempotent, non-destructive write. It queues an
-unverified invoice for a person in Casa to review. It cannot query bills or expenses, set a
+Requires only `bills:observe`. A retry with the same key and version is idempotent. The tool
+sets `destructiveHint` because a correction replaces the pending notice in the review queue.
+It queues an unverified invoice for a person in Casa to review. It cannot query bills or expenses, set a
 rule, attach a file, fetch a URL, record a payment or change a reimbursement.
 
 ```json
@@ -469,7 +499,8 @@ rule, attach a file, fetch a URL, record a payment or change a reimbursement.
 Required fields are a stable per-invoice source key (1–180 characters), provider name
 (1–120 characters) and nonnegative integer CLP amount. Optional fields are a plain text
 reference (1–120 characters), suggested billing month (`YYYY-MM`), due date (`YYYY-MM-DD`)
-and positive integer version (defaults to 1). Omit unknown fields. Do not send credentials,
+and positive integer version (defaults to 1). The server trims the provider and reference and
+rejects control and format characters in the trimmed values. Omit unknown fields. Do not send credentials,
 URLs or files. The server derives the household, account, client and grant.
 
 Success returns only `{observationId, version, replayed, reviewUrl}`. Show `reviewUrl` to the

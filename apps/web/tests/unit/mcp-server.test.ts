@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { ListToolsResultSchema, type Tool } from "@modelcontextprotocol/sdk/types.js";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
 
 const mocks = vi.hoisted(() => ({ createExpenseTool: vi.fn() }));
 
@@ -9,6 +12,16 @@ vi.mock("@/lib/mcp/tools", () => ({
 
 import { createExpenseMcpServer } from "@/lib/mcp/server";
 import type { OAuthActor } from "@/lib/types/actor";
+import type { OAuthScope } from "@/lib/types/oauth";
+
+// Python jsonschema rejects Unicode property escapes that JavaScript accepts.
+// Check patterns as Ajv compiles them, including those in nested objects and unions.
+function portableRegExp(pattern: string, flags: string) {
+	if (/\\[pP]\{/.test(pattern))
+		throw new Error("Non-portable Unicode property escape in " + pattern);
+	return new RegExp(pattern, flags);
+}
+portableRegExp.code = "RegExp";
 
 const actor: OAuthActor = {
 	clientId: "client",
@@ -72,69 +85,47 @@ describe("MCP server definition", () => {
 		expect(body.result.serverInfo).toMatchObject({ name: "gastos-compartidos", version: "2.8.0" });
 	});
 
-	it("discovers annotated tools with output schemas", async () => {
-		const response = await request({ id: 2, jsonrpc: "2.0", method: "tools/list", params: {} });
+	async function listTools() {
+		const response = await request({ id: 1, jsonrpc: "2.0", method: "tools/list", params: {} });
 		expect(response.status).toBe(200);
-		const body = (await response.json()) as {
-			result: {
-				tools: { annotations?: Record<string, boolean>; name: string; outputSchema?: unknown }[];
-			};
+		const { result } = (await response.json()) as {
+			result: { tools: (Tool & { securitySchemes: unknown })[] };
 		};
-		expect(body.result.tools.map(({ name }) => name)).toEqual([
-			"get_expense_reference_data",
-			"get_my_balance",
-			"list_expenses",
-			"configure_expense_expectation",
-			"list_household_bills",
-			"record_bill_observation",
-			"list_expected_expenses",
-			"get_expense_history",
-			"get_expense",
-			"search_expense_items",
-			"get_product_history",
-			"find_duplicate_expenses",
-			"preview_expense_split",
-			"create_expense",
-			"set_my_payment_status",
-			"mark_my_payment_paid_with_proof",
-			"update_my_open_share_amount",
-			"preview_expense_update",
-			"update_expense",
-			"restore_expense",
-			"delete_expense",
-			"attach_expense_receipt",
-			"remove_expense_receipt",
-			"read_expense_file",
-			"record_reimbursement",
-			"preview_pay_all_my_debt",
-			"pay_all_my_debt",
-			"get_my_debt_breakdown",
-			"get_expense_report",
-			"get_expense_comparison",
-			"get_expense_trends",
-			"get_my_spending_report",
-			"preview_reimbursement",
-			"get_settlement_plan",
-			"get_monthly_statement",
-			"get_monthly_budget",
-			"list_split_presets",
-			"list_expense_drafts",
-			"get_expense_draft",
-			"create_expense_draft",
-			"update_expense_draft",
-			"discard_expense_draft",
-			"publish_expense_draft",
-		]);
-		expect(body.result.tools.every(({ outputSchema }) => outputSchema)).toBe(true);
+		// Check SDK compatibility, then inspect the raw descriptors. Parsing drops
+		// extensions such as top-level securitySchemes.
+		ListToolsResultSchema.parse(result);
+		return result.tools;
+	}
+
+	it("exports portable input and output schemas for every tool over HTTP", async () => {
+		const tools = await listTools();
+		const ajv = addFormats(new Ajv2020({ strict: true, code: { regExp: portableRegExp } }));
+		for (const tool of tools) {
+			expect(tool.name).toMatch(/^[A-Za-z0-9_.-]{1,128}$/);
+			expect(tool.description?.trim(), tool.name).toBeTruthy();
+			for (const key of ["inputSchema", "outputSchema"] as const) {
+				const label = `${tool.name}.${key}`;
+				const schema = tool[key];
+				expect(schema, label).toMatchObject({ type: "object" });
+				expect(() => ajv.compile(schema!), label).not.toThrow();
+			}
+			const validate = ajv.compile(tool.outputSchema!);
+			expect(validate({ code: "INSUFFICIENT_SCOPE", message: "Falta autorizar." }), tool.name).toBe(
+				true,
+			);
+			expect(validate({}), tool.name).toBe(false);
+		}
+	});
+
+	it("accepts earlier Workers' spending reports without making other totals optional", async () => {
+		const tools = await listTools();
 		// A client with these definitions may briefly receive an earlier Worker's reply.
 		type Fields = { required: string[]; properties: Record<string, unknown> };
-		const spending = body.result.tools.find((t) => t.name === "get_my_spending_report")!
-			.outputSchema as {
-			anyOf: [
-				{ properties: { report: Fields & { properties: { categories: { items: Fields } } } } },
-			];
-		};
-		const { report } = spending.anyOf[0].properties;
+		const spending = tools.find((t) => t.name === "get_my_spending_report")!;
+		const [success] = spending.outputSchema!.anyOf as [
+			{ properties: { report: Fields & { properties: { categories: { items: Fields } } } } },
+		];
+		const { report } = success.properties;
 		for (const schema of [report, report.properties.categories.items]) {
 			expect(schema.required).toContain("reimbursedAmountMinor");
 			for (const field of ["offsetToPayAmountMinor", "offsetToReceiveAmountMinor"]) {
@@ -142,70 +133,83 @@ describe("MCP server definition", () => {
 				expect(schema.required).not.toContain(field);
 			}
 		}
-		expect(body.result.tools[0]?.annotations).toMatchObject({
-			destructiveHint: false,
-			idempotentHint: true,
-			readOnlyHint: true,
-		});
-		const reports = new Set([
-			"get_expense_comparison",
-			"get_expense_trends",
-			"get_my_spending_report",
-			"preview_reimbursement",
-			"get_settlement_plan",
-			"get_monthly_statement",
-			"get_monthly_budget",
-			"get_expense_draft",
-			"list_expense_drafts",
-			"list_split_presets",
-		]);
-		for (const tool of body.result.tools.filter(({ name }) => reports.has(name))) {
-			expect(tool.annotations, tool.name).toMatchObject({
-				destructiveHint: false,
-				idempotentHint: true,
-				readOnlyHint: true,
-			});
-		}
 	});
 
-	it("publishes ChatGPT file descriptors and OAuth policy on the wire", async () => {
-		const response = await request({ id: 4, jsonrpc: "2.0", method: "tools/list", params: {} });
-		const body = (await response.json()) as {
-			result: {
-				tools: {
-					name: string;
-					securitySchemes: unknown;
-					_meta: Record<string, unknown>;
-					inputSchema: { properties: Record<string, unknown> };
-				}[];
-			};
+	it("publishes the expected OAuth scopes, side effects and file parameters on the wire", async () => {
+		const tools = await listTools();
+		type Policy = [
+			scopes: OAuthScope[],
+			effect: "read" | "add" | "change",
+			file?: "receipt" | "proof",
+		];
+		const policies: Record<string, Policy> = {
+			get_expense_reference_data: [["expenses:read"], "read"],
+			get_my_balance: [["expenses:read"], "read"],
+			list_expenses: [["expenses:read"], "read"],
+			configure_expense_expectation: [["expenses:write"], "change"],
+			list_household_bills: [["bills:read"], "read"],
+			record_bill_observation: [["bills:observe"], "change"],
+			list_expected_expenses: [["expenses:read"], "read"],
+			get_expense_history: [["expenses:read"], "read"],
+			get_expense: [["expenses:read"], "read"],
+			search_expense_items: [["expenses:read"], "read"],
+			get_product_history: [["expenses:read"], "read"],
+			find_duplicate_expenses: [["expenses:read"], "read"],
+			preview_expense_split: [["expenses:read"], "read"],
+			create_expense: [["expenses:write"], "change", "receipt"],
+			set_my_payment_status: [["reimbursements:write"], "change"],
+			mark_my_payment_paid_with_proof: [["reimbursements:write"], "change", "proof"],
+			update_my_open_share_amount: [["reimbursements:write"], "change"],
+			preview_expense_update: [["expenses:read"], "read"],
+			update_expense: [["expenses:write"], "change"],
+			restore_expense: [["expenses:write"], "change"],
+			delete_expense: [["expenses:write"], "change"],
+			attach_expense_receipt: [["expenses:write"], "change", "receipt"],
+			remove_expense_receipt: [["expenses:write"], "change"],
+			read_expense_file: [["expenses:read"], "read"],
+			record_reimbursement: [["reimbursements:write"], "change", "proof"],
+			preview_pay_all_my_debt: [["expenses:read"], "read"],
+			pay_all_my_debt: [["reimbursements:write"], "change", "proof"],
+			get_my_debt_breakdown: [["expenses:read"], "read"],
+			get_expense_report: [["expenses:read"], "read"],
+			get_expense_comparison: [["expenses:read"], "read"],
+			get_expense_trends: [["expenses:read"], "read"],
+			get_my_spending_report: [["expenses:read"], "read"],
+			preview_reimbursement: [["reimbursements:preview"], "read"],
+			get_settlement_plan: [["settlements:read"], "read"],
+			get_monthly_statement: [["statements:read"], "read"],
+			get_monthly_budget: [["budgets:read"], "read"],
+			list_split_presets: [["expenses:read"], "read"],
+			list_expense_drafts: [["drafts:read"], "read"],
+			get_expense_draft: [["drafts:read"], "read"],
+			create_expense_draft: [["drafts:read", "drafts:write"], "add", "receipt"],
+			update_expense_draft: [["drafts:read", "drafts:write"], "change", "receipt"],
+			discard_expense_draft: [["drafts:read", "drafts:write"], "change"],
+			publish_expense_draft: [["drafts:read", "drafts:write", "expenses:write"], "change"],
 		};
-		for (const tool of body.result.tools) {
-			expect(tool.securitySchemes, tool.name).toEqual(tool._meta.securitySchemes);
-			const explicitScopes: Record<string, string[]> = {
-				create_expense_draft: ["drafts:read", "drafts:write"],
-				discard_expense_draft: ["drafts:read", "drafts:write"],
-				get_expense_draft: ["drafts:read"],
-				get_monthly_statement: ["statements:read"],
-				get_settlement_plan: ["settlements:read"],
-				preview_reimbursement: ["reimbursements:preview"],
-				get_monthly_budget: ["budgets:read"],
-				list_household_bills: ["bills:read"],
-				list_expense_drafts: ["drafts:read"],
-				publish_expense_draft: ["drafts:read", "drafts:write", "expenses:write"],
-				record_bill_observation: ["bills:observe"],
-				update_expense_draft: ["drafts:read", "drafts:write"],
-			};
-			expect(tool.securitySchemes, tool.name).toEqual([
-				{
-					type: "oauth2",
-					scopes: explicitScopes[tool.name] ?? [
-						expect.stringMatching(/^(expenses|reimbursements):(read|write)$/),
-					],
-				},
-			]);
-			for (const field of (tool._meta["openai/fileParams"] ?? []) as string[]) {
-				expect(tool.inputSchema.properties[field], `${tool.name}.${field}`).toMatchObject({
+		const nonIdempotent = new Set([
+			"configure_expense_expectation",
+			"mark_my_payment_paid_with_proof",
+			"update_my_open_share_amount",
+			"update_expense",
+			"attach_expense_receipt",
+			"remove_expense_receipt",
+		]);
+		expect(tools.map(({ name }) => name)).toEqual(Object.keys(policies));
+		for (const tool of tools) {
+			const [scopes, effect, field] = policies[tool.name];
+			expect(tool.annotations, tool.name).toMatchObject({
+				readOnlyHint: effect === "read",
+				destructiveHint: effect === "change",
+				idempotentHint: !nonIdempotent.has(tool.name),
+				openWorldHint: false,
+			});
+			expect(tool.securitySchemes, tool.name).toEqual([{ type: "oauth2", scopes }]);
+			expect(tool._meta?.securitySchemes, tool.name).toEqual(tool.securitySchemes);
+			expect(tool._meta?.["openai/fileParams"], tool.name).toEqual(field ? [field] : undefined);
+			if (field) {
+				const file = tool.inputSchema.properties?.[field];
+				expect(file, `${tool.name}.${field}`).toMatchObject({
 					type: "object",
 					required: ["download_url", "file_id"],
 					properties: {
@@ -215,7 +219,7 @@ describe("MCP server definition", () => {
 						file_name: { type: "string" },
 					},
 				});
-				expect(tool.inputSchema.properties[field]).not.toHaveProperty("anyOf");
+				expect(file).not.toHaveProperty("anyOf");
 			}
 		}
 	});

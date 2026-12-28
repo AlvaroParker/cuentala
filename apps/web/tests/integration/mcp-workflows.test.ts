@@ -249,9 +249,14 @@ describe("Authenticated MCP SDK workflows", () => {
 		expect(tool.annotations).toMatchObject({
 			readOnlyHint: false,
 			idempotentHint: true,
-			destructiveHint: false,
+			destructiveHint: true,
 		});
-		const input = { idempotencyKey: "water/001", providerName: "Agua", amountMinor: 9000 };
+		const input = {
+			idempotencyKey: "water/001",
+			providerName: "Agua de Ñuñoa",
+			reference: "Boleta Nº 42",
+			amountMinor: 9000,
+		};
 		const denied = await (await connect()).callTool({ name, arguments: input });
 		expect(denied).toMatchObject({
 			isError: true,
@@ -278,6 +283,12 @@ describe("Authenticated MCP SDK workflows", () => {
 				arguments: { ...input, householdId: "other", download_url: "https://example.com" },
 			}),
 		).toMatchObject({ isError: true });
+		// These Unicode checks run on the server even when absent from discovery.
+		for (const invalid of [{ providerName: "A\u0085B" }, { reference: "A\u202eB" }]) {
+			expect(await client.callTool({ name, arguments: { ...input, ...invalid } })).toMatchObject({
+				isError: true,
+			});
+		}
 		const attempts = await Promise.all([call(client, name, input), call(client, name, input)]);
 		const first = z
 			.strictObject({
