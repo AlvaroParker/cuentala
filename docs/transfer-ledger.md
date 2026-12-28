@@ -26,12 +26,6 @@ hiciste otra transferencia. Reintentar un pago ya registrado con la misma confir
 `created_at` es el momento en que se registró el pago. `paid_on` es el día en que se movió el dinero
 y solo existe si alguien lo indicó. Cuentala nunca lo estima.
 
-Para registrar un monto exacto por MCP, revisa el dinero sin aplicar en `get_my_debt_breakdown`
-con `direction: owed_by_caller`. Si hay dinero disponible, confirma que el usuario hizo otra
-transferencia. Envía el monto revisado en `confirmedUnappliedMinor`, incluso si es cero.
-Si cambió, Cuentala rechaza el pago y pide una nueva revisión. Reintentar la misma operación ya
-registrada devuelve el pago original.
-
 ## Pagos al editar, eliminar y restaurar
 
 Desde `0031`, al eliminar un gasto pagado se guarda en `payment_decisions` una decisión por
@@ -129,123 +123,10 @@ Para recuperar un gasto, abre **Gastos → Eliminados** y revisa
 qué deudas volverían a contar antes de restaurarlo. También puedes usar la herramienta MCP
 `restore_expense`.
 
-## Actualizar una instalación
+## Pagos históricos
 
-Esta sección cubre el paso de `0029` a `0030`. Si ya aplicaste `0030`, no repitas la migración ni
-uses estas instrucciones para volver a una versión anterior. Consulta la
-[guía de despliegue](deployment.md) y los requisitos de las funciones que ya usas, en particular
-los [acuerdos](settlements.md) y las [cuentas del mes](household-bills.md#límites-de-acceso-y-despliegue).
-
-### Antes de migrar
-
-Antes de aplicar `0030`, verifica que esté en servicio el Worker de `ca43a360` o uno posterior
-compatible con `0029`. La primera consulta debe devolver cero. Si hay aplicaciones posteriores,
-detén la migración y revisa su origen antes de reconstruir el registro.
-
-La segunda cuenta las aplicaciones revertidas antes de esta migración. Si hay alguna, recuerda a
-quienes la registraron que comprueben si después volvieron a anotar el mismo pago. Cuentala conserva
-ambos registros y no puede saber cuántas transferencias se hicieron en el banco.
-
-```sql
-SELECT COUNT(*) FROM reimbursement_allocations WHERE applied_at IS NOT NULL;
-SELECT COUNT(*) FROM reimbursement_allocations WHERE reversed_at IS NOT NULL;
-```
-
-Desde `ca43a360`, anota un punto de recuperación de D1, la hora y la versión del Worker publicada.
-Esa revisión aún no tenía el comando `pnpm web`.
-
-```bash
-pnpm exec wrangler d1 time-travel info expenses-db
-pnpm exec wrangler deployments list
-```
-
-El primer comando muestra un marcador (`bookmark`) del estado actual. Guárdalo fuera de la base. D1
-conserva los marcadores por tiempo limitado: 30 días en el plan pago de Workers y 7 en el gratuito.
-
-### Si algo falla después
-
-Vuelve primero solo al Worker que estaba publicado justo antes de migrar. Esa versión funciona con la
-base ya migrada, y así no se pierde ningún dato. Otras más antiguas pueden no hacerlo.
-
-Restaurar la base es el último recurso. `wrangler d1 time-travel restore` la reemplaza completa,
-no solo las tablas de esta migración:
-
-- **Se pierde todo lo escrito después del marcador**, en todas las casas: gastos, pagos, correcciones,
-  cuentas, sesiones y permisos de MCP.
-- También se pierden las claves de reintento posteriores. Si alguien repite un pago hecho después del
-  marcador, Cuentala lo registrará como nuevo.
-- R2 no retrocede. Los archivos subidos después del marcador quedan sin referencia, y los que se
-  borraron no vuelven.
-- La base queda sin `0030`. El Worker nuevo no funciona con ella, así que publica a la vez la versión
-  anterior.
-
-Antes de restaurar, detén las escrituras, exporta la base con `wrangler d1 export` y anota el marcador
-actual. El comando también devuelve uno que permite deshacer la restauración. Con esa copia podrás
-revisar y volver a registrar a mano lo que se perdió.
-
-### Migrar y publicar
-
-Para el paso de `0029` a `0030`, `ca43a360` es la versión más antigua a la que puedes volver.
-Reconoce el reparto original por
-`applied_at IS NULL`, limita los comprobantes de transferencia a las dos partes y rechaza las
-confirmaciones que no puede verificar. Con versiones anteriores, una pestaña abierta o un
-asistente puede registrar otro pago al intentar reutilizar dinero que ya se aplicó a otro gasto.
-Algunas versiones también permiten que otras personas vean archivos privados por MCP o en las
-descargas de la casa. Después de volver a la versión anterior, pide que recarguen las pestañas
-abiertas y esperen a la versión nueva para decidir cómo aplicar dinero ya registrado.
-
-El Worker anterior reconoce los reintentos de pagos exactos por MCP aunque se hayan registrado
-con fecha. Puede recuperar la respuesta original, pero no verifica la fecha. Si el pago es nuevo,
-rechaza `paidOn`, `confirmedUnappliedMinor` y las confirmaciones de partes que no puede verificar.
-La web pide esperar a que termine la actualización y MCP devuelve `PAYMENT_REVIEW_UNSUPPORTED`.
-No quites los campos ni cambies la clave para intentar que el pago pase.
-El Worker anterior reconoce un pago grupal registrado mientras al menos una cuota conserve su
-confirmación. Si se reabrieron o reemplazaron todas, puede pedir otra revisión aunque el pago
-ya exista. Espera al Worker nuevo y reintenta con la misma confirmación para recuperar el registro.
-Si una versión distinta recibe la confirmación de un pago nuevo, tendrás que revisar de nuevo los
-gastos y el dinero sin aplicar. Si la versión anterior no puede mostrar ese saldo, espera a que se
-actualice.
-El Worker nuevo compara la fecha por separado.
-Si una clave ya se usó con otra fecha o sin ella, revisa el registro antes de intentar otro pago.
-Al reintentar una transferencia anulada, el Worker anterior devuelve el pago original sin indicar
-la anulación. No vuelve a aplicarlo. Para ver su estado actual, usa la versión nueva.
-
-El asistente puede conservar la definición de las herramientas después de cambiar de versión.
-Si faltan campos nuevos en una respuesta, como `unappliedMinor`, no supongas que son cero. Vuelve
-a consultar `tools/list` y espera a que el servicio muestre el estado actual antes de registrar
-otro pago. Si una conexión anterior rechaza la respuesta, actualiza las herramientas y reintenta
-con la misma clave y los mismos datos para recuperar el resultado.
-
-Para aplicar solo `0030_reimbursement_ledger.sql`, ejecuta estos comandos desde la revisión
-`7cab7093`, con la configuración de tu instalación. Esa revisión todavía usa la raíz del
-repositorio para el Worker y `.env.deploy`. En la rama actual, `pnpm db:migrate:remote`
-aplica también las migraciones posteriores pendientes.
-
-```bash
-pnpm cf:build
-pnpm db:migrate:remote
-pnpm run deploy:cf --secrets-file=.env.deploy
-```
-
-La migración `0030` amplía las tablas, crea la transferencia de
-cada parte que ya estaba pagada y registra los pagos desde ese momento. No cambia saldos, versiones,
-historial ni reintentos.
-
-Wrangler la aplica completa o no aplica nada. Si falla, la base queda como estaba y puedes volver a
-ejecutar el comando. No la dividas ni ejecutes sus instrucciones por separado: un pago antiguo que
-se reabriera a mitad de camino se quedaría sin transferencia.
-
-La versión anterior del Worker sigue leyendo y escribiendo después de migrar, también sobre los pagos
-antiguos. Los disparadores de la base registran sus pagos, liberan el dinero al reabrir o corregir
-una parte y conservan los comprobantes reemplazados. Si vuelves a `ca43a360`, los comprobantes
-adicionales que se guardaron solo en el registro nuevo siguen en R2. Podrás consultarlos de nuevo
-cuando vuelvas a publicar el Worker de `0030`. Mientras tanto, una consulta por `proofId`
-devuelve `PROOF_HISTORY_UNAVAILABLE`. Conserva el identificador para volver a consultar el mismo
-archivo. Si solo envías `shareId`, recibirás el comprobante actual, que puede ser otro.
-
-### Qué se reconstruye
-
-La migración solo usa lo que la parte pagada ya decía: quién la marcó, cuándo, por cuánto y en qué
+La migración `0030` reconstruyó los pagos con los datos de cada parte pagada en ese momento.
+Solo usó lo que la parte ya decía sobre quién la marcó, cuándo, por cuánto y en qué
 pago completo. Esas transferencias no tienen `paid_on`, porque nadie indicó el día, y se distinguen
 por `evidence`:
 
@@ -286,12 +167,10 @@ se conservan. No apliques reglas de expiración al prefijo `payment-proofs/`.
 
 ## Comprobar el registro
 
-Esta consulta cuenta las partes cuyo monto pagado no coincide con sus transferencias. Después de
-migrar no debe devolver filas. Un valor positivo es un pago antiguo con datos imposibles, que la
-migración omitió sin cambiar su saldo. Un valor negativo siempre es un error.
-
-Ejecuta la consulta desde el workspace actual. Si todavía estás en `7cab7093`, usa
-`pnpm exec wrangler` en lugar de `pnpm web exec wrangler`.
+Esta consulta compara el monto cubierto de cada parte con sus transferencias y acuerdos vigentes.
+Si todo cuadra, no devuelve filas. Investiga cualquier diferencia. Un valor positivo puede
+corresponder a un pago histórico que no se pudo reconstruir. Un valor negativo indica que la
+cobertura supera el monto registrado.
 
 ```bash
 pnpm web exec wrangler d1 execute expenses-db --remote --command \
@@ -301,27 +180,10 @@ pnpm web exec wrangler d1 execute expenses-db --remote --command \
 
 ## Para quien construya sobre el registro
 
-`apps/web/src/lib/services/transfers.ts` revisa y registra transferencias, y valida y guarda sus comprobantes.
-`apps/web/src/lib/db/transfer-history.ts` consulta el historial de una persona, y `apps/web/src/lib/db/transfers.ts`
-reúne las correcciones. La web usa las tres capas a través de `/api/transfers`, que exige una sesión
-y no acepta tokens. El contrato está en
-[`openapi.yaml`](openapi.yaml).
-
-| Servicio                   | Uso                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `reviewActorTransfer`      | Revisar un monto. Incluye transferencias parecidas y dinero sin aplicar.        |
-| `recordActorTransfer`      | Registrar lo revisado, con o sin comprobante. Repetir la misma clave es seguro. |
-| `attachActorTransferProof` | Agregar un comprobante. Repetir el mismo archivo no lo duplica.                 |
-| `listTransfers`            | Todas las transferencias de la persona o solo las enviadas o recibidas.         |
-| `findTransferDetail`       | Una transferencia con los nombres y los saldos actuales de los gastos que paga. |
-| `findUnappliedMoney`       | Dinero enviado que no paga ningún gasto, agrupado por quien lo recibió.         |
-
-| Operación                                     | Uso                                                                        |
-| --------------------------------------------- | -------------------------------------------------------------------------- |
-| `findTransfer`, `listUnappliedTransfers`      | Consultar una transferencia o el dinero sin aplicar, en ambos sentidos.    |
-| `previewTransferApplication`, `applyTransfer` | Aplicar dinero liberado a otros gastos.                                    |
-| `releaseAllocation`                           | Dejar de aplicar la transferencia a un gasto.                              |
-| `voidTransfer`                                | Anular la transferencia. Recibe las asignaciones activas que se revisaron. |
+La [API web de transferencias](openapi.yaml) exige una sesión. Consulta el
+[registro y la revisión de pagos](../apps/web/src/lib/services/transfers.ts), el
+[historial](../apps/web/src/lib/db/transfer-history.ts) y las
+[correcciones](../apps/web/src/lib/db/transfers.ts).
 
 - Solo quien debe el dinero puede corregir su transferencia. Desde
   [su página privada](departures.md), quien salió de la casa puede aplicar dinero disponible
@@ -344,20 +206,12 @@ y no acepta tokens. El contrato está en
 - `held` significa que un gasto eliminado retiene el dinero. Hay que restaurarlo primero.
 - Repetir una operación confirmada devuelve `replayed` y no la aplica dos veces.
 
-### La herramienta MCP `preview_reimbursement`
+### Pagos por MCP
 
-- Llama a `reviewActorTransfer` con el actor del token. Solo lee y tiene su propio permiso,
-  `reimbursements:preview`.
-- No entrega el `confirmationToken`. Con esa vista previa no se puede registrar nada. El contrato está en
-  [herramientas MCP](mcp-tools.md#preview_reimbursement).
-- `similarTransfers` y `unappliedMinor` sirven para preguntar antes de registrar. Si hay dinero sin
-  aplicar, confirma con la persona si ya anotó ese pago o si corresponde a otra transferencia.
-- `paidOn` es opcional y solo se usa para encontrar pagos parecidos. Envíalo solo si la persona dijo la
-  fecha. El último día admitido por la web y MCP es hoy en `America/Santiago`.
-- `record_reimbursement` no cambia: necesita `reimbursements:write` y no exige una vista previa.
-  Identifica el comprobante por su `file_id`, y el servicio, por su contenido.
-  Si la herramienta pasa a usar el servicio, conserva la huella anterior: de lo contrario, un
-  reintento pendiente con comprobante se rechazaría como conflicto.
+La [vista previa](mcp-tools.md#preview_reimbursement) no entrega una confirmación para
+[registrar el pago](mcp-tools.md#record_reimbursement). Son permisos independientes.
+Conserva la huella de reintento de cada canal. MCP identifica los comprobantes remotos por
+`file_id` y la web por contenido. Cambiarla rechazaría reintentos pendientes.
 
 ### Formularios de pago
 
@@ -374,16 +228,12 @@ y no acepta tokens. El contrato está en
   pagada. Así Cuentala rechaza un cambio pedido sobre otra versión, también al reabrir o cambiar un
   comprobante.
 
-## Para un estado de cuenta
+## Estado de cuenta
 
-- Agrupa los pagos fechados por `paid_on`. Si es nula, incluye el pago en la sección sin fecha
-  del mes de registro (`created_at` en `America/Santiago`). No lo sumes al flujo fechado.
-  Consulta las [reglas del estado de cuenta](monthly-statements.md#correcciones-y-datos-incompletos).
-- Muestra las transferencias aparte de los gastos. La fecha del gasto es la de la compra.
-- Un pago parcial aparece una vez, por el monto completo, con el detalle de lo que pagó. Sumar sus
-  asignaciones omitiría el dinero sin aplicar.
-- Incluye las anuladas solo como antecedente, con monto cero en los totales.
-- Muestra a quienes dejaron la casa por su nombre. `findTransferDetail` indica si siguen en ella.
+En el [estado mensual](monthly-statements.md#correcciones-y-datos-incompletos), cuenta
+cada transferencia una vez por su monto completo. Sumar sus asignaciones omitiría el dinero
+sin aplicar. Los pagos sin fecha van aparte, en el mes de registro en Santiago. Las
+anulaciones se conservan como antecedente sin sumarlas.
 
 ## Para quien exporte los datos
 

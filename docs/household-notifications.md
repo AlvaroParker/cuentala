@@ -61,8 +61,7 @@ incluyen personas, casas ni mensajes.
 
 ## Programación y reintentos
 
-El Worker tiene dos horarios en `apps/web/wrangler.jsonc`. `17 4 * * *` mantiene la limpieza de OAuth.
-`2 * * * *` prepara los resúmenes y debe coincidir con `NOTIFICATION_CRON`. Revisar cada hora permite
+El [Worker](deployment.md#2-configura-el-worker) prepara los resúmenes cada hora para
 respetar la hora de Santiago durante los cambios de horario.
 
 `notification_deliveries` guarda un envío por persona, casa y día. El índice único y una reserva
@@ -89,19 +88,12 @@ Casos conocidos:
 
 ## Despliegue
 
-1. Aplica las migraciones en orden hasta `0037_household_notifications.sql` antes de habilitar
-   los resúmenes. Usan la verificación de correo de `0026` y las cuentas y avisos de `0035` y
-   `0036`. La migración `0037` agrega tablas, índices y la fecha opcional del último cambio de
-   monto en `household_bills`.
-   El Worker anterior sigue funcionando. No se calculan fechas retroactivas para las boletas guardadas.
-2. Publica el Worker. Al publicar se registra el horario nuevo.
-3. Nadie recibe el resumen hasta activarlo. Sin `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y una
-   `APP_BASE_URL` con HTTPS no se prepara el envío. Al retomar el servicio se aplican los
-   mismos plazos de cada aviso, incluido el límite de 14 días para las novedades.
+Los resúmenes requieren que la persona los active, que estén definidos `RESEND_API_KEY` y
+`RESEND_FROM_EMAIL` y que `APP_BASE_URL` use HTTPS. Al retomar el servicio se aplican los
+mismos plazos de cada aviso, incluido el límite de 14 días para las novedades.
 
-Para detener los resúmenes quita `2 * * * *` de `triggers.crons` y publica. Esto no desactiva
-los correos de registro de gastos, verificación ni recuperación de contraseña. Si vuelves al
-Worker anterior, conserva la migración. Las preferencias quedan guardadas.
+Para detener solo los resúmenes, quita `2 * * * *` de `triggers.crons` en la
+[configuración del Worker](../apps/web/wrangler.jsonc) y publica. Se conservan las preferencias.
 
 ## Dependencias de otras funciones
 

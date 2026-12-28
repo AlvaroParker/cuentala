@@ -42,8 +42,7 @@ a normal expense exactly once.
 ## Editing on the web
 
 Open **Gastos → Borradores** to resume a draft. Keep each receipt line's ID when correcting it.
-Removing a line also removes its product details. See [product compatibility](grocery-lines.md#going-back-to-the-previous-version)
-before rolling back the editor.
+Removing a line also removes its [product details](grocery-lines.md#editing).
 
 - **Unsaved edits.** Links ask before dropping them. Back and Forward ask too when the browser lets a
   page stop them, which needs a recent interaction. Otherwise the edits stay in the memory of that tab
@@ -51,7 +50,8 @@ before rolling back the editor.
   they belong to one account and household, and reloading, closing the tab, or signing out erases them.
 - **Two people editing.** A save that names an old version is compared with what both started from.
   What only one person changed is kept. Where both changed the same thing, the person chooses.
-  `draft-content.ts` decides what counts as the same thing. Amounts written by hand only add up for
+  The [merge rules](../apps/web/src/components/expenses/draft-content.ts) group related fields.
+  Amounts written by hand only add up for
   one total and one group of people, so the total, the people, and the split are chosen together. In
   an open account, who paid is part of that choice too. Saved manual amounts, including zero,
   stay fixed even if they happen to match an equal split. A receipt line for "Todos" means the
@@ -102,39 +102,23 @@ An answer can be lost after the server did the work. What is safe to repeat depe
 Each successful change answers with the version it wrote, read in the same transaction, so a later
 change by someone else never appears in it.
 
-The web editor sends a random `editId` (UUID) with a content save. A retry on the same version
-can reuse that ID while it retains the original payment decisions. Rebuilding those decisions,
-even with the same amounts, starts a new attempt. The tab remembers which choices went
-with each ID until the version is resolved. Only the account that wrote the current version can
-see its `lastEditId`. A retry can continue on the next version only when that ID matches one of
-these attempts. Equal values alone could reflect a decision made in another tab.
-Sharing or changing a receipt clears the ID. If the user reverted everything, the editor sends an
-empty versioned patch. That either supersedes an outstanding request or lets the editor reconcile
-the version already saved. Discarding edits in the form follows the same rule. If a later revision
-has replaced the ID, the editor asks about conflicting changes to any field in the unanswered save,
-including changes undone locally. The same comparison applies when returning to the form.
-If a retry confirms an earlier save, further comparisons and attachment changes use that
-confirmed revision, even if the next request is interrupted. This keeps a collaborator's
-later reversal visible, including when they restored the value the editor started with.
-If a merge or discard is interrupted, the form shows the submitted choice. Editing, retrying and
-returning through Back all start from that choice. A payment decision includes the amount and who
-owes whom, even when the person chooses to leave it pending. Choosing the stored option still checks
-the draft version, even if the content patch is empty. A later change to the amount, creditor or
-payment status requires another choice. The editor checks the combined amounts too. For example,
-a change to the discount can affect a product assigned in the other version. An independent rename
-on either side stays with the same product, including a name filled in on a priced line. If a
-single competing save won the version, an interrupted rename can join the updated prices.
-An unanswered name restored locally still needs review. A receipt-wide discount of zero and
-no receipt-wide discount have the same effect. A missing line discount can still need an answer.
-Changing an option in the editor clears the answer to that question. Other answers remain
-selected. A reorder still needs review when it conflicts with
-another line edit, since the order can move a rounding peso. Only a confirmed content save settles
-the payment choices in that attempt. A file change or a version refusal leaves those choices open.
-An editor that has already closed can receive a response but cannot send a
-follow-up write over the returning editor's decision.
-Discard restores the saved version shown in the editor. If a fresh read has already confirmed
-an earlier save, that confirmed version is the one the user can return to.
-Other clients can omit the ID and handle every conflict explicitly.
+The web editor pairs each content save with a UUID (`editId`) and the payment decisions the
+person reviewed. Only the writer of the current version sees its `lastEditId`. Equal field
+values alone cannot prove that this tab's save succeeded. Sharing or changing a receipt clears
+the ID. Other clients may omit it and handle every conflict explicitly.
+
+- Retry an unchanged attempt on the same version with its original ID. Rebuilding payment
+  decisions starts another attempt, even with the same amounts. Only a confirmed content save
+  settles those decisions. Changing a file or receiving a conflict does not.
+- Continue from the returned revision only when the ID matches a known attempt. Compare later
+  edits against that revision, including reversals of previously saved changes. If another
+  write replaced the ID, review conflicts even for fields the user has since undone.
+- Reverting or discarding local edits while a save is unanswered still needs a version check.
+  An empty patch can supersede the unanswered request or reveal that it succeeded. A closed
+  editor must never follow up with a write over a returning editor's decision.
+- Keep the person's choices across interruptions. If the combined changes affect the amount,
+  debtor, creditor or payment status, confirm the affected shares again. A receipt discount or
+  a change in line order can move money between shares without changing the total.
 
 **The first save.** The web form keeps one key until it leaves the page, and its fields stay closed
 while the draft and its file are being saved. A retry attaches the chosen file only to a draft nobody
@@ -234,43 +218,20 @@ edit keeps the mark visible. Remove it or review that person's payment when assi
 
 ## Building on drafts
 
-**The receipt editor** is `ReceiptEditor` in `apps/web/src/components/expenses/`, shown by `ExpenseFields` when
-the split is "Por productos". New expenses, drafts, and saved expenses share it. `receipt-lines.ts` in
-`apps/web/src/lib/util/` holds its rules, and `receipt-text.ts` reads pasted lines and documents their format.
-All amounts come from `allocateReceipt`, the same engine that records the expense.
+The [shared receipt editor](../apps/web/src/components/expenses/receipt-editor.tsx) uses
+`allocateReceipt` for new expenses, drafts and corrections. Keep line IDs stable when merging
+changes. A price and a barcode can change independently. See the
+[product field groups](grocery-lines.md#editing).
 
-When two people edit one draft, the editor combines independent changes by line `id`. Conflicting
-edits to the same line, including removal versus editing, and competing receipt-wide discounts
-require an explicit choice. A changed line without `participantIds` belongs with the people of its
-own version, so both are chosen together when those people differ. Payment selections stay with the split they were confirmed against.
+Add new line fields to `DraftItemSchema`, `ExpenseItemSchema` and
+[`sameLineContent`](../apps/web/src/lib/util/draft-lines.ts) so retries compare the whole line.
+Keep the schema's key order in `allocateReceipt` to avoid spurious history entries.
 
-The product details of a line are compared apart from the rest of it, so one person can write the
-price while another adds the barcode. [Which details go together](grocery-lines.md#editing).
+The [draft services](../apps/web/src/lib/services/expense-drafts.ts) check membership. Each
+caller must check its own [permissions](oauth.md#draft-permissions), including
+`expenses:read` before returning matches from other expenses. On a version conflict, return
+the current draft with its line IDs for review. Never apply the patch to a later version
+automatically.
 
-A new field per line must be added to `DraftItemSchema` and to `ExpenseItemSchema`. `allocateReceipt`
-has to write it in the same key order as the schema, or the expense history shows edits nobody made.
-
-Update `sameLineContent` in `apps/web/src/lib/util/draft-lines.ts` too, so retries compare every part of the line.
-
-**Other entry points** call the functions in `apps/web/src/lib/services/expense-drafts.ts` with an
-authenticated actor, as the MCP tools in `apps/web/src/lib/mcp/draft-tools.ts` do. They check membership
-themselves, but the caller must check its own scopes:
-
-- `createDraftForActor`, `saveDraftForActor`, `discardDraftForActor`. A save can also change who sees
-  the draft, in the same version.
-- `attachDraftReceipt`, `removeDraftReceipt`
-- `reviewExpenseDraft`, `findDraftDuplicates`, `publishDraftForActor`. `findDraftDuplicates` returns
-  other expenses, so the caller needs permission to read them.
-
-Repeating a save against an older version returns the current draft, including the IDs assigned
-to any new lines. An identical patch from another editor is also a conflict.
-
-`findExpenseDraft`, `listExpenseDrafts`, and `setExpenseDraftVisibility` are in
-`apps/web/src/lib/db/expense-drafts.ts`.
-
-A tool that saves should return the whole current draft on `version_conflict`, and let the caller
-compare it before trying again. It should not repeat the same patch on the newer version by itself.
-
-**Links.** `expenseDraftReviewUrl(appBaseUrl, householdId, draftId)` returns a stable link for use
-outside the app. It selects the draft's household and opens the review page. After publication the
-same link opens the expense. The link grants no access by itself.
+The review link selects the draft's household and opens the expense after publication.
+It grants no access by itself.

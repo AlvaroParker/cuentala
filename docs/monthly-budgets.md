@@ -45,14 +45,8 @@ Los límites no se copian al mes siguiente ni cambian gastos, pagos o reembolsos
 
 ## Integración
 
-Aplica `0038_monthly_budgets.sql` después de `0037_household_notifications.sql` y antes
-de publicar el código. Agrega solo una tabla e índice y es compatible con la aplicación
-anterior. El servicio
-`getMonthlyBudget(actor, { month, scope })` alimenta la web y
-[`get_monthly_budget`](mcp-tools.md#get_monthly_budget).
-El conector debe registrar y solicitar expresamente `budgets:read`. No permite
-escritura. Los permisos anteriores se conservan sin cambios. Ninguno incluye presupuestos,
-tampoco `expenses:read` ni `bills:read`.
+La [consulta MCP](mcp-tools.md#get_monthly_budget) requiere registrar y autorizar
+`budgets:read` de forma explícita. Este permiso solo permite leer presupuestos.
 
 La web envía `PUT /api/monthly-budgets` con sesión y los campos `month`, `scope`,
 `kindId`, `revision` y `amountMinor`. Usa `scope: "personal"` para **Mi parte** y
