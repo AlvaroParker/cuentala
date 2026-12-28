@@ -41,6 +41,20 @@ connection, including `offline_access` if granted, plus the missing ones. Reques
 because a new consent replaces the previous one. Output schemas cover both the success object
 and business errors with `code`, `message`, optional `issues` and any tool-specific details.
 
+## Tool annotations
+
+[Client safeguards](https://developers.openai.com/plugins/plugin-guidelines#63-correct-annotation)
+use the most consequential operation each tool allows. Only a new draft and a bill notice are
+purely additive. Other writes can replace or remove data, change existing obligations, apply
+credit, retain proof files in the ledger or send email. These tools set `destructiveHint` even
+when a particular call only previews the operation or omits the file or notification. None of
+the tools moves money.
+
+Check `idempotentHint` separately. Repeating a rule replacement changes its revision. An open
+share edit, an expense update without `expectedVersion` or a receipt removal can advance the
+expense version again. Uploading a replacement receipt or proof creates fresh file metadata.
+After an uncertain result from these operations, check the current state before retrying.
+
 ## Tools
 
 ### `get_expense_reference_data`
@@ -111,7 +125,7 @@ household. The tool rejects a household selector.
 ### `create_expense`
 
 - Scope: `expenses:write`
-- Annotation: not read-only, non-destructive, idempotent
+- Annotation: potentially destructive, idempotent with the same key
 - Input: every existing creation field; `participantIds` as share recipients; equal/custom/open split inputs; explicit allocations; initially paid participants; optional `sendEmailNotifications` (defaults to `true`); optional `receipt`; required `idempotencyKey`. An active payer may be outside equal/custom recipients; open requires a payer share.
 - Output: created/original expense, `replayed`, notification status, and optional receipt warning.
 - Email goes only to active participants in the split whose current address is verified. A new or
@@ -195,7 +209,7 @@ A connection with only `reimbursements:write` cannot recover from this error alo
 ### `update_my_open_share_amount`
 
 - Scope: `reimbursements:write`
-- Annotation: not read-only, non-destructive, idempotent
+- Annotation: potentially destructive, non-idempotent
 - Input: `expenseId`, non-negative integer `amountMinor`
 - Output: updated caller pending share and recalculated payer remainder.
 
@@ -210,7 +224,7 @@ A connection with only `reimbursements:write` cannot recover from this error alo
 ### `pay_all_my_debt`
 
 - Scope: `reimbursements:write`
-- Annotation: not read-only, non-destructive, idempotent
+- Annotation: potentially destructive, idempotent with the same confirmation token
 - Input: `paidToParticipantId`, `confirmationToken` from the approved preview, and at most one of `proof` or `proofInline`.
 - For a new payment when the preview includes `unapplied`, show the unused money and ask if the user made another transfer. Send `confirmedSeparateTransfer: true` only after confirmation. Otherwise the tool returns `CONFIRMATION_REQUIRED` without saving the payment or proof. Recorded retries still work with just the original recipient and token.
 - Output: `{payment, replayed}`. It marks exactly the previewed shares as paid and does not transfer money.
