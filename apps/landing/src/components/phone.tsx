@@ -1,8 +1,6 @@
 "use client";
 
 import { ArrowLeft, BookOpen, House, type LucideIcon, Plus, ReceiptText, X } from "lucide-react";
-import { AnimatePresence } from "motion/react";
-import * as m from "motion/react-m";
 import Image from "next/image";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import logo from "@cuentala/brand/assets/cuentala.svg";
@@ -10,6 +8,7 @@ import { Button } from "@cuentala/ui/button";
 import { cn } from "@cuentala/ui/cn";
 import type { BillState } from "@/lib/house";
 import {
+	AddScreen,
 	AgreementScreen,
 	BillsScreen,
 	BudgetScreen,
@@ -18,7 +17,8 @@ import {
 	SummaryScreen,
 } from "./phone-screens";
 
-export type Screen = "resumen" | "gastos" | "casa" | "cuentas" | "presupuesto" | "acuerdo";
+export type Screen =
+	"resumen" | "gastos" | "casa" | "cuentas" | "presupuesto" | "acuerdo" | "agregar";
 
 /** Screens reached from another one show a way back, as they do in the app. */
 const parents: Partial<Record<Screen, Screen>> = {
@@ -49,32 +49,37 @@ export function Phone({
 		comunes: "estimated",
 		gas: "received",
 	});
-	const [proposed, setProposed] = useState(false);
 	const body = useRef<HTMLDivElement>(null);
-	const paid = new Set(Object.keys(bills).filter((id) => bills[id] === "paid"));
 	const parent = parents[screen];
 
+	const shown = useRef(screen);
 	useEffect(() => {
-		if (body.current) body.current.scrollTop = 0;
+		if (!body.current || shown.current === screen) return;
+		shown.current = screen;
+		body.current.scrollTop = 0;
+		// The button that opened this screen went away with the last one.
+		if (document.activeElement === document.body)
+			body.current.querySelector("h3")?.focus({ preventScroll: true });
 	}, [screen]);
 
 	const screens: Record<Screen, ReactNode> = {
 		resumen: <SummaryScreen bills={bills} go={go} />,
-		gastos: <ExpensesScreen paid={paid} />,
-		casa: <HouseScreen paid={paid} go={go} />,
+		gastos: <ExpensesScreen />,
+		casa: <HouseScreen bills={bills} go={go} />,
 		cuentas: (
 			<BillsScreen bills={bills} onChange={(id, state) => setBills({ ...bills, [id]: state })} />
 		),
-		presupuesto: <BudgetScreen paid={paid} go={go} />,
-		acuerdo: <AgreementScreen proposed={proposed} onPropose={setProposed} />,
+		presupuesto: <BudgetScreen go={go} />,
+		acuerdo: <AgreementScreen />,
+		agregar: <AddScreen />,
 	};
-	const active = screen === "acuerdo" ? "resumen" : (parent ?? screen);
+	const active = parent ? "casa" : screen;
 
 	return (
 		<div
 			aria-label="Teléfono con la app de ejemplo"
 			className={cn(
-				"bg-paper text-ink relative h-[844px] w-[390px] flex-col overflow-hidden rounded-[34px] shadow-[0_0_0_9px_#37102a,0_34px_70px_rgb(30_6_18/50%)]",
+				"bg-paper text-ink [&_.bg-ink_:focus-visible]:outline-blush! [&_:focus-visible]:outline-danger! relative h-[844px] w-[390px] flex-col overflow-hidden rounded-[34px] shadow-[0_0_0_9px_#37102a,0_34px_70px_rgb(30_6_18/50%)]",
 				className,
 			)}
 			role="region"
@@ -113,16 +118,9 @@ export function Phone({
 				role="group"
 				tabIndex={0}
 			>
-				<AnimatePresence initial={false}>
-					<m.div
-						key={screen}
-						className="px-5 pt-[22px] pb-8"
-						initial={{ opacity: 0.3, y: 14 }}
-						animate={{ opacity: 1, y: 0 }}
-					>
-						{screens[screen]}
-					</m.div>
-				</AnimatePresence>
+				<div key={screen} className="animate-rise px-5 pt-[22px] pb-8">
+					{screens[screen]}
+				</div>
 			</div>
 			<div
 				aria-label="Navegación de ejemplo"
@@ -132,10 +130,15 @@ export function Phone({
 				{tabs.slice(0, 2).map((item) => (
 					<Tab key={item.screen} {...item} active={active} go={go} />
 				))}
-				<a className={cn(tab, "bg-ink text-surface hover:bg-accent-strong")} href="#ejemplo">
+				<button
+					aria-current={screen === "agregar" || undefined}
+					className={cn(tab, "bg-ink text-surface hover:bg-accent-strong")}
+					onClick={() => go("agregar")}
+					type="button"
+				>
 					<Plus aria-hidden size={22} />
 					Agregar
-				</a>
+				</button>
 				{tabs.slice(2).map((item) => (
 					<Tab key={item.screen} {...item} active={active} go={go} />
 				))}

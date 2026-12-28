@@ -13,7 +13,7 @@ import { names } from "@/lib/people";
 import { Phone, type Screen } from "./phone";
 import { SectionTitle } from "./section-title";
 
-const services = budget(new Set(), "household").find(({ id }) => id === "servicios")!;
+const services = budget("household").find(({ id }) => id === "servicios")!;
 const gas = openBills[0];
 
 const stops: readonly {
@@ -68,7 +68,7 @@ const stops: readonly {
 	{
 		screen: "presupuesto",
 		title: "Cómo va a cerrar el mes",
-		text: "El presupuesto suma lo que ya gastaron y también las cuentas que faltan por pagar.",
+		text: "El presupuesto suma lo que ya gastaron y también las cuentas que todavía faltan.",
 		excerpt: (
 			<div>
 				<p className="flex flex-wrap justify-between gap-x-3">

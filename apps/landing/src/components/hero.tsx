@@ -7,7 +7,7 @@ import { site } from "@/config";
 
 export function Hero() {
 	return (
-		<section className="lg:grid lg:min-h-[min(660px,50vw)] lg:grid-cols-2">
+		<section className="lg:grid lg:min-h-[min(760px,50vw)] lg:grid-cols-2">
 			<div className="bg-blush flex flex-col justify-center gap-[22px] px-[max(20px,min(40px,4vw))] pt-11 pb-11 md:gap-[26px] md:py-16 lg:pl-[max(40px,calc(50vw-592px))]">
 				<h1 className="font-display text-[clamp(3.125rem,7.2vw,5.75rem)] leading-[.98] tracking-[-0.04em]">
 					Las cuentas de vivir juntos.
@@ -38,7 +38,7 @@ export function Hero() {
 			<figure className="bg-artwork relative min-w-0 overflow-hidden max-lg:mx-auto max-lg:w-full">
 				<Image
 					alt="Una llave, una boleta y una ampolleta llevan un sofá entre las tres."
-					className="aspect-square w-full object-cover max-lg:mx-auto max-lg:max-w-[720px] lg:aspect-auto lg:h-full"
+					className="aspect-square w-full object-cover max-lg:mx-auto max-lg:max-w-[720px] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:object-contain"
 					src={artwork}
 					fetchPriority="high"
 					loading="eager"

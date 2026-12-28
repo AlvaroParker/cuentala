@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { PersonId } from "@/lib/people";
-import { changePeople, type Product, receiptShares, togglePerson } from "@/lib/receipt";
+import { type Product, receiptShares, sharers, togglePerson } from "@/lib/receipt";
 
-const three: PersonId[] = ["cami", "nico", "vale"];
-const bread: Product = { id: "pan", name: "Pan", amountMinor: 1000, sharedBy: three };
+const two: PersonId[] = ["cami", "nico"];
+const three: PersonId[] = [...two, "vale"];
+const bread: Product = {
+	id: "pan",
+	name: "Pan",
+	amountMinor: 1000,
+	sharedBy: [...three, "seba", "javi"],
+};
 const beer: Product = { id: "cerveza", name: "Cerveza", amountMinor: 5490, sharedBy: ["nico"] };
 
 describe("receipt demo", () => {
@@ -13,18 +19,20 @@ describe("receipt demo", () => {
 	});
 
 	it("keeps at least one person on every product", () => {
-		expect(togglePerson(beer, "nico", three).sharedBy).toEqual(["nico"]);
-		expect(togglePerson(beer, "cami", three).sharedBy).toEqual(["cami", "nico"]);
+		expect(sharers(togglePerson(beer, "nico", three), three)).toEqual(["nico"]);
+		expect(sharers(togglePerson(beer, "cami", three), three)).toEqual(two);
 	});
 
 	it("adds new people only to what the whole house shares", () => {
 		const four: PersonId[] = [...three, "seba"];
-		expect(changePeople(bread, three, four).sharedBy).toEqual(four);
-		expect(changePeople(beer, three, four).sharedBy).toEqual(["nico"]);
+		expect(sharers(bread, four)).toEqual(four);
+		expect(sharers(beer, four)).toEqual(["nico"]);
 	});
 
-	it("gives a product back to everyone when its only person leaves", () => {
+	it("charges everyone while the only person who chose a product is away", () => {
 		const product: Product = { ...beer, sharedBy: ["vale"] };
-		expect(changePeople(product, three, ["cami", "nico"]).sharedBy).toEqual(["cami", "nico"]);
+		expect(sharers(product, two)).toEqual(two);
+		expect(sharers(togglePerson(product, "nico", two), two)).toEqual(["cami"]);
+		expect(sharers(product, three)).toEqual(["vale"]);
 	});
 });

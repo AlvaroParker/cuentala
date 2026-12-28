@@ -9,7 +9,7 @@ import { formatMoney } from "@cuentala/ui/money";
 import { SplitBar } from "@cuentala/ui/split-bar";
 import { splitAmount } from "@cuentala/ui/split-amount";
 import { names, people, type PersonId } from "@/lib/people";
-import { changePeople, type Product, receiptShares, togglePerson } from "@/lib/receipt";
+import { type Product, receiptShares, sharers, togglePerson } from "@/lib/receipt";
 import { SectionTitle } from "./section-title";
 
 const bills = {
@@ -23,7 +23,7 @@ type BillId = keyof typeof bills;
 const roommates = (count: number) => people.slice(0, count).map(({ id }) => id);
 
 const START = 3;
-const everyone = roommates(START);
+const everyone = roommates(people.length);
 const receipt: Product[] = [
 	{ id: "pan", name: "Marraqueta, 1\u00a0kg", amountMinor: 2390, sharedBy: everyone },
 	{ id: "palta", name: "Palta hass, 1\u00a0kg", amountMinor: 5990, sharedBy: ["cami", "vale"] },
@@ -53,11 +53,6 @@ export function ReceiptDemo() {
 	const [products, setProducts] = useState(receipt);
 	const present = roommates(count);
 
-	function resize(next: number) {
-		setCount(next);
-		setProducts(products.map((product) => changePeople(product, present, roommates(next))));
-	}
-
 	const itemized = bill === "super";
 	const total = itemized
 		? products.reduce((sum, { amountMinor }) => sum + amountMinor, 0)
@@ -65,7 +60,7 @@ export function ReceiptDemo() {
 	const equal = splitAmount(total, count);
 	const shares = itemized
 		? receiptShares(products, present)
-		: new Map(present.map((id, i) => [id, equal[i]]));
+		: new Map<string, number>(present.map((id, i) => [id, equal[i]]));
 	const owed = total - (shares.get("nico") ?? 0);
 
 	return (
@@ -85,9 +80,9 @@ export function ReceiptDemo() {
 				<div aria-label="Personas en la casa" className="flex items-center gap-3.5" role="group">
 					<Button
 						aria-label="Una persona menos"
-						className="size-12 min-h-0 p-0 disabled:opacity-40"
-						disabled={count === 2}
-						onClick={() => resize(count - 1)}
+						className="size-12 min-h-0 p-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+						aria-disabled={count === 2 || undefined}
+						onClick={() => setCount(Math.max(2, count - 1))}
 					>
 						<Minus aria-hidden size={20} />
 					</Button>
@@ -96,9 +91,9 @@ export function ReceiptDemo() {
 					</p>
 					<Button
 						aria-label="Una persona más"
-						className="size-12 min-h-0 p-0 disabled:opacity-40"
-						disabled={count === people.length}
-						onClick={() => resize(count + 1)}
+						className="size-12 min-h-0 p-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+						aria-disabled={count === people.length || undefined}
+						onClick={() => setCount(Math.min(people.length, count + 1))}
 					>
 						<Plus aria-hidden size={20} />
 					</Button>
@@ -157,49 +152,53 @@ export function ReceiptDemo() {
 						persona.
 					</p>
 					<ul className="mt-4 grid gap-x-14 lg:grid-cols-2">
-						{products.map((product) => (
-							<li
-								className="border-line border-b py-3 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-x-4"
-								key={product.id}
-							>
-								<div className="flex justify-between gap-4 leading-[1.35] font-bold md:contents">
-									<p className="md:self-end">{product.name}</p>
-									<p className="whitespace-nowrap md:row-span-2">
-										{formatMoney(product.amountMinor)}
-									</p>
-								</div>
-								<div className="flex items-center justify-between gap-2 md:contents">
-									<p className="text-ink-muted text-[.9375rem] md:col-start-1 md:row-start-2 md:self-start">
-										{product.sharedBy.length === 1
-											? `Lo paga ${names.get(product.sharedBy[0])}`
-											: `${formatMoney(Math.floor(product.amountMinor / product.sharedBy.length))} c/u`}
-									</p>
-									<div
-										aria-label={`Quién comparte ${product.name}`}
-										className="-mr-[3px] flex md:col-start-3 md:row-span-2 md:row-start-1"
-										role="group"
-									>
-										{people.slice(0, count).map((person) => (
-											<ShareToggle
-												key={person.id}
-												name={person.name}
-												participantId={person.id}
-												product={product}
-												onToggle={() =>
-													setProducts(
-														products.map((item) =>
-															item.id === product.id
-																? togglePerson(item, person.id, present)
-																: item,
-														),
-													)
-												}
-											/>
-										))}
+						{products.map((product) => {
+							const payers = sharers(product, present);
+							return (
+								<li
+									className="border-line border-b py-3 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-x-4"
+									key={product.id}
+								>
+									<div className="flex justify-between gap-4 leading-[1.35] font-bold md:contents">
+										<p className="md:self-end">{product.name}</p>
+										<p className="whitespace-nowrap md:row-span-2">
+											{formatMoney(product.amountMinor)}
+										</p>
 									</div>
-								</div>
-							</li>
-						))}
+									<div className="flex items-center justify-between gap-2 md:contents">
+										<p className="text-ink-muted text-[.9375rem] md:col-start-1 md:row-start-2 md:self-start">
+											{payers.length === 1
+												? `Lo paga ${names.get(payers[0])}`
+												: `${product.amountMinor % payers.length ? "unos " : ""}${formatMoney(Math.round(product.amountMinor / payers.length))} c/u`}
+										</p>
+										<div
+											aria-label={`Quién comparte ${product.name}`}
+											className="-mr-[3px] flex md:col-start-3 md:row-span-2 md:row-start-1"
+											role="group"
+										>
+											{people.slice(0, count).map((person) => (
+												<ShareToggle
+													key={person.id}
+													name={person.name}
+													participantId={person.id}
+													last={payers.length === 1}
+													on={payers.includes(person.id)}
+													onToggle={() =>
+														setProducts(
+															products.map((item) =>
+																item.id === product.id
+																	? togglePerson(item, person.id, present)
+																	: item,
+															),
+														)
+													}
+												/>
+											))}
+										</div>
+									</div>
+								</li>
+							);
+						})}
 					</ul>
 				</div>
 			)}
@@ -210,19 +209,19 @@ export function ReceiptDemo() {
 function ShareToggle({
 	name,
 	participantId,
-	product,
+	on,
+	last,
 	onToggle,
 }: {
 	name: string;
 	participantId: PersonId;
-	product: Product;
+	on: boolean;
+	last: boolean;
 	onToggle: () => void;
 }) {
-	const on = product.sharedBy.includes(participantId);
-	const last = on && product.sharedBy.length === 1;
 	return (
 		<button
-			aria-disabled={last || undefined}
+			aria-disabled={(on && last) || undefined}
 			aria-label={name}
 			aria-pressed={on}
 			className="group/share grid size-11 place-items-center rounded-full aria-disabled:cursor-not-allowed"

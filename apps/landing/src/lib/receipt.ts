@@ -1,37 +1,31 @@
-import { splitAmount } from "@cuentala/ui/split-amount";
+import { splitLine } from "@cuentala/ui/split-amount";
 import type { PersonId } from "./people";
 
 export interface Product {
 	id: string;
 	name: string;
 	amountMinor: number;
+	/** Includes people who are not in the house right now, so their choice is there if they return. */
 	sharedBy: readonly PersonId[];
 }
 
-/** Everyone who shared a product pays the same, and any leftover pesos go to the first ones. */
-export function receiptShares(products: readonly Product[], people: readonly PersonId[]) {
-	const shares = new Map<PersonId, number>(people.map((id) => [id, 0]));
-	for (const { amountMinor, sharedBy } of products) {
-		const amounts = splitAmount(amountMinor, sharedBy.length);
-		sharedBy.forEach((id, i) => shares.set(id, (shares.get(id) ?? 0) + amounts[i]));
-	}
+/** Who pays for a product today. Someone always has to, so it falls back to the whole house. */
+export function sharers(product: Product, present: readonly PersonId[]) {
+	const chosen = present.filter((id) => product.sharedBy.includes(id));
+	return chosen.length ? chosen : present;
+}
+
+/** Splits the receipt with the same rounding as the app. */
+export function receiptShares(products: readonly Product[], present: readonly PersonId[]) {
+	const shares = new Map<string, number>(present.map((id) => [id, 0]));
+	for (const product of products) splitLine(product.amountMinor, sharers(product, present), shares);
 	return shares;
 }
 
-export function togglePerson(product: Product, person: PersonId, people: readonly PersonId[]) {
-	const next = people.filter((id) =>
-		id === person ? !product.sharedBy.includes(id) : product.sharedBy.includes(id),
-	);
-	return next.length ? { ...product, sharedBy: next } : product;
-}
-
-/** New people join what the whole house shares. A product left without anyone goes back to everyone. */
-export function changePeople(
-	product: Product,
-	before: readonly PersonId[],
-	after: readonly PersonId[],
-) {
-	const shared = before.every((id) => product.sharedBy.includes(id));
-	const next = shared ? after : after.filter((id) => product.sharedBy.includes(id));
-	return { ...product, sharedBy: next.length ? next : after };
+export function togglePerson(product: Product, person: PersonId, present: readonly PersonId[]) {
+	const current = sharers(product, present);
+	const next = new Set([...product.sharedBy, ...current]);
+	if (!current.includes(person)) next.add(person);
+	else if (current.length > 1) next.delete(person);
+	return { ...product, sharedBy: [...next] };
 }

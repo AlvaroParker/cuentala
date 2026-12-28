@@ -165,8 +165,9 @@ function DisplayBar({
 }) {
 	const colors = usePersonColors();
 	const smallest = Math.min(...parts.map((part) => part.amountMinor)) / (total || 1);
-	// Blocks hold their labels while the smallest one has room. Otherwise the labels go below.
-	const inside = smallest >= 0.3 ? "always" : smallest >= 0.15 ? "wide" : "never";
+	// Labels go inside the blocks only when a wide bar has room for all of them. Both layouts keep
+	// the same height, so a new split never moves what comes after the bar.
+	const inside = smallest >= 0.18;
 	const block =
 		"grow-(--share) min-w-0 basis-0 rounded-[12px] transition-[flex-grow] duration-300 starting:grow-0 @3xl:rounded-[18px]";
 	const share = ({ participantId, amountMinor }: SplitPart) =>
@@ -174,70 +175,64 @@ function DisplayBar({
 			"--share": amountMinor,
 			backgroundColor: personColor(colors, participantId),
 		}) as CSSProperties;
-	const amount = (part: SplitPart) => part.valueLabel ?? formatMoney(part.amountMinor, currency);
+	const amount = (part: SplitPart) => {
+		const text = part.valueLabel ?? formatMoney(part.amountMinor, currency);
+		return (
+			<strong className="@container block w-full">
+				{/* A long amount gets smaller instead of being cut off. */}
+				<span
+					className="font-display block leading-none whitespace-nowrap"
+					style={{ fontSize: `min(1em, ${(160 / text.length).toFixed(1)}cqi)` }}
+				>
+					{text}
+				</span>
+			</strong>
+		);
+	};
 
 	return (
 		<div className={cn("text-ink @container min-w-0", className)}>
-			{inside !== "never" && (
-				<ul
-					aria-label={label}
-					className={cn(
-						"h-[128px] gap-[3px] @3xl:h-[190px] @3xl:gap-[6px]",
-						inside === "wide" ? "hidden @3xl:flex" : "flex",
-					)}
-				>
+			{inside && (
+				<ul aria-label={label} className="hidden h-[190px] gap-[6px] @3xl:flex">
 					{parts.map((part) => (
 						<li
 							key={part.participantId}
-							className={cn(
-								block,
-								"flex flex-col justify-between overflow-hidden px-[10px] py-3 @3xl:px-[22px] @3xl:py-5",
-							)}
+							className={cn(block, "flex flex-col justify-between px-[22px] py-5 text-[2.125rem]")}
 							style={share(part)}
 						>
-							<span className="truncate font-bold @3xl:text-xl">{part.name}</span>
-							<strong className="font-display text-[1.25rem] leading-none whitespace-nowrap @3xl:text-[2.125rem]">
-								{amount(part)}
-							</strong>
+							<span className="truncate text-xl font-bold">{part.name}</span>
+							{amount(part)}
 						</li>
 					))}
 				</ul>
 			)}
-			{inside !== "always" && (
-				<div className={cn("grid content-between gap-4", inside === "wide" && "@3xl:hidden")}>
-					<div aria-hidden className="flex h-[72px] gap-[3px] @3xl:h-[112px] @3xl:gap-[6px]">
-						{parts
-							.filter((part) => part.amountMinor > 0)
-							.map((part) => (
-								<span key={part.participantId} className={block} style={share(part)} />
-							))}
-					</div>
-					<ul
-						aria-label={label}
-						className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-3 @3xl:flex @3xl:gap-[6px]"
-					>
-						{parts.map((part) => (
-							<li
-								key={part.participantId}
-								className="min-w-0 @3xl:min-w-min @3xl:grow-(--share) @3xl:basis-0"
-								style={{ "--share": part.amountMinor } as CSSProperties}
-							>
-								<span className="flex items-center gap-1.5 font-bold">
-									<span
-										aria-hidden
-										className="size-3 shrink-0 rounded-full"
-										style={{ backgroundColor: personColor(colors, part.participantId) }}
-									/>
-									<span className="truncate">{part.name}</span>
-								</span>
-								<strong className="font-display text-[1.25rem] leading-tight whitespace-nowrap @3xl:text-[1.625rem]">
-									{amount(part)}
-								</strong>
-							</li>
+			<div className={cn("@3xl:h-[190px]", inside && "@3xl:hidden")}>
+				<div aria-hidden className="flex h-[96px] gap-[3px] @3xl:h-[112px] @3xl:gap-[6px]">
+					{parts
+						.filter((part) => part.amountMinor > 0)
+						.map((part) => (
+							<span key={part.participantId} className={block} style={share(part)} />
 						))}
-					</ul>
 				</div>
-			)}
+				<ul
+					aria-label={label}
+					className="mt-3.5 grid grid-cols-3 gap-x-3 gap-y-3.5 text-[1.375rem] @3xl:mt-4 @3xl:auto-cols-fr @3xl:grid-flow-col @3xl:grid-cols-none @3xl:text-[1.625rem]"
+				>
+					{parts.map((part) => (
+						<li key={part.participantId} className="min-w-0">
+							<span className="mb-1.5 flex items-center gap-1.5 text-base font-bold">
+								<span
+									aria-hidden
+									className="size-3 shrink-0 rounded-full"
+									style={{ backgroundColor: personColor(colors, part.participantId) }}
+								/>
+								<span className="truncate">{part.name}</span>
+							</span>
+							{amount(part)}
+						</li>
+					))}
+				</ul>
+			</div>
 		</div>
 	);
 }

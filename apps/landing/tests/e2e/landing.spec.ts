@@ -1,7 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.cuentala.cl";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 function shares(page: Page) {
 	return page.getByRole("list", { name: "Cuánto le toca a cada persona" });
@@ -10,14 +8,14 @@ function shares(page: Page) {
 test("splits the receipt again when the people change", async ({ page }) => {
 	await page.goto("/");
 	await expect(shares(page).getByRole("listitem")).toHaveText([
-		/Cami\s*\$11\.566/,
+		/Cami\s*\$11\.565/,
 		/Nico\s*\$11\.316/,
-		/Vale\s*\$14\.308/,
+		/Vale\s*\$14\.309/,
 	]);
 
 	const avocado = page.getByRole("group", { name: "Quién comparte Palta hass" });
 	await avocado.getByRole("button", { name: "Vale" }).click();
-	await expect(shares(page).getByRole("listitem").first()).toHaveText(/Cami\s*\$14\.561/);
+	await expect(shares(page).getByRole("listitem").first()).toHaveText(/Cami\s*\$14\.559/);
 	// The last person stays, because someone has to pay for it.
 	await avocado.getByRole("button", { name: "Cami" }).click({ force: true });
 	await expect(avocado.getByRole("button", { name: "Cami" })).toHaveAttribute(
@@ -28,28 +26,57 @@ test("splits the receipt again when the people change", async ({ page }) => {
 	await page.getByRole("button", { name: "Una persona más" }).click();
 	await page.getByRole("button", { name: "Una persona más" }).click();
 	await expect(shares(page).getByRole("listitem")).toHaveCount(5);
-	await expect(page.getByRole("button", { name: "Una persona más" })).toBeDisabled();
+	await expect(page.getByRole("button", { name: "Una persona más" })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
 
 	await page.getByRole("button", { name: "Arriendo" }).click();
 	await expect(shares(page).getByRole("listitem").last()).toHaveText(/Javi\s*\$138\.000/);
 	await expect(page.getByText("A Nico le tienen que devolver")).toContainText("$552.000");
 });
 
-test("keeps the demo controls in place", async ({ page }) => {
+test("keeps the demo controls in place and in focus", async ({ page }) => {
 	await page.goto("/");
-	const more = page.getByRole("button", { name: "Una persona más" });
-	// Measured inside the section, because clicking can scroll the page.
-	const position = () =>
-		more.evaluate((button) => {
-			const section = button.closest("section")!.getBoundingClientRect();
+	const position = (control: Locator) =>
+		control.evaluate((button) => {
 			const { left, top } = button.getBoundingClientRect();
+			const section = button.closest("section")!.getBoundingClientRect();
 			return { left: left - section.left, top: top - section.top };
 		});
-	const before = await position();
+	const more = page.getByRole("button", { name: "Una persona más" });
+	const toggle = page
+		.getByRole("group", { name: "Quién comparte Cerveza" })
+		.getByRole("button", { name: "Nico" });
+
+	// Every split below changes who pays the least, and with it how the bar shows its labels.
+	const before = await position(toggle);
+	await toggle.click();
+	expect(await position(toggle)).toEqual(before);
+
+	const start = await position(more);
 	await page.getByRole("button", { name: "Luz" }).click();
-	await more.click();
-	await more.click();
-	expect(await position()).toEqual(before);
+	await more.focus();
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("Enter");
+	await expect(more).toHaveAttribute("aria-disabled", "true");
+	await expect(more).toBeFocused();
+	expect(await position(more)).toEqual(start);
+});
+
+test("shows whole amounts at every width", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("button", { name: "Arriendo" }).click();
+	for (const people of [3, 4, 5]) {
+		for (const width of [320, 390, 768, 845, 1280]) {
+			await page.setViewportSize({ width, height: 800 });
+			const clipped = await shares(page)
+				.locator("strong")
+				.evaluateAll((amounts) => amounts.filter((a) => a.scrollWidth > a.clientWidth).length);
+			expect(clipped, `${people} people at ${width}px`).toBe(0);
+		}
+		if (people < 5) await page.getByRole("button", { name: "Una persona más" }).click();
+	}
 });
 
 test("shows the app in the phone on desktop and excerpts on mobile", async ({ page, isMobile }) => {
@@ -63,18 +90,20 @@ test("shows the app in the phone on desktop and excerpts on mobile", async ({ pa
 		return;
 	}
 	await page.getByRole("button", { name: /Que no se pase ninguna cuenta/ }).click();
-	await phone.getByRole("button", { name: "Registrar pago" }).click();
+	// A double click pays this bill and leaves the next one alone.
+	await phone.getByRole("button", { name: "Marcar pagada" }).dblclick();
 	await expect(phone.getByText("$84.000 por pagar")).toBeVisible();
+	await expect(phone.getByRole("button", { name: "Agregar boleta" })).toBeVisible();
 	await page.getByRole("button", { name: /Cómo va a cerrar el mes/ }).click();
 	await expect(phone.getByText("$944.700")).toBeVisible();
 	await phone.getByRole("button", { name: "Cerrar y volver al resumen" }).click();
-	await expect(phone.getByRole("heading", { name: "Hola, Cami." })).toBeVisible();
+	await expect(phone.getByRole("heading", { name: "Hola, Cami." })).toBeFocused();
 });
 
 test("has working links and no public registration", async ({ page, request }) => {
 	await page.goto("/");
 	for (const link of await page.getByRole("link", { name: "Ingresar" }).all())
-		await expect(link).toHaveAttribute("href", new URL("/login", appUrl).href);
+		await expect(link).toHaveAttribute("href", "https://app.example.com/login");
 	await expect(page.getByRole("link", { name: "Crear una cuenta" })).toHaveCount(0);
 	const targets = await page
 		.locator('a[href^="#"]')

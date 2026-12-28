@@ -70,7 +70,7 @@ function CopyMessage({ message }: { message: string }) {
 	const Icon = result === "copied" ? Check : Copy;
 	return (
 		<Button
-			className="text-sm"
+			className="shrink-0 text-sm"
 			variant="text"
 			onClick={async () => {
 				try {
@@ -82,12 +82,20 @@ function CopyMessage({ message }: { message: string }) {
 			}}
 		>
 			<Icon aria-hidden size={18} />
-			<span aria-live="polite">
-				{result === "copied"
-					? "Copiado"
-					: result === "failed"
-						? "No se pudo copiar"
-						: "Copiar mensaje"}
+			{/* Every label takes the same space, so the button stays put when the text changes. */}
+			<span className="grid text-left whitespace-nowrap *:col-start-1 *:row-start-1">
+				{["Copiar mensaje", "No se pudo copiar"].map((text) => (
+					<span aria-hidden className="invisible" key={text}>
+						{text}
+					</span>
+				))}
+				<span aria-live="polite">
+					{result === "copied"
+						? "Copiado"
+						: result === "failed"
+							? "No se pudo copiar"
+							: "Copiar mensaje"}
+				</span>
 			</span>
 		</Button>
 	);

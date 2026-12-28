@@ -63,15 +63,12 @@ export interface BudgetLine {
 const sum = (items: readonly { amountMinor: number }[]) =>
 	items.reduce((total, item) => total + item.amountMinor, 0);
 
-/** Three people live in the house and split its bills evenly, so one share is a third. */
-export function budget(paid: ReadonlySet<string>, scope: "household" | "personal"): BudgetLine[] {
+/** Three people live in the house and split its bills evenly, so one share is a third.
+    As in the app, paying the provider does not add an expense, so the open bills stay pending. */
+export function budget(scope: "household" | "personal"): BudgetLine[] {
 	const part = (amount: number) => (scope === "household" ? amount : Math.round(amount / 3));
 	const rent = paidBills.filter(({ id }) => id === "arriendo");
-	const services = [
-		...paidBills.filter(({ id }) => id !== "arriendo"),
-		...openBills.filter(({ id }) => paid.has(id)),
-	];
-	const pending = openBills.filter(({ id }) => !paid.has(id));
+	const services = paidBills.filter(({ id }) => id !== "arriendo");
 	return [
 		{
 			id: "arriendo",
@@ -86,7 +83,7 @@ export function budget(paid: ReadonlySet<string>, scope: "household" | "personal
 			name: "Servicios",
 			icon: Lightbulb,
 			spentMinor: part(sum(services)),
-			pendingMinor: part(sum(pending)),
+			pendingMinor: part(sum(openBills)),
 			limitMinor: scope === "household" ? 220_000 : 75_000,
 		},
 		{

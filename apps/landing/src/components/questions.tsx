@@ -1,3 +1,4 @@
+import { links } from "@/config";
 import { SectionTitle } from "./section-title";
 
 const questions = [
@@ -12,8 +13,7 @@ const questions = [
 	},
 	{
 		question: "¿Cómo me sumo a una casa?",
-		answer:
-			"Por ahora se entra solo con invitación. Abre el enlace que te envió quien administra la casa.",
+		answer: `${links.register ? "" : "Por ahora se entra solo con invitación. "}Abre el enlace que te envió quien administra la casa.`,
 	},
 ];
 
