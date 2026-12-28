@@ -17,6 +17,8 @@ interface ConsentFormProps {
 	/** Null when the choice is ambiguous: the person must pick a household explicitly. */
 	selectedHouseholdId: string | null;
 	scopes: string[];
+	/** Null when this installation publishes no policy. */
+	privacyUrl: string | null;
 }
 
 const scopeLabels: Record<string, string> = {
@@ -47,6 +49,7 @@ export function ConsentForm({
 	households,
 	selectedHouseholdId,
 	scopes,
+	privacyUrl,
 }: ConsentFormProps) {
 	// The authorization page checks this callback against the client's registration.
 	const host = fields.redirect_uri ? new URL(fields.redirect_uri).host : null;
@@ -107,6 +110,24 @@ export function ConsentForm({
 					})}
 				</RowList>
 				<p className="text-ink-muted mt-3.5 text-sm">
+					La aplicación recibirá datos tuyos y de las demás personas de esta casa, y los tratará
+					según su propia política de privacidad.
+					{privacyUrl && (
+						<>
+							{" "}
+							<a
+								className="text-ink font-bold underline underline-offset-4"
+								href={privacyUrl}
+								rel="noopener noreferrer"
+								target="_blank"
+							>
+								Privacidad en {BRAND.name}
+								<span className="sr-only"> (se abre en otra pestaña)</span>
+							</a>
+						</>
+					)}
+				</p>
+				<p className="text-ink-muted mt-2 text-sm">
 					Registro de la aplicación:{" "}
 					<strong className="text-ink" translate="no">
 						{code}

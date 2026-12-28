@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { householdDestination, safeLocalPath } from "@/lib/util/request";
+import { householdDestination, safeLocalPath, withCallback } from "@/lib/util/request";
 
 describe("safeLocalPath", () => {
 	it("keeps same-site paths", () => {
@@ -33,5 +33,15 @@ describe("household destination", () => {
 		"//evil.example",
 	])("falls back to home for %j", (value) => {
 		expect(householdDestination(value)).toBe("/");
+	});
+});
+
+describe("withCallback", () => {
+	it("keeps a whole consent request across the sign-in pages", () => {
+		const request = "/oauth/authorize?client_id=a&scope=expenses%3Aread+offline_access&state=x%26y";
+		const next = new URL(withCallback("/register", request), "https://app.example");
+		expect(next.pathname).toBe("/register");
+		expect(safeLocalPath(next.searchParams.get("callbackUrl"))).toBe(request);
+		expect(withCallback("/register", "/")).toBe("/register");
 	});
 });

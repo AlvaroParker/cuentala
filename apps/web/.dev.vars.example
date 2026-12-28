@@ -8,6 +8,10 @@ APP_BASE_URL=http://localhost:3000
 # Optional comma-separated trusted download DNS zones. Default: oaiusercontent.com.
 # Restrict additional entries to file providers whose DNS you trust; base64 needs no remote host.
 MCP_FILE_ALLOWED_HOSTS=oaiusercontent.com
+# Site with /privacidad, /terminos and /soporte. Leave empty to show no links to them.
+PUBLIC_SITE_URL=
+# Date of the published policy and terms (YYYY-MM-DD). Once set, new accounts must accept them.
+LEGAL_VERSION=
 # Who can create a household without an account: private, invite_only or public.
 REGISTRATION_MODE=private
 RESEND_FROM_EMAIL=Cuentala <info@example.com>

@@ -8,7 +8,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { getSessionPolicy } from "@/lib/auth/session-policy";
 import { getRegistrationMode } from "@/lib/db/bindings";
 import { hasAnyAccount } from "@/lib/db/users";
-import { safeLocalPath } from "@/lib/util/request";
+import { safeLocalPath, withCallback } from "@/lib/util/request";
 
 export const metadata: Metadata = { title: "Ingresar" };
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 				{getRegistrationMode() === "public" && (
 					<p className="mt-2">
 						¿Quieres iniciar una casa nueva?{" "}
-						<ButtonLink href="/register" variant="text" arrow>
+						<ButtonLink href={withCallback("/register", callbackUrl)} variant="text" arrow>
 							Crea tu casa
 						</ButtonLink>
 					</p>

@@ -72,6 +72,42 @@ test("lets a visitor create a household, correcting a rejected form on the way",
 	await expect(page).toHaveURL(/\/households$/);
 });
 
+test("returns to the application that asked for access after creating an account", async ({
+	page,
+}) => {
+	test.skip(!isPublic, "Needs REGISTRATION_MODE=public.");
+	await page.goto("/login");
+	const resource = new URL(page.url()).origin;
+	const redirect_uri = `${resource}/oauth/callback`;
+	const client_name = uniqueName("Asistente");
+	const registration = await page.request.post("/oauth/register", {
+		data: { client_name, redirect_uris: [redirect_uri], scope: "expenses:read" },
+	});
+	const { client_id } = await registration.json();
+	await page.goto(
+		`/oauth/authorize?${new URLSearchParams({
+			client_id,
+			code_challenge: "a".repeat(43),
+			code_challenge_method: "S256",
+			redirect_uri,
+			resource,
+			response_type: "code",
+			scope: "expenses:read",
+			state: "nueva cuenta",
+		})}`,
+	);
+	await page.getByRole("link", { name: "Crea tu casa" }).click();
+	const householdName = uniqueName("Casa conectada");
+	await fillForm(page, householdName, `conecta-${Date.now()}`);
+	await page.getByRole("button", { name: "Crear la casa" }).click();
+	await expect(page.getByRole("heading", { name: `¿Conectar ${client_name}?` })).toBeVisible();
+	await expect(page.getByLabel("Casa que podrá usar").locator("option:checked")).toHaveText(
+		householdName,
+	);
+	await page.getByRole("button", { name: "Permitir conexión" }).click();
+	await expect(page).toHaveURL(/callback\?code=[^&]+&state=nueva\+cuenta&iss=/);
+});
+
 test("explains how to sign in after registration succeeds but automatic login fails", async ({
 	page,
 }) => {

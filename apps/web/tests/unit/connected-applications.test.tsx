@@ -119,6 +119,7 @@ describe("disconnecting an application grant", () => {
 					{ id: "b", name: "Casa Sur" },
 				]}
 				scopes={["expenses:read", "offline_access"]}
+				privacyUrl={null}
 				selectedHouseholdId={null}
 			/>,
 		);
@@ -159,11 +160,18 @@ describe("disconnecting an application grant", () => {
 				fields={{ client_id: registration, redirect_uri: "https://app.example/callback" }}
 				households={[{ id: "home", name: "Casa Ñuñoa" }]}
 				scopes={["expenses:read"]}
+				privacyUrl="https://site.example/privacidad"
 				selectedHouseholdId="home"
 			/>,
 		);
 		expect(screen.getByText("5b0c-7a10")).toBeVisible();
 		expect(screen.getByText("app.example")).toBeVisible();
+		// Other people's data also reaches the application, so consent says so and links the policy.
+		expect(screen.getByText(/datos tuyos y de las demás personas de esta casa/)).toBeVisible();
+		expect(screen.getByRole("link", { name: /Privacidad en Cuentala/ })).toHaveAttribute(
+			"href",
+			"https://site.example/privacidad",
+		);
 		expect(screen.getByText(registration)).not.toBeVisible();
 		await userEvent.click(screen.getByText("Ver registro completo"));
 		expect(screen.getByText(registration)).toBeVisible();

@@ -64,6 +64,11 @@
 	"upload_source_maps": true,
 	"vars": {
 		"APP_BASE_URL": "https://app.cuentala.cl",
+		// The site with /privacidad, /terminos and /soporte. The app and its OAuth metadata link there.
+		"PUBLIC_SITE_URL": "https://cuentala.cl",
+		// Date of the published privacy policy and terms, YYYY-MM-DD. Once set, creating an account
+		// requires accepting them. Set it only when those pages are complete: docs/public-readiness.md.
+		"LEGAL_VERSION": "",
 		// Keep this deployment private. Only household administrators may invite new accounts.
 		// Separate self-hosted installations can opt in as described in docs/household-registration.md.
 		"REGISTRATION_MODE": "private",

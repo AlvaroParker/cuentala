@@ -11,10 +11,11 @@ import { registerHousehold, registerWithInvitation } from "@/lib/api/households"
 import { bootstrapInstallation } from "@/lib/api/users";
 import type { ApiError } from "@/lib/types/api";
 import type { NewHouseholdInput } from "@/lib/types/user";
+import { withCallback } from "@/lib/util/request";
 
 type AccountCreationProps =
 	| { kind: "setup" }
-	| { kind: "create"; allowWithoutInvitation: boolean; token?: string }
+	| { kind: "create"; allowWithoutInvitation: boolean; callbackUrl: string; token?: string }
 	| { kind: "join"; token: string };
 
 function createAccount(
@@ -30,6 +31,7 @@ function createAccount(
 /** Each entry point authorizes account creation separately. Their sign-in and recovery UI is shared. */
 export function AccountCreationForm(target: AccountCreationProps) {
 	const joining = target.kind === "join";
+	const destination = target.kind === "create" ? target.callbackUrl : "/";
 	const router = useRouter();
 	const formRef = useRef<HTMLFormElement>(null);
 	const messageRef = useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ export function AccountCreationForm(target: AccountCreationProps) {
 				return;
 			}
 			announceSessionChange("signed-in");
-			router.replace("/");
+			router.replace(destination);
 			router.refresh();
 		});
 	}
@@ -94,7 +96,7 @@ export function AccountCreationForm(target: AccountCreationProps) {
 				</p>
 				<Link
 					className="text-accent-strong inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-					href="/login"
+					href={withCallback("/login", destination)}
 				>
 					Ingresar
 				</Link>

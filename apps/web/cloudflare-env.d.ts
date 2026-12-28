@@ -7,6 +7,8 @@ interface __BaseEnv_CloudflareEnv {
 	IMAGES: ImagesBinding;
 	ASSETS: Fetcher;
 	APP_BASE_URL: "https://depto.parker.ci";
+	PUBLIC_SITE_URL: "https://cuentala.cl";
+	LEGAL_VERSION: string;
 	REGISTRATION_MODE: "private";
 	SESSION_IDLE_HOURS: "8";
 	SESSION_REMEMBERED_DAYS: "30";
@@ -26,7 +28,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "APP_BASE_URL" | "REGISTRATION_MODE" | "SESSION_IDLE_HOURS" | "SESSION_REMEMBERED_DAYS" | "RESEND_FROM_EMAIL" | "AUTH_SECRET" | "RESEND_API_KEY">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "APP_BASE_URL" | "PUBLIC_SITE_URL" | "LEGAL_VERSION" | "REGISTRATION_MODE" | "SESSION_IDLE_HOURS" | "SESSION_REMEMBERED_DAYS" | "RESEND_FROM_EMAIL" | "AUTH_SECRET" | "RESEND_API_KEY">> {}
 }
 
 // Begin runtime types

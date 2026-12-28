@@ -16,6 +16,11 @@ export function safeLocalPath(value: string | string[] | null | undefined): stri
 	}
 }
 
+/** Carries where the visitor was going to the next step, unless it was just the home page. */
+export function withCallback(path: string, callbackUrl: string): string {
+	return callbackUrl === "/" ? path : `${path}?${new URLSearchParams({ callbackUrl })}`;
+}
+
 /** A household choice must never send the visitor straight back to the chooser. */
 export function householdDestination(value: string | string[] | null | undefined): string {
 	const path = safeLocalPath(value);

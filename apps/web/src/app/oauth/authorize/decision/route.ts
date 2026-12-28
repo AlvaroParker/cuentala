@@ -81,12 +81,15 @@ export async function POST(request: Request) {
 	) {
 		return oauthErrorResponse("invalid_request", "The authorization request is invalid.");
 	}
-	const destination = new URL(redirectUri);
-	if (value("decision") !== "approve") {
-		destination.searchParams.set("error", "access_denied");
+	const answer = (name: "code" | "error", result: string) => {
+		const destination = new URL(redirectUri);
+		destination.searchParams.set(name, result);
 		destination.searchParams.set("state", state);
+		// RFC 9207: names who answers, so a client of several servers cannot be sent another's code.
+		destination.searchParams.set("iss", origin);
 		return Response.redirect(destination, 303);
-	}
+	};
+	if (value("decision") !== "approve") return answer("error", "access_denied");
 	// The grant is bound to the household chosen on the consent screen; it is only created while the
 	// account is an active member there. Switching households in the browser never moves it.
 	const code = createOAuthCredential();
@@ -104,7 +107,5 @@ export async function POST(request: Request) {
 	if (!issued.val) {
 		return oauthErrorResponse("access_denied", "Choose a household you belong to.", 403);
 	}
-	destination.searchParams.set("code", code);
-	destination.searchParams.set("state", state);
-	return Response.redirect(destination, 303);
+	return answer("code", code);
 }

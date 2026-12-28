@@ -212,13 +212,15 @@ export async function POST(request: Request) {
 		if (rotated.err)
 			return oauthErrorResponse("temporarily_unavailable", "Token issuance is unavailable.", 503);
 		if (rotated.val.kind !== "rotated") {
-			return failedTokenExchange(
-				request,
-				value("client_id"),
+			// Everyone using a directory shares its client and addresses. The token was genuine, so
+			// always say that it ended instead of counting it as a guess: that asks the person to
+			// connect again, while a 429 would not.
+			return oauthErrorResponse(
 				"invalid_grant",
 				"The refresh token is invalid or was reused.",
 				undefined,
 				{
+					clientHash: await sha256Base64Url(found.val.client_id),
 					grantId: found.val.grant_id,
 					reasonCode:
 						rotated.val.kind === "reuse"

@@ -202,6 +202,80 @@ describe("OAuth reliability", () => {
 		expect(cleaned.val).toMatchObject({ refreshTokens: 2 });
 		expect((await cleanupOAuthRecords(bindings.database)).val).toMatchObject({ refreshTokens: 0 });
 	});
+	it("removes registrations nobody used, but keeps one a directory already shares", async () => {
+		const used = await fixture();
+		const issued = (await (await exchange(used.request())).json()) as { access_token: string };
+		await findAccessTokenPrincipal(await sha256Base64Url(issued.access_token), origin);
+		const abandoned = await fixture();
+		const { database } = bindings;
+		// Both connections are long gone, as after deleting the accounts that made them.
+		await database.batch([
+			database.prepare("DELETE FROM oauth_authorization_codes"),
+			database.prepare("DELETE FROM oauth_access_tokens"),
+			database.prepare("DELETE FROM oauth_refresh_tokens"),
+			database.prepare("DELETE FROM oauth_grants"),
+			database.prepare("UPDATE oauth_clients SET created_at = '2020-01-01'"),
+		]);
+		expect((await cleanupOAuthRecords(database)).val).toMatchObject({ unusedClients: 1 });
+		const left = await database.prepare("SELECT id FROM oauth_clients").all<{ id: string }>();
+		expect(left.results).toEqual([{ id: used.client.id }]);
+		expect(abandoned.client.id).not.toBe(used.client.id);
+	});
+	it("always tells a genuine ended connection to connect again", async () => {
+		const data = await fixture();
+		const issued = (await (await exchange(data.request())).json()) as { refresh_token: string };
+		await bindings.database
+			.prepare("UPDATE oauth_refresh_tokens SET expires_at = '2020-01-01'")
+			.run();
+		// More failures than the limit for guesses from one address.
+		for (let attempt = 0; attempt < 22; attempt++) {
+			const response = await exchange(
+				new Request(`${origin}/oauth/token`, {
+					method: "POST",
+					body: new URLSearchParams({
+						grant_type: "refresh_token",
+						client_id: data.client.id,
+						resource: origin,
+						refresh_token: issued.refresh_token,
+					}),
+				}),
+			);
+			expect(response.status).toBe(400);
+			expect(await response.json()).toMatchObject({ error: "invalid_grant" });
+		}
+	});
+	it("identifies itself when a person approves or refuses", async () => {
+		const { client } = await fixture();
+		for (const [decision, result] of [
+			["approve", "code"],
+			["deny", "error"],
+		] as const) {
+			const response = await decide(
+				new Request(`${origin}/oauth/authorize/decision`, {
+					method: "POST",
+					headers: { origin },
+					body: new URLSearchParams({
+						account_id: "user",
+						client_id: client.id,
+						code_challenge: "a".repeat(43),
+						code_challenge_method: "S256",
+						decision,
+						household_id: TEST_HOUSEHOLD_ID,
+						redirect_uri: "https://client.example/callback",
+						resource: origin,
+						response_type: "code",
+						scope: "expenses:read",
+						state: "opaque",
+					}),
+				}),
+			);
+			expect(response.status).toBe(303);
+			const callback = new URL(response.headers.get("location")!);
+			expect(callback.searchParams.get("iss")).toBe(origin);
+			expect(callback.searchParams.get("state")).toBe("opaque");
+			expect(callback.searchParams.get(result)).toBeTruthy();
+		}
+	});
 	it("keeps refresh credentials valid after a temporary lookup failure", async () => {
 		const data = await fixture();
 		const issued = await exchange(data.request());
