@@ -8,7 +8,7 @@ import type { PaymentProofStorageMetadata } from "@/lib/types/payment-proof";
 import { sanitizeReceiptFilename } from "@/lib/util/receipts";
 import { createId } from "@/lib/util/ids";
 
-export interface PaymentProofValidationInput {
+interface PaymentProofValidationInput {
 	contentType: string;
 	filename: string;
 	sizeBytes: number;

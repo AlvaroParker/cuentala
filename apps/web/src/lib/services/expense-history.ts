@@ -31,7 +31,7 @@ const DELETED_PAGE_SIZE = 25;
 
 type HistoryActor = Pick<MemberActor, "householdId" | "userId">;
 
-export interface ExpenseHistoryView {
+interface ExpenseHistoryView {
 	deletedBy: string | null;
 	entries: HistoryEntry[];
 	expense: AuditedExpense & { payerName: string };
@@ -170,7 +170,7 @@ function describeDebts(
 	}));
 }
 
-export type RestoreExpenseOutcome =
+type RestoreExpenseOutcome =
 	| ({ kind: "done" } & RestoreExpenseResponse)
 	| {
 			kind:
@@ -218,7 +218,7 @@ export async function restoreExpenseForActor(
 	return { debts: balances.ok ? balances.val : [], kind: "done", status: "restored" };
 }
 
-export interface DeletedExpensesView {
+interface DeletedExpensesView {
 	deletedBy: ReadonlyMap<string, string>;
 	expenses: ExpenseSummary[];
 	page: number;

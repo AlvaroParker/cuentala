@@ -117,7 +117,7 @@ export function listDepartureEvents(departureId: string, database = getDatabase(
 	});
 }
 
-export interface DeparturePerson {
+interface DeparturePerson {
 	active: boolean;
 	id: string;
 	name: string;

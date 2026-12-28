@@ -38,7 +38,7 @@ function paymentFailure(cause: unknown, input: ExpenseCreateInput, actor: Expens
 		: { kind: "storage_error" as const };
 }
 
-export type CreateExpenseServiceResult =
+type CreateExpenseServiceResult =
 	| { kind: "created"; expense: ExpenseDetail; notification: "sent" | "skipped" | "failed" }
 	| { kind: "forbidden" }
 	| { kind: "invalid_kind" }

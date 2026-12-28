@@ -49,12 +49,12 @@ export async function findExpenseReceipt(
 	return safeDbCall(async () => mapReceipt(await readReceiptRow(database, householdId, expenseId)));
 }
 
-export interface ReceiptAttachment {
+interface ReceiptAttachment {
 	attached: boolean;
 	previousObjectKey: string | null;
 }
 
-export type ReceiptAttachmentIfMissing =
+type ReceiptAttachmentIfMissing =
 	| { kind: "already_attached"; receipt: ReceiptMetadata }
 	| { kind: "attached" }
 	| { kind: "not_found" };

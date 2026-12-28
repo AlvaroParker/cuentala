@@ -1,4 +1,4 @@
-export type PersonColor = 1 | 2 | 3 | 4 | 5;
+type PersonColor = 1 | 2 | 3 | 4 | 5;
 export type PersonColors = ReadonlyMap<string, PersonColor>;
 
 // Use the full roster in household order, including people who have left.

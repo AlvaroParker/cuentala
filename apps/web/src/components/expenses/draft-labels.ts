@@ -2,8 +2,6 @@ import { shortDate } from "@/components/payments/short-date";
 import { santiagoDate } from "@/lib/util/calendar";
 import type { ExpenseDraftSummary } from "@/lib/types/expense-draft";
 
-export const UNNAMED_DRAFT = "Gasto sin nombre";
-
 const editedAt = new Intl.DateTimeFormat("es-CL", {
 	hour: "2-digit",
 	hour12: false,

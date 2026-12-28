@@ -18,7 +18,7 @@ interface DebtExpenseRow {
 	share_id: string;
 }
 
-export interface DebtBreakdown {
+interface DebtBreakdown {
 	expenses: DebtExpense[];
 	totalAmountMinor: number;
 	totalExpenseCount: number;

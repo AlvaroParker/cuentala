@@ -42,7 +42,7 @@ const MAX_CONSECUTIVE_FAILURES = 2;
 /** Refusals that concern the whole installation, such as a revoked key or an exhausted quota. */
 const INSTALLATION_REFUSALS = new Set([401, 403, 429]);
 
-export interface NotificationRunSummary {
+interface NotificationRunSummary {
 	empty: number;
 	failed: number;
 	sent: number;

@@ -76,7 +76,7 @@ export interface InvalidAmounts {
 }
 
 /** Someone already paid this amount to whoever paid the expense. */
-export interface PaidMark {
+interface PaidMark {
 	amountMinor: number | null;
 	participantId: string;
 	payerId: string;

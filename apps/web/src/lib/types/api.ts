@@ -4,7 +4,3 @@ export interface ApiError {
 	code?: string;
 	errors?: Record<string, string[] | undefined>;
 }
-
-export interface ApiSuccess<T> {
-	data: T;
-}

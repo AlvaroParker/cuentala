@@ -1,15 +1,10 @@
 import { apiRequest, type ApiResult } from "@/lib/api/client";
 import type {
 	HouseholdInformationInput,
-	HouseholdInformationListResponse,
 	HouseholdInformationResponse,
 } from "@/lib/types/household-information";
 
 const BASE_PATH = "/api/household-information";
-
-export function getHouseholdInformation(): Promise<ApiResult<HouseholdInformationListResponse>> {
-	return apiRequest<HouseholdInformationListResponse>(BASE_PATH);
-}
 
 export function createHouseholdInformation(
 	input: HouseholdInformationInput,

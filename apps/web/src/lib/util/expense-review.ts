@@ -135,7 +135,7 @@ export interface FactChange {
 const listFormat = new Intl.ListFormat("es-CL", { type: "conjunction" });
 
 /** The editor numbers products and charges separately. Keep storage order for rounding. */
-export function receiptLineTitles(charges: boolean[]): string[] {
+function receiptLineTitles(charges: boolean[]): string[] {
 	let product = 0;
 	let charge = 0;
 	return charges.map((isCharge) => (isCharge ? `Cargo ${++charge}` : `Producto ${++product}`));

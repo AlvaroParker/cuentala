@@ -62,7 +62,7 @@ const fields = {
 type Field = keyof typeof fields;
 const FIELD_NAMES = Object.keys(fields) as Field[];
 
-export interface ProductIssue {
+interface ProductIssue {
 	field: Field;
 	message: string;
 }
@@ -138,7 +138,7 @@ export const DraftProductSchema = z
 export const StoredDraftProductSchema = z.object(DraftProductSchema.shape);
 
 export type Product = z.infer<typeof ProductSchema>;
-export type ProductEdit = z.infer<typeof ProductEditSchema>;
+type ProductEdit = z.infer<typeof ProductEditSchema>;
 export type DraftProduct = z.infer<typeof DraftProductSchema>;
 
 /** A unit says nothing without its amount. */

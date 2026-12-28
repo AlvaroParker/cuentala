@@ -32,7 +32,7 @@ interface PersonalDebtRow extends ParticipantRow {
 	amount_owed_expense_count: number;
 }
 
-export interface DashboardContext {
+interface DashboardContext {
 	includeItemized?: boolean;
 	currentParticipantId: string;
 	database?: D1Database;

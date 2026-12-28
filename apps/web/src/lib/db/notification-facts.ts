@@ -8,18 +8,18 @@ import type { MonthlyBill } from "@/lib/types/household-bills";
 import { addDays, addMonths, santiagoDayStart } from "@/lib/util/santiago";
 
 /** Older events stay silent, even when the mail provider or the schedule was down for a while. */
-export const NOTIFICATION_LOOKBACK_DAYS = 14;
+const NOTIFICATION_LOOKBACK_DAYS = 14;
 
 /** Days after the due date before an unrecorded expense counts as missing. */
-export const MISSING_EXPENSE_GRACE_DAYS = 3;
+const MISSING_EXPENSE_GRACE_DAYS = 3;
 
-export interface MissingExpense {
+interface MissingExpense {
 	bill: MonthlyBill;
 	/** The first calendar day on which the expense counts as missing. */
 	from: string;
 }
 
-export interface BillIncrease {
+interface BillIncrease {
 	actualMinor: number;
 	bill: MonthlyBill;
 	recordedAt: string;
@@ -27,7 +27,7 @@ export interface BillIncrease {
 }
 
 /** One saved edit by one person. Amounts are only what the summary can mention. */
-export interface ExpenseCorrection {
+interface ExpenseCorrection {
 	actorUserId: string | null;
 	expenseId: string;
 	occurredAt: string;
@@ -38,7 +38,7 @@ export interface ExpenseCorrection {
 	previousShares: Map<string, number | null>;
 }
 
-export interface CorrectedExpense {
+interface CorrectedExpense {
 	corrections: ExpenseCorrection[];
 	deleted: boolean;
 	id: string;

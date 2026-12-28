@@ -6,7 +6,7 @@ import { formatExpenseDate } from "@/lib/util/format";
 
 export type Purchase = Pick<TransferLine, "expenseDate" | "expenseId" | "name">;
 
-export interface PurchaseLabel {
+interface PurchaseLabel {
 	/** The date, with the purchase number when that day has another one with the same name. */
 	detail: string;
 	/** Just the name while nothing else shares it. */

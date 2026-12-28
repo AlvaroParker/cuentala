@@ -20,7 +20,7 @@ const choices = {
 };
 
 /** What a person sees and edits. */
-export const NotificationChoicesSchema = z.strictObject(choices);
+const NotificationChoicesSchema = z.strictObject(choices);
 export type NotificationChoices = z.infer<typeof NotificationChoicesSchema>;
 
 // Room for the membership date that the personal revision includes.
@@ -62,11 +62,11 @@ export const INITIAL_NOTIFICATION_CHOICES: NotificationChoices = {
 	leadDays: DEFAULT_NOTIFICATION_LEAD_DAYS,
 };
 
-export interface NotificationDefaults extends NotificationChoices {
+interface NotificationDefaults extends NotificationChoices {
 	revision: string | null;
 }
 
-export interface NotificationPreferences extends NotificationChoices {
+interface NotificationPreferences extends NotificationChoices {
 	enabled: boolean;
 	followsHousehold: boolean;
 	revision: string | null;

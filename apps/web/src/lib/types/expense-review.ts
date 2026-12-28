@@ -102,7 +102,7 @@ export type RevisitedFields = z.infer<typeof RevisitedFieldsSchema>;
  * Only what the person changed. `division` always travels whole, because its fields only make sense
  * together: a total without its shares would silently redistribute money.
  */
-export const ExpenseCorrectionSchema = z.strictObject({
+const ExpenseCorrectionSchema = z.strictObject({
 	details: ExpenseFieldsSchema.pick({
 		description: true,
 		expenseDate: true,

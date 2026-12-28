@@ -68,7 +68,7 @@ export interface ExpenseChange {
 	participantId: string | null;
 }
 
-export interface StatementPerson {
+interface StatementPerson {
 	id: string;
 	name: string;
 	active: boolean;

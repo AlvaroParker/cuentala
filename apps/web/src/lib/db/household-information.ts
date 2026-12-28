@@ -37,10 +37,10 @@ interface HouseholdInformationFieldRow {
 	value: string;
 }
 
-export type UpdateHouseholdInformationOutcome =
+type UpdateHouseholdInformationOutcome =
 	{ kind: "not_found" } | { item: HouseholdInformationItem; kind: "updated" };
 
-export type ArchiveHouseholdInformationOutcome = { kind: "archived" } | { kind: "not_found" };
+type ArchiveHouseholdInformationOutcome = { kind: "archived" } | { kind: "not_found" };
 
 const ITEM_SELECT = `
 	SELECT i.id,

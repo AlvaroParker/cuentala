@@ -21,7 +21,6 @@ import {
 	deleteParticipantBankAccount,
 	findBankTransferDetails,
 	findBankTransferDetailsByParticipantIds,
-	findParticipantBankAccount,
 	upsertParticipantBankAccount,
 } from "@/lib/db/bank-accounts";
 import { listHouseholdMembers } from "@/lib/db/households";
@@ -181,11 +180,7 @@ describe("participant bank accounts", () => {
 			bindings.database,
 		);
 		expect(deleted.ok && deleted.val.kind).toBe("deleted");
-		const after = await findParticipantBankAccount(
-			HOUSEHOLD,
-			"participant_camila",
-			bindings.database,
-		);
+		const after = await findBankTransferDetails(HOUSEHOLD, "participant_camila", bindings.database);
 		expect(after.ok && after.val).toBeNull();
 	});
 
@@ -251,9 +246,7 @@ describe("participant bank accounts", () => {
 		});
 		expect(response.status).toBe(404);
 		expect(
-			(
-				await findParticipantBankAccount(HOUSEHOLD, "participant_camila", bindings.database)
-			).unwrap(),
+			(await findBankTransferDetails(HOUSEHOLD, "participant_camila", bindings.database)).unwrap(),
 		).toBeNull();
 	});
 
@@ -290,7 +283,7 @@ describe("participant bank accounts", () => {
 		);
 		expect(removed.status).toBe(204);
 		expect(
-			(await findParticipantBankAccount(HOUSEHOLD, "participant_camila", bindings.database)).val,
+			(await findBankTransferDetails(HOUSEHOLD, "participant_camila", bindings.database)).unwrap(),
 		).toBeNull();
 	});
 });

@@ -51,7 +51,7 @@ export const groceries: Bill = {
 	payer: "Vale",
 };
 
-export interface BudgetLine {
+interface BudgetLine {
 	id: string;
 	name: string;
 	icon: LucideIcon;

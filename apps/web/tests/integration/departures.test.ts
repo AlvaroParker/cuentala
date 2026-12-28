@@ -35,7 +35,6 @@ import {
 	getAccountsForMembers,
 	getDepartureDetails,
 	issueFinalStatement,
-	reviewFinalStatement,
 } from "@/lib/db/departure-accounts";
 import { answerCharge, proposeCharge } from "@/lib/db/departure-charges";
 import {
@@ -176,7 +175,7 @@ describe("departures", () => {
 	const former = async () => (await findFormerActor(SOL.userId, SOL.participantId)).unwrap()!;
 
 	async function reviewed(actor: MemberActor, departure: Departure) {
-		const review = (await reviewFinalStatement(actor, departure)).unwrap();
+		const review = (await getDepartureDetails(actor, departure)).unwrap()?.review;
 		if (review?.kind !== "review") throw new Error("Expected a reviewable statement.");
 		return review;
 	}
@@ -1154,7 +1153,7 @@ describe("departures", () => {
 			{ currency: "USD", remainingMinor: 10_000 },
 			{ currency: "CLP", remainingMinor: 3_000 },
 		]);
-		expect((await reviewFinalStatement(await former(), departure)).unwrap()).toEqual({
+		expect((await getDepartureDetails(await former(), departure)).unwrap()?.review).toEqual({
 			kind: "unsupported_currency",
 		});
 		const pay = (to: MemberActor) =>
@@ -1171,7 +1170,7 @@ describe("departures", () => {
 		await expenseActorBatch(database, TEST_HOUSEHOLD_ID, ANA.userId, at, [
 			database.prepare("UPDATE expenses SET deleted_at = ? WHERE id = ?").bind(at, foreign),
 		]);
-		expect((await reviewFinalStatement(await former(), departure)).unwrap()).toEqual({
+		expect((await getDepartureDetails(await former(), departure)).unwrap()?.review).toEqual({
 			kind: "unsupported_currency",
 		});
 	});
