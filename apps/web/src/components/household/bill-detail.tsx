@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { HeroAmount } from "@/components/ui/panel";
 import { MoneyInput } from "@/components/ui/money-input";
 import { MonthStepper } from "@/components/ui/month-stepper";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { parseClpAmount } from "@/lib/util/clp-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { monthLabel, shortDate } from "./bill-display";

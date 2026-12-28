@@ -7,7 +7,7 @@ import { BulkPaymentReview } from "@/components/dashboard/bulk-payment-review";
 import { BankAccountCopyAction } from "@/components/payments/bank-account-copy-action";
 import { UnappliedMoneyNotice } from "@/components/transfers/notice";
 import { AttachmentInput } from "@/components/ui/attachment-input";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { paymentProofFileError } from "@/lib/util/attachment-file";
 import { Button } from "@/components/ui/button";
 import { useConfirmationGesture } from "@/components/ui/use-confirmation-gesture";

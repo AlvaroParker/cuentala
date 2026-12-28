@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { LeavePrompt } from "@/components/departures/leave-prompt";
 import { debtSentence, ErrorMessage, nameOf, type Names } from "@/components/departures/parts";
 import type { DialogGuard } from "@/components/departures/use-dialog-guard";

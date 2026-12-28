@@ -1,5 +1,7 @@
 import { RotateCw } from "lucide-react";
 import Image from "next/image";
+import ampolleta from "@cuentala/brand/assets/ampolleta.webp";
+import boleta from "@cuentala/brand/assets/boleta.webp";
 import type { ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 
@@ -19,7 +21,7 @@ export function SystemMessage({ title, description, children, error = false }: S
 			<Image
 				alt=""
 				className="rounded-full"
-				src={error ? "/ampolleta.webp" : "/boleta.webp"}
+				src={error ? ampolleta : boleta}
 				width={150}
 				height={150}
 				unoptimized

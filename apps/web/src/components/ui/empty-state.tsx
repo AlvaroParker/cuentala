@@ -1,12 +1,18 @@
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
+import ampolleta from "@cuentala/brand/assets/ampolleta.webp";
+import boleta from "@cuentala/brand/assets/boleta.webp";
+import llave from "@cuentala/brand/assets/llave.webp";
+import mudanza from "@cuentala/brand/assets/mudanza.webp";
 import type { ReactNode } from "react";
+
+const illustrations = { ampolleta, boleta, llave, mudanza };
 
 interface EmptyStateProps {
 	action?: ReactNode;
 	description?: ReactNode;
 	icon?: LucideIcon;
-	illustration?: "mudanza" | "boleta" | "ampolleta" | "llave";
+	illustration?: keyof typeof illustrations;
 	title: string;
 }
 
@@ -25,7 +31,7 @@ export function EmptyState({
 					alt=""
 					className={wide ? "h-auto max-w-full mix-blend-multiply" : "rounded-full"}
 					height={wide ? 243 : 112}
-					src={`/${illustration}.webp`}
+					src={illustrations[illustration]}
 					width={wide ? 350 : 112}
 					unoptimized
 				/>

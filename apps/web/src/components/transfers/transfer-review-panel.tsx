@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { shortDate } from "@/components/payments/short-date";
 import Link from "next/link";
 import { type MouseEventHandler, useEffect, useRef, useState } from "react";

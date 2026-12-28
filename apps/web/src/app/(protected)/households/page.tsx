@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Page } from "@/components/layout/page";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
 import Image from "next/image";
+import mudanza from "@cuentala/brand/assets/mudanza.webp";
 import { FormerHouseholds } from "@/components/departures/former-households";
 import { leaveDebts } from "@/components/households/leave-summary";
 import { soleMemberships } from "@/lib/db/settings-counts";
@@ -33,7 +34,7 @@ export default async function HouseholdsPage({ searchParams }: HouseholdsPagePro
 			<main className="mx-auto max-w-[660px] px-5 pt-[22px] pb-8 md:pt-10 md:pb-16">
 				<div className="flex flex-col items-center gap-3.5 text-center">
 					<Image
-						src="/mudanza.webp"
+						src={mudanza}
 						unoptimized
 						width={420}
 						height={291}

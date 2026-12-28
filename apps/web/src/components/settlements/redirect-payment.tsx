@@ -4,7 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HeroAmount, Panel } from "@/components/ui/panel";
 import { Notice } from "@/components/ui/notice";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import type { BankTransferDetails } from "@/lib/types/bank-account";
 import { formatBankTransferDetails } from "@/lib/util/bank-accounts";
 import Link from "next/link";

@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import logo from "@cuentala/brand/assets/cuentala.svg";
 import { Eye, Pencil, RefreshCw, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Panel } from "@/components/ui/panel";
 import { SelectField } from "@/components/ui/field";
 import { RowList } from "@/components/ui/list-row";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import type { HouseholdSummary } from "@/lib/types/household";
 
 interface ConsentFormProps {
@@ -144,7 +145,7 @@ export function ConsentPanel({ title, children }: { title: string; children: Rea
 		<main className="grid min-h-dvh place-items-center px-4 py-7">
 			<div className="@container w-full max-w-[560px] min-w-0">
 				<Image
-					src="/cuentala.svg"
+					src={logo}
 					className="mx-auto mb-6 h-auto"
 					alt={BRAND.name}
 					width={150}

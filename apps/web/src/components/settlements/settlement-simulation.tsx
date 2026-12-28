@@ -12,7 +12,7 @@ import { SectionHeading } from "@/components/layout/page";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { AgreementStep, PeoplePair } from "./agreement-flow";
 import { ProposeAgreement } from "./agreement-actions";
 import { listNames, participantNames, relationText } from "./agreement-terms";

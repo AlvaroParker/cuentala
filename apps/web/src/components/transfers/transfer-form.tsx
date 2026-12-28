@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { IconDisc, RowList, ListRow } from "@/components/ui/list-row";
 import { paymentIcon } from "@/components/transfers/payment-icon";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { allocateTransfer } from "@/lib/util/allocate-transfer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

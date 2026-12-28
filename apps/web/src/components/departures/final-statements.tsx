@@ -2,7 +2,7 @@ import { Page, SectionHeading } from "@/components/layout/page";
 import { ListRow, RowList } from "@/components/ui/list-row";
 import { Panel } from "@/components/ui/panel";
 import { PrintStatement } from "@/components/departures/print-statement";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { Check } from "lucide-react";
 import { IssueStatement } from "@/components/departures/issue-statement";
 import { Disclosure } from "@/components/ui/disclosure";

@@ -1,9 +1,15 @@
 import Image from "next/image";
+import boleta from "@cuentala/brand/assets/boleta.webp";
+import logo from "@cuentala/brand/assets/cuentala.svg";
+import llave from "@cuentala/brand/assets/llave.webp";
+import mudanza from "@cuentala/brand/assets/mudanza.webp";
 import type { ReactNode } from "react";
-import { BRAND, SLOGAN_LINES } from "@/lib/const/brand";
+import { BRAND, SLOGAN_LINES } from "@cuentala/brand";
 import { cn } from "@/lib/util/cn";
 
-export type AuthArtwork = "llave" | "mudanza" | "boleta";
+const artworks = { boleta, llave, mudanza };
+
+export type AuthArtwork = keyof typeof artworks;
 
 export function AuthLayout({ children, artwork }: { children: ReactNode; artwork?: AuthArtwork }) {
 	const login = !artwork;
@@ -32,7 +38,7 @@ export function AuthLayout({ children, artwork }: { children: ReactNode; artwork
 							: "w-[140px] md:w-[172px]",
 					)}
 					height={104}
-					src="/cuentala.svg"
+					src={logo}
 					width={557}
 					loading="eager"
 					unoptimized
@@ -47,7 +53,7 @@ export function AuthLayout({ children, artwork }: { children: ReactNode; artwork
 					)}
 					height={round ? 320 : 710}
 					width={round ? 320 : 1024}
-					src={`/${artwork ?? "mudanza"}.webp`}
+					src={artworks[artwork ?? "mudanza"]}
 					loading={login ? "eager" : "lazy"}
 					unoptimized
 				/>

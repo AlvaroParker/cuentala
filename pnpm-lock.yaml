@@ -4,6 +4,36 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@tailwindcss/postcss':
+      specifier: ^4
+      version: 4.3.2
+    '@types/react':
+      specifier: ^19.1.7
+      version: 19.2.17
+    '@types/react-dom':
+      specifier: ^19.1.7
+      version: 19.2.3
+    lucide-react:
+      specifier: ^1.23.0
+      version: 1.23.0
+    next:
+      specifier: 16.4.6
+      version: 16.4.6
+    react:
+      specifier: ^19.1.7
+      version: 19.2.7
+    react-dom:
+      specifier: ^19.1.7
+      version: 19.2.7
+    tailwindcss:
+      specifier: ^4
+      version: 4.3.2
+    typescript:
+      specifier: ^5.7.4
+      version: 5.9.3
+
 overrides:
   miniflare>sharp@>=0.35.0 <0.35.5: 0.35.5
   miniflare>undici@>=7.0.0 <7.30.1: 7.30.1
@@ -26,11 +56,14 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(prettier@3.9.4)
       typescript:
-        specifier: ^5.7.4
+        specifier: 'catalog:'
         version: 5.9.3
 
   apps/web:
     dependencies:
+      '@cuentala/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -44,19 +77,19 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       lucide-react:
-        specifier: ^1.23.0
+        specifier: 'catalog:'
         version: 1.23.0(react@19.2.7)
       next:
-        specifier: 16.4.6
+        specifier: 'catalog:'
         version: 16.4.6(@babel/core@7.29.7)(@playwright/test@1.61.1)(@types/node@20.19.43)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       next-auth:
         specifier: 5.0.0-beta.32
         version: 5.0.0-beta.32(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.61.1)(@types/node@20.19.43)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react@19.2.7)
       react:
-        specifier: ^19.1.7
+        specifier: 'catalog:'
         version: 19.2.7
       react-dom:
-        specifier: ^19.1.7
+        specifier: 'catalog:'
         version: 19.2.7(react@19.2.7)
       rut.js:
         specifier: 2.1.0
@@ -78,7 +111,7 @@ importers:
         specifier: ^1.61.1
         version: 1.61.1
       '@tailwindcss/postcss':
-        specifier: ^4
+        specifier: 'catalog:'
         version: 4.3.2
       '@testing-library/jest-dom':
         specifier: ^6.9.1
@@ -93,10 +126,10 @@ importers:
         specifier: ^20.19.43
         version: 20.19.43
       '@types/react':
-        specifier: ^19.1.7
+        specifier: 'catalog:'
         version: 19.2.17
       '@types/react-dom':
-        specifier: ^19.1.7
+        specifier: 'catalog:'
         version: 19.2.3(@types/react@19.2.17)
       '@vitest/coverage-v8':
         specifier: ^4.1.12
@@ -108,13 +141,13 @@ importers:
         specifier: ^4.20260730.0
         version: 4.20260730.0(@types/node@20.19.43)
       tailwindcss:
-        specifier: ^4
+        specifier: 'catalog:'
         version: 4.3.2
       tsx:
         specifier: ^4.23.0
         version: 4.23.0
       typescript:
-        specifier: ^5.7.4
+        specifier: 'catalog:'
         version: 5.9.3
       vitest:
         specifier: ^4.1.12
@@ -122,6 +155,24 @@ importers:
       wrangler:
         specifier: ^4.164.0
         version: 4.164.0(@types/node@20.19.43)
+
+  packages/brand:
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.17
+      next:
+        specifier: 'catalog:'
+        version: 16.4.6(@babel/core@7.29.7)(@playwright/test@1.61.1)(@types/node@20.19.43)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      react:
+        specifier: 'catalog:'
+        version: 19.2.7
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.7(react@19.2.7)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
 packages:
 

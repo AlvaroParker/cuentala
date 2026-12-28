@@ -1,6 +1,6 @@
 "use client";
 
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { Avatar } from "@/components/ui/avatar";
 import { useState } from "react";
 import {

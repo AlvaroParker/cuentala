@@ -1,7 +1,7 @@
 "use client";
 
 import { ChoiceField } from "@/components/ui/choice-field";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { useRouter } from "next/navigation";
 import {
 	type FormEvent,

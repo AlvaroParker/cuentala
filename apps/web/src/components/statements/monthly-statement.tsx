@@ -2,7 +2,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { RowList, ListRow } from "@/components/ui/list-row";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Panel, HeroAmount } from "@/components/ui/panel";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { priorReleaseWarning } from "@/components/transfers/notice";

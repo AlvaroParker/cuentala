@@ -1,22 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces } from "next/font/google";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
+import favicon from "@cuentala/brand/assets/favicon.svg";
+import { fontVariables } from "@cuentala/brand/fonts";
 import { metadataBase } from "@/lib/util/metadata-base";
 import "./globals.css";
-
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
-const fraunces = Fraunces({
-	variable: "--font-fraunces",
-	subsets: ["latin"],
-	axes: ["opsz"],
-});
 
 export async function generateMetadata(): Promise<Metadata> {
 	const { name, description } = BRAND;
 	return {
 		applicationName: name,
 		description,
-		icons: { icon: "/favicon.svg" },
+		icons: { icon: favicon.src },
 		metadataBase: await metadataBase(),
 		openGraph: {
 			description,
@@ -39,11 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
 	return (
-		<html
-			className={`${figtree.variable} ${fraunces.variable}`}
-			data-scroll-behavior="smooth"
-			lang="es-CL"
-		>
+		<html className={fontVariables} data-scroll-behavior="smooth" lang="es-CL">
 			<body className="font-sans antialiased">{children}</body>
 		</html>
 	);

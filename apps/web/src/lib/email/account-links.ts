@@ -1,4 +1,4 @@
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import type { IssuedAccountLink } from "@/lib/db/account-links";
 import { emailAction, emailLayout } from "@/lib/email/template";
 import type { AppBindings } from "@/lib/db/bindings";

@@ -1,4 +1,4 @@
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { escapeHtml } from "@/lib/util/escape-html";
 
 export function emailLayout(body: string) {

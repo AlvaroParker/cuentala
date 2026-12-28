@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { RowList } from "@/components/ui/list-row";
 import { shortDate } from "@/components/payments/short-date";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import { Badge } from "@/components/ui/badge";
 import type { DepartureAccounts, AccountLine } from "@/lib/types/departure";
 import { expenseCountLabel, formatMoney as money } from "@/lib/util/format";

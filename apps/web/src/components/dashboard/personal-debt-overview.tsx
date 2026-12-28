@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import boleta from "@cuentala/brand/assets/boleta.webp";
 import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HeroAmount, Panel } from "@/components/ui/panel";
@@ -172,7 +173,7 @@ export function PersonalDebtOverview({ debts, labels, hint, viewerId }: Personal
 						className="flex items-center gap-[18px] max-[340px]:flex-wrap md:px-8 md:py-[30px]"
 					>
 						<Image
-							src="/boleta.webp"
+							src={boleta}
 							alt=""
 							width={104}
 							height={104}

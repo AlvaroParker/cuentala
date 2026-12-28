@@ -1,0 +1,27 @@
+{
+	"name": "@cuentala/brand",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/brand.ts",
+		"./fonts": "./src/fonts.ts",
+		"./social-card": "./src/social-card.tsx",
+		"./theme.css": "./src/theme.css",
+		"./assets/*": "./assets/*"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"peerDependencies": {
+		"next": "catalog:",
+		"react": "catalog:"
+	},
+	"devDependencies": {
+		"@types/react": "catalog:",
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:"
+	}
+}

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import mudanza from "@cuentala/brand/assets/mudanza.webp";
 import { Plus } from "lucide-react";
 import { cookies } from "next/headers";
 import { HouseholdMain } from "@/components/layout/household-tab-sync";
@@ -41,7 +42,7 @@ function FirstVisit({ canInvite }: { canInvite: boolean }) {
 	return (
 		<div className="flex flex-wrap items-center justify-center gap-6 md:gap-14">
 			<Image
-				src="/mudanza.webp"
+				src={mudanza}
 				width={1024}
 				height={710}
 				loading="eager"

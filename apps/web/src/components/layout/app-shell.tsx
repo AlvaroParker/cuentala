@@ -1,4 +1,6 @@
 import Image from "next/image";
+import logo from "@cuentala/brand/assets/cuentala.svg";
+import symbol from "@cuentala/brand/assets/favicon.svg";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HouseSwitcher } from "@/components/layout/house-switcher";
@@ -6,7 +8,7 @@ import { DesktopNavigation, MobileNavigation } from "@/components/layout/navigat
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { ButtonLink } from "@/components/ui/button";
 import { HOUSEHOLD_META_NAME } from "@/lib/api/household-header";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import type { HouseholdMembership } from "@/lib/types/household";
 import type { SessionUser } from "@/lib/types/user";
 
@@ -33,7 +35,7 @@ function Header({ account = false, children }: { account?: boolean; children: Re
 					className="h-auto w-[128px] max-[340px]:hidden md:w-[138px] lg:w-[168px]"
 					height={104}
 					width={557}
-					src="/cuentala.svg"
+					src={logo}
 					loading="eager"
 					unoptimized
 				/>
@@ -42,7 +44,7 @@ function Header({ account = false, children }: { account?: boolean; children: Re
 					className="hidden max-[340px]:block"
 					height={32}
 					width={32}
-					src="/favicon.svg"
+					src={symbol}
 					unoptimized
 				/>
 			</Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarClock, Check, Plus } from "lucide-react";
-import { BRAND } from "@/lib/const/brand";
+import { BRAND } from "@cuentala/brand";
 import Link from "next/link";
 import { useState } from "react";
 import { ChargeDialog, type ChargeDraft } from "@/components/departures/charge-dialog";
