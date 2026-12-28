@@ -53,7 +53,7 @@ describe("MCP Streamable HTTP route", () => {
 		);
 	});
 
-	it("initializes an authenticated OAuth client in stateless JSON mode", async () => {
+	it("allows an authenticated client to fall back to initialization and discover tools", async () => {
 		mocks.authenticateRequestActor.mockResolvedValue({
 			actor: {
 				clientId: "client",
@@ -71,29 +71,63 @@ describe("MCP Streamable HTTP route", () => {
 			},
 			kind: "authenticated",
 		});
-		const response = await POST(
-			new Request("https://expenses.example/mcp", {
-				body: JSON.stringify({
-					id: 1,
-					jsonrpc: "2.0",
-					method: "initialize",
-					params: {
-						capabilities: {},
-						clientInfo: { name: "test", version: "1.0.0" },
-						protocolVersion: "2025-06-18",
+		function post(body: object, headers: Record<string, string> = {}) {
+			return POST(
+				new Request("https://expenses.example/mcp", {
+					body: JSON.stringify({ jsonrpc: "2.0", ...body }),
+					headers: {
+						accept: "application/json, text/event-stream",
+						authorization: `Bearer ${"a".repeat(43)}`,
+						"content-type": "application/json",
+						host: "expenses.example",
+						...headers,
 					},
+					method: "POST",
 				}),
-				headers: {
-					accept: "application/json, text/event-stream",
-					authorization: `Bearer ${"a".repeat(43)}`,
-					"content-type": "application/json",
-					host: "expenses.example",
+			);
+		}
+
+		const clientInfo = { name: "test", version: "1.0.0" };
+		// SDK 1.x only supports the initialize handshake. A legacy 400 tells
+		// a client that speaks both protocols to retry with initialize.
+		const probe = await post(
+			{
+				id: 1,
+				method: "server/discover",
+				params: {
+					_meta: {
+						"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+						"io.modelcontextprotocol/clientInfo": clientInfo,
+						"io.modelcontextprotocol/clientCapabilities": {},
+					},
 				},
-				method: "POST",
-			}),
+			},
+			{ "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "server/discover" },
 		);
-		expect(response.status).toBe(200);
-		const body = (await response.json()) as { result: { serverInfo: { name: string } } };
-		expect(body.result.serverInfo.name).toBe("gastos-compartidos");
+		expect(probe.status).toBe(400);
+		expect(await probe.json()).toMatchObject({ error: { code: -32000 } });
+
+		const protocolVersion = "2025-11-25";
+		const init = await post({
+			id: 2,
+			method: "initialize",
+			params: { capabilities: {}, clientInfo, protocolVersion },
+		});
+		expect(init.status).toBe(200);
+		expect(await init.json()).toMatchObject({
+			result: { protocolVersion, serverInfo: { name: "gastos-compartidos" } },
+		});
+		const headers = { "MCP-Protocol-Version": protocolVersion };
+		const ready = await post({ method: "notifications/initialized" }, headers);
+		expect(ready.status).toBe(202);
+		const list = await post({ id: 3, method: "tools/list", params: {} }, headers);
+		expect(list.status).toBe(200);
+		expect(await list.json()).toMatchObject({
+			result: {
+				tools: expect.arrayContaining([
+					expect.objectContaining({ name: "record_bill_observation" }),
+				]),
+			},
+		});
 	});
 });

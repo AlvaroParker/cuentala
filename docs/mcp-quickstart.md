@@ -31,6 +31,14 @@ A client with OAuth discovery can handle registration and sign-in. For a manual 
 
 ## Verify the connection
 
+The current SDK supports MCP through `2025-11-25`. A client may first probe with
+`MCP-Protocol-Version: 2026-07-28`. The SDK returns HTTP 400 with JSON-RPC code `-32000` for
+that unsupported header on a discovery request. Under the
+[Streamable HTTP fallback rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#backward-compatibility),
+a client that supports both versions can then use `initialize` (200), `notifications/initialized`
+(202) and `tools/list` (200) on the same endpoint. A successful fallback is expected. If the
+client rejects a tool after receiving the list, check the [serialized schemas](mcp-tools.md#schema-compatibility).
+
 - Initialize the client and run `tools/list`. Compare the version, tool count and permissions
   with the [tool contract](mcp-tools.md). Run `get_expense_reference_data` and check the
   household, participant, role and capabilities. Compare `get_my_balance` with the web app.
