@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { accountConflictResponse, rememberHousehold } from "@/lib/api/household-responses";
+import {
+	acceptedTermsVersion,
+	accountConflictResponse,
+	rememberHousehold,
+} from "@/lib/api/household-responses";
 import { databaseErrorResponse, validationErrorResponse } from "@/lib/api/server";
 import { isCrossOriginWrite } from "@/lib/auth/actor";
 import { registrationAccess } from "@/lib/const/registration";
@@ -38,6 +42,8 @@ export async function POST(request: Request): Promise<Response> {
 	if (registrationAccess(mode, token !== null) !== "allowed") {
 		return refusal(403, "INVITATION_REQUIRED", "Necesitas una invitación para crear una casa.");
 	}
+	const terms = acceptedTermsVersion(parsed.data.acceptedTerms);
+	if ("response" in terms) return terms.response;
 
 	const session = await auth();
 	if (session?.storageUnavailable) return databaseErrorResponse();
@@ -72,7 +78,7 @@ export async function POST(request: Request): Promise<Response> {
 		return refusal(409, "SETUP_REQUIRED", "Primero completa la configuración inicial.");
 	}
 
-	const created = await registerHousehold(parsed.data, token);
+	const created = await registerHousehold({ ...parsed.data, acceptedTerms: terms.version }, token);
 	if (created.err) return databaseErrorResponse();
 	if (created.val.kind === "invalid_invitation") {
 		// The link may be spent because an earlier attempt worked and its response was lost.

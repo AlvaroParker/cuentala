@@ -61,7 +61,11 @@ export const emailSchema = z
 	.email("Ingresa un correo válido.")
 	.max(254, "El correo no puede superar los 254 caracteres.");
 
+/** The version of the terms and the privacy policy that the person had in front of them. */
+const acceptedTermsSchema = z.string().max(20).optional();
+
 const accountFields = {
+	acceptedTerms: acceptedTermsSchema,
 	displayName: displayNameSchema,
 	email: emailSchema,
 	password: passwordSchema,

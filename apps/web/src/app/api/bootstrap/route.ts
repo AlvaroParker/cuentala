@@ -35,7 +35,8 @@ export async function POST(request: Request): Promise<Response> {
 	const parsed = NewHouseholdInputSchema.safeParse(body);
 	if (!parsed.success) return validationErrorResponse(parsed.error);
 
-	const created = await bootstrapInstallation(parsed.data);
+	// Whoever sets up an installation publishes its terms, so there are none to accept yet.
+	const created = await bootstrapInstallation({ ...parsed.data, acceptedTerms: undefined });
 	if (created.err) return databaseErrorResponse();
 	if (created.val.kind === "already_completed") return alreadyCompletedResponse();
 	return rememberHousehold(

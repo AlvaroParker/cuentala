@@ -13,6 +13,10 @@ if (!Number.isInteger(e2ePort) || e2ePort < 1 || e2ePort > 65_535) {
 }
 const e2eBaseUrl = `http://127.0.0.1:${e2ePort}`;
 process.env.E2E_BASE_URL = e2eBaseUrl;
+const publicRegistration = process.env.E2E_PUBLIC_REGISTRATION === "1";
+// Creating an account also needs the terms accepted when anyone can register.
+const legalVersion = publicRegistration ? "2026-01-01" : "";
+process.env.E2E_LEGAL_VERSION = legalVersion;
 // The server sends mail to a local fixture that writes it here. It never reaches Resend.
 const mailOutbox =
 	process.env.FAKE_RESEND_OUTBOX ?? path.join(tmpdir(), `depto-e2e-mail-${randomUUID()}.jsonl`);
@@ -56,8 +60,9 @@ export default defineConfig({
 			DEPTO_E2E_SERVER: "1",
 			E2E_PASSWORD: e2ePassword,
 			FAKE_RESEND_OUTBOX: mailOutbox,
+			LEGAL_VERSION: legalVersion,
 			NODE_OPTIONS: `--import=${fakeResend}`,
-			REGISTRATION_MODE: process.env.E2E_PUBLIC_REGISTRATION === "1" ? "public" : "private",
+			REGISTRATION_MODE: publicRegistration ? "public" : "private",
 			RESEND_API_KEY: "fake-resend-key",
 		},
 		reuseExistingServer: false,

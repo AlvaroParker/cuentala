@@ -4,9 +4,12 @@ import {
 	DoorOpen,
 	Download,
 	KeyRound,
+	LifeBuoy,
 	Mail,
 	MessageCircle,
 	MonitorSmartphone,
+	ScrollText,
+	ShieldCheck,
 	Split,
 	Tags,
 	Users,
@@ -28,6 +31,7 @@ import { requireAccountPage } from "@/lib/auth/page";
 import { canManageHousehold } from "@/lib/const/roles";
 import { readNotificationSettings } from "@/lib/db/notification-settings";
 import { findAppUserById } from "@/lib/db/users";
+import { getPublicPages } from "@/lib/util/public-pages";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -87,6 +91,7 @@ export default async function SettingsPage() {
 	]);
 	if (accountResult.err || !accountResult.val) throw new Error("Could not load the account.");
 	const account = accountResult.val;
+	const publicPages = getPublicPages();
 	const enabled = notices?.ok ? notices.val?.preferences.enabled : undefined;
 	return (
 		<HouseholdMain
@@ -261,6 +266,34 @@ export default async function SettingsPage() {
 								/>
 							</RowList>
 						</section>
+						{publicPages && (
+							<section>
+								<SectionHeading>Ayuda y privacidad</SectionHeading>
+								<RowList className="mt-3">
+									<ListRow
+										chevron
+										href={publicPages.support}
+										leading={<IconDisc icon={LifeBuoy} tone="blush" />}
+										title="Soporte"
+										description="Respuestas y contacto"
+									/>
+									<ListRow
+										chevron
+										href={publicPages.privacy}
+										leading={<IconDisc icon={ShieldCheck} tone="blush" />}
+										title="Política de privacidad"
+										description="Qué guardamos y cómo borrarlo"
+									/>
+									<ListRow
+										chevron
+										href={publicPages.terms}
+										leading={<IconDisc icon={ScrollText} tone="blush" />}
+										title="Términos de uso"
+										description="Las reglas para usar Cuentala"
+									/>
+								</RowList>
+							</section>
+						)}
 					</div>
 				</div>
 			</Page>

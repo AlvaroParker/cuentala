@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { accountConflictResponse, rememberHousehold } from "@/lib/api/household-responses";
+import {
+	acceptedTermsVersion,
+	accountConflictResponse,
+	rememberHousehold,
+} from "@/lib/api/household-responses";
 import { databaseErrorResponse, validationErrorResponse } from "@/lib/api/server";
 import { registerWithInvitation } from "@/lib/db/households";
 import { InvitationRegistrationInputSchema } from "@/lib/types/user";
@@ -11,7 +15,12 @@ export async function POST(request: Request): Promise<Response> {
 	const body: unknown = await request.json().catch(() => null);
 	const parsed = InvitationRegistrationInputSchema.safeParse(body);
 	if (!parsed.success) return validationErrorResponse(parsed.error);
-	const result = await registerWithInvitation(parsed.data.token, parsed.data);
+	const terms = acceptedTermsVersion(parsed.data.acceptedTerms);
+	if ("response" in terms) return terms.response;
+	const result = await registerWithInvitation(parsed.data.token, {
+		...parsed.data,
+		acceptedTerms: terms.version,
+	});
 	if (result.err) return databaseErrorResponse();
 	if (result.val.kind === "invalid" || result.val.kind === "already_member") {
 		return NextResponse.json(

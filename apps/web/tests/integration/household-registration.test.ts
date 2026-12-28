@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { auth } from "@/auth";
+import { POST as joinRoute } from "@/app/api/invitations/register/route";
 import { POST as registerRoute } from "@/app/api/register/route";
 import { DEFAULT_EXPENSE_KINDS } from "@/lib/const/expense-kinds";
 import { registerHousehold } from "@/lib/db/household-registration";
@@ -11,6 +12,7 @@ import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
 
 const state = vi.hoisted(() => ({
 	database: null as D1Database | null,
+	legalVersion: "",
 	mode: undefined as string | undefined,
 }));
 
@@ -18,7 +20,11 @@ vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/db/bindings", async () => {
 	const { parseRegistrationMode } = await import("@/lib/const/registration");
 	return {
-		getBindings: () => ({ DB: state.database }),
+		getBindings: () => ({
+			DB: state.database,
+			LEGAL_VERSION: state.legalVersion,
+			PUBLIC_SITE_URL: "https://sitio.example",
+		}),
 		getDatabase: () => state.database,
 		getRegistrationMode: () => parseRegistrationMode(state.mode),
 	};
@@ -45,6 +51,7 @@ describe("household registration without an account", () => {
 		bindings = await createTestBindings();
 		database = bindings.database;
 		state.database = database;
+		state.legalVersion = "";
 		state.mode = "invite_only";
 		(auth as unknown as Mock).mockResolvedValue(null);
 		await insertTestUser(database, {
@@ -117,6 +124,43 @@ describe("household registration without an account", () => {
 		members: 2,
 		used: 1,
 	};
+
+	it("creates no account without accepting the terms in force, and records which ones were", async () => {
+		state.legalVersion = "2026-11-01";
+		state.mode = "public";
+		const { token } = (
+			await createHouseholdInvitation(TEST_HOUSEHOLD_ID, "ana", "member", database)
+		).unwrap()!;
+		const join = (body: object) =>
+			joinRoute(
+				new Request("https://expenses.example/api/invitations/register", {
+					body: JSON.stringify({ ...person("carla"), token, ...body }),
+					method: "POST",
+				}),
+			);
+		const create = (body: object) => post({ ...person("berta"), ...body });
+		for (const attempt of [create, join])
+			for (const acceptedTerms of [undefined, "", "2025-01-01"]) {
+				const refused = await attempt({ acceptedTerms });
+				expect(refused.status).toBe(400);
+				expect(await refused.json()).toMatchObject({ code: "TERMS_REQUIRED" });
+			}
+		expect(await totals()).toEqual(ONE_HOUSEHOLD);
+
+		for (const attempt of [create, join])
+			expect((await attempt({ acceptedTerms: "2026-11-01" })).status).toBe(201);
+		const accounts = await database
+			.prepare(
+				`SELECT username, accepted_terms_version AS version, accepted_terms_at = created_at AS dated
+				 FROM app_users ORDER BY username`,
+			)
+			.all();
+		expect(accounts.results).toEqual([
+			{ dated: null, username: "ana", version: null },
+			{ dated: 1, username: "berta", version: "2026-11-01" },
+			{ dated: 1, username: "carla", version: "2026-11-01" },
+		]);
+	});
 
 	it("keeps private, absent and invalid modes closed even with a valid link", async () => {
 		const token = await issueLink();
