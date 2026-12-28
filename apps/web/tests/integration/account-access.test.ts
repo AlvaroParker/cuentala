@@ -12,7 +12,11 @@ import { POST as decideConsent } from "@/app/oauth/authorize/decision/route";
 import { auth } from "@/auth";
 import { authenticateCredentials } from "@/lib/auth/authenticate";
 import { accountSessionToken, accountSessionView } from "@/lib/auth/session-token";
-import { ACCOUNT_LINK_HOURLY_LIMIT, RECOVERY_IDENTIFIER_LIMIT } from "@/lib/const/auth";
+import {
+	ACCOUNT_LINK_HOURLY_LIMIT,
+	LOGIN_ATTEMPT_LIMITS,
+	RECOVERY_IDENTIFIER_LIMIT,
+} from "@/lib/const/auth";
 import {
 	issueEmailVerificationLink,
 	issuePasswordResetLink,
@@ -531,7 +535,7 @@ describe("account access", () => {
 					   '2026-01-01', household_id FROM participants WHERE user_id = 'ana'`,
 				),
 			]);
-			for (let attempt = 0; attempt < 5; attempt += 1) {
+			for (let attempt = 0; attempt < LOGIN_ATTEMPT_LIMITS.ip; attempt += 1) {
 				await recordFailedLogin({ clientAddress: "192.0.2.7", database, username: "ana" });
 			}
 			expect(await (await checkReset(request({ token }))).json()).toEqual({ username: "ana" });

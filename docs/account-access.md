@@ -72,6 +72,9 @@ Ajustes, y no finge haber enviado un enlace.
 
 ## Límites de uso
 
+Después de 5 contraseñas incorrectas en 15 minutos, el usuario queda bloqueado por otros 15. Una dirección IP
+se bloquea recién a los 30 intentos, porque una casa o una red móvil puede compartirla entre muchas personas.
+
 Cada cuenta puede hacer esto por hora. Los valores están en
 [`account-limits.ts`](../apps/web/src/lib/const/account-limits.ts) y el uso normal queda muy por debajo.
 
