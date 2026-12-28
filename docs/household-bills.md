@@ -96,7 +96,7 @@ Un uso habitual para diciembre de 2026:
 Las conexiones anteriores conservan sus permisos y no pueden agregar `bills:read` al renovarse.
 Para usarlo, registra una aplicación con ambos permisos y autorízala de nuevo. Una aplicación
 nueva no reconoce los avisos que envió la anterior, así que envía solo las boletas que falten.
-[Contrato y errores de las herramientas](../specs/002-mcp-expense-integration/contracts/mcp-tools.md)
+[Contrato y errores de las herramientas](mcp-tools.md)
 
 ## Contrato para otras funciones
 
@@ -172,7 +172,7 @@ hay que abrir la cuenta otra vez para obtener el enlace vigente.
 
 ### Usar los avisos
 
-- Usa `record_bill_observation` según el [contrato MCP](../specs/002-mcp-expense-integration/contracts/mcp-tools.md).
+- Usa `record_bill_observation` según el [contrato MCP](mcp-tools.md).
   El identificador estable corresponde a una boleta del origen. No uses un UUID nuevo por intento
   ni reutilices la clave para el mes siguiente. D1 guarda su hash y distingue casa, usuario y
   cliente OAuth. Una nueva autorización del mismo cliente conserva esa identidad. Cada revisión

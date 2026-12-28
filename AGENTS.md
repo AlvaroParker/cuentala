@@ -1,6 +1,4 @@
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read
-`specs/002-mcp-expense-integration/plan.md`.
+Read `CONTRIBUTING.md` for the project structure, local setup, and required checks.
 
 ## Git commits
 

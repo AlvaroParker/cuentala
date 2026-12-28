@@ -2,10 +2,9 @@
 
 ## Local setup
 
-1. Install dependencies with `pnpm install`.
-2. Copy `.dev.vars.example` to `.dev.vars`, set a stable HTTPS `APP_BASE_URL` for connector testing, and configure Auth.js as before.
-3. Apply D1 migrations with `pnpm db:migrate:local`.
-4. Start the application with `pnpm dev` or the Workers preview flow.
+1. Follow the [local setup instructions](../CONTRIBUTING.md#desarrollo-local) to install dependencies, configure authentication and apply D1 migrations.
+2. Set `APP_BASE_URL` in `apps/web/.dev.vars` to a stable HTTPS URL for connector testing.
+3. Start the application with `pnpm dev` or the Workers preview flow.
 
 ## OAuth smoke flow
 
@@ -21,7 +20,7 @@
 
 1. Configure MCP Inspector with the public `/mcp` URL.
 2. Complete OAuth discovery and consent.
-3. Initialize and confirm 43 tools are listed, with per-tool OAuth scopes, concrete file descriptors and typed success/error output schemas. The finance scopes above cannot list household bills, submit notices, preview payments or read settlement plans, statements or budgets. For a separate bills assistant, specify `scope=bills:read bills:observe` at registration and authorization, approve the household and follow the [tool contract](contracts/mcp-tools.md). Confirm that `list_expenses` and `delete_expense` return `INSUFFICIENT_SCOPE` on that connection.
+3. Initialize and confirm 43 tools are listed, with per-tool OAuth scopes, concrete file descriptors and typed success/error output schemas. The finance scopes above cannot list household bills, submit notices, preview payments or read settlement plans, statements or budgets. For a separate bills assistant, specify `scope=bills:read bills:observe` at registration and authorization, approve the household and follow the [tool contract](mcp-tools.md). Confirm that `list_expenses` and `delete_expense` return `INSUFFICIENT_SCOPE` on that connection.
 4. Call `get_expense_reference_data` and verify the consented household ID and name, caller's
    participant and role, and scope-based capabilities. Switch households in the browser and verify
    the same connection still reports the consented household. Call balance, expense list, and
@@ -67,4 +66,4 @@ The audit follow-up passed formatting, lint, TypeScript, 207 unit tests, 136 Min
 
 A local OpenNext Workers preview passed discovery, unauthenticated challenges, unsupported-method responses, dynamic client registration, PKCE code exchange, SDK initialization and all sixteen tool definitions, a reference-data read, an insufficient-scope tool challenge, refresh rotation, reuse-triggered family revocation, and scheduled maintenance. The preview used local D1/R2 fixtures and no production credentials.
 
-Live ChatGPT/MCP Inspector/Claude acceptance remains a deployment check (T055). Apply migrations `0015` and `0016` before deploying, refresh the connector's tool schemas, and verify automatic access renewal and real ChatGPT attachments. Local SDK and Workers checks do not establish that the deployed ChatGPT reconnect issue is resolved.
+Live ChatGPT/MCP Inspector/Claude acceptance remains a deployment check. Apply migrations `0015` and `0016` before deploying, refresh the connector's tool schemas, and verify automatic access renewal and real ChatGPT attachments. Local SDK and Workers checks do not establish that the deployed ChatGPT reconnect issue is resolved.

@@ -284,7 +284,7 @@ pnpm web exec wrangler d1 execute expenses-db --remote --command \
 `apps/web/src/lib/db/transfer-history.ts` consulta el historial de una persona, y `apps/web/src/lib/db/transfers.ts`
 reúne las correcciones. La web usa las tres capas a través de `/api/transfers`, que exige una sesión
 y no acepta tokens. El contrato está en
-[`openapi.yaml`](../specs/001-shared-expense-tracker/contracts/openapi.yaml).
+[`openapi.yaml`](openapi.yaml).
 
 | Servicio                   | Uso                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------- |
@@ -328,7 +328,7 @@ y no acepta tokens. El contrato está en
 - Llama a `reviewActorTransfer` con el actor del token. Solo lee y tiene su propio permiso,
   `reimbursements:preview`.
 - No entrega el `confirmationToken`. Con esa vista previa no se puede registrar nada. El contrato está en
-  [herramientas MCP](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#preview_reimbursement).
+  [herramientas MCP](mcp-tools.md#preview_reimbursement).
 - `similarTransfers` y `unappliedMinor` sirven para preguntar antes de registrar. Si hay dinero sin
   aplicar, confirma con la persona si ya anotó ese pago o si corresponde a otra transferencia.
 - `paidOn` es opcional y solo se usa para encontrar pagos parecidos. Envíalo solo si la persona dijo la

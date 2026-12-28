@@ -49,7 +49,7 @@ Aplica `0038_monthly_budgets.sql` después de `0037_household_notifications.sql`
 de publicar el código. Agrega solo una tabla e índice y es compatible con la aplicación
 anterior. El servicio
 `getMonthlyBudget(actor, { month, scope })` alimenta la web y
-[`get_monthly_budget`](../specs/002-mcp-expense-integration/contracts/mcp-tools.md).
+[`get_monthly_budget`](mcp-tools.md).
 El conector debe registrar y solicitar expresamente `budgets:read`. No permite
 escritura. Los permisos anteriores se conservan sin cambios. Ninguno incluye presupuestos,
 tampoco `expenses:read` ni `bills:read`.

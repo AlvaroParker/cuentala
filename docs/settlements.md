@@ -102,4 +102,4 @@ en el resultado.
 
 ## Consultar el plan desde un asistente
 
-Con el permiso `settlements:read`, [`get_settlement_plan`](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#get_settlement_plan) muestra las deudas vigentes y explica las sugerencias de la casa conectada. Cada pago a otra persona requiere su propia transferencia. El asistente no recibe los datos para proponer, aceptar ni confirmar un pago. Esas decisiones se toman en la web.
+Con el permiso `settlements:read`, [`get_settlement_plan`](mcp-tools.md#get_settlement_plan) muestra las deudas vigentes y explica las sugerencias de la casa conectada. Cada pago a otra persona requiere su propia transferencia. El asistente no recibe los datos para proponer, aceptar ni confirmar un pago. Esas decisiones se toman en la web.

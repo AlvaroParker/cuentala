@@ -14,7 +14,7 @@ Receipt lines accept and return an optional `product`, in expenses, in drafts an
 Refresh the connector. Clients validating against cached 2.6.0 definitions may reject `product` in a
 result, and cannot send it. Clients that never send it keep working: the details of an existing line
 are kept. If the Worker is rolled back, see
-[going back](../../../docs/grocery-lines.md#going-back-to-the-previous-version).
+[going back](grocery-lines.md#going-back-to-the-previous-version).
 
 ## Upgrade to 2.6.0
 
@@ -47,7 +47,7 @@ An invalid division leaves the personal share unconfirmed. Only `projection: inc
 to the additional amount. Linked expenses count on their expense date. Historical periods add
 nothing. With `incomplete: true`, explain any `review` (possible unconfirmed matches) or
 `unknown` (missing amount or split) rows before quoting the partial projection. Never describe
-an estimate as a payable balance. See [monthly budgets](../../../docs/monthly-budgets.md).
+an estimate as a payable balance. See [monthly budgets](monthly-budgets.md).
 
 Errors use `INSUFFICIENT_SCOPE`, `FORBIDDEN` when the connection lost its household while reading,
 and `TEMPORARILY_UNAVAILABLE` when storage failed or a bill changed during the read. Retry the last
@@ -314,7 +314,7 @@ person. It opens the suggested month at **Avisos por revisar** in the household 
 retry, even after reconnecting the same client. A correction sends the full replacement with
 the same key and the next consecutive version. Changed data at an existing version or a gap
 returns `OBSERVATION_CONFLICT`. Replaying a prior version returns its original receipt without
-reopening it or disclosing the review. See [review semantics](../../../docs/household-bills.md).
+reopening it or disclosing the review. See [review semantics](household-bills.md).
 
 ## Upgrade to 2.3.0
 
@@ -499,7 +499,7 @@ household. The tool rejects a household selector.
 - Prices use CLP after product offers and before any receipt discount. `change` compares the
   latest purchase with the last one on an earlier day, using exact quantities. A null price or
   change is unavailable. Never infer missing quantities or current offers. See
-  [product history](../../../docs/grocery-lines.md#product-history) for matching and rounding.
+  [product history](grocery-lines.md#product-history) for matching and rounding.
 
 ### `create_expense`
 
@@ -629,8 +629,7 @@ Expense edits/deletions and receipt replacement/removal declare destructive beha
 
 ## Spending insights
 
-The [spending-insights specification](../../003-mcp-spending-insights/spec.md) adds three
-tools. All three require `expenses:read` and are read-only,
+The three spending insights tools require `expenses:read` and are read-only,
 non-destructive, and idempotent. Inputs use inclusive `YYYY-MM-DD` **expense dates**,
 with ordered ranges spanning at most 60 calendar months. All three include only active CLP
 expenses. Personal reimbursement amounts reflect money currently applied to those expenses.
@@ -719,7 +718,7 @@ Example: «¿Cuánto me correspondió pagar en septiembre y cuánto sigo debiend
 
 ## Expense drafts
 
-A [draft](../../../docs/expense-drafts.md) is an unfinished expense. It never changes balances or
+A [draft](expense-drafts.md) is an unfinished expense. It never changes balances or
 reports. These tools call the same services as the web app, so access, versions, allocation,
 duplicate checks and publication behave the same. The household always comes from the connection, and
 no tool accepts one.
@@ -739,11 +738,11 @@ When one is missing, request the whole list in the [challenge](#common-result).
 
 ### Content and result
 
-`content` holds the [draft fields](../../../docs/expense-drafts.md#content). It may be incomplete, and
+`content` holds the [draft fields](expense-drafts.md#content). It may be incomplete, and
 only the fields sent are replaced. `itemization` replaces the whole list of lines, so keep the `id` of
 each existing line. A line can carry its own discount (`originalAmountMinor`, `lineDiscountMinor`), be
 a charge (`type: "charge"`), name its own `participantIds`, or describe its
-[`product`](../../../docs/grocery-lines.md). Omitting `product` keeps the stored one, and `null`
+[`product`](grocery-lines.md). Omitting `product` keeps the stored one, and `null`
 removes it. When replacing the product on an existing line, send the new details or `null`
 so the old barcode and measurements do not follow the new product.
 
@@ -830,7 +829,7 @@ only `reviewUrl` and a challenge for that scope.
 
 ### `list_split_presets`
 
-Returns the household's [saved splits](../../../docs/split-presets.md). With `amountMinor`, each one
+Returns the household's [saved splits](split-presets.md). With `amountMinor`, each one
 includes an `allocation` with exact peso shares, or an `allocationError`. `available: false` marks a
 split that names someone who left. `suggestion` gives the split that fits the purchase and the reason,
 or `null`. Nothing is applied until the shares are sent.
@@ -921,7 +920,7 @@ Hay tres datos opcionales más por línea:
   `2000` y 0,345 kg son `345`. No cambia importes ni partes, y un cargo no lo admite. No calcules ni
   supongas datos: omite los que no aparecen. Al editar una línea guardada, omitir `product` conserva
   el que tenía y `null` lo quita. En `itemEdits` pasa lo mismo con cada campo.
-  [Unidades y reglas para comparar precios](../../../docs/grocery-lines.md).
+  [Unidades y reglas para comparar precios](grocery-lines.md).
 
 `discountMinor` es el descuento global del recibo. Se prorratea solo entre los productos, según su
 importe neto, mediante restos mayores, y los empates se resuelven por orden de línea. No puede
@@ -970,7 +969,7 @@ reintentos. La confirmación conserva el reparto original, incluso si se reabri�
 aplicó el dinero a otro gasto. `get_expense` devuelve las transferencias aplicadas, con el ID para `read_expense_file`
 de tipo `reimbursement_proof`. Los saldos y los informes reconocen pagos parciales. `paidAt` es el
 momento en que se registró el pago, y `paidOn`, el día en que se movió el dinero si el usuario lo
-indicó. [El registro de transferencias](../../../docs/transfer-ledger.md) explica la diferencia
+indicó. [El registro de transferencias](transfer-ledger.md) explica la diferencia
 entre liberar y anular un pago.
 
 `get_expense_history` muestra eventos del gasto, sus participantes, líneas, comprobantes de

@@ -85,6 +85,5 @@ modifican los datos de desarrollo de `.wrangler/state`.
    interfaz, incluye capturas cuando ayuden a revisar el cambio. Si cambias el esquema, agrega una
    migración numerada en `apps/web/migrations/` y comprueba que se puede aplicar a una base existente.
 
-Para trabajar en la integración con asistentes, consulta el
-[plan de MCP](specs/002-mcp-expense-integration/plan.md) y el
-[contrato de herramientas](specs/002-mcp-expense-integration/contracts/mcp-tools.md).
+Para trabajar en la integración con asistentes, consulta la [guía de MCP](docs/mcp-quickstart.md),
+el [contrato de OAuth](docs/oauth.md) y el [contrato de herramientas](docs/mcp-tools.md).

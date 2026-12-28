@@ -267,7 +267,7 @@ El asistente también puede preparar borradores para que los revises en Cuentala
 Como incluye tus borradores privados, requiere un permiso aparte. Si ya tenías una conexión, vuelve a
 conectar la aplicación y acéptalo.
 
-[Guía de MCP](specs/002-mcp-expense-integration/quickstart.md)
+[Guía de MCP](docs/mcp-quickstart.md)
 
 Para un asistente que solo maneje boletas, registra y autoriza la aplicación con `bills:read`, para
 que vea qué cuentas faltan, y `bills:observe`, para que envíe avisos. Cada permiso se aprueba por
@@ -283,7 +283,7 @@ conexiones que ya tenías no los reciben:
   proponen y aceptan solo en Cuentala.
 - `statements:read` muestra tu estado de cuenta de un mes, nunca el de otra persona.
 
-[Detalle de las herramientas](specs/002-mcp-expense-integration/contracts/mcp-tools.md#upgrade-to-250)
+[Detalle de las herramientas](docs/mcp-tools.md#upgrade-to-250)
 
 ## Contribuciones y licencia
 

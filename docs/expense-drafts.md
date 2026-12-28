@@ -143,7 +143,7 @@ it, links to it, and can save what is written as a separate draft.
 ## HTTP API
 
 These routes require a browser session. Bearer tokens are refused. Connected assistants use the
-[MCP draft tools](../specs/002-mcp-expense-integration/contracts/mcp-tools.md#expense-drafts), which
+[MCP draft tools](mcp-tools.md#expense-drafts), which
 need their own permissions.
 
 | Request                                                            | Result                                                 |
