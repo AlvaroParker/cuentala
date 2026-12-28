@@ -66,6 +66,9 @@
 	],
 	"observability": {
 		"enabled": true,
+		// Every request would leave its address there: the IP and, in invitations, a link that works.
+		// Errors and the events that the app writes are still recorded.
+		"logs": { "enabled": true, "invocation_logs": false },
 	},
 	// Daily maintenance, then hourly household summaries. The second one must match
 	// NOTIFICATION_CRON in src/lib/const/notifications.ts. People choose the Santiago hour in the app.
