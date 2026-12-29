@@ -30,6 +30,7 @@ import type { MemberActor } from "@/lib/types/actor";
 import type { OAuthScope } from "@/lib/types/oauth";
 import { TEST_HOUSEHOLD_ID as HOME } from "../fixtures/constants";
 import { insertTestHousehold, insertTestUser, prepareTestMembership } from "../fixtures/households";
+import { outputSchemas } from "../fixtures/mcp";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
 import { issueTestToken } from "../fixtures/oauth";
 
@@ -110,7 +111,10 @@ describe("MCP payment previews, settlement plans and statements", () => {
 			userId: actor.userId,
 			scopes,
 		});
-		const client = new Client({ name: "reports-sdk", version: "1" });
+		const client = new Client(
+			{ name: "reports-sdk", version: "1" },
+			{ jsonSchemaValidator: outputSchemas },
+		);
 		clients.push(client);
 		await client.connect(
 			new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {
