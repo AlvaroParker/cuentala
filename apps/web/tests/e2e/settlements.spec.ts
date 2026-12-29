@@ -1,6 +1,8 @@
 import { type APIRequestContext, type Browser, type Page, expect, test } from "@playwright/test";
-import { signIn, uniqueName } from "./helpers";
+import { seedDashboardExpense, signIn } from "./helpers";
 import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
+
+test.beforeAll(seedDashboardExpense);
 
 async function openBreakdown(page: Page) {
 	const summary = page.getByText("Ver todas las transferencias y deudas", { exact: true });
@@ -33,24 +35,6 @@ async function createHousehold(page: Page, request: APIRequestContext, browser: 
 		return { username, ...household };
 	};
 	await signIn(page);
-	// An empty house shows the welcome screen instead of the dashboard's settlement link.
-	// A personal expense gives the original house history without creating any debt.
-	const { participants } = await (await page.request.get("/api/participants")).json();
-	const { kinds: originalKinds } = await (
-		await page.request.get("/api/admin/expense-kinds")
-	).json();
-	const purchase = await page.request.post("/api/expenses", {
-		data: {
-			name: uniqueName("Compra personal"),
-			expenseDate: "2026-07-01",
-			amountMinor: 1000,
-			kindId: originalKinds[0].id,
-			paidByParticipantId: participants[0].id,
-			participantIds: [participants[0].id],
-			sendEmailNotifications: false,
-		},
-	});
-	expect(purchase.status()).toBe(201);
 	const owner = await invite("Ana");
 	const admin = await browser.newContext({ storageState: await page.context().storageState() });
 	await page.context().clearCookies();

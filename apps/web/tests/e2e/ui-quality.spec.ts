@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { seedDashboardExpense, signIn } from "./helpers";
 import {
 	expectMinimumTouchTarget,
 	expectNoAccessibilityViolations,
@@ -7,6 +7,8 @@ import {
 	expectNoHorizontalOverflowWithin,
 	responsiveViewports,
 } from "./ui-quality";
+
+test.beforeAll(seedDashboardExpense);
 
 const coreRoutes = [
 	"/",
