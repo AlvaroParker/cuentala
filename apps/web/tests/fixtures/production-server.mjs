@@ -27,4 +27,9 @@ const pem = execFileSync("openssl", [
 ]);
 const app = next({ dev: false, hostname, port });
 await app.prepare();
-createServer({ key: pem, cert: pem }, app.getRequestHandler()).listen(port, hostname);
+// Playwright pools API connections across UI steps. Keep idle sockets open between
+// requests so a POST doesn't race the server closing a five-second-old connection.
+createServer({ key: pem, cert: pem, keepAliveTimeout: 60_000 }, app.getRequestHandler()).listen(
+	port,
+	hostname,
+);
