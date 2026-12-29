@@ -1,6 +1,8 @@
 import { type APIRequestContext, type Browser, type Page, expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { seedDashboardExpense, signIn } from "./helpers";
 import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
+
+test.beforeAll(seedDashboardExpense);
 
 async function openBreakdown(page: Page) {
 	const summary = page.getByText("Ver todas las transferencias y deudas", { exact: true });

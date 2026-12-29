@@ -11,6 +11,33 @@ export async function signIn(page: Page, username = "alvaro", passwordOverride?:
 	await page.waitForURL("/");
 }
 
+/** Show the regular dashboard and recent expenses without changing anyone's debt. */
+export async function seedDashboardExpense({ browser }: { browser: Browser }) {
+	const page = await browser.newPage();
+	try {
+		await signIn(page);
+		const { users } = (await (await page.request.get("/api/admin/users")).json()) as {
+			users: Array<{ username: string; participantId: string }>;
+		};
+		const alvaro = users.find((user) => user.username === "alvaro")!;
+		const { kinds } = await (await page.request.get("/api/admin/expense-kinds")).json();
+		const purchase = await page.request.post("/api/expenses", {
+			data: {
+				name: uniqueName("Compra personal"),
+				expenseDate: "2026-07-01",
+				amountMinor: 1000,
+				kindId: kinds[0].id,
+				paidByParticipantId: alvaro.participantId,
+				participantIds: [alvaro.participantId],
+				sendEmailNotifications: false,
+			},
+		});
+		expect(purchase.status()).toBe(201);
+	} finally {
+		await page.close();
+	}
+}
+
 /** Joins the household that `admin` runs with a new account, already signed in. */
 export async function joinHousehold(browser: Browser, admin: Page, name: string) {
 	const password = process.env.E2E_PASSWORD!;
