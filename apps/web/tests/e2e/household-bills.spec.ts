@@ -1,6 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import { PNG_BYTES } from "../fixtures/files";
-import { joinHousehold, leaveHousehold, publishCurrentDraft, signIn, uniqueName } from "./helpers";
+import {
+	joinHousehold,
+	leaveHousehold,
+	publishCurrentDraft,
+	signIn,
+	signOut,
+	uniqueName,
+} from "./helpers";
 import {
 	expectNoAccessibilityViolations,
 	expectNoHorizontalOverflow,
@@ -234,7 +241,7 @@ test("an admin schedules a provider and a member records, attaches, pays and mat
 	await page.getByRole("button", { name: "Mes anterior" }).click();
 	await expect(page).toHaveURL(/month=2024-01/);
 	await expect(row).toHaveCount(0);
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(page, "camila");
 	await page.goto("/household/bills?month=2024-02");
 	await expect(page.getByRole("button", { name: "Reglas" })).toHaveCount(0);

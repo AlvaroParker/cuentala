@@ -1,7 +1,7 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { PAYMENT_REVIEW_HEADER, paymentReview } from "../../src/lib/const/payment-proofs";
 import type { ExpenseShare } from "../../src/lib/types/expense";
-import { pressHistoryButton, signIn, uniqueName } from "./helpers";
+import { pressHistoryButton, signIn, signOut, uniqueName } from "./helpers";
 import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
 import { PNG_BYTES } from "../fixtures/files";
 
@@ -141,13 +141,13 @@ test("keeps an open transfer draft only when the same account signs in again", a
 	await expect(page.getByText("privado.png")).toBeVisible();
 	const other = await context.newPage();
 	// An expired session can be renewed in another tab without changing the person or house.
-	await context.clearCookies();
+	await signOut(context);
 	await signIn(other, "alvaro");
 	await expectSignedInAs(other, "alvaro");
 	await expect(page.getByText("privado.png")).toBeVisible();
 	await expect(page.getByLabel("¿Cuánto transferiste?")).toHaveValue("3.500");
 
-	await context.clearCookies();
+	await signOut(context);
 	await signIn(other, "camila");
 	await expect(page).toHaveURL("/");
 	await expectSignedInAs(page, "camila");

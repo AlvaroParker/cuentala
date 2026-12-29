@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, uniqueName } from "./helpers";
+import { signIn, signOut, uniqueName } from "./helpers";
 import {
 	expectNoAccessibilityViolations,
 	expectNoHorizontalOverflow,
@@ -65,7 +65,7 @@ test("a private monthly limit stays private and a shared limit requires the curr
 	await page.getByRole("button", { name: "Mes siguiente" }).click();
 	await expect(page).toHaveURL(new RegExp(Number(month.slice(0, 4)) + 1 + "-01&scope=household"));
 	await expect(page.getByText("Quedan $50.000")).toHaveCount(0);
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(page, "camila");
 	await page.goto("/household/budgets?month=" + month + "&scope=household");
 	await expect(page.getByText("Quedan $50.000")).toBeVisible();
