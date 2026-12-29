@@ -41,6 +41,17 @@ Con `public`, cualquiera que conozca la URL puede crear una cuenta. Tanto en `pu
 Después de registrarte, verifica tu correo en **Ajustes → Correo y recuperación** para poder
 [recuperar la contraseña](account-access.md).
 
+## Pedir que se acepten los términos
+
+Con `PUBLIC_SITE_URL` y `LEGAL_VERSION` definidos, quien crea una cuenta debe aceptar los términos de uso y
+la política de privacidad, ya sea para abrir una casa o al usar una invitación. La casilla parte
+desmarcada. El servidor rechaza el registro con `TERMS_REQUIRED` si falta la aceptación o corresponde a
+otra versión, y guarda en `app_users` la versión y la hora en que se aceptó.
+
+`LEGAL_VERSION` es la fecha de los textos vigentes, como `2026-11-01`. Mientras esté vacía no se pide nada.
+[La preparación para el público](public-readiness.md) explica cuándo definirla. Las cuentas que ya
+existían conservan esos datos vacíos y `/setup` tampoco los pide.
+
 ## Emitir y anular enlaces
 
 Los comandos usan tu acceso a Cloudflare mediante Wrangler. Siempre debes elegir la base: `--local`

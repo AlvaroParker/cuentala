@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Ok, type Result } from "ts-results";
-import { LOGIN_ATTEMPT_LIMIT, LOGIN_LOCK_MS, LOGIN_WINDOW_MS } from "@/lib/const/auth";
+import { LOGIN_ATTEMPT_LIMITS, LOGIN_LOCK_MS, LOGIN_WINDOW_MS } from "@/lib/const/auth";
 import { getDatabase } from "@/lib/db/bindings";
 import { type DbError, safeDbCall } from "@/lib/db/safe-db-call";
 import { normalizeUsername } from "@/lib/db/users";
@@ -93,7 +93,7 @@ function failedAttemptStatement(
 			nowValue,
 			nowValue,
 			windowCutoff,
-			LOGIN_ATTEMPT_LIMIT,
+			LOGIN_ATTEMPT_LIMITS[scope],
 			lockUntil,
 			nowValue,
 		);

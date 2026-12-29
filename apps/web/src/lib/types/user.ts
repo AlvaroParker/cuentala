@@ -61,7 +61,11 @@ export const emailSchema = z
 	.email("Ingresa un correo válido.")
 	.max(254, "El correo no puede superar los 254 caracteres.");
 
+/** The version of the terms and the privacy policy that the person had in front of them. */
+const acceptedTermsSchema = z.string().max(20).optional();
+
 const accountFields = {
+	acceptedTerms: acceptedTermsSchema,
 	displayName: displayNameSchema,
 	email: emailSchema,
 	password: passwordSchema,
@@ -116,6 +120,13 @@ export const EmailChangeInputSchema = z.object({
 	currentPassword: z.string().min(1, "Ingresa tu contraseña actual.").max(128),
 	email: emailSchema,
 	previousEmail: emailSchema.nullable().optional(),
+});
+
+export const AccountDeletionInputSchema = EmailChangeInputSchema.pick({
+	currentPassword: true,
+}).extend({
+	/** The households the person was told would be erased along with the account. */
+	erasedHouseholdIds: z.array(z.string().max(64)).max(1000),
 });
 
 export type EmailChangeInput = z.infer<typeof EmailChangeInputSchema>;

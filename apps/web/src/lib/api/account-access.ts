@@ -35,6 +35,12 @@ export const changeEmail = (input: {
 		method: "PUT",
 	});
 
+export const deleteAccount = (currentPassword: string, erasedHouseholdIds: string[]) =>
+	apiRequest<null>("/api/profile", {
+		body: JSON.stringify({ currentPassword, erasedHouseholdIds }),
+		method: "DELETE",
+	});
+
 export const endSession = (id: string) =>
 	apiRequest<null>(`/api/profile/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
 

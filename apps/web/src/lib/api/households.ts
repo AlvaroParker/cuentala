@@ -46,6 +46,7 @@ export function acceptInvitation(
 }
 
 export function registerWithInvitation(input: {
+	acceptedTerms?: string;
 	displayName: string;
 	email: string;
 	password: string;

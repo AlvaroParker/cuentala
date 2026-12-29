@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ database: null as D1Database | null }));
+const state = vi.hoisted(() => ({
+	database: null as D1Database | null,
+	site: undefined as string | undefined,
+}));
 
 vi.mock("@/lib/db/bindings", () => ({
 	getBindings: () => ({
 		APP_BASE_URL: "https://expenses.example",
+		PUBLIC_SITE_URL: state.site,
 		DB: state.database,
 		RECEIPTS: {},
 		RESEND_API_KEY: "",
@@ -41,6 +45,7 @@ describe("OAuth discovery, registration, and token lifecycle", () => {
 
 	afterEach(async () => {
 		state.database = null;
+		state.site = undefined;
 		await bindings.dispose();
 	});
 
@@ -63,9 +68,35 @@ describe("OAuth discovery, registration, and token lifecycle", () => {
 		expect(serverBody).toMatchObject({
 			scopes_supported: expect.arrayContaining(["budgets:read"]),
 			authorization_endpoint: "https://expenses.example/oauth/authorize",
+			authorization_response_iss_parameter_supported: true,
 			code_challenge_methods_supported: ["S256"],
 			issuer: "https://expenses.example",
 			token_endpoint: "https://expenses.example/oauth/token",
+		});
+	});
+
+	it("links the published policies, and nothing when there are none", async () => {
+		const metadata = async () => ({
+			...((await (
+				await resourceMetadata(
+					new Request("https://expenses.example/.well-known/oauth-protected-resource"),
+				)
+			).json()) as Record<string, unknown>),
+			...((await (
+				await authorizationMetadata(
+					new Request("https://expenses.example/.well-known/oauth-authorization-server"),
+				)
+			).json()) as Record<string, unknown>),
+		});
+		expect(Object.keys(await metadata()).filter((key) => /policy|tos|docum/.test(key))).toEqual([]);
+		state.site = "https://site.example";
+		expect(await metadata()).toMatchObject({
+			op_policy_uri: "https://site.example/privacidad",
+			op_tos_uri: "https://site.example/terminos",
+			resource_documentation: "https://site.example/soporte",
+			resource_policy_uri: "https://site.example/privacidad",
+			resource_tos_uri: "https://site.example/terminos",
+			service_documentation: "https://site.example/soporte",
 		});
 	});
 

@@ -7,6 +7,7 @@ import { findOAuthClient } from "@/lib/db/oauth";
 import { DEFAULT_OAUTH_SCOPE, PKCE_S256_CHALLENGE } from "@/lib/oauth/constants";
 import { getOAuthOrigin } from "@/lib/oauth/metadata";
 import { canRequestScopes, draftScopeError, parseOAuthScopes } from "@/lib/oauth/validation";
+import { getPublicPages } from "@/lib/util/public-pages";
 
 interface AuthorizePageProps {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -37,9 +38,14 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 		return (
 			<ConsentPanel title="Primero necesitas una casa">
 				<p className="text-ink-muted mt-2">
-					Para conectar una aplicación, crea una casa o acepta una invitación.
+					Para conectar una aplicación, crea una casa o acepta una invitación. Si la creas ahora,
+					después volverás a esta solicitud.
 				</p>
-				<ButtonLink className="mt-5 w-full" href="/households" arrow>
+				<ButtonLink
+					className="mt-5 w-full"
+					href={`/households?${new URLSearchParams({ next: currentUrl })}`}
+					arrow
+				>
 					Ir a tus casas
 				</ButtonLink>
 			</ConsentPanel>
@@ -100,6 +106,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 			clientName={client.val.name}
 			fields={{ ...fields, account_id: context.account.id }}
 			households={households}
+			privacyUrl={getPublicPages()?.privacy ?? null}
 			scopes={scopes}
 			selectedHouseholdId={selectedHouseholdId}
 		/>

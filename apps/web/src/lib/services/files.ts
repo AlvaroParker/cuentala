@@ -19,6 +19,7 @@ import { findExpenseById } from "@/lib/db/expenses";
 import type { DbError } from "@/lib/db/safe-db-call";
 import type { AcquiredMcpFile } from "@/lib/mcp/files";
 import { sha256Base64Url } from "@/lib/oauth/crypto";
+import { storePrivateFile } from "@/lib/services/private-files";
 import type { MemberActor } from "@/lib/types/actor";
 import { type ReceiptMetadata, REPLACES_NO_RECEIPT, type StoredReceipt } from "@/lib/types/receipt";
 import type { ExpenseShare } from "@/lib/types/expense";
@@ -99,9 +100,11 @@ export async function attachReceiptStreamIfMissing(
 	try {
 		const bytes = await readExactReceiptBytes(stream, metadata.sizeBytes);
 		validateReceiptSignature(bytes, metadata.contentType);
-		await dependencies.receipts.put(objectKey, bytes, {
-			httpMetadata: { contentType: metadata.contentType },
-		});
+		await storePrivateFile(
+			actor,
+			{ bytes, contentType: metadata.contentType, objectKey },
+			dependencies,
+		);
 	} catch {
 		await (stream as ReadableStream | undefined)?.cancel?.().catch(() => undefined);
 		await dependencies.receipts.delete(objectKey).catch(() => undefined);
@@ -157,9 +160,7 @@ export async function attachMcpReceipt(
 	const contentType = metadata.contentType;
 	const objectKey = createReceiptObjectKey(expenseId, contentType);
 	try {
-		await bindings.RECEIPTS.put(objectKey, file.bytes, {
-			httpMetadata: { contentType: file.contentType },
-		});
+		await storePrivateFile(actor, { bytes: file.bytes, contentType, objectKey });
 	} catch {
 		await bindings.RECEIPTS.delete(objectKey).catch(() => undefined);
 		return "failed";
@@ -247,8 +248,10 @@ export async function attachReviewedReceipt(
 
 	const objectKey = createReceiptObjectKey(expenseId, metadata.contentType);
 	try {
-		await RECEIPTS.put(objectKey, file.bytes, {
-			httpMetadata: { contentType: metadata.contentType },
+		await storePrivateFile(actor, {
+			bytes: file.bytes,
+			contentType: metadata.contentType,
+			objectKey,
 		});
 	} catch {
 		await RECEIPTS.delete(objectKey).catch(() => undefined);
@@ -322,15 +325,12 @@ export async function attachPaymentProofToShare(
 		expectedRemainingMinor !== reviewed.share.remainingMinor
 	)
 		return { kind: "changed" };
-	const bindings = getBindings();
 	const metadata = validatePaymentProofMetadata({ ...file, sizeBytes: file.bytes.byteLength });
 	validateReceiptSignature(file.bytes, metadata.contentType);
 	const contentType = metadata.contentType;
 	const objectKey = createPaymentProofObjectKey(reviewed.share.id, contentType);
 	try {
-		await bindings.RECEIPTS.put(objectKey, file.bytes, {
-			httpMetadata: { contentType: file.contentType },
-		});
+		await storePrivateFile(actor, { bytes: file.bytes, contentType, objectKey });
 	} catch {
 		await deletePaymentProofObjectIfUnreferenced(objectKey);
 		return { kind: "failed" };

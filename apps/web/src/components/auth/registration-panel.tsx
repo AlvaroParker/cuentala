@@ -10,12 +10,17 @@ import { getRegistrationMode } from "@/lib/db/bindings";
 import { findUsableCreationInvitation } from "@/lib/db/household-registration";
 import { hasAnyAccount } from "@/lib/db/users";
 import { InvitationTokenSchema } from "@/lib/types/household";
+import { withCallback } from "@/lib/util/request";
 
 const PRIMARY_LINK_CLASS = buttonClassName();
 const SECONDARY_LINK_CLASS = buttonClassName({ variant: "secondary" });
 
-/** Signing in leads to "Tus casas", where an existing account creates another household. */
-const LOGIN_HREF = `/login?callbackUrl=${encodeURIComponent("/households")}`;
+/**
+ * Signing in leads to "Tus casas", where an existing account creates another household, unless the
+ * visitor was on the way somewhere else, such as connecting an application.
+ */
+const loginHref = (callbackUrl: string) =>
+	withCallback("/login", callbackUrl === "/" ? "/households" : callbackUrl);
 
 function Panel({
 	children,
@@ -34,9 +39,15 @@ function Panel({
 	);
 }
 
-function LoginLink({ className = SECONDARY_LINK_CLASS }: { className?: string }) {
+function LoginLink({
+	callbackUrl,
+	className = SECONDARY_LINK_CLASS,
+}: {
+	callbackUrl: string;
+	className?: string;
+}) {
 	return (
-		<Link className={className} href={LOGIN_HREF}>
+		<Link className={className} href={loginHref(callbackUrl)}>
 			Ya tengo una cuenta
 		</Link>
 	);
@@ -54,7 +65,13 @@ function formatExpiry(expiresAt: string): string {
 }
 
 /** The whole registration page: the form, or why this visitor cannot or need not use it. */
-export async function RegistrationPanel({ token }: { token?: string }) {
+export async function RegistrationPanel({
+	callbackUrl = "/",
+	token,
+}: {
+	callbackUrl?: string;
+	token?: string;
+}) {
 	const configured = await hasAnyAccount();
 	if (configured.err) throw new Error("Could not check bootstrap status.");
 	if (!configured.val) redirect("/setup");
@@ -62,6 +79,7 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 	const session = await auth();
 	if (session?.storageUnavailable) return <SessionUnavailable />;
 	if (session?.user) {
+		if (callbackUrl !== "/") redirect(callbackUrl);
 		return (
 			<Panel
 				description={
@@ -98,7 +116,7 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 				}
 			>
 				<div className="mt-7 grid">
-					<LoginLink className={PRIMARY_LINK_CLASS} />
+					<LoginLink callbackUrl={callbackUrl} className={PRIMARY_LINK_CLASS} />
 				</div>
 			</Panel>
 		);
@@ -125,7 +143,10 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 							Crear una casa
 						</Link>
 					) : null}
-					<LoginLink className={mode === "public" ? SECONDARY_LINK_CLASS : PRIMARY_LINK_CLASS} />
+					<LoginLink
+						callbackUrl={callbackUrl}
+						className={mode === "public" ? SECONDARY_LINK_CLASS : PRIMARY_LINK_CLASS}
+					/>
 				</div>
 			</Panel>
 		);
@@ -142,14 +163,19 @@ export async function RegistrationPanel({ token }: { token?: string }) {
 					(hora de Santiago).
 				</p>
 			)}
-			<AccountCreationForm kind="create" allowWithoutInvitation={mode === "public"} token={token} />
+			<AccountCreationForm
+				kind="create"
+				allowWithoutInvitation={mode === "public"}
+				callbackUrl={callbackUrl}
+				token={token}
+			/>
 			<AuthFooter>
 				{!invitation?.val && (
 					<p className="text-ink-muted text-[.9375rem]">
 						¿Te invitaron a una casa? Abre el enlace que te enviaron para unirte.
 					</p>
 				)}
-				<ButtonLink arrow variant="text" href={LOGIN_HREF}>
+				<ButtonLink arrow variant="text" href={loginHref(callbackUrl)}>
 					Ya tengo una cuenta
 				</ButtonLink>
 			</AuthFooter>

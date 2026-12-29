@@ -706,9 +706,11 @@ export function cleanupOAuthRecords(database: D1Database, now = new Date()) {
 			database
 				.prepare("DELETE FROM mcp_idempotency_records WHERE expense_id IS NULL AND expires_at < ?")
 				.bind(shortCutoff),
+			// A directory registers one client and reuses it for everyone. Once used it must stay valid,
+			// even while nobody has a connection.
 			database
 				.prepare(
-					"DELETE FROM oauth_clients WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = oauth_clients.id)",
+					"DELETE FROM oauth_clients WHERE created_at < ? AND last_used_at IS NULL AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = oauth_clients.id)",
 				)
 				.bind(familyCutoff),
 		]);

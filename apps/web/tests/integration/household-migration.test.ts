@@ -624,6 +624,7 @@ describe("migration 0023 on an installation without accounts", () => {
 				.bind(T, T)
 				.run();
 			await applyMigrations(legacy.database, ["0023_household_memberships.sql"]);
+			await finishUpgrade(legacy.database);
 			const created = await bootstrapInstallation(
 				{
 					displayName: "Primera",

@@ -27,6 +27,7 @@ import {
 	findPossibleDuplicates,
 	reviewNewExpenseParticipants,
 } from "@/lib/services/expense-review";
+import { storePrivateFile } from "@/lib/services/private-files";
 import type { ExpenseEmailConfig } from "@/lib/email/expense-created";
 import type { AuthenticatedActor } from "@/lib/types/actor";
 import { type ExpenseCreateInput, ExpenseCreateInputSchema } from "@/lib/types/expense";
@@ -402,7 +403,7 @@ async function changeDraftReceipt(
 	dependencies: DraftDependencies,
 	upload: { bytes: Uint8Array; contentType: string; filename: string } | null,
 ): Promise<ReceiptChangeOutcome> {
-	const { database, receipts } = dependencies;
+	const { database } = dependencies;
 	const found = await findExpenseDraft(actor, id, database);
 	if (found.err) return { kind: "storage_error" };
 	const refusal = draftRefusal(found.val, version);
@@ -415,9 +416,7 @@ async function changeDraftReceipt(
 		validateReceiptSignature(upload.bytes, metadata.contentType);
 		receipt = { ...metadata, objectKey: createReceiptObjectKey(id, metadata.contentType) };
 		try {
-			await receipts.put(receipt.objectKey, upload.bytes, {
-				httpMetadata: { contentType: metadata.contentType },
-			});
+			await storePrivateFile(actor, { ...receipt, bytes: upload.bytes }, dependencies);
 		} catch {
 			await deleteUnreferencedReceipt(receipt.objectKey, dependencies);
 			return { kind: "storage_error" };

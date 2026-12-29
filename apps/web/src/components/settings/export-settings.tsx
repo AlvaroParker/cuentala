@@ -79,7 +79,7 @@ export function ExportSettings({ canManage, householdName }: ExportSettingsProps
 				setError("Cambiaste de casa. Recarga la página y revisa la casa seleccionada.");
 				return;
 			}
-			if (response.status === 422) {
+			if (response.status === 422 || response.status === 429) {
 				const error = await response.json();
 				if (isApiError(error)) {
 					setError(error.message);

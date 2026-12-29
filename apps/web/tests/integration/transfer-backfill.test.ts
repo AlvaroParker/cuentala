@@ -8,7 +8,6 @@ import { authorizeSharePaymentProofUpload, updateShareStatus } from "@/lib/db/ex
 import { findExpenseById, updateExpense } from "@/lib/db/expenses";
 import { getMonthlyStatement, UnsupportedStatementCurrency } from "@/lib/db/monthly-statement";
 import { readFinancialExport, UnsupportedExportCurrency } from "@/lib/db/financial-export";
-import { findReimbursementProof } from "@/lib/db/reimbursements";
 import {
 	findSimilarTransfers,
 	findTransferDetail,
@@ -484,20 +483,11 @@ describe("backfill of payments made before the transfer ledger", () => {
 		await setStatus("corrected-owed", "paid", "2026-03-01T10:00:00.000Z");
 
 		// Moving the transfer does not move the proof originally attached to the share.
-		const proof = async (expense: string) =>
-			(await findReimbursementProof(ALVARO, expense, transferId, database)).unwrap();
-		expect(await proof("marked")).toMatchObject({ filename: "pago.png" });
-		expect(await proof("mixed")).toBeNull();
 		const proofAttached = async (expense: string) =>
 			(await findExpenseById(TEST_HOUSEHOLD_ID, expense, database))
 				.unwrap()!
 				.reimbursements!.find(({ id }) => id === transferId)?.proofAttached;
 		expect([await proofAttached("marked"), await proofAttached("mixed")]).toEqual([true, false]);
-		await database
-			.prepare("UPDATE participants SET active = 0 WHERE id = ?")
-			.bind(ALVARO.participantId)
-			.run();
-		expect(await proof("marked")).toBeNull();
 
 		const recorded = async (expense: string) =>
 			(await paymentHistory(expense)).filter(({ action }) => action === "reimbursement_recorded");

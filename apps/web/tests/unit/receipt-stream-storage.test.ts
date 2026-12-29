@@ -9,6 +9,9 @@ const receiptMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/receipts", () => receiptMocks);
+vi.mock("@/lib/db/account-rate-limits", () => ({
+	consumeAccountRateLimit: async () => Ok(true),
+}));
 
 import { attachReceiptStreamIfMissing } from "@/lib/services/files";
 

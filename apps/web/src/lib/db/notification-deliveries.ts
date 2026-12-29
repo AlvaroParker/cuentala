@@ -143,7 +143,7 @@ export async function listDueRecipients(
 	return rows.results;
 }
 
-/** Starts today's summary. Null when an overlapping run started it first. */
+/** Starts today's summary. Null when an overlapping run started it first or the person just left. */
 export function startNotificationDelivery(
 	database: D1Database,
 	recipient: NotificationRecipient,
@@ -155,7 +155,9 @@ export function startNotificationDelivery(
 		.prepare(
 			`INSERT INTO notification_deliveries
 			 (id,household_id,user_id,local_date,next_attempt_at,lease_token,lease_until,created_at)
-			 VALUES (?1,?2,?3,?4,?5,?6,?7,?5)
+			 SELECT ?1,?2,?3,?4,?5,?6,?7,?5 WHERE EXISTS (
+			  SELECT 1 FROM participants p
+			  WHERE p.household_id=?2 AND p.user_id=?3 AND ${activeMembershipSql("p")})
 			 ON CONFLICT(household_id,user_id,local_date) DO NOTHING RETURNING ${DELIVERY_COLUMNS}`,
 		)
 		.bind(

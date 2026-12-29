@@ -63,6 +63,7 @@ export default async function globalSetup(): Promise<void> {
 			const guest = await request.newContext({ baseURL: baseUrl() });
 			const registered = await guest.post("/api/invitations/register", {
 				data: {
+					acceptedTerms: process.env.E2E_LEGAL_VERSION || undefined,
 					displayName,
 					email,
 					password,

@@ -156,10 +156,12 @@ export async function detachExpenseReceipt(
 				`UPDATE expenses SET receipt_object_key = NULL, receipt_filename = NULL,
 				 receipt_content_type = NULL, receipt_size_bytes = NULL, updated_at = ?
 				 WHERE household_id = ?2 AND id = ?3 AND deleted_at IS NULL
+				   AND receipt_object_key IS ?5
 				   AND EXISTS (${activeParticipantIdSql("?2", "?4")})`,
 			)
-			.bind(now.toISOString(), householdId, expenseId, userId)
+			.bind(now.toISOString(), householdId, expenseId, userId, existing.receipt_object_key)
 			.run();
+		// Someone may have attached another file since the read. That file stays.
 		if (!update.meta.changes) return { found: false, objectKey: null };
 		return { found: true, objectKey: existing.receipt_object_key };
 	});

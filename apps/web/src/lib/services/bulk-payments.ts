@@ -7,7 +7,7 @@ import {
 	previewBulkPayment,
 	type PayableBulkPaymentPreview,
 } from "@/lib/db/bulk-payments";
-import { getBindings, getDatabase } from "@/lib/db/bindings";
+import { getDatabase } from "@/lib/db/bindings";
 import { isExpenseActorForbidden } from "@/lib/db/expense-history";
 import { isRedirectReviewRequired } from "@/lib/const/redirect-review";
 import type { MemberActor } from "@/lib/types/actor";
@@ -17,6 +17,7 @@ import type { PaymentProofStorageMetadata } from "@/lib/types/payment-proof";
 import { createBulkPaymentProofObjectKey } from "@/lib/util/payment-proofs";
 import { validateReceiptSignature } from "@/lib/util/receipts";
 import { deletePaymentProofObjectIfUnreferenced } from "@/lib/services/files";
+import { storePrivateFile } from "@/lib/services/private-files";
 
 export interface BulkPaymentProofFile {
 	bytes: Uint8Array;
@@ -121,9 +122,7 @@ export async function payAllActorDebt(
 			sizeBytes: file.bytes.byteLength,
 		};
 		try {
-			await getBindings().RECEIPTS.put(proof.objectKey, file.bytes, {
-				httpMetadata: { contentType: file.contentType },
-			});
+			await storePrivateFile(actor, { ...proof, bytes: file.bytes });
 		} catch {
 			await deletePaymentProofObjectIfUnreferenced(proof.objectKey);
 			return Err({ kind: "storage_error" });

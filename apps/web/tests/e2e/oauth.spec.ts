@@ -46,13 +46,17 @@ test("approves, denies, lists, and disconnects OAuth applications", async ({ con
 	const origin = new URL(page.url()).origin;
 	await page.setViewportSize({ height: 700, width: 200 });
 
+	const framing = (await page.request.get("/login")).headers();
+	expect(framing["content-security-policy"]).toContain("frame-ancestors 'self'");
+	expect(framing["x-frame-options"]).toBe("SAMEORIGIN");
+
 	const deniedName = "ClienteExtraordinariamenteLargo".repeat(4).slice(0, 100);
 	const denied = await register(page, deniedName, origin);
 	await page.goto(authorizationUrl(denied.client_id, "deny-state", origin));
 	await expect(page.getByRole("heading", { name: `¿Conectar ${deniedName}?` })).toBeVisible();
 	await expectNoHorizontalOverflow(page, "OAuth consent with a 100-character client name");
 	await page.getByRole("button", { name: "Cancelar" }).click();
-	await expect(page).toHaveURL(/\/oauth\/callback\?error=access_denied&state=deny-state/);
+	await expect(page).toHaveURL(/\/oauth\/callback\?error=access_denied&state=deny-state&iss=/);
 
 	const approvedName = uniqueName("Cliente aprobado");
 	const approved = await register(page, approvedName, origin);
@@ -65,7 +69,7 @@ test("approves, denies, lists, and disconnects OAuth applications", async ({ con
 	await expect(page.getByText("Ver tus borradores, incluso los privados")).toBeVisible();
 	await expect(page.getByText(/Ver gastos, productos y sus precios/)).toBeVisible();
 	await page.getByRole("button", { name: "Permitir conexión" }).click();
-	await expect(page).toHaveURL(/\/oauth\/callback\?code=[A-Za-z0-9_-]+&state=approve-state/);
+	await expect(page).toHaveURL(/\/oauth\/callback\?code=[A-Za-z0-9_-]+&state=approve-state&iss=/);
 
 	await page.goto("/settings/data");
 	await expect(page.getByRole("heading", { name: "Asistentes de IA" })).toBeVisible();

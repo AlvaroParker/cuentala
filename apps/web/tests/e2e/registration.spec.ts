@@ -48,7 +48,16 @@ test("lets a visitor create a household, correcting a rejected form on the way",
 	await expectNoHorizontalOverflow(page, "/register");
 
 	await fillForm(page, householdName, "camila");
+	const terms = page.getByRole("checkbox", { name: /Acepto los términos de uso/ });
+	await expect(terms).not.toBeChecked();
 	await page.keyboard.press("Enter");
+	await expect(terms).toBeFocused();
+	await expect(page.getByRole("link", { name: "política de privacidad" })).toHaveAttribute(
+		"href",
+		/\/privacidad$/,
+	);
+	await terms.check();
+	await page.getByLabel("Repetir contraseña").press("Enter");
 	const username = page.getByLabel("Usuario", { exact: true });
 	await expect(username).toBeFocused();
 	await expect(username).toHaveAccessibleDescription("Ese nombre de usuario ya está ocupado.");
@@ -72,12 +81,50 @@ test("lets a visitor create a household, correcting a rejected form on the way",
 	await expect(page).toHaveURL(/\/households$/);
 });
 
+test("returns to the application that asked for access after creating an account", async ({
+	page,
+}) => {
+	test.skip(!isPublic, "Needs REGISTRATION_MODE=public.");
+	await page.goto("/login");
+	const resource = new URL(page.url()).origin;
+	const redirect_uri = `${resource}/oauth/callback`;
+	const client_name = uniqueName("Asistente");
+	const registration = await page.request.post("/oauth/register", {
+		data: { client_name, redirect_uris: [redirect_uri], scope: "expenses:read" },
+	});
+	const { client_id } = await registration.json();
+	await page.goto(
+		`/oauth/authorize?${new URLSearchParams({
+			client_id,
+			code_challenge: "a".repeat(43),
+			code_challenge_method: "S256",
+			redirect_uri,
+			resource,
+			response_type: "code",
+			scope: "expenses:read",
+			state: "nueva cuenta",
+		})}`,
+	);
+	await page.getByRole("link", { name: "Crea tu casa" }).click();
+	const householdName = uniqueName("Casa conectada");
+	await fillForm(page, householdName, `conecta-${Date.now()}`);
+	await page.getByRole("checkbox", { name: /Acepto los términos/ }).check();
+	await page.getByRole("button", { name: "Crear la casa" }).click();
+	await expect(page.getByRole("heading", { name: `¿Conectar ${client_name}?` })).toBeVisible();
+	await expect(page.getByLabel("Casa que podrá usar").locator("option:checked")).toHaveText(
+		householdName,
+	);
+	await page.getByRole("button", { name: "Permitir conexión" }).click();
+	await expect(page).toHaveURL(/callback\?code=[^&]+&state=nueva\+cuenta&iss=/);
+});
+
 test("explains how to sign in after registration succeeds but automatic login fails", async ({
 	page,
 }) => {
 	test.skip(!isPublic, "Needs REGISTRATION_MODE=public.");
 	await page.goto("/register");
 	await fillForm(page, uniqueName("Casa sin sesión"), `ingreso-${Date.now()}`);
+	await page.getByRole("checkbox", { name: /Acepto los términos/ }).check();
 	await page.route(
 		(url) => url.pathname === "/api/auth/callback/credentials",
 		(route) => route.abort(),
@@ -112,6 +159,7 @@ test("spends an operator link once", async ({ browser, page }) => {
 	await expect(page.getByText("Esta invitación sirve una sola vez")).toBeVisible();
 	const householdName = uniqueName("Casa invitada");
 	await fillForm(page, householdName, `invitada-${Date.now()}`);
+	await page.getByRole("checkbox", { name: /Acepto los términos/ }).check();
 	await page.getByRole("button", { name: "Crear la casa" }).click();
 	await page.waitForURL("/");
 	await expect(currentHouseholdLink(page, householdName)).toBeVisible();

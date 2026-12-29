@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LOGIN_ATTEMPT_LIMIT, LOGIN_LOCK_MS } from "@/lib/const/auth";
+import { LOGIN_ATTEMPT_LIMITS, LOGIN_LOCK_MS } from "@/lib/const/auth";
 import { authenticateCredentials } from "@/lib/auth/authenticate";
 import {
 	clearUsernameLoginAttempts,
@@ -94,36 +94,33 @@ describe("credentials authentication and login limits", () => {
 		expect(disabled.ok && disabled.val).toBeNull();
 	});
 
-	it("locks the username and client address after the configured failures", async () => {
-		for (let attempt = 0; attempt < LOGIN_ATTEMPT_LIMIT; attempt += 1) {
-			const recorded = await recordFailedLogin({
-				clientAddress: "192.0.2.20",
-				database: bindings.database,
-				now: new Date(NOW.getTime() + attempt * 1000),
-				username: "alvaro",
-			});
-			expect(recorded.ok).toBe(true);
-		}
+	it("locks an account long before the address that other people share", async () => {
+		const { database } = bindings;
+		const fail = async (username: string) =>
+			(
+				await recordFailedLogin({ clientAddress: "192.0.2.20", database, now: NOW, username })
+			).unwrap();
+		const blocked = async (username: string, clientAddress: string) =>
+			(await isLoginBlocked({ clientAddress, database, now: NOW, username })).unwrap();
 
-		const sameUser = await isLoginBlocked({
-			clientAddress: "192.0.2.99",
-			database: bindings.database,
-			now: NOW,
-			username: "alvaro",
-		});
-		const sameAddress = await isLoginBlocked({
-			clientAddress: "192.0.2.20",
-			database: bindings.database,
-			now: NOW,
-			username: "camila",
-		});
+		for (let attempt = 0; attempt < LOGIN_ATTEMPT_LIMITS.username; attempt += 1)
+			await fail("alvaro");
+		expect(await blocked("alvaro", "192.0.2.99")).toBe(true);
+		expect(await blocked("camila", "192.0.2.20")).toBe(false);
 
-		expect(sameUser.ok && sameUser.val).toBe(true);
-		expect(sameAddress.ok && sameAddress.val).toBe(true);
+		// One guess for each of many accounts never locks an account, so the address has to stop it.
+		for (
+			let attempt = LOGIN_ATTEMPT_LIMITS.username;
+			attempt < LOGIN_ATTEMPT_LIMITS.ip;
+			attempt += 1
+		)
+			await fail(`persona-${attempt}`);
+		expect(await blocked("camila", "192.0.2.20")).toBe(true);
+		expect(await blocked("camila", "192.0.2.99")).toBe(false);
 	});
 
 	it("allows attempts after the lock expires and can clear only the username scope", async () => {
-		for (let attempt = 0; attempt < LOGIN_ATTEMPT_LIMIT; attempt += 1) {
+		for (let attempt = 0; attempt < LOGIN_ATTEMPT_LIMITS.ip; attempt += 1) {
 			await recordFailedLogin({
 				clientAddress: "192.0.2.30",
 				database: bindings.database,

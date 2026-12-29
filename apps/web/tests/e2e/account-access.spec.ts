@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { signIn } from "./helpers";
+import { expectNoAccessibilityViolations, expectNoHorizontalOverflow } from "./ui-quality";
 
 interface Mail {
 	subject: string;
@@ -314,4 +315,33 @@ test("lists open sessions and ends them from another device", async ({ browser, 
 	await page.reload();
 	await expect(page).toHaveURL(/\/settings\/account$/);
 	await Promise.all(contexts.map((context) => context.close()));
+});
+
+test("deletes the account after confirming it with the password", async ({ browser, page }) => {
+	const username = await createAccount(browser, "elimina");
+	await signIn(page, username);
+	await page.goto("/settings/account");
+	const section = page.getByRole("region", { name: "Eliminar tu cuenta" });
+	await expect(section).toContainText("La casa Casa propia se eliminará completa");
+	await expect(section).toContainText("En la casa Casa E2E se mantienen los gastos");
+
+	await section.getByRole("button", { name: "Eliminar mi cuenta" }).click();
+	await expectNoAccessibilityViolations(page, "account deletion");
+	await expectNoHorizontalOverflow(page, "account deletion");
+	const current = section.getByLabel("Tu contraseña");
+	await current.fill("otra-clave-cualquiera");
+	await section.getByRole("button", { name: "Eliminar para siempre" }).click();
+	await expect(current).toBeFocused();
+	await expect(current).toHaveAccessibleDescription(/La contraseña actual no es correcta/);
+
+	await current.fill(password());
+	await section.getByRole("button", { name: "Eliminar para siempre" }).click();
+	await expect(page).toHaveURL(/\/login\?cuenta=eliminada$/);
+	await expect(page.getByText("Eliminamos tu cuenta y cerramos tus sesiones.")).toBeVisible();
+
+	await page.getByLabel("Usuario").fill(username);
+	await page.getByLabel("Contraseña", { exact: true }).fill(password());
+	await page.getByRole("button", { name: "Ingresar" }).click();
+	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeVisible();
+	await expect(page).toHaveURL(/\/login/);
 });

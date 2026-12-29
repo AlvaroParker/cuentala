@@ -32,6 +32,7 @@ Abre [localhost:3000/setup](http://localhost:3000/setup) para crear tu cuenta y 
 
 - [Registrar gastos, revisar pagos y exportar datos](docs/households.md)
 - [Desplegar o actualizar Cuentala en Cloudflare](docs/deployment.md)
+- [Preparar Cuentala para el público](docs/public-readiness.md)
 - [Conectar un asistente por MCP](docs/households.md#conectar-un-asistente-por-mcp)
 
 ## Contribuir

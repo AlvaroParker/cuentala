@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { links } from "@/config";
 import { SectionTitle } from "./section-title";
 
-const questions = [
+const questions: { answer: ReactNode; question: string }[] = [
 	{
 		question: "¿Todos pagan lo mismo?",
 		answer:
@@ -14,6 +15,18 @@ const questions = [
 	{
 		question: "¿Cómo me sumo a una casa?",
 		answer: `${links.register ? "" : "Por ahora se entra solo con invitación. "}Abre el enlace que te envió quien administra la casa.`,
+	},
+	{
+		question: "¿Quién ve mis datos?",
+		answer: (
+			<>
+				Las personas de tu casa y, si conectas uno, tu asistente de IA. En la{" "}
+				<a className="text-ink underline underline-offset-2" href={links.privacy}>
+					política de privacidad
+				</a>{" "}
+				contamos también qué servicios usamos, qué guardamos y cómo borrarlo.
+			</>
+		),
 	},
 ];
 

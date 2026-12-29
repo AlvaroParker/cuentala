@@ -16,26 +16,28 @@ import { FileMetadataSchema, ParticipantSchema } from "./schemas";
 const money = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const { shape } = ExpenseDraftPatchSchema;
 
-/** The same strict content the web app saves, described for an assistant. */
-export const DraftContentInputSchema = ExpenseDraftPatchSchema.extend({
-	amountMinor: shape.amountMinor.describe("Total en pesos CLP enteros; 1000 representa $1.000."),
-	expenseDate: shape.expenseDate.describe("Fecha del gasto en YYYY-MM-DD."),
-	initialPaidParticipantIds: shape.initialPaidParticipantIds.describe(
-		"Reemplaza la lista de quienes ya pagaron su parte. Al publicar se registra una transferencia nueva por persona. Omite los pagos ya registrados para aplicarlos después. Si el gasto tiene líneas, o pasa a tenerlas o dejarlas, y cambia quien pagó o la parte de alguien de la lista, debes enviarla de nuevo después de preguntar al usuario.",
-	),
-	itemization: shape.itemization.describe(
-		"Líneas del recibo. Reemplaza la lista completa y conserva el id de las líneas existentes. netAmountMinor es el precio final. Sin oferta, omite originalAmountMinor y lineDiscountMinor. Si hay descuento, indica el precio impreso y el descuento en esos campos. Con un neto informado, originalAmountMinor=null deja el precio pendiente. type=charge marca despacho, propina u otro cargo. Si omites product se conservan los detalles de la línea. Usa product=null para quitarlos. participantIds por línea sustituye a los del gasto. discountMinor es el descuento global. Con líneas se ignoran splitMode y shareAllocations. Usa null para quitar las líneas.",
-	),
-	kindId: shape.kindId.describe("ID de categoría de get_expense_reference_data."),
-	paidByParticipantId: shape.paidByParticipantId.describe("ID de quien pagó."),
-	participantIds: shape.participantIds.describe("IDs de quienes reciben una parte."),
-	sendEmailNotifications: shape.sendEmailNotifications.describe(
-		"Si publicar envía avisos por correo. Por defecto, true.",
-	),
-	shareAllocations: shape.shareAllocations.describe(
-		"Lista de { participantId, shareAmountMinor } para custom u open. Para usar una división guardada, pide list_split_presets con el mismo amountMinor y copia en content los tres campos de allocation: participantIds, splitMode y shareAllocations. Solo se aplican sin líneas: envía itemization=null si el borrador las tiene.",
-	),
-}).describe("Solo se reemplazan los campos enviados. Pueden quedar incompletos hasta publicar.");
+/** The strict content the web app saves, except the merchant's RUT, described for an assistant. */
+export const DraftContentInputSchema = ExpenseDraftPatchSchema.omit({ merchantRut: true })
+	.extend({
+		amountMinor: shape.amountMinor.describe("Total en pesos CLP enteros; 1000 representa $1.000."),
+		expenseDate: shape.expenseDate.describe("Fecha del gasto en YYYY-MM-DD."),
+		initialPaidParticipantIds: shape.initialPaidParticipantIds.describe(
+			"Reemplaza la lista de quienes ya pagaron su parte. Al publicar se registra una transferencia nueva por persona. Omite los pagos ya registrados para aplicarlos después. Si el gasto tiene líneas, o pasa a tenerlas o dejarlas, y cambia quien pagó o la parte de alguien de la lista, debes enviarla de nuevo después de preguntar al usuario.",
+		),
+		itemization: shape.itemization.describe(
+			"Líneas del recibo. Reemplaza la lista completa y conserva el id de las líneas existentes. netAmountMinor es el precio final. Sin oferta, omite originalAmountMinor y lineDiscountMinor. Si hay descuento, indica el precio impreso y el descuento en esos campos. Con un neto informado, originalAmountMinor=null deja el precio pendiente. type=charge marca despacho, propina u otro cargo. Si omites product se conservan los detalles de la línea. Usa product=null para quitarlos. participantIds por línea sustituye a los del gasto. discountMinor es el descuento global. Con líneas se ignoran splitMode y shareAllocations. Usa null para quitar las líneas.",
+		),
+		kindId: shape.kindId.describe("ID de categoría de get_expense_reference_data."),
+		paidByParticipantId: shape.paidByParticipantId.describe("ID de quien pagó."),
+		participantIds: shape.participantIds.describe("IDs de quienes reciben una parte."),
+		sendEmailNotifications: shape.sendEmailNotifications.describe(
+			"Si publicar envía avisos por correo. Por defecto, true.",
+		),
+		shareAllocations: shape.shareAllocations.describe(
+			"Lista de { participantId, shareAmountMinor } para custom u open. Para usar una división guardada, pide list_split_presets con el mismo amountMinor y copia en content los tres campos de allocation: participantIds, splitMode y shareAllocations. Solo se aplican sin líneas: envía itemization=null si el borrador las tiene.",
+		),
+	})
+	.describe("Solo se reemplazan los campos enviados. Pueden quedar incompletos hasta publicar.");
 
 const DraftItemSchema = z.object({
 	id: z.string().optional(),
@@ -61,7 +63,6 @@ const DraftContentSchema = z.object({
 		.nullable(),
 	kindId: z.string().nullable(),
 	merchantName: z.string().nullable(),
-	merchantRut: z.string().nullable(),
 	name: z.string().nullable(),
 	paidByParticipantId: z.string().nullable(),
 	participantIds: z.array(z.string()),

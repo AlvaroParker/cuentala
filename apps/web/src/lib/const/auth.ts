@@ -1,4 +1,8 @@
-export const LOGIN_ATTEMPT_LIMIT = 5;
+/**
+ * Failures before a lock. Homes and mobile carriers put many people behind one address, so a few typos
+ * must not lock out everyone there, but guessing across many accounts still has to stop.
+ */
+export const LOGIN_ATTEMPT_LIMITS = { ip: 30, username: 5 } as const;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const LOGIN_LOCK_MS = 15 * 60 * 1000;
 export const PBKDF2_ITERATIONS = 100_000;

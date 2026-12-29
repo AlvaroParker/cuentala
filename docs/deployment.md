@@ -34,12 +34,15 @@ Edita [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) para tu cuenta.
   `WORKER_SELF_REFERENCE`.
 - Conserva [`custom-worker.ts`](../apps/web/custom-worker.ts) como punto de entrada. Entrega las
   exportaciones y gestiona los dos horarios de `triggers.crons`. El de las 04:17 UTC limpia
-  registros de acceso y OAuth. El del minuto 2 de cada hora comprueba los avisos pendientes
-  según la hora de Santiago y debe coincidir con
+  registros de acceso y OAuth, y borra los archivos de las cuentas eliminadas. El del minuto 2 de cada
+  hora comprueba los avisos pendientes según la hora de Santiago y debe coincidir con
   [`NOTIFICATION_CRON`](../apps/web/src/lib/const/notifications.ts).
 - Para activar el **correo**, verifica tu dominio en Resend y configura `vars.RESEND_FROM_EMAIL`. Si
   prescindes del correo, elimina `RESEND_API_KEY` de `secrets.required`. Sin correo, nadie podrá
   recuperar una contraseña olvidada.
+- Para los **textos legales**, apunta `vars.PUBLIC_SITE_URL` a tus propias páginas y pon su fecha en
+  `vars.LEGAL_VERSION`, o deja ambas vacías. Los valores del repositorio piden aceptar los términos de
+  `cuentala.cl`.
 - Para cambiar **cuánto duran las sesiones**, ajusta `SESSION_IDLE_HOURS` o `SESSION_REMEMBERED_DAYS`
   en `vars`. Consulta [Acceso a la cuenta](account-access.md).
 
@@ -81,6 +84,10 @@ actualizar. Algunas versiones necesitan un Worker intermedio.
 Comprueba que el dominio, el Worker, la base y el bucket sean los de tu instalación. Compila
 antes de tocar D1 y revisa las [migraciones](../apps/web/migrations) pendientes.
 
+Las migraciones `0039` y `0040` solo agregan tablas y columnas, y rehacen un contador y los triggers que
+impiden borrar acuerdos y salidas. La versión anterior sigue funcionando con ellas y trata una
+[cuenta eliminada](account-deletion.md) como deshabilitada.
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm cf:build
@@ -112,6 +119,10 @@ de aceptar reintentos.
 Si Cloudflare publica la aplicación desde el repositorio con Workers Builds, usa `apps/web` como
 **directorio raíz** del Worker. Los comandos de compilación y despliegue se ejecutan desde ahí.
 
+Workers Builds publica cada cambio que llega a `main`, pero `wrangler deploy` no aplica migraciones. Si el
+cambio trae alguna, ejecuta `pnpm db:migrate:remote` desde su rama **antes de fusionarla**. Sin `0039` y
+`0040`, la app no puede guardar archivos, exportar ni crear cuentas.
+
 ## Portada
 
 [`apps/landing`](../apps/landing) es la portada pública. Se exporta como archivos estáticos y se publica en
@@ -129,3 +140,8 @@ La portada se publica en `cuentala.cl`. Para usar otro dominio, cambia `routes` 
 compilar. En Workers Builds, usa `apps/landing` como directorio raíz, `pnpm build` para compilar y
 `pnpm exec wrangler deploy` para publicar. La portada no ofrece registrarse mientras
 `NEXT_PUBLIC_REGISTER_URL` esté vacío.
+
+También publica `/privacidad`, `/terminos` y `/soporte`, que la app enlaza mediante `PUBLIC_SITE_URL`. Son
+borradores hasta que completes los datos de quien opera el servicio. Publica la portada antes que la
+app para que esos enlaces existan. Consulta [la preparación para el público](public-readiness.md). En
+otra instalación, define `PUBLIC_SITE_URL` con tu propio sitio o déjala vacía para no mostrar enlaces.

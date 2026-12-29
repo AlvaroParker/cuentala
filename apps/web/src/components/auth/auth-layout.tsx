@@ -6,6 +6,7 @@ import mudanza from "@cuentala/brand/assets/mudanza.webp";
 import type { ReactNode } from "react";
 import { BRAND, SLOGAN_LINES } from "@cuentala/brand";
 import { cn } from "@cuentala/ui/cn";
+import { LegalLinks } from "@/components/auth/legal-links";
 
 const artworks = { boleta, llave, mudanza };
 
@@ -79,6 +80,7 @@ export function AuthLayout({ children, artwork }: { children: ReactNode; artwork
 					)}
 				>
 					{children}
+					<LegalLinks />
 				</section>
 			</div>
 		</div>

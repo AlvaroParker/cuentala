@@ -7,6 +7,7 @@ import {
 	readTabHousehold,
 	resolveSessionHousehold,
 } from "@/lib/auth/household";
+import { getBindings } from "@/lib/db/bindings";
 import { findAccessTokenPrincipal } from "@/lib/db/oauth";
 import { sha256Base64Url } from "@/lib/oauth/crypto";
 import { getOAuthOrigin } from "@/lib/oauth/metadata";
@@ -20,6 +21,7 @@ export type ActorAuthenticationResult =
 	| { kind: "forbidden"; requestedScopes: OAuthScope[] }
 	| { households: HouseholdSummary[]; kind: "household_required" }
 	| { kind: "no_household" }
+	| { kind: "rate_limited" }
 	| { kind: "storage_error" }
 	| { kind: "unauthenticated" };
 
@@ -68,6 +70,10 @@ export async function authenticateRequestActor(
 		const principal = await findAccessTokenPrincipal(await sha256Base64Url(matched[1]), resource);
 		if (principal.err) return { kind: "storage_error" };
 		if (!principal.val) return { kind: "unauthenticated" };
+		// One person's connected applications share this limit. Installations without it still work.
+		const limiter = getBindings().CONNECTED_APP_RATE_LIMITER;
+		if (limiter && !(await limiter.limit({ key: principal.val.userId })).success)
+			return { kind: "rate_limited" };
 		if (options.requiredScope && !principal.val.scopes.includes(options.requiredScope)) {
 			// A new consent replaces this grant, even if the current token has fewer scopes.
 			return {

@@ -5,16 +5,19 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { announceSessionChange } from "@/components/layout/household-tab-sync";
 import { Button } from "@cuentala/ui/button";
+import { useLegalTexts } from "@/components/auth/legal-links";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { Field } from "@/components/ui/field";
 import { signInWithCredentials } from "@/lib/api/credential-sign-in";
 import { registerHousehold, registerWithInvitation } from "@/lib/api/households";
 import { bootstrapInstallation } from "@/lib/api/users";
 import type { ApiError } from "@/lib/types/api";
 import type { NewHouseholdInput } from "@/lib/types/user";
+import { withCallback } from "@/lib/util/request";
 
 type AccountCreationProps =
 	| { kind: "setup" }
-	| { kind: "create"; allowWithoutInvitation: boolean; token?: string }
+	| { kind: "create"; allowWithoutInvitation: boolean; callbackUrl: string; token?: string }
 	| { kind: "join"; token: string };
 
 function createAccount(
@@ -30,6 +33,10 @@ function createAccount(
 /** Each entry point authorizes account creation separately. Their sign-in and recovery UI is shared. */
 export function AccountCreationForm(target: AccountCreationProps) {
 	const joining = target.kind === "join";
+	const legalTexts = useLegalTexts();
+	// Whoever sets up an installation is the one who publishes its texts.
+	const legal = target.kind === "setup" ? null : legalTexts;
+	const destination = target.kind === "create" ? target.callbackUrl : "/";
 	const router = useRouter();
 	const formRef = useRef<HTMLFormElement>(null);
 	const messageRef = useRef<HTMLDivElement>(null);
@@ -56,6 +63,7 @@ export function AccountCreationForm(target: AccountCreationProps) {
 		const password = String(formData.get("password") ?? "");
 		startTransition(async () => {
 			const result = await createAccount(target, {
+				acceptedTerms: formData.has("terms") ? legal?.legalVersion : undefined,
 				displayName: String(formData.get("displayName") ?? ""),
 				email: String(formData.get("email") ?? ""),
 				householdName: String(formData.get("householdName") ?? ""),
@@ -73,7 +81,7 @@ export function AccountCreationForm(target: AccountCreationProps) {
 				return;
 			}
 			announceSessionChange("signed-in");
-			router.replace("/");
+			router.replace(destination);
 			router.refresh();
 		});
 	}
@@ -94,7 +102,7 @@ export function AccountCreationForm(target: AccountCreationProps) {
 				</p>
 				<Link
 					className="text-accent-strong inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-					href="/login"
+					href={withCallback("/login", destination)}
 				>
 					Ingresar
 				</Link>
@@ -170,6 +178,28 @@ export function AccountCreationForm(target: AccountCreationProps) {
 				required
 				type="password"
 			/>
+			{legal && (
+				<ChoiceField
+					aria-invalid={fieldErrors.acceptedTerms ? true : undefined}
+					hint={
+						<>
+							Léelos antes de aceptar:{" "}
+							<a className="text-ink underline" href={legal.terms} rel="noopener" target="_blank">
+								términos de uso
+							</a>{" "}
+							y{" "}
+							<a className="text-ink underline" href={legal.privacy} rel="noopener" target="_blank">
+								política de privacidad
+							</a>
+							. Se abren en otra pestaña.
+						</>
+					}
+					id="terms"
+					label="Acepto los términos de uso y que Cuentala trate mis datos según su política de privacidad."
+					name="terms"
+					required
+				/>
+			)}
 			<Button
 				arrow
 				className="w-full"

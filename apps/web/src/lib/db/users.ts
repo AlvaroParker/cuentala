@@ -274,9 +274,10 @@ export async function prepareAccountInsert(
 	const insert = database
 		.prepare(
 			`INSERT INTO app_users
-			 (id, username, password_hash, display_name, email, created_at, updated_at, disabled_at)
-			 SELECT ?, ?, ?, ?, ?, ?, ?, NULL
-			 WHERE ? = 0 OR NOT EXISTS (SELECT 1 FROM app_users)`,
+			 (id, username, password_hash, display_name, email, created_at, updated_at, disabled_at,
+			  accepted_terms_version, accepted_terms_at)
+			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, NULL, ?7, CASE WHEN ?7 IS NOT NULL THEN ?6 END
+			 WHERE ?8 = 0 OR NOT EXISTS (SELECT 1 FROM app_users)`,
 		)
 		.bind(
 			id,
@@ -285,7 +286,7 @@ export async function prepareAccountInsert(
 			displayName,
 			email,
 			timestamp,
-			timestamp,
+			input.acceptedTerms ?? null,
 			options.onlyIfEmpty ? 1 : 0,
 		);
 	return { displayName, id, insert };

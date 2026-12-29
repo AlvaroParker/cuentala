@@ -68,31 +68,6 @@ export function findAppliedTransferProofs(
 	});
 }
 
-/** Only the two parties can read the transfer file. Share files stay with their own expense. */
-export function findReimbursementProof(
-	actor: MemberActor,
-	expenseId: string,
-	id: string,
-	database = getDatabase(),
-) {
-	return safeDbCall(() =>
-		database
-			.prepare(
-				`SELECT p.object_key AS objectKey,p.filename,p.content_type AS contentType,p.size_bytes AS sizeBytes
-		FROM reimbursement_proofs p JOIN reimbursements r ON r.id=p.reimbursement_id
-		WHERE r.household_id=?1 AND r.id=?3
-		  AND ?4 = (${activeParticipantIdSql("?1", "?5")})
-		  AND (p.expense_id = ?2 OR (p.expense_id IS NULL AND ?4 IN (r.debtor_id, r.creditor_id)))
-		  AND EXISTS (
-		    SELECT 1 FROM reimbursement_allocations a JOIN expenses e ON e.id=a.expense_id
-		    WHERE a.reimbursement_id=r.id AND e.id=?2 AND e.household_id=?1 AND e.deleted_at IS NULL)
-		ORDER BY p.expense_id IS NULL DESC,p.id DESC LIMIT 1`,
-			)
-			.bind(actor.householdId, expenseId, id, actor.participantId, actor.userId)
-			.first<PaymentProofStorageMetadata>(),
-	);
-}
-
 /** The expense's proofs that no share shows anymore, newest first. Their files are kept. */
 export function previousPaymentProofsStatement(
 	database: D1Database,

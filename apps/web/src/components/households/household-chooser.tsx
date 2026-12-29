@@ -62,7 +62,8 @@ export function HouseholdChooser({ currentHouseholdId, memberships, next }: Hous
 				if (!result.val.errors?.name) setError(result.val.message);
 				return;
 			}
-			router.push("/");
+			// An application waiting for consent can use the new house. Any other page belongs to another.
+			router.push(next.startsWith("/oauth/") ? next : "/");
 			router.refresh();
 		});
 	}

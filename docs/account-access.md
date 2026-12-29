@@ -56,6 +56,34 @@ verificado. Se aceptan 20 solicitudes por hora desde cada dirección IP y 5 por 
 Si falta la configuración del correo, la aplicación lo dice en la pantalla de recuperación y en
 Ajustes, y no finge haber enviado un enlace.
 
+## Límites de uso
+
+Después de 5 contraseñas incorrectas en 15 minutos, el usuario queda bloqueado por otros 15. Una dirección IP
+se bloquea recién a los 30 intentos, porque una casa o una red móvil puede compartirla entre muchas personas.
+
+Cada cuenta puede hacer esto por hora. Los valores están en
+[`account-limits.ts`](../apps/web/src/lib/const/account-limits.ts) y el uso normal queda muy por debajo.
+
+| Acción                            | Límite | Al superarlo                                       |
+| --------------------------------- | -----: | -------------------------------------------------- |
+| Gastos que envían correo al resto |     30 | El gasto se guarda y no se envía el aviso          |
+| Archivos subidos                  |    100 | El archivo no se guarda y se puede volver a probar |
+| Exportaciones                     |     20 | `429`                                              |
+| Cambios de correo                 |     10 | `429`                                              |
+| Cambios de nombre o usuario       |     20 | `429`                                              |
+
+Los intentos fallidos también cuentan. Así nadie puede averiguar en masa qué correos o usuarios ya
+están registrados.
+
+Las aplicaciones conectadas de una persona comparten 120 solicitudes por minuto. Al superarlas, la API
+y el MCP responden `429` con `Retry-After`. Lo controla el binding `CONNECTED_APP_RATE_LIMITER` de
+`wrangler.jsonc`, que cuenta por separado en cada centro de datos de Cloudflare. Sin el binding, no hay
+límite para ellas.
+
+El Worker rechaza con `413` cualquier solicitud de más de 16 MB antes de leerla completa. Estos
+límites no reemplazan las reglas de Cloudflare contra tráfico anónimo masivo, que se configuran en la
+zona del dominio.
+
 ## Ayudar a alguien que no puede ingresar
 
 Si alguien olvidó su contraseña, no verificó su correo y no tiene otra sesión abierta, quien mantiene
