@@ -69,8 +69,8 @@
 		// The site with /privacidad, /terminos and /soporte. The app and its OAuth metadata link there.
 		"PUBLIC_SITE_URL": "https://cuentala.cl",
 		// Date of the published privacy policy and terms, YYYY-MM-DD. Once set, creating an account
-		// requires accepting them. Set it only when those pages are complete: docs/public-readiness.md.
-		"LEGAL_VERSION": "",
+		// requires accepting them. Build the landing with the same date: docs/public-readiness.md.
+		"LEGAL_VERSION": "2026-12-28",
 		// Keep this deployment private. Only household administrators may invite new accounts.
 		// Separate self-hosted installations can opt in as described in docs/household-registration.md.
 		"REGISTRATION_MODE": "private",

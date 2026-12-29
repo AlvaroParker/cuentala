@@ -3,7 +3,9 @@
 Esta guía reúne lo que falta decidir y configurar antes de abrir el registro y enviar Cuentala al
 [directorio de plugins de ChatGPT](https://developers.openai.com/plugins/deploy/submission). El código ya
 permite crear, usar y eliminar una cuenta sin ayuda. La configuración del repositorio mantiene
-el registro cerrado y las páginas legales como borrador.
+el registro cerrado y pide aceptar los textos del 28 de diciembre de 2026 a quien crea una cuenta. Las
+páginas legales dicen que son un borrador hasta que la portada se compila con los datos de quien opera el
+servicio.
 
 El paquete del plugin, las cuentas de demostración, el material de revisión y el envío quedan fuera de
 esta guía.
@@ -17,14 +19,17 @@ Sin estos datos no se puede publicar, porque las
 privacidad y un contacto de soporte del mismo responsable que figura en el directorio.
 
 - [ ] Nombre de la persona o empresa responsable. Debe coincidir con la identidad que verifique OpenAI.
-- [ ] Domicilio para notificaciones. Se publica.
+- [ ] Comuna de su domicilio. Se publica sin la calle ni el número.
 - [ ] Un correo que alguien lea. La Ley 19.628 da dos días hábiles para responder solicitudes sobre
-      datos personales.
-- [ ] Fecha desde la que rigen los textos.
+      datos personales. Para recibir en `info@cuentala.cl`, el dominio necesita registros MX, por ejemplo con
+      [Email Routing](https://developers.cloudflare.com/email-routing/get-started/enable-email-routing/).
+- [x] Fecha desde la que rigen los textos: 28 de diciembre de 2026.
 - [ ] Contratos de tratamiento de datos con [Cloudflare](https://www.cloudflare.com/cloudflare-customer-dpa/) y
       [Resend](https://resend.com/legal/dpa).
-- [ ] Confirmar que Web Analytics de Cloudflare está desactivado en el dominio. La política dice que no hay
-      analítica.
+- [ ] Desactivar [Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) de Cloudflare
+      en el dominio. Viene activado, y la política dice que no hay analítica. Además anota la ruta de cada
+      página, que en las invitaciones incluye el token. Mientras siga activo, el HTML que recibe un navegador
+      menciona `cloudflareinsights`.
 - [ ] Confirmar que el servicio es gratis. Los términos lo dicen.
 
 ### Lo que debe revisar un abogado
@@ -34,6 +39,7 @@ revisar:
 
 - Si basta el consentimiento al crear la cuenta para guardar datos de terceros que no lo dieron, como el
   RUT que una administradora anota por otra persona.
+- Si basta publicar la comuna de quien opera el servicio, sin su dirección completa.
 - La conservación de registros compartidos después de que alguien elimina su cuenta.
 - El envío de datos a Estados Unidos y el papel de OpenAI cuando alguien conecta ChatGPT.
 - Edad mínima, responsabilidad, suspensión de cuentas, ley aplicable y tribunales. Los términos no los
@@ -53,25 +59,26 @@ revisar:
 
 ## Publicar
 
-El orden importa: la app enlaza las páginas de la portada. Si usas
+El orden importa: la app enlaza las páginas de la portada y ya exige aceptarlas. Si usas
 [Workers Builds](deployment.md#despliegue-desde-git), fusionar en `main` publica la app y la portada a la vez.
-Aplica antes las migraciones, y define las variables de la portada en su configuración de compilación.
+Antes de fusionar, aplica las migraciones y define las variables de la portada en **Settings → Build → Build
+variables and secrets** del Worker `cuentala-landing`. Sin ellas, la app pediría aceptar un borrador.
 
 1. Completa las variables de [`apps/landing/.env.example`](../apps/landing/.env.example) y publica la
    [portada](deployment.md#portada). Van las cuatro o ninguna; si falta una, la compilación se detiene.
 
    ```text
    NEXT_PUBLIC_PUBLISHER_NAME
-   NEXT_PUBLIC_PUBLISHER_ADDRESS
+   NEXT_PUBLIC_PUBLISHER_COMUNA
    NEXT_PUBLIC_SUPPORT_EMAIL
    NEXT_PUBLIC_LEGAL_VERSION
    ```
 
 2. Abre `/privacidad`, `/terminos` y `/soporte`. No deben decir que son un borrador.
 3. Escribe al correo de soporte desde otra cuenta y comprueba que llega.
-4. En [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) define `LEGAL_VERSION` con la misma fecha de la
-   portada. Desde entonces, [crear una cuenta](household-registration.md#pedir-que-se-acepten-los-términos)
-   exige aceptar los textos.
+4. Comprueba que `LEGAL_VERSION`, en [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc), tenga la misma
+   fecha que la portada. Mientras no esté vacía,
+   [crear una cuenta](household-registration.md#pedir-que-se-acepten-los-términos) exige aceptar los textos.
 5. Sigue la [guía de actualización](deployment.md#actualizaciones) y publica la app.
 6. Cuando quieras abrir el registro, cambia `REGISTRATION_MODE` a `public`, publica la app y luego compila la
    portada con `NEXT_PUBLIC_REGISTER_URL=/register`.

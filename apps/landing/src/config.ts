@@ -35,7 +35,7 @@ export const links = {
 
 /** Null until whoever runs the service completes it. The legal pages are drafts until then. */
 export const publication = readPublication({
-	address: process.env.NEXT_PUBLIC_PUBLISHER_ADDRESS,
+	comuna: process.env.NEXT_PUBLIC_PUBLISHER_COMUNA,
 	email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL,
 	name: process.env.NEXT_PUBLIC_PUBLISHER_NAME,
 	version: process.env.NEXT_PUBLIC_LEGAL_VERSION,

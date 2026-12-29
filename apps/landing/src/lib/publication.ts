@@ -1,6 +1,7 @@
 /** Who answers for the service, and since when its published texts are in force. */
 export interface Publication {
-	address: string;
+	/** Where whoever runs the service lives. The full address stays private. */
+	comuna: string;
 	email: string;
 	name: string;
 	/** YYYY-MM-DD. The app asks new accounts to accept this same version. */
@@ -8,7 +9,7 @@ export interface Publication {
 }
 
 const FIELDS = {
-	address: "NEXT_PUBLIC_PUBLISHER_ADDRESS",
+	comuna: "NEXT_PUBLIC_PUBLISHER_COMUNA",
 	email: "NEXT_PUBLIC_SUPPORT_EMAIL",
 	name: "NEXT_PUBLIC_PUBLISHER_NAME",
 	version: "NEXT_PUBLIC_LEGAL_VERSION",
@@ -28,11 +29,11 @@ export function readPublication(
 	if (missing.length === keys.length) return null;
 	if (missing.length)
 		throw new Error(`Complete ${missing.map((key) => FIELDS[key]).join(", ")} or leave all empty.`);
-	const [address, email, name, version] = keys.map((key) => values[key]!.trim());
+	const [comuna, email, name, version] = keys.map((key) => values[key]!.trim());
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
 		throw new Error(`${FIELDS.email} is not an address.`);
 	if (!isDate(version)) throw new Error(`${FIELDS.version} must be a date such as 2026-01-31.`);
-	return { address, email, name, version };
+	return { comuna, email, name, version };
 }
 
 export function formatVersion(version: string) {

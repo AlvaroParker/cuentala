@@ -144,11 +144,12 @@ export function TextLink({ children, href }: { children: ReactNode; href: string
 /** Who runs the service. The text is the same wherever the law asks for it. */
 export function Publisher({ children }: { children: string }) {
 	if (!publication)
-		return <p>Aquí irán el nombre, el domicilio y el correo de quien opera {BRAND.name}.</p>;
-	const { address, name } = publication;
+		return <p>Aquí irán el nombre, la comuna y el correo de quien opera {BRAND.name}.</p>;
+	const { comuna, name } = publication;
 	return (
 		<p>
-			<strong>{name}</strong> {children} Su domicilio es {address} y su correo es <ContactEmail />.
+			<strong>{name}</strong> {children} Su domicilio está en la comuna de {comuna}, Chile, y su
+			correo es <ContactEmail />.
 		</p>
 	);
 }

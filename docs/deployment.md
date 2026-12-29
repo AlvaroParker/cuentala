@@ -40,6 +40,9 @@ Edita [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) para tu cuenta.
 - Para activar el **correo**, verifica tu dominio en Resend y configura `vars.RESEND_FROM_EMAIL`. Si
   prescindes del correo, elimina `RESEND_API_KEY` de `secrets.required`. Sin correo, nadie podrá
   recuperar una contraseña olvidada.
+- Para los **textos legales**, apunta `vars.PUBLIC_SITE_URL` a tus propias páginas y pon su fecha en
+  `vars.LEGAL_VERSION`, o deja ambas vacías. Los valores del repositorio piden aceptar los términos de
+  `cuentala.cl`.
 - Para cambiar **cuánto duran las sesiones**, ajusta `SESSION_IDLE_HOURS` o `SESSION_REMEMBERED_DAYS`
   en `vars`. Consulta [Acceso a la cuenta](account-access.md).
 
