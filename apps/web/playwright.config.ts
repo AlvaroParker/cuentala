@@ -10,7 +10,10 @@ const e2ePort = Number.parseInt(process.env.E2E_PORT ?? "3000", 10);
 if (!Number.isInteger(e2ePort) || e2ePort < 1 || e2ePort > 65_535) {
 	throw new Error("E2E_PORT must be an integer between 1 and 65535.");
 }
-const e2eBaseUrl = `http://127.0.0.1:${e2ePort}`;
+const production = process.env.E2E_PRODUCTION === "1";
+const state = production ? `.wrangler/e2e-${e2ePort}` : ".wrangler/e2e";
+process.env.E2E_STATE_DIR = state;
+const e2eBaseUrl = `${production ? "https" : "http"}://127.0.0.1:${e2ePort}`;
 process.env.E2E_BASE_URL = e2eBaseUrl;
 // The server sends mail to a local fixture that writes it here. It never reaches Resend.
 const mailOutbox =
@@ -27,6 +30,7 @@ export default defineConfig({
 	testDir: "./tests/e2e",
 	use: {
 		baseURL: e2eBaseUrl,
+		ignoreHTTPSErrors: production,
 		screenshot: "only-on-failure",
 		trace: "retain-on-failure",
 	},
@@ -34,10 +38,12 @@ export default defineConfig({
 		// Wrangler reads .dev.vars next to its config before consulting the process environment.
 		// Keep the test config, D1 and R2 together, away from the developer's bindings and data.
 		command: [
-			"rm -rf .wrangler/e2e && mkdir -p .wrangler/e2e",
-			"cp wrangler.jsonc .wrangler/e2e/wrangler.jsonc",
-			"pnpm db:migrate:local --persist-to .wrangler/e2e",
-			`pnpm dev --hostname 127.0.0.1 --port ${e2ePort}`,
+			`rm -rf ${state} && mkdir -p ${state}`,
+			`cp wrangler.jsonc ${state}/wrangler.jsonc`,
+			`pnpm db:migrate:local --persist-to ${state}`,
+			production
+				? "NODE_ENV=production node tests/fixtures/production-server.mjs"
+				: `pnpm dev --hostname 127.0.0.1 --port ${e2ePort}`,
 		].join(" && "),
 		env: {
 			APP_BASE_URL: e2eBaseUrl,
@@ -50,6 +56,7 @@ export default defineConfig({
 			RESEND_API_KEY: "fake-resend-key",
 		},
 		reuseExistingServer: false,
+		ignoreHTTPSErrors: production,
 		url: `${e2eBaseUrl}/login`,
 	},
 	projects: [

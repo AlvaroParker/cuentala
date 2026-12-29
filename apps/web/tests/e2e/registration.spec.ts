@@ -101,7 +101,7 @@ test("spends an operator link once", async ({ browser, page }) => {
 			"create",
 			"--local",
 			"--persist-to",
-			".wrangler/e2e",
+			process.env.E2E_STATE_DIR!,
 			"--url",
 			process.env.E2E_BASE_URL ?? "",
 		],
