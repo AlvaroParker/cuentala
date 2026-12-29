@@ -4,6 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { z } from "zod";
 import { TEST_HOUSEHOLD_ID } from "../fixtures/constants";
 import { insertTestHousehold, insertTestUser, prepareTestMembership } from "../fixtures/households";
+import { outputSchemas } from "../fixtures/mcp";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
 import { issueTestToken } from "../fixtures/oauth";
 import { PNG_BASE64 } from "../fixtures/files";
@@ -79,7 +80,10 @@ describe("Authenticated MCP SDK workflows", () => {
 		householdId = TEST_HOUSEHOLD_ID,
 	) {
 		const { token } = await issueTestToken({ userId, householdId, scopes });
-		const client = new Client({ name: "regression-sdk", version: "1" });
+		const client = new Client(
+			{ name: "regression-sdk", version: "1" },
+			{ jsonSchemaValidator: outputSchemas },
+		);
 		clients.push(client);
 		await client.connect(
 			new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {

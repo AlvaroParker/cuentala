@@ -22,6 +22,7 @@ import {
 	prepareTestAccount,
 	prepareTestMembership,
 } from "../fixtures/households";
+import { outputSchemas } from "../fixtures/mcp";
 import { createTestBindings, type TestBindings } from "../fixtures/miniflare";
 import { issueTestToken } from "../fixtures/oauth";
 
@@ -105,7 +106,10 @@ describe("MCP expense drafts and split presets", () => {
 		consentedScopes?: OAuthScope[],
 	) {
 		const { token } = await issueTestToken({ userId, householdId, scopes, consentedScopes });
-		const client = new Client({ name: "drafts-sdk", version: "1" });
+		const client = new Client(
+			{ name: "drafts-sdk", version: "1" },
+			{ jsonSchemaValidator: outputSchemas },
+		);
 		clients.push(client);
 		await client.connect(
 			new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {
