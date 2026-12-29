@@ -51,8 +51,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      # Each test starts its own Miniflare. Bound concurrent starts on each runner.
-      - run: pnpm test:integration --fileParallelism --maxWorkers=2 --shard=${{ matrix.shard }}
+      # Parallelize across runners. Concurrent Miniflare instances on one runner
+      # pushed several MCP tests against the five-second timeout.
+      - run: pnpm test:integration --shard=${{ matrix.shard }}
 
   cloudflare-build:
     name: Cloudflare Build
