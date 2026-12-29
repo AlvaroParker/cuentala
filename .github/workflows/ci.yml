@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Superseded PR revisions can otherwise occupy every runner. Keep each main push.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   AUTH_SECRET: ci-only-secret-not-for-production-use-0000000000000000
   CI: true
@@ -36,13 +41,18 @@ jobs:
       - run: pnpm test
 
   integration-tests:
-    name: Integration Tests
+    name: Integration Tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - run: pnpm test:integration
+      # Each test starts its own Miniflare. Bound concurrent starts on each runner.
+      - run: pnpm test:integration --fileParallelism --maxWorkers=2 --shard=${{ matrix.shard }}
 
   cloudflare-build:
     name: Cloudflare Build
@@ -55,23 +65,31 @@ jobs:
       - run: pnpm cf:build
 
   browser:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.name || format('E2E Tests ({0})', matrix.shard) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # These files took about one fifth of browser time. The inverse covers all other
+      # tests, including new specs. Keep files together and one worker per household.
+      SLOW_SPECS: '(account-access|expense-drafts|ui-quality)\.spec\.ts'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: E2E Tests (1/3)
-            command: pnpm test:e2e --shard=1/3 --reporter=list
-          - name: E2E Tests (2/3)
-            command: pnpm test:e2e --shard=2/3 --reporter=list
-          - name: E2E Tests (3/3)
-            command: pnpm test:e2e --shard=3/3 --reporter=list
+          - { shard: 1/2, filter: --grep }
+          - { shard: 2/2, filter: --grep }
+          - { shard: 1/8, filter: --grep-invert }
+          - { shard: 2/8, filter: --grep-invert }
+          - { shard: 3/8, filter: --grep-invert }
+          - { shard: 4/8, filter: --grep-invert }
+          - { shard: 5/8, filter: --grep-invert }
+          - { shard: 6/8, filter: --grep-invert }
+          - { shard: 7/8, filter: --grep-invert }
+          - { shard: 8/8, filter: --grep-invert }
           - name: Bootstrap E2E
-            command: |
-              pnpm test:e2e:bootstrap
-              pnpm test:e2e:registration
+            command: pnpm test:e2e:bootstrap
+          - name: Registration E2E
+            command: pnpm test:e2e:registration
           - name: Landing
             command: |
               pnpm landing test:e2e --reporter=list
@@ -87,7 +105,10 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
       - run: pnpm web exec playwright install --only-shell chromium
-      - run: ${{ matrix.command }}
+      - if: matrix.shard
+        run: pnpm test:e2e ${{ matrix.filter }} "$SLOW_SPECS" --shard=${{ matrix.shard }} --reporter=list
+      - if: matrix.command
+        run: ${{ matrix.command }}
       - name: Upload failure traces
         if: failure()
         uses: actions/upload-artifact@v7
