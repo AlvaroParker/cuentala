@@ -478,6 +478,8 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	// Both share links lead to this same transfer. Follow the February allocation.
 	await page.goto("/statements?month=2026-02");
 	const balances = page.getByText("Ver por gasto", { exact: true });
+	// Next.js can stream the summary into a hidden container before it can accept Enter.
+	await expect(balances).toBeVisible();
 	// An uncertain closing balance already opens its explanation, including the allocations.
 	if ((await balances.locator("..").getAttribute("open")) === null) await balances.press("Enter");
 	await expect(balances.locator("..")).toHaveAttribute("open", "");
@@ -508,6 +510,7 @@ test("keeps the statement link and previews the consequences of voiding a paymen
 	await page.setViewportSize({ height: 800, width: 360 });
 	for (const path of ["/", "/transfers", "/transfers/new", new URL(detailUrl).pathname]) {
 		await page.goto(path);
+		await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
 		await expectNoHorizontalOverflow(page, `${path} at 360px`);
 		await expectNoAccessibilityViolations(page, path);
 	}
