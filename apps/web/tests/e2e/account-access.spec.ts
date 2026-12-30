@@ -210,18 +210,18 @@ test("reconciles a saved email when the reply was lost", async ({ browser, page 
 	await section.getByRole("button", { name: "Cambiar correo" }).click();
 	await section.getByLabel("Correo nuevo").fill(address);
 	await section.getByLabel("Tu contraseña").fill(password());
-	await page.route(
-		"**/api/profile/email",
-		async (route) => {
-			const saved = await route.fetch();
-			expect(saved.ok()).toBe(true);
-			await route.abort();
-		},
-		{ times: 1 },
-	);
+	// Removing a one-shot route as the reply is lost can interrupt the immediate refresh.
+	const emailRoute = "**/api/profile/email";
+	await page.route(emailRoute, async (route) => {
+		const saved = await route.fetch();
+		expect(saved.ok()).toBe(true);
+		await route.abort();
+	});
 	const save = section.getByRole("button", { name: "Guardar correo" });
 	await save.click();
+	await expect(section.getByRole("alert")).toContainText("No pudimos conectarnos");
 	await expect(section.getByText(address, { exact: true })).toBeVisible();
+	await page.unroute(emailRoute);
 	await save.click();
 	await expect(section.getByRole("status")).toContainText("ya estaba guardado");
 	await expect(section.getByText("Sin verificar", { exact: true })).toBeVisible();
