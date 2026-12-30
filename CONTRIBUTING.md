@@ -58,10 +58,22 @@ Elige las pruebas que cubren el comportamiento que cambiaste.
 | `pnpm landing test:e2e`      | Compilación y navegador de la portada               |
 
 Para las pruebas de navegador, instala Chromium con `pnpm web exec playwright install --only-shell chromium`.
-Detén el servidor de desarrollo antes de ejecutar las pruebas de la aplicación. Playwright inicia
-Next.js en `127.0.0.1:3000`, recrea `apps/web/.wrangler/e2e` y captura el correo en un archivo
-temporal. Conserva los datos locales de `.wrangler/state`. Las pruebas de la portada sirven la
-exportación estática con Wrangler en `127.0.0.1:3100`. Puedes cambiar el puerto con `E2E_PORT`.
+Detén el servidor de desarrollo antes de ejecutar las pruebas de la aplicación. Por defecto, Playwright
+inicia Next.js en `127.0.0.1:3000` y recrea `apps/web/.wrangler/e2e`. La portada sirve su exportación
+estática con Wrangler en `127.0.0.1:3100`. Puedes cambiar el puerto con `E2E_PORT`.
+
+Para probar la compilación de producción como en CI, necesitas OpenSSL. Vuelve a compilar después
+de cambiar la aplicación. Puedes usar el mismo modo para `test:e2e:bootstrap` y `test:e2e:registration`.
+
+```bash
+pnpm build
+E2E_PRODUCTION=1 pnpm test:e2e
+```
+
+En este modo, cada servidor usa HTTPS con un certificado temporal y recrea sus propios datos
+de D1 y R2 en `apps/web/.wrangler/e2e-<puerto>`. CI ejecuta escritorio y móvil en paralelo con
+puertos y directorios de resultados distintos. En ambos modos, el correo se captura en un archivo
+temporal y se conservan los datos locales de `.wrangler/state`.
 
 ## Referencias
 
