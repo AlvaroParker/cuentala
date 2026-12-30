@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { currentHouseholdLink, expectHouseholdAdmin, signIn } from "./helpers";
+import { currentHouseholdLink, expectHouseholdAdmin, signIn, signOut } from "./helpers";
 import { expectMinimumTouchTarget } from "./ui-quality";
 
 function suffix(): string {
@@ -159,7 +159,7 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await expect(notice).toBeFocused();
 
 	// Without another household, the removed account has no ledger access at all.
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await page.goto("/login");
 	await page.getByLabel("Usuario").fill(adminUsername);
 	await page.getByLabel("Contraseña").fill(password());
@@ -178,7 +178,7 @@ test("lets admins change roles and remove members, and owners edit their own pro
 	await expect(page.getByRole("heading", { level: 1, name: "Asistentes de IA" })).toBeVisible();
 	await expect(page.getByRole("region", { name: "Exportar datos" })).toHaveCount(0);
 
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(page, memberUsername);
 	await expectHouseholdAdmin(page, true);
 	await page.goto("/settings/account");
@@ -227,10 +227,10 @@ test("lets one account work in two households with different roles", async ({ br
 	await stale.goto("/households");
 	await stale.getByRole("button", { name: "Salir de Casa E2E" }).click();
 	await expect(stale.getByRole("dialog")).toContainText("Si nadie más queda");
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(page, ownerUsername);
 	await stale.getByRole("dialog").getByRole("button", { name: "Salir de la casa" }).click();
-	await expect(stale.getByRole("alert")).toBeVisible();
+	await expect(stale.getByRole("dialog").getByRole("alert")).toBeVisible();
 	await stale.close();
 	await expectHouseholdAdmin(page, false);
 	await page.goto("/households");

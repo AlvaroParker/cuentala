@@ -16,9 +16,9 @@ async function openBreakdown(page: Page) {
 
 async function createHousehold(page: Page, request: APIRequestContext, browser: Browser) {
 	// An isolated household keeps the plan independent of bills left by other tests.
-	const invite = async (displayName: string) => {
+	const invite = async (displayName: string, inviter = page.request) => {
 		const username = "persona-" + crypto.randomUUID().slice(0, 12);
-		const created = await page.request.post("/api/admin/invitations", { data: { role: "member" } });
+		const created = await inviter.post("/api/admin/invitations", { data: { role: "member" } });
 		const { invitation } = await created.json();
 		const registered = await request.post("/api/invitations/register", {
 			data: {
@@ -34,10 +34,9 @@ async function createHousehold(page: Page, request: APIRequestContext, browser: 
 		const { household } = await registered.json();
 		return { username, ...household };
 	};
-	await signIn(page);
-	const owner = await invite("Ana");
-	const admin = await browser.newContext({ storageState: await page.context().storageState() });
-	await page.context().clearCookies();
+	const admin = await browser.newContext();
+	await signIn(await admin.newPage());
+	const owner = await invite("Ana", admin.request);
 	await signIn(page, owner.username);
 	const home = await page.request.post("/api/households", { data: { name: "Casa del sur" } });
 	expect(home.status()).toBe(201);

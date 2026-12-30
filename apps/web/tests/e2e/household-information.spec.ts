@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, uniqueName } from "./helpers";
+import { signIn, signOut, uniqueName } from "./helpers";
 
 test("lets managers publish household information that regular users can read", async ({
 	page,
@@ -27,7 +27,7 @@ test("lets managers publish household information that regular users can read", 
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
 	await expect(page.getByText("0012345", { exact: true })).toBeVisible();
 
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(page, "camila");
 	await page.goto("/household");
 	await expect(page.getByRole("link", { name: "Invitar personas" })).toHaveCount(0);
@@ -57,7 +57,7 @@ test("lets managers publish household information that regular users can read", 
 	);
 	expect(forbidden).toBe(403);
 
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(page, "alvaro");
 	await page.goto("/household/information");
 	await page.getByRole("button", { name: `Editar ${title}` }).click();

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, signOut } from "./helpers";
 
 interface Mail {
 	subject: string;
@@ -68,8 +68,7 @@ async function createAccount(browser: Browser, prefix: string): Promise<string> 
 		data: { householdId: household.householdId },
 	});
 	expect(left.ok()).toBe(true);
-	const { csrfToken } = (await (await api.get("/api/auth/csrf")).json()) as { csrfToken: string };
-	await api.post("/api/auth/signout", { form: { csrfToken } });
+	await signOut(guest);
 	await Promise.all([admin.close(), guest.close()]);
 	return username;
 }
@@ -100,7 +99,7 @@ test("keeps the requested page and filters through sign-in and a required househ
 	await expect(page.getByRole("button", { name: "Toda la casa" })).toBeVisible();
 	const second = await page.request.post("/api/households", { data: { name: "Otra casa" } });
 	expect(second.ok()).toBe(true);
-	await page.context().clearCookies();
+	await signOut(page.context());
 
 	await openLink();
 	await expect(page).toHaveURL("/households?" + new URLSearchParams({ next: path }));

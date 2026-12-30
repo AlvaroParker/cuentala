@@ -21,10 +21,6 @@ const BANK_ACCOUNTS = {
 	},
 } as const;
 
-function baseUrl(): string {
-	return process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
-}
-
 /**
  * The first login creates the household and becomes its participating admin. Alvaro plays that
  * role; Camila and Trinidad join as members, so every split still involves the same three people.
@@ -33,7 +29,11 @@ export default async function globalSetup(): Promise<void> {
 	if (process.env.E2E_BOOTSTRAP) return;
 	const password = process.env.E2E_PASSWORD;
 	if (!password) throw new Error("E2E_PASSWORD was not configured.");
-	const context = await request.newContext({ baseURL: baseUrl() });
+	const options = {
+		baseURL: process.env.E2E_BASE_URL,
+		ignoreHTTPSErrors: process.env.E2E_PRODUCTION === "1",
+	};
+	const context = await request.newContext(options);
 	try {
 		const bootstrap = await context.post("/api/bootstrap", {
 			data: {
@@ -60,7 +60,7 @@ export default async function globalSetup(): Promise<void> {
 			const invited = await context.post("/api/admin/invitations", { data: { role: "member" } });
 			if (!invited.ok()) throw new Error(`Could not invite E2E user ${username}.`);
 			const { invitation } = (await invited.json()) as { invitation: { token: string } };
-			const guest = await request.newContext({ baseURL: baseUrl() });
+			const guest = await request.newContext(options);
 			const registered = await guest.post("/api/invitations/register", {
 				data: {
 					displayName,

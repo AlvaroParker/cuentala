@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { saveNewExpense, selectExpenseParticipants, signIn, uniqueName } from "./helpers";
+import { saveNewExpense, selectExpenseParticipants, signIn, signOut, uniqueName } from "./helpers";
 import { PNG_BYTES } from "../fixtures/files";
 
 test("marks a reimbursement paid and updates the dashboard", async ({ page }) => {
@@ -84,7 +84,7 @@ test("pays every pending expense owed to one person from the dashboard", async (
 	// Renewing the session must not turn a retry with this proof into a new payment.
 	const renewed = await page.context().newPage();
 	await addExpense(renewed, 3000);
-	await page.context().clearCookies();
+	await signOut(page.context());
 	await signIn(renewed, "alvaro");
 	await renewed.getByText("Deudas por persona", { exact: true }).click();
 	const newDebt = "Pago total sin fecha a Camila: $1.500";

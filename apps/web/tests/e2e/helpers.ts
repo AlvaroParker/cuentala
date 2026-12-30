@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { type Browser, expect, type Page } from "@playwright/test";
+import { type Browser, type BrowserContext, expect, type Page } from "@playwright/test";
 
 export async function signIn(page: Page, username = "alvaro", passwordOverride?: string) {
 	const password = passwordOverride ?? process.env.E2E_PASSWORD;
@@ -9,6 +9,18 @@ export async function signIn(page: Page, username = "alvaro", passwordOverride?:
 	await page.getByLabel("Contraseña").fill(password);
 	await page.getByRole("button", { name: "Ingresar" }).click();
 	await page.waitForURL("/");
+}
+
+/** End the server session before clearing cookies so an in-flight prefetch cannot
+ * restore it. Use the API to keep any open draft or stale dialog in the other tab. */
+export async function signOut(context: BrowserContext) {
+	const { csrfToken } = await (await context.request.get("/api/auth/csrf")).json();
+	const response = await context.request.post("/api/auth/signout", {
+		form: { csrfToken },
+		headers: { "X-Auth-Return-Redirect": "1" },
+	});
+	expect(response.ok()).toBe(true);
+	await context.clearCookies();
 }
 
 /** Show the regular dashboard and recent expenses without changing anyone's debt. */

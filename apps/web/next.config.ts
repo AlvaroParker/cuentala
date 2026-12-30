@@ -7,17 +7,22 @@ const nextConfig: NextConfig = {
 	transpilePackages: ["@cuentala/brand", "@cuentala/ui"],
 };
 
-export default nextConfig;
-
 // Enable calling `getCloudflareContext()` in `next dev`.
 // See https://opennext.js.org/cloudflare/bindings#local-access-to-bindings.
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev(
-	process.env.DEPTO_E2E_SERVER === "1"
+const state = process.env.DEPTO_E2E_SERVER === "1" ? process.env.E2E_STATE_DIR : undefined;
+const bindings = initOpenNextCloudflareForDev(
+	state
 		? {
-				configPath: ".wrangler/e2e/wrangler.jsonc",
-				persist: { path: ".wrangler/e2e/v3" },
+				configPath: `${state}/wrangler.jsonc`,
+				persist: { path: `${state}/v3` },
 				remoteBindings: false,
 			}
 		: undefined,
 );
+
+export default async function config() {
+	// The prebuilt server can serve /login before Wrangler has finished starting.
+	if (state) await bindings;
+	return nextConfig;
+}

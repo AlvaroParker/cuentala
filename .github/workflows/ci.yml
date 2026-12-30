@@ -70,9 +70,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      # These files took about one fifth of browser time. The inverse covers all other
-      # tests, including new specs. Keep files together and one worker per household.
-      SLOW_SPECS: '(account-access|expense-drafts|ui-quality)\.spec\.ts'
+      # Group files by measured duration within each viewport. The inverse picks up new files.
+      SLOW_SPECS: '(account-access|expense-review|receipt-editor|transfers)\.spec\.ts'
+      E2E_PRODUCTION: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -98,6 +98,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
+      - if: matrix.name != 'Landing'
+        run: pnpm build
       - name: Read Playwright version
         id: playwright
         run: echo "version=$(jq -r .version apps/web/node_modules/@playwright/test/package.json)" >> "$GITHUB_OUTPUT"
@@ -106,8 +108,19 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
       - run: pnpm web exec playwright install --only-shell chromium
-      - if: matrix.shard
-        run: pnpm test:e2e ${{ matrix.filter }} "$SLOW_SPECS" --shard=${{ matrix.shard }} --reporter=list
+      - name: Run desktop and mobile on isolated servers
+        if: matrix.shard
+        run: |
+          run_project() {
+            E2E_PORT="$2" pnpm test:e2e --project="$1" --output="test-results/$1" \
+              ${{ matrix.filter }} "$SLOW_SPECS" --shard=${{ matrix.shard }} --reporter=list
+          }
+          run_project chromium 3000 &
+          desktop=$!
+          result=0
+          run_project mobile-chrome 3001 || result=1
+          wait "$desktop" || result=1
+          exit "$result"
       - if: matrix.command
         run: ${{ matrix.command }}
       - name: Upload failure traces
