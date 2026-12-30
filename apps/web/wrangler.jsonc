@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "expenses",
+	"name": "cuentala-app",
 	"workers_dev": false,
 	"preview_urls": false,
 	"routes": [
@@ -42,7 +42,7 @@
 			// Self-reference service binding, the service name must match the worker name
 			// see https://opennext.js.org/cloudflare/caching
 			"binding": "WORKER_SELF_REFERENCE",
-			"service": "expenses",
+			"service": "cuentala-app",
 		},
 	],
 	"observability": {
