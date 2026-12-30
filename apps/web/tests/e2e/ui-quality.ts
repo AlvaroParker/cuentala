@@ -88,18 +88,25 @@ export async function expectMinimumTouchTarget(
 	);
 }
 
+function hasRunningTransitions() {
+	return document
+		.getAnimations()
+		.some(
+			(animation) =>
+				animation.playState === "running" &&
+				animation.playbackRate !== 0 &&
+				Number.isFinite(animation.effect?.getComputedTiming().endTime),
+		);
+}
+
 export async function expectNoAccessibilityViolations(page: Page, context: string): Promise<void> {
-	// A color read halfway through a transition is not one that people have to read.
-	await page.evaluate(async () => {
-		const ending = document
-			.getAnimations()
-			.filter(
-				(animation) =>
-					animation.playState === "running" &&
-					Number.isFinite(animation.effect?.getComputedTiming().endTime),
-			);
-		await Promise.allSettled(ending.map((animation) => animation.finished));
-	});
+	// Check contrast after transitions settle. A running animation can pause
+	// after we first see it, leaving its finished promise pending.
+	await expect
+		.poll(() => page.evaluate(hasRunningTransitions), {
+			message: `${context}: waiting for transitions before the accessibility scan`,
+		})
+		.toBe(false);
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 		.analyze();
